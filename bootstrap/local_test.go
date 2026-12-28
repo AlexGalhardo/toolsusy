@@ -41,7 +41,7 @@ func TestLocalEnvKeepsEverythingUnderTheDataDirectory(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "data")
 	env := LocalEnv(dir)
 
-	if !strings.HasPrefix(env["DATABASE_URL"], "file:") || !strings.HasSuffix(env["DATABASE_URL"], "/vukem-tools.db") {
+	if !strings.HasPrefix(env["DATABASE_URL"], "file:") || !strings.HasSuffix(env["DATABASE_URL"], "/transylo.db") {
 		t.Errorf("DATABASE_URL = %q, want a SQLite file URL", env["DATABASE_URL"])
 	}
 
@@ -150,5 +150,98 @@ func TestLocalEnvTurnsPasswordSignInOn(t *testing.T) {
 
 	if got := LocalEnv(t.TempDir())["PASSWORD_AUTH"]; got != "on" {
 		t.Errorf("PASSWORD_AUTH = %q, want on", got)
+	}
+}
+
+// configBase points os.UserConfigDir at a directory of the test's own and
+// returns what it answers there.
+func configBase(t *testing.T) string {
+	t.Helper()
+
+	config := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", config)
+	t.Setenv("APPDATA", config)
+	t.Setenv("HOME", config)
+
+	base, err := os.UserConfigDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return base
+}
+
+func seed(t *testing.T, dir string, names ...string) {
+	t.Helper()
+
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range names {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("kept\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// The product was called vukem-tools before it was Transylo. An install made
+// then keeps its database, key and files.
+func TestDataDirKeepsUsingAnEarlierInstall(t *testing.T) {
+	cases := map[string]struct {
+		current, legacy []string
+		legacyDir       bool // the earlier directory exists, even when empty
+		want            string
+	}{
+		"a fresh machine":               {want: "transylo"},
+		"an earlier install":            {legacy: []string{keyFile, "vukem-tools.db"}, legacyDir: true, want: "vukem-tools"},
+		"an earlier install, key only":  {legacy: []string{keyFile}, legacyDir: true, want: "vukem-tools"},
+		"an earlier database, no key":   {legacy: []string{"vukem-tools.db"}, legacyDir: true, want: "vukem-tools"},
+		"an empty earlier directory":    {legacyDir: true, want: "transylo"},
+		"both have data":                {current: []string{keyFile}, legacy: []string{keyFile}, legacyDir: true, want: "transylo"},
+		"an empty new beside real data": {current: []string{}, legacy: []string{keyFile}, legacyDir: true, want: "vukem-tools"},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			base := configBase(t)
+
+			if tc.current != nil {
+				seed(t, filepath.Join(base, "transylo"), tc.current...)
+			}
+
+			if tc.legacyDir {
+				seed(t, filepath.Join(base, "vukem-tools"), tc.legacy...)
+			}
+
+			dir, err := DataDir()
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if want := filepath.Join(base, tc.want); dir != want {
+				t.Errorf("DataDir = %q, want %q", dir, want)
+			}
+		})
+	}
+}
+
+func TestLocalEnvOpensTheDatabaseThatIsThere(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		files []string
+		want  string
+	}{
+		"a fresh directory":   {want: "/transylo.db"},
+		"an earlier database": {files: []string{"vukem-tools.db"}, want: "/vukem-tools.db"},
+		"both: the new one":   {files: []string{"transylo.db", "vukem-tools.db"}, want: "/transylo.db"},
+	} {
+		dir := t.TempDir()
+		seed(t, dir, tc.files...)
+
+		if got := LocalEnv(dir)["DATABASE_URL"]; !strings.HasSuffix(got, tc.want) {
+			t.Errorf("%s: DATABASE_URL = %q, want it to end in %s", name, got, tc.want)
+		}
 	}
 }

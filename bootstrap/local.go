@@ -17,9 +17,17 @@ import (
 const LocalMode = "local"
 
 const (
-	dataDirName  = "vukem-tools"
-	databaseFile = "vukem-tools.db"
+	dataDirName  = "transylo"
+	databaseFile = "transylo.db"
 	keyFile      = "app.key"
+)
+
+// The names used before the product was renamed. An install made then keeps
+// its data where it is: nothing is moved or renamed, so no step can lose it and
+// an older build still opens it.
+const (
+	legacyDataDirName  = "vukem-tools"
+	legacyDatabaseFile = "vukem-tools.db"
 )
 
 // IsLocal reports whether the process environment asks for local mode.
@@ -32,19 +40,64 @@ func IsLocal(getenv func(string) (string, bool)) bool {
 // DataDir returns the per-user directory local mode keeps everything in,
 // creating it with mode 0700. It is under the OS configuration directory and
 // never inside the working directory, so a stray `git add .` cannot pick up a
-// database or a key.
+// database or a key. A machine with data from before the rename keeps using
+// that directory.
 func DataDir() (string, error) {
 	base, err := os.UserConfigDir()
 	if err != nil {
 		return "", fmt.Errorf("bootstrap: no user configuration directory for local mode: %w", err)
 	}
 
-	dir := filepath.Join(base, dataDirName)
+	dir, err := dataDirIn(base)
+	if err != nil {
+		return "", fmt.Errorf("bootstrap: look for the data directory: %w", err)
+	}
+
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", fmt.Errorf("bootstrap: create the data directory: %w", err)
 	}
 
 	return dir, nil
+}
+
+// dataDirIn picks the data directory under base: the current one, unless only
+// the earlier one holds a key or a database. A stat that fails for another
+// reason than absence is an error, never a silent switch to an empty directory.
+func dataDirIn(base string) (string, error) {
+	current := filepath.Join(base, dataDirName)
+	legacy := filepath.Join(base, legacyDataDirName)
+
+	for _, path := range []string{
+		filepath.Join(current, keyFile),
+		filepath.Join(current, databaseFile),
+		filepath.Join(legacy, keyFile),
+		filepath.Join(legacy, legacyDatabaseFile),
+	} {
+		switch _, err := os.Stat(path); {
+		case err == nil:
+			return filepath.Dir(path), nil
+		case !errors.Is(err, fs.ErrNotExist):
+			return "", err
+		}
+	}
+
+	return current, nil
+}
+
+// databasePath is the SQLite file of dataDir: the earlier name when that is the
+// only database there.
+func databasePath(dataDir string) string {
+	current := filepath.Join(dataDir, databaseFile)
+	if _, err := os.Stat(current); !errors.Is(err, fs.ErrNotExist) {
+		return current
+	}
+
+	legacy := filepath.Join(dataDir, legacyDatabaseFile)
+	if _, err := os.Stat(legacy); err == nil {
+		return legacy
+	}
+
+	return current
 }
 
 // LocalEnv is the configuration local mode forces, rooted at dataDir:
@@ -61,7 +114,7 @@ func DataDir() (string, error) {
 func LocalEnv(dataDir string) map[string]string {
 	return map[string]string{
 		"APP_MODE":          LocalMode,
-		"DATABASE_URL":      "file:" + escapeURIPath(filepath.ToSlash(filepath.Join(dataDir, databaseFile))),
+		"DATABASE_URL":      "file:" + escapeURIPath(filepath.ToSlash(databasePath(dataDir))),
 		"QUEUE_CONNECTION":  "database",
 		"QUEUE_IN_SERVE":    "true",
 		"SCHEDULE_IN_SERVE": "true",

@@ -3,6 +3,7 @@ package desktop_test
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"net"
 	"net/http"
 	"os"
@@ -89,7 +90,7 @@ func TestStartLocalAnswersUpOnLoopback(t *testing.T) {
 		t.Fatalf("/login = %d, want 200", code)
 	}
 
-	if _, err := os.Stat(filepath.Join(dir, "vukem-tools.db")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "transylo.db")); err != nil {
 		t.Fatalf("the database is not in the data directory: %v", err)
 	}
 }
@@ -318,5 +319,44 @@ func TestARandomPortIsStillSameOriginForForms(t *testing.T) {
 
 	if got := post("http://evil.example"); got != http.StatusForbidden {
 		t.Fatalf("cross-origin POST /login = %d, want 403", got)
+	}
+}
+
+// An install made when the product was called vukem-tools has its account in
+// vukem-tools.db. The renamed app must open that file, not start an empty one.
+func TestStartLocalKeepsTheAccountOfAnEarlierInstall(t *testing.T) {
+	t.Parallel()
+
+	dir := dataDir(t)
+
+	l, err := desktop.StartLocal(t.Context(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key := apiKey(t, l.Origin)
+
+	stop(t, l)
+
+	for _, suffix := range []string{"", "-wal", "-shm"} {
+		err := os.Rename(filepath.Join(dir, "transylo.db"+suffix), filepath.Join(dir, "vukem-tools.db"+suffix))
+		if err != nil && (suffix == "" || !errors.Is(err, fs.ErrNotExist)) {
+			t.Fatal(err)
+		}
+	}
+
+	l, err = desktop.StartLocal(t.Context(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { stop(t, l) })
+
+	if code, body, _ := do(t, http.MethodGet, l.Origin+"/api/v1/uploads", key, http.NoBody, nil); code != http.StatusOK {
+		t.Fatalf("the earlier account's key answered %d: %s", code, body)
+	}
+
+	if _, err := os.Stat(filepath.Join(dir, "transylo.db")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("a second database was created beside the earlier one: %v", err)
 	}
 }
