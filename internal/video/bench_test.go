@@ -202,7 +202,7 @@ func sizeOf(tb testing.TB, path string) int64 {
 // TestMemoryDoesNotGrowWithTheInputsLength, which measures that memory is not
 // a function of the input's length — the thing a single large file can only
 // suggest.
-const largeInputEnv = "VUKEM_TOOLS_LARGE_INPUT"
+const largeInputEnv = "TRANSYLO_LARGE_INPUT"
 
 // minimumLargeInput is how big the file has to be for the test to mean
 // anything. Below this it proves nothing a 20-second clip does not.

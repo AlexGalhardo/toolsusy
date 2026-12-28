@@ -16,15 +16,16 @@ import (
 	"time"
 
 	"github.com/AlexGalhardo/transylo/clients/apiclient"
+	"github.com/AlexGalhardo/transylo/internal/envvar"
 )
 
 // Environment variables the CLI and the MCP server read.
 const (
-	EnvURL = "VUKEM_TOOLS_URL"
-	EnvKey = "VUKEM_TOOLS_API_KEY"
+	EnvURL = envvar.URL
+	EnvKey = envvar.APIKey
 )
 
-// DefaultURL is where a local `vukem-tools` server listens.
+// DefaultURL is where a local `transylo` server listens.
 const DefaultURL = "http://localhost:3000"
 
 const (
@@ -45,12 +46,12 @@ type Config struct {
 
 // ConfigFromEnv reads the configuration through getenv.
 func ConfigFromEnv(getenv func(string) string) Config {
-	base := strings.TrimSpace(getenv(EnvURL))
+	base := strings.TrimSpace(envvar.Get(getenv, EnvURL))
 	if base == "" {
 		base = DefaultURL
 	}
 
-	return Config{BaseURL: strings.TrimRight(base, "/"), Key: strings.TrimSpace(getenv(EnvKey))}
+	return Config{BaseURL: strings.TrimRight(base, "/"), Key: strings.TrimSpace(envvar.Get(getenv, EnvKey))}
 }
 
 // Runner calls tools through the HTTP API.
@@ -232,7 +233,7 @@ func (r *Runner) upload(ctx context.Context, path string, size int64) (string, e
 	// would leak it.
 	base, err := url.Parse(r.cfg.BaseURL)
 	if err != nil {
-		return "", invalid("VUKEM_TOOLS_URL is not a URL")
+		return "", invalid(EnvURL + " is not a URL")
 	}
 
 	loc, err := url.Parse(res.Header.Get("Location"))
@@ -352,7 +353,7 @@ func (r *Runner) submit(ctx context.Context, tool Tool, ids []string, call Call)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
 		r.cfg.BaseURL+"/api/v1/tools/"+tool.Name, bytes.NewReader(raw))
 	if err != nil {
-		return apiclient.ConversionView{}, invalid("VUKEM_TOOLS_URL is not a URL")
+		return apiclient.ConversionView{}, invalid(EnvURL + " is not a URL")
 	}
 
 	req.Header.Set("Content-Type", "application/json")
@@ -509,7 +510,7 @@ func (r *Runner) download(ctx context.Context, id, output string) ([]Output, err
 func (r *Runner) fetch(ctx context.Context, link, path string) (int64, error) {
 	base, err := url.Parse(r.cfg.BaseURL)
 	if err != nil {
-		return 0, invalid("VUKEM_TOOLS_URL is not a URL")
+		return 0, invalid(EnvURL + " is not a URL")
 	}
 
 	target, err := url.Parse(link)

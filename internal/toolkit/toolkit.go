@@ -44,7 +44,7 @@ type Tool struct {
 	Description string `json:"description,omitempty"`
 	Group       string `json:"group"`
 	Kind        Kind   `json:"kind"`
-	// Area and Command place the tool in the CLI: `vukem-tools <area> <command>`.
+	// Area and Command place the tool in the CLI: `transylo <area> <command>`.
 	Area    string `json:"area,omitempty"`
 	Command string `json:"command,omitempty"`
 	// Operation is the OpenAPI operationId of the call.

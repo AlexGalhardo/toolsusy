@@ -10,15 +10,16 @@ import (
 	"os"
 
 	"github.com/AlexGalhardo/transylo/internal/desktop"
+	"github.com/AlexGalhardo/transylo/internal/envvar"
 )
 
 func main() {
-	base := os.Getenv("VUKEM_TOOLS_URL")
+	base := envvar.Get(os.Getenv, envvar.URL)
 	if base == "" {
 		base = desktop.DefaultOrigin
 	}
 
-	name := os.Getenv("VUKEM_TOOLS_TOOL")
+	name := envvar.Get(os.Getenv, envvar.Tool)
 	if name == "" {
 		name = "pdf-crop"
 	}

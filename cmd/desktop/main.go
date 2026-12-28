@@ -4,8 +4,8 @@
 //
 // By default it starts the app in this process (local mode, SQLite, a random
 // loopback port), shows it, and stops it when the window closes. Set
-// VUKEM_TOOLS_URL to show a server that is already running instead; nothing is
-// started then. VUKEM_TOOLS_TOOL opens a tool page rather than the home page.
+// TRANSYLO_URL to show a server that is already running instead; nothing is
+// started then. TRANSYLO_TOOL opens a tool page rather than the home page.
 package main
 
 import (
@@ -18,6 +18,7 @@ import (
 
 	"github.com/AlexGalhardo/transylo/bootstrap"
 	"github.com/AlexGalhardo/transylo/internal/desktop"
+	"github.com/AlexGalhardo/transylo/internal/envvar"
 )
 
 // version is the release, set with -X main.version at build time.
@@ -35,7 +36,7 @@ func main() {
 func run() int {
 	opts := desktop.OpenOptions{Version: version}
 
-	if os.Getenv("VUKEM_TOOLS_URL") == "" {
+	if envvar.Get(os.Getenv, envvar.URL) == "" {
 		dir, err := bootstrap.DataDir()
 		if err != nil {
 			return failed(err, "")

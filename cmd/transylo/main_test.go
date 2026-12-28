@@ -20,7 +20,7 @@ func TestTheVersionDefaultsToDev(t *testing.T) {
 func TestTheReleaseLdflagStampsTheVersion(t *testing.T) {
 	t.Parallel()
 
-	bin := filepath.Join(t.TempDir(), "vukem-tools")
+	bin := filepath.Join(t.TempDir(), "transylo")
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
