@@ -1,8 +1,6 @@
 package desktopui
 
 import (
-	"fmt"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -49,16 +47,13 @@ func (a *App) authBrandPanel() {
 		BrandMark(34, true)
 
 		ui.Column().Style(s.Gap(18), s.MaxWidth(440)).Children(func() {
-			ui.Text("Your files stay on this computer.").Style(
+			ui.Text(a.t("auth.brand_headline")).Style(
 				s.FontSize(30),
 				s.FontWeight(s.Bold),
 				s.LineHeight(1.2),
 				s.TextColor(colorText),
 			)
-			ui.Text(
-				"Convert, compress and edit images, video, audio, PDF and archives. "+
-					"Anything that needs the internet says so first.",
-			).Style(
+			ui.Text(a.t("auth.brand_body")).Style(
 				s.FontSize(14),
 				s.LineHeight(1.5),
 				s.TextColor(colorMuted),
@@ -73,7 +68,7 @@ func (a *App) authBrandPanel() {
 
 		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 			ui.Icon(iconLock).Style(s.Width(14), s.Height(14), s.TextColor(colorDim))
-			ui.Text(fmt.Sprintf("Open source · %s", a.Version())).Style(
+			ui.Text(a.t("auth.open_source_version", a.Version())).Style(
 				s.FontSize(13),
 				s.TextColor(colorDim),
 			)
@@ -89,7 +84,7 @@ func (a *App) authFormPane() {
 	).Children(func() {
 		// Top-right theme switcher button matching design/v1/screens_auth.py.
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-			ui.Button("").Label("Toggle theme").Style(styleQuietBtn).OnClick(a.ToggleTheme).Children(func() {
+			ui.Button("").Label(a.t("auth.toggle_theme")).Style(styleQuietBtn).OnClick(a.ToggleTheme).Children(func() {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 					ui.Icon(func() *ui.SVG {
 						if a.Dark.Get() {
@@ -99,9 +94,9 @@ func (a *App) authFormPane() {
 					}).Style(s.Width(15), s.Height(15))
 					ui.Text(func() string {
 						if a.Dark.Get() {
-							return "Light theme"
+							return a.t("auth.light_theme")
 						}
-						return "Dark theme"
+						return a.t("auth.dark_theme")
 					}).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.NoWrap(true))
 				})
 			})
@@ -131,12 +126,12 @@ func (a *App) authFormPane() {
 
 func (a *App) createAccountForm() {
 	ui.Column().Style(s.Gap(6)).Children(func() {
-		ui.Text("Create your account").Style(
+		ui.Text(a.t("auth.create_title")).Style(
 			s.FontSize(26),
 			s.FontWeight(s.Bold),
 			s.TextColor(colorText),
 		)
-		ui.Text("First run: this account lives only on this computer, in the local SQLite database.").Style(
+		ui.Text(a.t("auth.create_subtitle")).Style(
 			s.FontSize(13),
 			s.LineHeight(1.45),
 			s.TextColor(colorMuted),
@@ -145,9 +140,9 @@ func (a *App) createAccountForm() {
 
 	a.authErrorBanner()
 
-	labeledTextInput("Name", "Your name", a.AuthName, false, nil)
-	labeledTextInput("Email", "you@example.com", a.AuthEmail, false, nil)
-	a.passwordField("Password", "Create a strong password", a.AuthPassword, nil)
+	labeledTextInput(a.t("auth.name_label"), a.t("auth.name_placeholder"), a.AuthName, false, nil)
+	labeledTextInput(a.t("auth.email_label"), a.t("auth.email_placeholder"), a.AuthEmail, false, nil)
+	a.passwordField(a.t("auth.password_label"), a.t("auth.password_create_placeholder"), a.AuthPassword, nil)
 
 	// Live 4-segment strength bar & guidance matching design/v1/screens_auth.py.
 	ui.Column().Style(s.Gap(6)).Children(func() {
@@ -159,7 +154,7 @@ func (a *App) createAccountForm() {
 					s.Height(4),
 					s.Radius(2),
 					s.Dynamic(func() s.Attr {
-						score, _, tone := PasswordStrength(a.AuthPassword.Get())
+						score, _, tone := PasswordStrengthForLocale(a.localePeek(), a.AuthPassword.Get())
 						if idx >= score {
 							return s.Background(colorRaised)
 						}
@@ -170,16 +165,16 @@ func (a *App) createAccountForm() {
 			}
 		})
 		ui.Text(func() string {
-			_, msg, _ := PasswordStrength(a.AuthPassword.Get())
+			_, msg, _ := PasswordStrengthForLocale(a.localePeek(), a.AuthPassword.Get())
 			return msg
 		}).Style(s.FontSize(12), s.Dynamic(func() s.Attr {
-			_, _, tone := PasswordStrength(a.AuthPassword.Get())
+			_, _, tone := PasswordStrengthForLocale(a.localePeek(), a.AuthPassword.Get())
 			fg, _ := toneColors(tone)
 			return s.TextColor(fg)
 		}))
 	})
 
-	a.passwordField("Confirm password", "Repeat your password", a.AuthConfirm, a.SubmitAuth)
+	a.passwordField(a.t("auth.confirm_label"), a.t("auth.confirm_placeholder"), a.AuthConfirm, a.SubmitAuth)
 
 	// Live password match indicator.
 	ui.Show(func() bool { return a.AuthConfirm.Get() != "" }, func() {
@@ -197,9 +192,9 @@ func (a *App) createAccountForm() {
 			}))
 			ui.Text(func() string {
 				if a.AuthPassword.Get() == a.AuthConfirm.Get() {
-					return "Passwords match"
+					return a.t("auth.passwords_match")
 				}
-				return "Passwords do not match"
+				return a.t("auth.passwords_mismatch")
 			}).Style(s.FontSize(12), s.Dynamic(func() s.Attr {
 				if a.AuthPassword.Get() == a.AuthConfirm.Get() {
 					return s.TextColor(colorOk)
@@ -209,13 +204,13 @@ func (a *App) createAccountForm() {
 		})
 	})
 
-	ActionButton("Create account", nil, "primary", a.SubmitAuth).
+	ActionButton(a.t("auth.create_submit"), nil, "primary", a.SubmitAuth).
 		Style(s.Width(s.Fill), s.Padding(11, 16)).
 		Disabled(a.AuthBusy)
 
 	ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
-		ui.Text("Already have a local account?").Style(s.FontSize(12), s.TextColor(colorDim))
-		ui.Button("Sign in instead").Style(styleQuietBtn, s.TextColor(colorAccent), s.FontSize(12)).OnClick(func() {
+		ui.Text(a.t("auth.have_account")).Style(s.FontSize(12), s.TextColor(colorDim))
+		ui.Button(a.t("auth.sign_in_instead")).Style(styleQuietBtn, s.TextColor(colorAccent), s.FontSize(12)).OnClick(func() {
 			a.AuthError.Set("")
 			a.AuthMode.Set(AuthSignIn)
 		})
@@ -224,12 +219,12 @@ func (a *App) createAccountForm() {
 
 func (a *App) signInForm() {
 	ui.Column().Style(s.Gap(6)).Children(func() {
-		ui.Text("Sign in").Style(
+		ui.Text(a.t("auth.sign_in_title")).Style(
 			s.FontSize(26),
 			s.FontWeight(s.Bold),
 			s.TextColor(colorText),
 		)
-		ui.Text("Unlock your local Transylo workspace on this computer.").Style(
+		ui.Text(a.t("auth.sign_in_subtitle")).Style(
 			s.FontSize(13),
 			s.TextColor(colorMuted),
 		)
@@ -237,18 +232,18 @@ func (a *App) signInForm() {
 
 	a.authErrorBanner()
 
-	labeledTextInput("Email", "you@example.com", a.AuthEmail, false, nil)
-	a.passwordField("Password", "Enter your password", a.AuthPassword, a.SubmitAuth)
+	labeledTextInput(a.t("auth.email_label"), a.t("auth.email_placeholder"), a.AuthEmail, false, nil)
+	a.passwordField(a.t("auth.password_label"), a.t("auth.password_signin_placeholder"), a.AuthPassword, a.SubmitAuth)
 
-	ui.Checkbox(a.AuthRemember, "Keep me signed in on this computer").Style(s.FontSize(13))
+	ui.Checkbox(a.AuthRemember, a.t("auth.remember_me")).Style(s.FontSize(13))
 
-	ActionButton("Sign in", nil, "primary", a.SubmitAuth).
+	ActionButton(a.t("auth.sign_in_submit"), nil, "primary", a.SubmitAuth).
 		Style(s.Width(s.Fill), s.Padding(11, 16)).
 		Disabled(a.AuthBusy)
 
 	ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
-		ui.Text("Need a new local account?").Style(s.FontSize(12), s.TextColor(colorDim))
-		ui.Button("Create account").Style(styleQuietBtn, s.TextColor(colorAccent), s.FontSize(12)).OnClick(func() {
+		ui.Text(a.t("auth.need_account")).Style(s.FontSize(12), s.TextColor(colorDim))
+		ui.Button(a.t("auth.create_submit")).Style(styleQuietBtn, s.TextColor(colorAccent), s.FontSize(12)).OnClick(func() {
 			a.AuthError.Set("")
 			a.AuthMode.Set(AuthCreateAccount)
 		})
@@ -299,7 +294,7 @@ func (a *App) passwordField(label, placeholder string, sig *ui.Signal[string], o
 	ui.Column().Style(s.Gap(6), s.Width(s.Fill)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
 			ui.Text(label).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
-			ui.Button("").Label("Toggle password visibility").Style(
+			ui.Button("").Label(a.t("auth.toggle_password_visibility")).Style(
 				s.Padding(2, 6),
 				s.Radius(5),
 				s.Background(s.Transparent),
@@ -318,9 +313,9 @@ func (a *App) passwordField(label, placeholder string, sig *ui.Signal[string], o
 					}).Style(s.Width(13), s.Height(13))
 					ui.Text(func() string {
 						if a.AuthShowPassword.Get() {
-							return "Hide"
+							return a.t("auth.hide")
 						}
-						return "Show"
+						return a.t("auth.show")
 					}).Style(s.FontSize(12))
 				})
 			})

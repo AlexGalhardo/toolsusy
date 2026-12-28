@@ -105,7 +105,7 @@ func (a *App) SaveDataOutputAsync() {
 	go func() {
 		target, err := a.host.SaveFile(defaultName)
 		if err != nil {
-			post(func() { a.DataNotice.Set("Save failed: " + err.Error()) })
+			post(func() { a.DataNotice.Set(a.t("data.save_failed_detail", err.Error())) })
 			return
 		}
 		if strings.TrimSpace(target) == "" {
@@ -115,25 +115,25 @@ func (a *App) SaveDataOutputAsync() {
 			_ = os.MkdirAll(outDir, 0o755)
 			f, p, createErr := createUniqueFile(outDir, defaultName, ext)
 			if createErr != nil {
-				post(func() { a.DataNotice.Set("Save failed: " + createErr.Error()) })
+				post(func() { a.DataNotice.Set(a.t("data.save_failed_detail", createErr.Error())) })
 				return
 			}
 			_, wErr := f.WriteString(res.Output)
 			cErr := f.Close()
 			if wErr != nil || cErr != nil {
 				_ = os.Remove(p)
-				post(func() { a.DataNotice.Set("Save failed") })
+				post(func() { a.DataNotice.Set(a.t("data.save_failed")) })
 				return
 			}
-			post(func() { a.DataNotice.Set("Saved to " + filepath.Base(p)) })
+			post(func() { a.DataNotice.Set(a.t("common.saved_to", filepath.Base(p))) })
 			return
 		}
 
 		if err := os.WriteFile(target, []byte(res.Output), 0o644); err != nil {
-			post(func() { a.DataNotice.Set("Save failed: " + err.Error()) })
+			post(func() { a.DataNotice.Set(a.t("data.save_failed_detail", err.Error())) })
 			return
 		}
-		post(func() { a.DataNotice.Set("Saved to " + filepath.Base(target)) })
+		post(func() { a.DataNotice.Set(a.t("common.saved_to", filepath.Base(target))) })
 	}()
 }
 
@@ -145,7 +145,7 @@ func (a *App) PickPDFsAsync() {
 	go func() {
 		paths, err := a.host.PickPDFs()
 		if err != nil {
-			post(func() { a.PDFError.Set("Could not open PDF picker: " + err.Error()) })
+			post(func() { a.PDFError.Set(a.t("pdf.picker_failed", err.Error())) })
 			return
 		}
 		if len(paths) == 0 {
@@ -281,13 +281,13 @@ func (a *App) StartPDFMerge() {
 	}
 
 	if !a.backend.PDFs().Available() {
-		a.PDFError.Set("qpdf is not installed on this computer, so PDFs cannot be merged.")
+		a.PDFError.Set(a.t("pdf.engine_missing_reason"))
 		return
 	}
 
 	files := slices.Clone(a.PDFFiles.Peek())
 	if len(files) < 2 {
-		a.PDFError.Set("Add at least two PDF files to merge.")
+		a.PDFError.Set(a.t("pdf.err_need_two"))
 		return
 	}
 
@@ -346,14 +346,14 @@ func (a *App) StartPDFMerge() {
 			if err != nil {
 				a.PDFStatus.Set(BatchError)
 				if cancelled {
-					a.PDFError.Set("Merge cancelled.")
+					a.PDFError.Set(a.t("pdf.err_cancelled"))
 				} else {
 					a.PDFError.Set(err.Error())
 				}
 				runs, rErr := a.backend.RecordRun(RecentRun{
 					ID:        fmt.Sprintf("pdf-%d", time.Now().UnixNano()),
-					Name:      fmt.Sprintf("%d PDFs", len(infos)),
-					Tool:      "Merge PDFs",
+					Name:      a.t("pdf.many_pdfs", len(infos)),
+					Tool:      a.t("pdf.title"),
 					ToolName:  "pdf-merge",
 					RouteSrc:  "PDF",
 					RouteDst:  "PDF",
@@ -377,11 +377,14 @@ func (a *App) StartPDFMerge() {
 			a.PDFResult.Set(res)
 			a.PDFStatus.Set(BatchFinished)
 
-			detail := fmt.Sprintf("%d pages · %s · in %.1f s", res.Pages, FormatBytes(res.BytesOut), res.Elapsed.Seconds())
+			detail := a.t("pdf.history_detail_no_pages", FormatBytes(res.BytesOut), res.Elapsed.Seconds())
+			if res.Pages > 0 {
+				detail = a.t("pdf.history_detail_pages", res.Pages, FormatBytes(res.BytesOut), res.Elapsed.Seconds())
+			}
 			runs, rErr := a.backend.RecordRun(RecentRun{
 				ID:        fmt.Sprintf("pdf-%d", time.Now().UnixNano()),
 				Name:      res.OutputName,
-				Tool:      "Merge PDFs",
+				Tool:      a.t("pdf.title"),
 				ToolName:  "pdf-merge",
 				RouteSrc:  "PDF",
 				RouteDst:  "PDF",
@@ -415,7 +418,7 @@ func (a *App) PickMediaAsync() {
 	go func() {
 		paths, err := a.host.PickMedia()
 		if err != nil {
-			post(func() { a.VideoError.Set("Could not open media picker: " + err.Error()) })
+			post(func() { a.VideoError.Set(a.t("video.picker_failed", err.Error())) })
 			return
 		}
 		if len(paths) == 0 {
@@ -539,7 +542,7 @@ func (a *App) StartVideoCompress(retryOnly bool) {
 	}
 
 	if !a.backend.Media().Available() {
-		a.VideoError.Set("ffmpeg and ffprobe are not installed on this computer.")
+		a.VideoError.Set(a.t("video.engine_missing_short"))
 		return
 	}
 
@@ -595,7 +598,7 @@ func (a *App) StartVideoCompress(retryOnly bool) {
 						if ev.Outcome.Err != nil {
 							cur[idx].Status = FileFailed
 							if errors.Is(ev.Outcome.Err, context.Canceled) {
-								cur[idx].ErrorText = "Cancelled."
+								cur[idx].ErrorText = a.t("common.cancelled")
 							} else {
 								cur[idx].ErrorText = ev.Outcome.Err.Error()
 							}
@@ -649,24 +652,24 @@ func (a *App) StartVideoCompress(retryOnly bool) {
 			switch {
 			case failCount > 0 || cancelled:
 				a.VideoStatus.Set(BatchError)
-				a.VideoSummary.Set(fmt.Sprintf("%d of %d done", okCount, len(cur)))
-				a.VideoDetail.Set(fmt.Sprintf("%d failed: see the highlighted rows below", failCount))
+				a.VideoSummary.Set(a.t("common.done_of_total", okCount, len(cur)))
+				a.VideoDetail.Set(a.t("common.failed_rows_detail", failCount))
 			default:
 				a.VideoStatus.Set(BatchFinished)
 				savedPct := 0
 				if totalIn > 0 && totalOut < totalIn {
 					savedPct = int((totalIn - totalOut) * 100 / totalIn)
 				}
-				lbl := "files"
 				if okCount == 1 {
-					lbl = "file"
+					a.VideoSummary.Set(a.t("video.summary_done_one"))
+				} else {
+					a.VideoSummary.Set(a.t("video.summary_done_many", okCount))
 				}
-				a.VideoSummary.Set(fmt.Sprintf("%d %s done", okCount, lbl))
-				a.VideoDetail.Set(fmt.Sprintf("%s to %s, %d%% smaller, in %.1f s",
+				a.VideoDetail.Set(a.t("common.size_summary",
 					FormatBytes(totalIn), FormatBytes(totalOut), savedPct, elapsed.Seconds()))
 			}
 
-			runName := fmt.Sprintf("%d media files", len(outcomes))
+			runName := a.t("video.history_many", len(outcomes))
 			srcTag := "MEDIA"
 			dstTag := "MP4"
 			if len(toRun) == 1 {
@@ -680,7 +683,7 @@ func (a *App) StartVideoCompress(retryOnly bool) {
 			runs, err := a.backend.RecordRun(RecentRun{
 				ID:        fmt.Sprintf("vid-%d", time.Now().UnixNano()),
 				Name:      runName,
-				Tool:      "Compress media",
+				Tool:      a.t("video.history_tool"),
 				ToolName:  "video-compress",
 				RouteSrc:  srcTag,
 				RouteDst:  dstTag,

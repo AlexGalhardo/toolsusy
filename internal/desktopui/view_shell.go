@@ -68,49 +68,49 @@ func (a *App) shellView() {
 func (a *App) sidebarView() {
 	toolNav := []navItemSpec{
 		{
-			key: "images", label: "Images", icon: iconImage,
+			key: "images", label: a.t("shell.nav_images"), icon: iconImage,
 			badge:    strconv.Itoa(CountToolsInGroups(a.catalog, catalog.GroupImages)),
 			onSelect: func() { a.OpenHome(catalog.GroupImages, "images") },
 		},
 		{
-			key: "media", label: "Video & audio", icon: iconFilm,
+			key: "media", label: a.t("shell.nav_media"), icon: iconFilm,
 			badge:    strconv.Itoa(CountToolsInGroups(a.catalog, catalog.GroupVideo)),
 			onSelect: func() { a.OpenHome(catalog.GroupVideo, "media") },
 		},
 		{
-			key: "pdf", label: "PDF tools", icon: iconFileText,
+			key: "pdf", label: a.t("shell.nav_pdf"), icon: iconFileText,
 			badge:    strconv.Itoa(CountToolsInGroups(a.catalog, catalog.GroupDocuments)),
 			onSelect: func() { a.OpenHome(catalog.GroupDocuments, "pdf") },
 		},
 		{
-			key: "archives", label: "Archives", icon: iconArchive,
+			key: "archives", label: a.t("shell.nav_archives"), icon: iconArchive,
 			badge:    strconv.Itoa(CountToolsInGroups(a.catalog, catalog.GroupArchives)),
 			onSelect: func() { a.OpenHome(catalog.GroupArchives, "archives") },
 		},
 		{
-			key: "download", label: "Download media", icon: iconDownload,
+			key: "download", label: a.t("shell.nav_download"), icon: iconDownload,
 			onSelect: func() { a.OpenTool("video-download") },
 		},
 		{
-			key: "dev", label: "Developer tools", icon: iconCodeXML,
+			key: "dev", label: a.t("shell.nav_dev"), icon: iconCodeXML,
 			badge:    strconv.Itoa(CountToolsInGroups(a.catalog, catalog.GroupDeveloper, catalog.GroupBrazil, catalog.GroupLLM)),
 			onSelect: func() { a.OpenHome(catalog.GroupDeveloper, "dev") },
 		},
 		{
-			key: "transcribe", label: "Transcription", icon: iconCaptions, soon: true,
+			key: "transcribe", label: a.t("shell.nav_transcribe"), icon: iconCaptions, soon: true,
 			onSelect: func() {
-				a.OpenComingSoon("transcribe", "Transcription",
-					"Local speech-to-text with whisper.cpp and API providers is planned for a future slice.", "transcribe")
+				a.OpenComingSoon("transcribe", a.t("shell.nav_transcribe"),
+					a.t("shell.transcribe_soon_detail"), "transcribe")
 			},
 		},
 	}
 
 	appNav := []navItemSpec{
-		{key: "history", label: "Queue & history", icon: iconHistory, onSelect: a.OpenHistory},
-		{key: "learn", label: "Learn", icon: iconBookOpen, onSelect: a.OpenLearn},
-		{key: "assistants", label: "Assistants", icon: iconBot, onSelect: a.OpenAssistants},
-		{key: "changelog", label: "Changelog", icon: iconSparkles, onSelect: a.OpenChangelog},
-		{key: "settings", label: "Settings", icon: iconSettings, onSelect: a.OpenSettings},
+		{key: "history", label: a.t("shell.nav_history"), icon: iconHistory, onSelect: a.OpenHistory},
+		{key: "learn", label: a.t("shell.nav_learn"), icon: iconBookOpen, onSelect: a.OpenLearn},
+		{key: "assistants", label: a.t("shell.nav_assistants"), icon: iconBot, onSelect: a.OpenAssistants},
+		{key: "changelog", label: a.t("shell.nav_changelog"), icon: iconSparkles, onSelect: a.OpenChangelog},
+		{key: "settings", label: a.t("shell.nav_settings"), icon: iconSettings, onSelect: a.OpenSettings},
 	}
 
 	ui.Column().Style(
@@ -145,14 +145,14 @@ func (a *App) fullSidebarContent(toolNav, appNav []navItemSpec) {
 		s.Align(s.Center),
 	).Children(func() {
 		BrandMark(28, true)
-		ui.Button("").Label("Collapse sidebar").Tooltip("Collapse sidebar").Style(styleIconBtn).OnClick(a.ToggleCompactRail).Children(func() {
+		ui.Button("").Label(a.t("shell.collapse_sidebar")).Tooltip(a.t("shell.collapse_sidebar")).Style(styleIconBtn).OnClick(a.ToggleCompactRail).Children(func() {
 			ui.Icon(iconPanelClose).Style(s.Width(16), s.Height(16))
 		})
 	})
 
 	// Quick search button matching design/v1/shell.py.
 	ui.Box().Style(s.Padding(0, 12, 10, 12)).Children(func() {
-		ui.ButtonBase().Label("Search tools shortcut").Style(
+		ui.ButtonBase().Label(a.t("shell.search_shortcut_label")).Style(
 			s.Width(s.Fill),
 			s.Padding(7, 10),
 			s.Radius(8),
@@ -166,7 +166,7 @@ func (a *App) fullSidebarContent(toolNav, appNav []navItemSpec) {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 					ui.Icon(iconSearch).Style(s.Width(14), s.Height(14), s.TextColor(colorDim))
-					ui.Text("Search tools").Style(s.FontSize(13), s.TextColor(colorDim))
+					ui.Text(a.t("shell.search_tools")).Style(s.FontSize(13), s.TextColor(colorDim))
 				})
 				ui.Box().Style(
 					s.Padding(2, 6),
@@ -184,11 +184,11 @@ func (a *App) fullSidebarContent(toolNav, appNav []navItemSpec) {
 	ui.ScrollView().Style(s.Grow(1), s.Padding(2, 10)).Children(func() {
 		ui.Column().Style(s.Gap(2)).Children(func() {
 			a.sidebarNavItem(navItemSpec{
-				key: "home", label: "Home", icon: iconHouse,
+				key: "home", label: a.t("shell.home"), icon: iconHouse,
 				onSelect: func() { a.OpenHome("", "home") },
 			})
 
-			ui.Text("TOOLS").Style(
+			ui.Text(a.t("shell.tools_heading")).Style(
 				s.FontSize(11),
 				s.FontWeight(s.Semibold),
 				s.TextColor(colorDim),
@@ -227,8 +227,8 @@ func (a *App) fullSidebarContent(toolNav, appNav []navItemSpec) {
 			s.BorderColor(colorLine),
 			s.Gap(3),
 		).Children(func() {
-			a.themeToggleSegment("Light", iconSun, false)
-			a.themeToggleSegment("Dark", iconMoon, true)
+			a.themeToggleSegment(a.t("shell.theme_light"), a.t("auth.light_theme"), iconSun, false)
+			a.themeToggleSegment(a.t("shell.theme_dark"), a.t("auth.dark_theme"), iconMoon, true)
 		})
 
 		// Account + version + Sign out.
@@ -259,13 +259,13 @@ func (a *App) fullSidebarContent(toolNav, appNav []navItemSpec) {
 						if n := a.UserName.Get(); n != "" {
 							return n
 						}
-						return "Local user"
+						return a.t("shell.local_user")
 					}).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText), s.SingleLine(true))
 					ui.Text(a.Version()).Style(styleMono, s.FontSize(11), s.TextColor(colorDim))
 				})
 			})
 
-			ui.Button("").Label("Sign out").Tooltip("Sign out").Style(styleIconBtn).OnClick(a.SignOut).Children(func() {
+			ui.Button("").Label(a.t("shell.sign_out")).Tooltip(a.t("shell.sign_out")).Style(styleIconBtn).OnClick(a.SignOut).Children(func() {
 				ui.Icon(iconLogOut).Style(s.Width(16), s.Height(16))
 			})
 		})
@@ -276,14 +276,14 @@ func (a *App) compactSidebarContent(toolNav, appNav []navItemSpec) {
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Padding(16, 8), s.Gap(8)).Children(func() {
 		BrandMark(30, false)
 
-		ui.Button("").Label("Expand sidebar").Tooltip("Expand sidebar").Style(styleIconBtn).OnClick(a.ToggleCompactRail).Children(func() {
+		ui.Button("").Label(a.t("shell.expand_sidebar")).Tooltip(a.t("shell.expand_sidebar")).Style(styleIconBtn).OnClick(a.ToggleCompactRail).Children(func() {
 			ui.Icon(iconPanelOpen).Style(s.Width(18), s.Height(18))
 		})
 
 		ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 			ui.Column().Style(s.Align(s.Center), s.Gap(4)).Children(func() {
 				a.compactNavItem(navItemSpec{
-					key: "home", label: "Home", icon: iconHouse,
+					key: "home", label: a.t("shell.home"), icon: iconHouse,
 					onSelect: func() { a.OpenHome("", "home") },
 				})
 				for _, item := range toolNav {
@@ -298,7 +298,7 @@ func (a *App) compactSidebarContent(toolNav, appNav []navItemSpec) {
 			})
 		})
 
-		ui.Button("").Label("Toggle theme").Tooltip("Switch Light/Dark theme").Style(styleIconBtnBordered).OnClick(a.ToggleTheme).Children(func() {
+		ui.Button("").Label(a.t("auth.toggle_theme")).Tooltip(a.t("shell.theme_switch_tooltip")).Style(styleIconBtnBordered).OnClick(a.ToggleTheme).Children(func() {
 			ui.Icon(func() *ui.SVG {
 				if a.Dark.Get() {
 					return iconSun
@@ -351,7 +351,7 @@ func (a *App) sidebarNavItem(item navItemSpec) {
 			})
 
 			if it.soon {
-				StateTag("Soon", ToneMuted, nil)
+				StateTag(a.t("shell.soon"), ToneMuted, nil)
 			} else if it.badge != "" {
 				ui.Text(it.badge).Style(styleMono, s.FontSize(12), s.TextColor(colorDim))
 			}
@@ -388,8 +388,8 @@ func (a *App) compactNavItem(item navItemSpec) {
 	})
 }
 
-func (a *App) themeToggleSegment(label string, ico *ui.SVG, isDark bool) {
-	ui.ButtonBase().Label(label+" theme").Style(
+func (a *App) themeToggleSegment(label, accessibleLabel string, ico *ui.SVG, isDark bool) {
+	ui.ButtonBase().Label(accessibleLabel).Style(
 		s.Grow(1),
 		s.Padding(5, 8),
 		s.Radius(6),
@@ -446,7 +446,7 @@ func (a *App) pageHeader(crumb, title, subtitle string, extraActions func()) {
 			if extraActions != nil {
 				extraActions()
 			}
-			ui.Button("").Label("Toggle fullscreen").Tooltip("Toggle fullscreen & compact rail").Style(styleIconBtnBordered).OnClick(a.ToggleFullScreen).Children(func() {
+			ui.Button("").Label(a.t("shell.toggle_fullscreen")).Tooltip(a.t("shell.toggle_fullscreen_tooltip")).Style(styleIconBtnBordered).OnClick(a.ToggleFullScreen).Children(func() {
 				ui.Icon(func() *ui.SVG {
 					if a.Rail.Get() || a.FullScreen.Get() {
 						return iconMinimize
@@ -460,11 +460,11 @@ func (a *App) pageHeader(crumb, title, subtitle string, extraActions func()) {
 
 func (a *App) comingSoonView() {
 	a.pageHeader(
-		"Not available yet",
+		a.t("shell.coming_soon_crumb"),
 		a.ComingSoonTitle.Peek(),
-		"This page is not in the desktop app yet.",
+		a.t("shell.coming_soon_subtitle"),
 		func() {
-			ActionButton("Back to Home", iconChevronLeft, "secondary", func() {
+			ActionButton(a.t("shell.back_to_home"), iconChevronLeft, "secondary", func() {
 				a.OpenHome("", "home")
 			})
 		},
@@ -479,7 +479,7 @@ func (a *App) comingSoonView() {
 		s.Justify(s.Center),
 		s.Gap(14),
 	).Children(func() {
-		StateTag("Coming soon in native UI", ToneAccent, iconSparkles)
+		StateTag(a.t("shell.coming_soon_badge"), ToneAccent, iconSparkles)
 		ui.Text(a.ComingSoonTitle).Style(s.FontSize(20), s.FontWeight(s.Bold), s.TextColor(colorText))
 		ui.Text(a.ComingSoonDetail).Style(
 			s.FontSize(14),
@@ -490,10 +490,10 @@ func (a *App) comingSoonView() {
 		)
 
 		ui.Row().Style(s.Gap(10), s.Padding(8, 0, 0, 0)).Children(func() {
-			ActionButton("Open Image Convert", iconImage, "primary", func() {
+			ActionButton(a.t("shell.open_image_convert"), iconImage, "primary", func() {
 				a.OpenTool("image-convert")
 			})
-			ActionButton("Back to Home", iconHouse, "secondary", func() {
+			ActionButton(a.t("shell.back_to_home"), iconHouse, "secondary", func() {
 				a.OpenHome("", "home")
 			})
 		})

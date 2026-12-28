@@ -9,11 +9,11 @@ import (
 
 func (a *App) videoCompressView() {
 	a.pageHeader(
-		"Video & audio  /  Compress a video or audio file",
-		"Compress a video or audio file",
-		"Makes a video or audio file smaller and reports how much was saved. If it cannot be improved, you keep the original.",
+		a.t("video.crumb"),
+		a.t("video.title"),
+		a.t("video.subtitle"),
 		func() {
-			ui.Button("").Label("Toggle video favourite").Style(styleSecondaryBtn).OnClick(func() {
+			ui.Button("").Label(a.t("video.toggle_favourite")).Style(styleSecondaryBtn).OnClick(func() {
 				a.ToggleFavorite("video-compress")
 			}).Children(func() {
 				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
@@ -30,9 +30,9 @@ func (a *App) videoCompressView() {
 					}))
 					ui.Text(func() string {
 						if a.IsFavorite("video-compress") {
-							return "Favourited"
+							return a.t("common.favourited")
 						}
-						return "Favourite"
+						return a.t("common.favourite")
 					}).Style(s.FontSize(13), s.FontWeight(s.Semibold))
 				})
 			})
@@ -78,7 +78,7 @@ func (a *App) videoFilesPanel() {
 						ui.Icon(iconCircleAlert).Style(s.Width(15), s.Height(15), s.TextColor(colorDanger), s.NoShrink(true))
 						ui.Text(a.VideoError).Style(s.FontSize(12), s.TextColor(colorDanger))
 					})
-					ui.Button("").Label("Dismiss media error").Style(styleIconBtn, s.Padding(3)).OnClick(func() {
+					ui.Button("").Label(a.t("video.dismiss_error")).Style(styleIconBtn, s.Padding(3)).OnClick(func() {
 						a.VideoError.Set("")
 					}).Children(func() {
 						ui.Icon(iconX).Style(s.Width(14), s.Height(14), s.TextColor(colorDanger))
@@ -126,19 +126,19 @@ func (a *App) videoEmptyZone() {
 			).Children(func() {
 				ui.Icon(iconFilm).Style(s.Width(28), s.Height(28), s.TextColor(colorAccent))
 			})
-			ui.Text("Drop videos or audio here").Style(s.FontSize(19), s.FontWeight(s.Bold), s.TextColor(colorText))
-			ui.Text("MP4, WebM, MKV, MOV, AVI, MP3, WAV, FLAC, OGG or AAC").Style(
+			ui.Text(a.t("video.drop_title")).Style(s.FontSize(19), s.FontWeight(s.Bold), s.TextColor(colorText))
+			ui.Text(a.t("video.drop_subtitle")).Style(
 				s.FontSize(13),
 				s.TextColor(colorMuted),
 				s.TextAlign(s.Center),
 			)
-			ActionButton("Choose media files", iconFolderOpen, "secondary", a.PickMediaAsync)
+			ActionButton(a.t("video.choose_media"), iconFolderOpen, "secondary", a.PickMediaAsync)
 
 			ui.Row().Style(s.Width(s.Fill), s.MaxWidth(440), s.Gap(8), s.Align(s.Center)).Children(func() {
 				ui.TextInput(a.VideoPathDraft).
-					Placeholder("Or paste a video or audio file path and press Enter").
+					Placeholder(a.t("video.path_placeholder")).
 					OnSubmit(a.AddMediaPathFromDraft).
-					Label("Media file path").
+					Label(a.t("video.path_label")).
 					Style(
 						s.Grow(1),
 						s.Padding(7, 10),
@@ -149,12 +149,12 @@ func (a *App) videoEmptyZone() {
 						s.TextColor(colorText),
 						s.FontSize(12),
 					)
-				ActionButton("Add media path", iconPlus, "secondary", a.AddMediaPathFromDraft)
+				ActionButton(a.t("video.add_path"), iconPlus, "secondary", a.AddMediaPathFromDraft)
 			})
 
 			ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Padding(6, 0, 0, 0)).Children(func() {
 				ui.Icon(iconLock).Style(s.Width(13), s.Height(13), s.TextColor(colorDim))
-				ui.Text("Files stay on this computer").Style(s.FontSize(12), s.TextColor(colorDim))
+				ui.Text(a.t("common.files_stay_local")).Style(s.FontSize(12), s.TextColor(colorDim))
 			})
 		})
 	})
@@ -182,16 +182,16 @@ func (a *App) videoListZone(status BatchStatus) {
 				files := a.VideoFiles.Get()
 				switch status {
 				case BatchRunning:
-					return "Compressing"
+					return a.t("video.compressing")
 				case BatchFinished, BatchError:
 					if sum := a.VideoSummary.Get(); sum != "" {
 						return sum
 					}
 				}
 				if len(files) == 1 {
-					return "1 file"
+					return a.t("video.one_file")
 				}
-				return fmt.Sprintf("%d files", len(files))
+				return a.t("video.many_files", len(files))
 			}).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(colorText))
 
 			ui.Text(func() string {
@@ -204,7 +204,7 @@ func (a *App) videoListZone(status BatchStatus) {
 							done++
 						}
 					}
-					return fmt.Sprintf("%d of %d done", done, len(files))
+					return a.t("common.done_of_total", done, len(files))
 				case BatchFinished, BatchError:
 					return a.VideoDetail.Get()
 				default:
@@ -219,10 +219,10 @@ func (a *App) videoListZone(status BatchStatus) {
 
 		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			if status == BatchFiles || status == BatchError {
-				ActionButton("Add files", iconPlus, "secondary", a.PickMediaAsync)
+				ActionButton(a.t("common.add_files"), iconPlus, "secondary", a.PickMediaAsync)
 			}
 			if status != BatchRunning {
-				ActionButton("Clear", iconTrash, "quiet", a.ClearMedia)
+				ActionButton(a.t("common.clear"), iconTrash, "quiet", a.ClearMedia)
 			}
 		})
 	})
@@ -290,7 +290,7 @@ func (a *App) videoFileRow(item QueuedMedia, batchStatus BatchStatus) {
 				if failed {
 					ui.Text(q.ErrorText).Style(s.FontSize(12), s.TextColor(colorDanger))
 				} else if q.Status == FileDone && !q.Smaller {
-					ui.Text("Already optimal: the original was kept").Style(s.FontSize(12), s.TextColor(colorWarn))
+					ui.Text(a.t("video.already_optimal")).Style(s.FontSize(12), s.TextColor(colorWarn))
 				} else {
 					ui.Text(q.Info.MediaSummary()).Style(s.FontSize(12), s.TextColor(colorMuted), s.SingleLine(true))
 				}
@@ -305,26 +305,26 @@ func (a *App) videoFileRow(item QueuedMedia, batchStatus BatchStatus) {
 					dst = "MP3"
 				}
 				RouteBadge(q.Info.FormatTag, dst, true)
-				ui.Button("").Label("Remove " + q.Info.Name).Style(styleIconBtn).OnClick(func() {
+				ui.Button("").Label(a.t("common.remove_item", q.Info.Name)).Style(styleIconBtn).OnClick(func() {
 					a.RemoveMedia(q.ID)
 				}).Children(func() {
 					ui.Icon(iconX).Style(s.Width(14), s.Height(14))
 				})
 			case FileWaiting:
-				StateTag("Waiting for a free core", ToneMuted, iconClock)
+				StateTag(a.t("common.waiting_free_core"), ToneMuted, iconClock)
 			case FileRunning:
-				StateTag("Compressing", ToneAccent, iconRefresh)
+				StateTag(a.t("video.compressing"), ToneAccent, iconRefresh)
 			case FileDone:
 				ui.Text(FormatBytes(q.BytesOut)).Style(styleMono, s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorText))
 				if q.Smaller && q.SavedPct > 0 {
-					StateTag(fmt.Sprintf("%d%% smaller", q.SavedPct), ToneOk, iconArrowDown)
+					StateTag(a.t("common.pct_smaller", q.SavedPct), ToneOk, iconArrowDown)
 				} else {
-					StateTag("0% · Kept", ToneWarn, iconCheck)
+					StateTag(a.t("video.kept_badge"), ToneWarn, iconCheck)
 				}
 			case FileFailed:
-				StateTag("Failed", ToneDanger, iconCircleAlert)
+				StateTag(a.t("common.failed"), ToneDanger, iconCircleAlert)
 				if batchStatus != BatchRunning {
-					ui.Button("").Label("Remove " + q.Info.Name).Style(styleIconBtn).OnClick(func() {
+					ui.Button("").Label(a.t("common.remove_item", q.Info.Name)).Style(styleIconBtn).OnClick(func() {
 						a.RemoveMedia(q.ID)
 					}).Children(func() {
 						ui.Icon(iconX).Style(s.Width(14), s.Height(14))
@@ -348,14 +348,14 @@ func (a *App) videoOptionsPanel() {
 		s.Gap(14),
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
-			ui.Text("Options & how it works").Style(s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(colorText))
+			ui.Text(a.t("video.options_title")).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(colorText))
 			ui.Show(locked, func() {
-				StateTag("Locked while running", ToneMuted, iconLock)
+				StateTag(a.t("common.locked_while_running"), ToneMuted, iconLock)
 			})
 		})
 
 		if !media.Available() {
-			EngineMissing("ffmpeg and ffprobe are not installed on this computer, so video and audio cannot be compressed.")
+			a.engineMissing(a.t("video.engine_missing_reason"))
 		}
 
 		for _, card := range []struct {
@@ -363,9 +363,9 @@ func (a *App) videoOptionsPanel() {
 			title string
 			body  string
 		}{
-			{iconFilm, "Video becomes MP4", "Re-encoded with H.264 + AAC only if the result is smaller."},
-			{iconAudioLines, "Audio becomes MP3", "Chosen from real media streams, not from the filename."},
-			{iconShieldCheck, "Never larger", "If a file is already optimal, you keep the original and see 0% saved."},
+			{iconFilm, a.t("video.card_video_title"), a.t("video.card_video_body")},
+			{iconAudioLines, a.t("video.card_audio_title"), a.t("video.card_audio_body")},
+			{iconShieldCheck, a.t("video.card_never_larger_title"), a.t("video.card_never_larger_body")},
 		} {
 			c := card
 			ui.Row().Style(s.Gap(10), s.Align(s.Start)).Children(func() {
@@ -389,6 +389,10 @@ func (a *App) videoOptionsPanel() {
 
 		ui.Spacer()
 
+		engineLabel := media.EngineLabel()
+		if !media.Available() {
+			engineLabel = a.t("video.engine_not_installed")
+		}
 		ui.Row().Style(
 			s.Width(s.Fill),
 			s.Padding(8, 10),
@@ -399,8 +403,8 @@ func (a *App) videoOptionsPanel() {
 			s.Justify(s.SpaceBetween),
 			s.Align(s.Center),
 		).Children(func() {
-			ui.Text("Engine").Style(s.FontSize(12), s.TextColor(colorDim))
-			ui.Text(media.EngineLabel()).Style(styleMono, s.FontSize(11), s.TextColor(colorMuted))
+			ui.Text(a.t("common.engine")).Style(s.FontSize(12), s.TextColor(colorDim))
+			ui.Text(engineLabel).Style(styleMono, s.FontSize(11), s.TextColor(colorMuted))
 		})
 	})
 }
@@ -416,27 +420,27 @@ func (a *App) videoRunBar() {
 		s.NoShrink(true),
 	).Children(func() {
 		ui.Row().Style(s.Gap(14), s.Align(s.Center), s.Grow(1), s.MinWidth(0)).Children(func() {
-			CoreMeter(a.VideoActiveCore.Get, a.TotalCores)
+			a.coreMeter(a.VideoActiveCore.Get, a.TotalCores)
 			ui.Column().Style(s.Gap(2), s.MinWidth(0), s.Grow(1)).Children(func() {
 				ui.Text(func() string {
 					switch a.VideoStatus.Get() {
 					case BatchRunning:
-						return fmt.Sprintf("Using %d of %d CPU cores", a.VideoActiveCore.Get(), a.TotalCores)
+						return a.t("common.using_cores", a.VideoActiveCore.Get(), a.TotalCores)
 					case BatchFinished, BatchError:
-						return "All cores free"
+						return a.t("common.all_cores_free")
 					default:
-						return fmt.Sprintf("Will use up to %d of %d CPU cores", a.MaxCores, a.TotalCores)
+						return a.t("common.will_use_cores", a.MaxCores, a.TotalCores)
 					}
 				}).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
 				ui.Text(func() string {
-					return "Saves to " + shortOutputDir(a.OutputDir.Get())
+					return a.t("common.saves_to", shortOutputDir(a.OutputDir.Get()))
 				}).Style(s.FontSize(12), s.TextColor(colorMuted), s.SingleLine(true))
 			})
 		})
 
 		ui.Show(func() bool { return a.VideoStatus.Get() == BatchRunning }, func() {
 			ui.Row().Style(s.Gap(10), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				ui.ProgressBar(a.VideoProgress).Label("Compression progress").Style(s.Width(160), s.Height(6), s.Radius(3))
+				ui.ProgressBar(a.VideoProgress).Label(a.t("video.progress_label")).Style(s.Width(160), s.Height(6), s.Radius(3))
 				ui.Text(func() string {
 					return fmt.Sprintf("%.0f%%", a.VideoProgress.Get()*100)
 				}).Style(styleMono, s.FontSize(12), s.TextColor(colorText))
@@ -447,27 +451,27 @@ func (a *App) videoRunBar() {
 			ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 				switch status {
 				case BatchEmpty:
-					ActionButton("Save to…", iconFolder, "secondary", a.PickOutputDirAsync)
-					ActionButton("Compress", iconShrink, "primary", nil).Disabled(true)
+					ActionButton(a.t("common.save_to"), iconFolder, "secondary", a.PickOutputDirAsync)
+					ActionButton(a.t("video.compress"), iconShrink, "primary", nil).Disabled(true)
 				case BatchFiles:
-					ActionButton("Save to…", iconFolder, "secondary", a.PickOutputDirAsync)
+					ActionButton(a.t("common.save_to"), iconFolder, "secondary", a.PickOutputDirAsync)
 					ReactiveActionButton(func() string {
 						n := len(a.VideoFiles.Get())
 						if n == 1 {
-							return "Compress 1 file"
+							return a.t("video.compress_one")
 						}
-						return fmt.Sprintf("Compress %d files", n)
-					}, "Compress media", iconShrink, "primary", func() {
+						return a.t("video.compress_many", n)
+					}, a.t("video.compress_btn_label"), iconShrink, "primary", func() {
 						a.StartVideoCompress(false)
 					})
 				case BatchRunning:
-					ActionButton("Cancel all", iconX, "danger", a.CancelVideoCompress)
+					ActionButton(a.t("common.cancel_all"), iconX, "danger", a.CancelVideoCompress)
 				case BatchFinished:
-					ActionButton("Compress more", iconPlus, "secondary", a.ClearMedia)
-					ActionButton("Open folder", iconFolderOpen, "primary", a.OpenOutputFolder)
+					ActionButton(a.t("video.compress_more"), iconPlus, "secondary", a.ClearMedia)
+					ActionButton(a.t("common.open_folder"), iconFolderOpen, "primary", a.OpenOutputFolder)
 				case BatchError:
-					ActionButton("Open folder", iconFolderOpen, "secondary", a.OpenOutputFolder)
-					ActionButton("Retry failed", iconRefresh, "primary", func() {
+					ActionButton(a.t("common.open_folder"), iconFolderOpen, "secondary", a.OpenOutputFolder)
+					ActionButton(a.t("common.retry_failed"), iconRefresh, "primary", func() {
 						a.StartVideoCompress(true)
 					})
 				}

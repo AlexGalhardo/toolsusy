@@ -38,6 +38,8 @@ func (a *App) View() {
 		s.Height(s.Fill),
 		s.Background(colorBg),
 	).Children(func() {
-		ui.Show(a.SignedIn, a.shellView, a.authView)
+		ui.DynamicOn(a.Locale, func(_ Locale) {
+			ui.Show(a.SignedIn, a.shellView, a.authView)
+		})
 	})
 }

@@ -588,10 +588,16 @@ func defaultOutputDir() string {
 
 // PasswordStrength evaluates a password against Transylo's real policy
 // (requests.PasswordMinLength + 4 character classes) and returns a 0..4 segment
-// score, human-readable guidance, and semantic tone.
+// score, human-readable guidance in English, and semantic tone.
 func PasswordStrength(password string) (score int, label string, tone Tone) {
+	return PasswordStrengthForLocale(LocaleEN, password)
+}
+
+// PasswordStrengthForLocale evaluates a password against Transylo's policy and
+// returns guidance localized for loc.
+func PasswordStrengthForLocale(loc Locale, password string) (score int, label string, tone Tone) {
 	if password == "" {
-		return 0, "At least 8 characters with upper, lower, digit and symbol.", ToneMuted
+		return 0, Translate(loc, "auth.strength_hint"), ToneMuted
 	}
 
 	var upper, lower, digit, special bool
@@ -617,11 +623,11 @@ func PasswordStrength(password string) (score int, label string, tone Tone) {
 
 	length := len([]rune(password))
 	if length > requests.PasswordMaxLength {
-		return 1, fmt.Sprintf("Too long: maximum %d characters.", requests.PasswordMaxLength), ToneDanger
+		return 1, Translate(loc, "auth.strength_too_long", requests.PasswordMaxLength), ToneDanger
 	}
 
 	if length < requests.PasswordMinLength {
-		return min(classes, 2), fmt.Sprintf("Too short: %d of %d characters minimum.", length, requests.PasswordMinLength), ToneWarn
+		return min(classes, 2), Translate(loc, "auth.strength_too_short", length, requests.PasswordMinLength), ToneWarn
 	}
 
 	if err := requests.ValidatePassword(password); err != nil {
@@ -629,10 +635,10 @@ func PasswordStrength(password string) (score int, label string, tone Tone) {
 	}
 
 	if length >= 12 {
-		return 4, fmt.Sprintf("Strong: %d characters, meets all rules.", length), ToneOk
+		return 4, Translate(loc, "auth.strength_strong", length), ToneOk
 	}
 
-	return 3, fmt.Sprintf("Good: %d characters, meets all rules.", length), ToneOk
+	return 3, Translate(loc, "auth.strength_good", length), ToneOk
 }
 
 func formatAuthError(err error) string {

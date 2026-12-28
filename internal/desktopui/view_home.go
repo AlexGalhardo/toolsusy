@@ -8,14 +8,13 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
+	"github.com/AlexGalhardo/transylo/app/catalog"
 )
 
 func (a *App) homeView() {
-	subtitle := fmt.Sprintf(
-		"%d tools. Everything runs on this computer, except the ones marked Online.",
-		len(a.catalog),
-	)
-	a.pageHeader("", "What do you need to do?", subtitle, nil)
+	subtitle := a.t("home.subtitle", len(a.catalog))
+	a.pageHeader("", a.t("home.title"), subtitle, nil)
 
 	// Main two-column Home workspace: searchable tool index on left, drop/favourites/recent rail on right.
 	ui.Row().Style(
@@ -31,8 +30,8 @@ func (a *App) homeView() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 				var searchEl ui.Element
 				ui.SearchField(a.SearchQuery).
-					Placeholder("Search by name or format: try webp or merge").
-					Label("Search tools").
+					Placeholder(a.t("home.search_placeholder")).
+					Label(a.t("shell.search_tools")).
 					Ref(&searchEl).
 					Style(
 						s.Grow(1),
@@ -50,7 +49,7 @@ func (a *App) homeView() {
 				})
 
 				ui.Show(func() bool { return strings.TrimSpace(a.SearchQuery.Get()) != "" }, func() {
-					ActionButton("Clear search", iconX, "quiet", func() {
+					ActionButton(a.t("home.clear_search"), iconX, "quiet", func() {
 						a.SearchQuery.Set("")
 					})
 				})
@@ -61,7 +60,8 @@ func (a *App) homeView() {
 				ui.Row().Style(s.Wrap(true), s.GapX(8), s.GapY(6), s.Align(s.Center)).Children(func() {
 					for _, chip := range HomeCategories {
 						c := chip
-						ui.ButtonBase().Label(c.Label).Style(
+						chipLabel := a.categoryLabel(c.Key)
+						ui.ButtonBase().Label(chipLabel).Style(
 							s.Padding(5, 13),
 							s.Radius(999),
 							s.BorderWidth(1),
@@ -84,14 +84,14 @@ func (a *App) homeView() {
 						).OnClick(func() {
 							a.SelectedCategory.Set(c.Group)
 						}).Children(func() {
-							ui.Text(c.Label).Style(s.FontSize(12), s.NoWrap(true))
+							ui.Text(chipLabel).Style(s.FontSize(12), s.NoWrap(true))
 						})
 					}
 				})
 			}, func() {
 				ui.Text(func() string {
 					matches := FilterCatalog(a.catalog, a.SelectedCategory.Get(), a.SearchQuery.Get())
-					return fmt.Sprintf("%d tools match %q", len(matches), strings.TrimSpace(a.SearchQuery.Get()))
+					return a.t("home.tools_match", len(matches), strings.TrimSpace(a.SearchQuery.Get()))
 				}).Style(s.FontSize(13), s.TextColor(colorMuted))
 			})
 
@@ -107,8 +107,8 @@ func (a *App) homeView() {
 						if len(filtered) == 0 {
 							ui.Column().Style(s.Padding(32), s.Align(s.Center), s.Gap(8)).Children(func() {
 								ui.Icon(iconSearch).Style(s.Width(24), s.Height(24), s.TextColor(colorDim))
-								ui.Text("No tools match that filter").Style(s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(colorText))
-								ui.Text("Try a format name like PNG, PDF, MP4, or JSON.").Style(s.FontSize(13), s.TextColor(colorMuted))
+								ui.Text(a.t("home.no_tools_title")).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(colorText))
+								ui.Text(a.t("home.no_tools_hint")).Style(s.FontSize(13), s.TextColor(colorMuted))
 							})
 							return
 						}
@@ -123,7 +123,7 @@ func (a *App) homeView() {
 										s.Justify(s.SpaceBetween),
 										s.Align(s.Center),
 									).Children(func() {
-										ui.Text(strings.ToUpper(g.Label)).Style(
+										ui.Text(strings.ToUpper(a.groupLabel(g.Group))).Style(
 											s.FontSize(11),
 											s.FontWeight(s.Semibold),
 											s.TextColor(colorDim),
@@ -195,7 +195,7 @@ func (a *App) homeToolRow(entry ToolEntry) {
 								s.SingleLine(true),
 							)
 							if t.NativeReady {
-								StateTag("Native", ToneAccent, nil)
+								StateTag(a.t("home.native_badge"), ToneAccent, nil)
 							}
 						})
 						ui.Text(t.Summary).Style(s.FontSize(12), s.TextColor(colorDim), s.SingleLine(true))
@@ -203,7 +203,7 @@ func (a *App) homeToolRow(entry ToolEntry) {
 				})
 
 				ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-					OfflineBadge(t.Online)
+					a.offlineBadge(t.Online)
 					RouteBadge(t.RouteSrc, t.RouteDst, false)
 				})
 			})
@@ -211,8 +211,8 @@ func (a *App) homeToolRow(entry ToolEntry) {
 
 		// Favorite star toggle
 		ui.ButtonBase().
-			Label("Favourite "+t.Title).
-			Tooltip("Pin to Favourites").
+			Label(a.t("home.favourite_tool", t.Title)).
+			Tooltip(a.t("home.pin_to_favourites")).
 			Style(styleIconBtn, s.Padding(4)).
 			OnClick(func() { a.ToggleFavorite(t.Name) }).
 			Children(func() {
@@ -274,8 +274,8 @@ func (a *App) homeRightRail() {
 				).Children(func() {
 					ui.Icon(iconUpload).Style(s.Width(18), s.Height(18), s.TextColor(colorAccent))
 				})
-				ui.Text("Drop any image here").Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
-				ui.Text("Opens Image Convert with your files ready").Style(
+				ui.Text(a.t("home.drop_title")).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
+				ui.Text(a.t("home.drop_subtitle")).Style(
 					s.FontSize(12),
 					s.TextColor(colorMuted),
 					s.TextAlign(s.Center),
@@ -284,12 +284,12 @@ func (a *App) homeRightRail() {
 
 		// Favourites panel
 		ui.Column().Style(stylePanel, s.Width(s.Fill), s.Padding(14), s.Gap(8)).Children(func() {
-			ui.Text("Favourites").Style(s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(colorText))
+			ui.Text(a.t("home.favourites_heading")).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(colorText))
 
 			ui.Dynamic(func() {
 				favs := a.Favorites.Get()
 				if len(favs) == 0 {
-					ui.Text("Star any tool to pin it here.").Style(s.FontSize(12), s.TextColor(colorDim))
+					ui.Text(a.t("home.favourites_empty")).Style(s.FontSize(12), s.TextColor(colorDim))
 					return
 				}
 
@@ -308,7 +308,7 @@ func (a *App) homeRightRail() {
 							s.Justify(s.SpaceBetween),
 							s.Hover(s.Background(colorRaised)),
 						).Children(func() {
-							ui.ButtonBase().Label("Open favourite "+t.Title).Style(s.Grow(1), s.MinWidth(0)).OnClick(func() {
+							ui.ButtonBase().Label(a.t("home.open_favourite", t.Title)).Style(s.Grow(1), s.MinWidth(0)).OnClick(func() {
 								a.OpenTool(t.Name)
 							}).Children(func() {
 								ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
@@ -317,7 +317,7 @@ func (a *App) homeRightRail() {
 								})
 							})
 
-							ui.ButtonBase().Label("Unstar " + t.Title).Style(s.Padding(3)).OnClick(func() {
+							ui.ButtonBase().Label(a.t("home.unstar_tool", t.Title)).Style(s.Padding(3)).OnClick(func() {
 								a.ToggleFavorite(t.Name)
 							}).Children(func() {
 								ui.Icon(iconStarFilled).Style(s.Width(14), s.Height(14), s.TextColor(colorAccent))
@@ -331,15 +331,15 @@ func (a *App) homeRightRail() {
 		// Recent runs panel
 		ui.Column().Style(stylePanel, s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(14), s.Gap(8)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
-				ui.Text("Recent").Style(s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(colorText))
-				ui.Button("View history").Style(styleQuietBtn, s.Padding(2, 6), s.TextColor(colorAccent), s.FontSize(12)).OnClick(a.OpenHistory)
+				ui.Text(a.t("home.recent_heading")).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(colorText))
+				ui.Button(a.t("home.view_history")).Style(styleQuietBtn, s.Padding(2, 6), s.TextColor(colorAccent), s.FontSize(12)).OnClick(a.OpenHistory)
 			})
 
 			ui.ScrollView().Style(s.Grow(1)).Children(func() {
 				ui.Dynamic(func() {
 					runs := a.RecentRuns.Get()
 					if len(runs) == 0 {
-						ui.Text("No conversions yet. Your recent runs appear here.").Style(s.FontSize(12), s.TextColor(colorDim))
+						ui.Text(a.t("home.recent_empty")).Style(s.FontSize(12), s.TextColor(colorDim))
 						return
 					}
 
@@ -359,11 +359,11 @@ func (a *App) homeRightRail() {
 										lbl := r.Tool
 										tone := colorMuted
 										if !r.Success {
-											lbl += " failed"
+											lbl = a.t("home.run_failed", r.Tool)
 											tone = colorDanger
 										}
 										ui.Text(lbl).Style(s.FontSize(11), s.TextColor(tone), s.SingleLine(true))
-										ui.Text(relativeAge(r.At)).Style(s.FontSize(11), s.TextColor(colorDim), s.NoWrap(true))
+										ui.Text(a.relativeAge(r.At)).Style(s.FontSize(11), s.TextColor(colorDim), s.NoWrap(true))
 									})
 								})
 							})
@@ -375,7 +375,51 @@ func (a *App) homeRightRail() {
 	})
 }
 
-func relativeAge(t time.Time) string {
+func (a *App) categoryLabel(key string) string {
+	switch key {
+	case "all":
+		return a.t("home.cat_all")
+	case "images":
+		return a.t("home.cat_images")
+	case "media":
+		return a.t("home.cat_media")
+	case "pdf":
+		return a.t("home.cat_pdf")
+	case "archives":
+		return a.t("home.cat_archives")
+	case "dev":
+		return a.t("home.cat_dev")
+	case "brazil":
+		return a.t("home.cat_brazil")
+	case "llm":
+		return a.t("home.cat_llm")
+	default:
+		return key
+	}
+}
+
+func (a *App) groupLabel(group string) string {
+	switch group {
+	case catalog.GroupImages:
+		return a.t("home.group_images")
+	case catalog.GroupVideo:
+		return a.t("home.group_media")
+	case catalog.GroupArchives:
+		return a.t("home.group_archives")
+	case catalog.GroupDocuments:
+		return a.t("home.group_pdf")
+	case catalog.GroupDeveloper:
+		return a.t("home.group_dev")
+	case catalog.GroupBrazil:
+		return a.t("home.group_brazil")
+	case catalog.GroupLLM:
+		return a.t("home.group_llm")
+	default:
+		return displayGroupName(group)
+	}
+}
+
+func (a *App) relativeAge(t time.Time) string {
 	if t.IsZero() {
 		return ""
 	}
@@ -383,11 +427,11 @@ func relativeAge(t time.Time) string {
 	d := time.Since(t)
 	switch {
 	case d < time.Minute:
-		return "just now"
+		return a.t("common.just_now")
 	case d < time.Hour:
-		return fmt.Sprintf("%d min ago", int(d.Minutes()))
+		return a.t("common.min_ago", int(d.Minutes()))
 	case d < 24*time.Hour:
-		return fmt.Sprintf("%d h ago", int(d.Hours()))
+		return a.t("common.hours_ago", int(d.Hours()))
 	default:
 		return t.Format("Jan 2")
 	}
