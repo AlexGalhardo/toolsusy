@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/engine"
+	"github.com/AlexGalhardo/transylo/internal/engine"
 )
 
 // listener is a TCP server on the loopback of the test's own network

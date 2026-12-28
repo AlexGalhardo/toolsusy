@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/desktop"
+	"github.com/AlexGalhardo/transylo/internal/desktop"
 )
 
 func main() {

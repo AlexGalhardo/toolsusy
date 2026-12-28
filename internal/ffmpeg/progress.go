@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/engine"
+	"github.com/AlexGalhardo/transylo/internal/engine"
 )
 
 // Progress is one report from a running conversion.

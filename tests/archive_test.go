@@ -13,11 +13,11 @@ import (
 	"github.com/AlexGalhardo/vukem/orm"
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/vukem-tools/app/models"
-	"github.com/AlexGalhardo/vukem-tools/app/tools"
-	"github.com/AlexGalhardo/vukem-tools/bootstrap"
-	"github.com/AlexGalhardo/vukem-tools/internal/archive"
-	"github.com/AlexGalhardo/vukem-tools/internal/jobs"
+	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/transylo/app/tools"
+	"github.com/AlexGalhardo/transylo/bootstrap"
+	"github.com/AlexGalhardo/transylo/internal/archive"
+	"github.com/AlexGalhardo/transylo/internal/jobs"
 )
 
 // The archive tools' cross-cutting gates: the two directions end to end

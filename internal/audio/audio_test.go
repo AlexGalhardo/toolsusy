@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/audio"
-	"github.com/AlexGalhardo/vukem-tools/internal/engine"
-	"github.com/AlexGalhardo/vukem-tools/internal/ffmpeg"
-	"github.com/AlexGalhardo/vukem-tools/internal/testenv"
+	"github.com/AlexGalhardo/transylo/internal/audio"
+	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/transylo/internal/ffmpeg"
+	"github.com/AlexGalhardo/transylo/internal/testenv"
 )
 
 // engines finds ffmpeg and ffprobe, or skips with a reason that says where to

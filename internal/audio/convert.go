@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/engine"
-	"github.com/AlexGalhardo/vukem-tools/internal/ffmpeg"
+	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/transylo/internal/ffmpeg"
 )
 
 // Result is what a conversion produced.

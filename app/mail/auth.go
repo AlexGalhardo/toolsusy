@@ -7,7 +7,7 @@ import (
 
 	"github.com/AlexGalhardo/vukem/mail"
 
-	"github.com/AlexGalhardo/vukem-tools/app/models"
+	"github.com/AlexGalhardo/transylo/app/models"
 )
 
 // VerifyEmail asks a new user to confirm their address.

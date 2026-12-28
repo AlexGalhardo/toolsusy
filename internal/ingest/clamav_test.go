@@ -8,8 +8,8 @@ import (
 
 	"github.com/AlexGalhardo/vukem/upload"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/jobs"
-	"github.com/AlexGalhardo/vukem-tools/internal/testenv"
+	"github.com/AlexGalhardo/transylo/internal/jobs"
+	"github.com/AlexGalhardo/transylo/internal/testenv"
 )
 
 // eicar is the standard anti-malware test string. It is harmless by design and

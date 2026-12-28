@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/archive"
+	"github.com/AlexGalhardo/transylo/internal/archive"
 )
 
 // write puts content at dir/name and returns the path, so a test reads as the

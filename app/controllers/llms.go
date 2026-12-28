@@ -7,14 +7,14 @@ import (
 
 	"github.com/AlexGalhardo/vukem/web"
 
-	"github.com/AlexGalhardo/vukem-tools/app/catalog"
+	"github.com/AlexGalhardo/transylo/app/catalog"
 )
 
 const (
 	llmsSummary = "An open-source file conversion toolbox. Images, video, audio, PDF, archives, " +
 		"sprite sheets and developer utilities, all converted on the server and reachable through a " +
 		"web form or a JSON API."
-	llmsRepository = "https://github.com/AlexGalhardo/vukem-tools"
+	llmsRepository = "https://github.com/AlexGalhardo/transylo"
 	llmsSignIn     = "Every tool requires an account: sign in before submitting a file."
 )
 

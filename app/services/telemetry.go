@@ -13,8 +13,8 @@ import (
 	promexporter "go.opentelemetry.io/otel/exporters/prometheus"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/httpx"
-	"github.com/AlexGalhardo/vukem-tools/internal/telemetry"
+	"github.com/AlexGalhardo/transylo/internal/httpx"
+	"github.com/AlexGalhardo/transylo/internal/telemetry"
 )
 
 // Telemetry wires OpenTelemetry and the conversion metrics.

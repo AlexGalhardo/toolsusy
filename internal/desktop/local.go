@@ -12,7 +12,7 @@ import (
 
 	vukem "github.com/AlexGalhardo/vukem"
 
-	"github.com/AlexGalhardo/vukem-tools/bootstrap"
+	"github.com/AlexGalhardo/transylo/bootstrap"
 )
 
 // readyTimeout bounds boot, migrations and the first /up answer.

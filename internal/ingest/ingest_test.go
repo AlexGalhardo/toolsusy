@@ -17,11 +17,11 @@ import (
 	"github.com/AlexGalhardo/vukem/ulid"
 	"github.com/AlexGalhardo/vukem/upload"
 
-	"github.com/AlexGalhardo/vukem-tools/database/migrations"
-	"github.com/AlexGalhardo/vukem-tools/internal/detect"
-	"github.com/AlexGalhardo/vukem-tools/internal/files"
-	"github.com/AlexGalhardo/vukem-tools/internal/ingest"
-	"github.com/AlexGalhardo/vukem-tools/internal/jobs"
+	"github.com/AlexGalhardo/transylo/database/migrations"
+	"github.com/AlexGalhardo/transylo/internal/detect"
+	"github.com/AlexGalhardo/transylo/internal/files"
+	"github.com/AlexGalhardo/transylo/internal/ingest"
+	"github.com/AlexGalhardo/transylo/internal/jobs"
 )
 
 const owner = "7"

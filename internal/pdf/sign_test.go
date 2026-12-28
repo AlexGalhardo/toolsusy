@@ -20,8 +20,8 @@ import (
 
 	pkcs12 "software.sslmate.com/src/go-pkcs12"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/pdf"
-	"github.com/AlexGalhardo/vukem-tools/internal/testenv"
+	"github.com/AlexGalhardo/transylo/internal/pdf"
+	"github.com/AlexGalhardo/transylo/internal/testenv"
 )
 
 // writeBundle makes a self-signed certificate and writes it, with its key, as

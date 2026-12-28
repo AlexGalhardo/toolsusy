@@ -13,13 +13,13 @@ import (
 
 	"github.com/AlexGalhardo/vukem/z"
 
-	"github.com/AlexGalhardo/vukem-tools/app/abilities"
-	"github.com/AlexGalhardo/vukem-tools/app/models"
-	"github.com/AlexGalhardo/vukem-tools/internal/compressor"
-	"github.com/AlexGalhardo/vukem-tools/internal/detect"
-	"github.com/AlexGalhardo/vukem-tools/internal/editor"
-	"github.com/AlexGalhardo/vukem-tools/internal/files"
-	"github.com/AlexGalhardo/vukem-tools/internal/jobs"
+	"github.com/AlexGalhardo/transylo/app/abilities"
+	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/transylo/internal/compressor"
+	"github.com/AlexGalhardo/transylo/internal/detect"
+	"github.com/AlexGalhardo/transylo/internal/editor"
+	"github.com/AlexGalhardo/transylo/internal/files"
+	"github.com/AlexGalhardo/transylo/internal/jobs"
 )
 
 // editTools is the cutting, cropping and compression domain (S3.2 and S3.3).

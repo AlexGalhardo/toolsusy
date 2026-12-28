@@ -7,8 +7,8 @@ import (
 
 	"github.com/AlexGalhardo/vukem/web"
 
-	"github.com/AlexGalhardo/vukem-tools/app/catalog"
-	"github.com/AlexGalhardo/vukem-tools/app/controllers"
+	"github.com/AlexGalhardo/transylo/app/catalog"
+	"github.com/AlexGalhardo/transylo/app/controllers"
 )
 
 const llmsBase = "https://tools.example"

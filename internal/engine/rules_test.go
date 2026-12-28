@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/engine"
+	"github.com/AlexGalhardo/transylo/internal/engine"
 )
 
 // The one question asked after a deploy is which versions are running, and the

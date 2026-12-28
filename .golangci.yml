@@ -13,12 +13,12 @@ formatters:
     - golines
   settings:
     gofumpt:
-      module-path: github.com/AlexGalhardo/vukem-tools
+      module-path: github.com/AlexGalhardo/transylo
     gci:
       sections:
         - standard
         - default
-        - prefix(github.com/AlexGalhardo/vukem-tools)
+        - prefix(github.com/AlexGalhardo/transylo)
     golines:
       max-len: 120
       tab-len: 4

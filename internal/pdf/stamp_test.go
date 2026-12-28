@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/pdf"
+	"github.com/AlexGalhardo/transylo/internal/pdf"
 )
 
 func TestAWatermarkReachesEveryPageAndKeepsTheirContent(t *testing.T) {

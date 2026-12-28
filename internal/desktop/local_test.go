@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/desktop"
+	"github.com/AlexGalhardo/transylo/internal/desktop"
 )
 
 func dataDir(t *testing.T) string {

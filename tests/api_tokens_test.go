@@ -7,10 +7,10 @@ import (
 	"github.com/AlexGalhardo/vukem/orm"
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/vukem-tools/app/abilities"
-	"github.com/AlexGalhardo/vukem-tools/app/accounts"
-	"github.com/AlexGalhardo/vukem-tools/app/models"
-	"github.com/AlexGalhardo/vukem-tools/bootstrap"
+	"github.com/AlexGalhardo/transylo/app/abilities"
+	"github.com/AlexGalhardo/transylo/app/accounts"
+	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/transylo/bootstrap"
 )
 
 // createAPIUser creates a user directly, with a verified email or not.

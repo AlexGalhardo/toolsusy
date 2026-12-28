@@ -11,8 +11,8 @@ import (
 
 	"github.com/AlexGalhardo/vukem/cache"
 
-	"github.com/AlexGalhardo/vukem-tools/app/abilities"
-	"github.com/AlexGalhardo/vukem-tools/app/devicelink"
+	"github.com/AlexGalhardo/transylo/app/abilities"
+	"github.com/AlexGalhardo/transylo/app/devicelink"
 )
 
 type clock struct {

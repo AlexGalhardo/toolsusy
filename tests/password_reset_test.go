@@ -9,7 +9,7 @@ import (
 	"github.com/AlexGalhardo/vukem/queue"
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/vukem-tools/bootstrap"
+	"github.com/AlexGalhardo/transylo/bootstrap"
 )
 
 // The reset form answers alike for known and unknown emails, and the

@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/archive"
+	"github.com/AlexGalhardo/transylo/internal/archive"
 )
 
 // The figures these record go in docs/benchmarks.md. What matters is not the

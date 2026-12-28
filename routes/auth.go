@@ -14,10 +14,10 @@ import (
 	"github.com/AlexGalhardo/vukem/router"
 	"github.com/AlexGalhardo/vukem/web"
 
-	"github.com/AlexGalhardo/vukem-tools/app/accounts"
-	"github.com/AlexGalhardo/vukem-tools/app/controllers/account"
-	"github.com/AlexGalhardo/vukem-tools/app/middleware"
-	"github.com/AlexGalhardo/vukem-tools/app/services"
+	"github.com/AlexGalhardo/transylo/app/accounts"
+	"github.com/AlexGalhardo/transylo/app/controllers/account"
+	"github.com/AlexGalhardo/transylo/app/middleware"
+	"github.com/AlexGalhardo/transylo/app/services"
 )
 
 // Auth registers the sign-in routes (vukem install:auth). Password sign-up,

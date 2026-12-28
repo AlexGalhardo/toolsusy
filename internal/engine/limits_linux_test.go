@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/engine"
-	"github.com/AlexGalhardo/vukem-tools/internal/testenv"
+	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/transylo/internal/testenv"
 )
 
 // softLimits reads the soft column of /proc/<pid>/limits, keyed by the

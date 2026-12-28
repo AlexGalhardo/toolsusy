@@ -1,4 +1,4 @@
-module github.com/AlexGalhardo/vukem-tools
+module github.com/AlexGalhardo/transylo
 
 go 1.27.4
 

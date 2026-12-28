@@ -3,7 +3,7 @@ package tests
 import (
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/spritesheet"
+	"github.com/AlexGalhardo/transylo/internal/spritesheet"
 )
 
 // The shared table.

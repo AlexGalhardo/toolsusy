@@ -14,11 +14,11 @@ import (
 
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/vukem-tools/app/models"
-	"github.com/AlexGalhardo/vukem-tools/app/tools"
-	"github.com/AlexGalhardo/vukem-tools/bootstrap"
-	"github.com/AlexGalhardo/vukem-tools/internal/jobs"
-	"github.com/AlexGalhardo/vukem-tools/internal/spritesheet"
+	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/transylo/app/tools"
+	"github.com/AlexGalhardo/transylo/bootstrap"
+	"github.com/AlexGalhardo/transylo/internal/jobs"
+	"github.com/AlexGalhardo/transylo/internal/spritesheet"
 )
 
 // A split runs from one sheet to an archive and a metadata file, and the

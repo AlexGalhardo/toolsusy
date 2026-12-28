@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/app/catalog"
+	"github.com/AlexGalhardo/transylo/app/catalog"
 )
 
 // A client tool is live as soon as it is in the catalogue, so a name with no

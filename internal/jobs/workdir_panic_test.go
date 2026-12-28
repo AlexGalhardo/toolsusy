@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/jobs"
+	"github.com/AlexGalhardo/transylo/internal/jobs"
 )
 
 // A tool that panics must not leave its input on disk: the engines rule is one

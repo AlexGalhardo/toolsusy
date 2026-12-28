@@ -9,7 +9,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/pdf"
+	"github.com/AlexGalhardo/transylo/internal/pdf"
 )
 
 // ROADMAP S6.1, first assert: "Merging two files produces a page count equal

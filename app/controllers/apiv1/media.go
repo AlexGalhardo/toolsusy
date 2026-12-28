@@ -1,10 +1,10 @@
 package apiv1
 
 import (
-	"github.com/AlexGalhardo/vukem-tools/app/tools"
-	"github.com/AlexGalhardo/vukem-tools/internal/audio"
-	vipsimage "github.com/AlexGalhardo/vukem-tools/internal/image"
-	"github.com/AlexGalhardo/vukem-tools/internal/video"
+	"github.com/AlexGalhardo/transylo/app/tools"
+	"github.com/AlexGalhardo/transylo/internal/audio"
+	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
+	"github.com/AlexGalhardo/transylo/internal/video"
 )
 
 // Media is the image, video and audio submit handlers.

@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/cli"
-	"github.com/AlexGalhardo/vukem-tools/internal/mcp"
-	"github.com/AlexGalhardo/vukem-tools/internal/testenv"
-	"github.com/AlexGalhardo/vukem-tools/internal/toolkit/toolkittest"
+	"github.com/AlexGalhardo/transylo/internal/cli"
+	"github.com/AlexGalhardo/transylo/internal/mcp"
+	"github.com/AlexGalhardo/transylo/internal/testenv"
+	"github.com/AlexGalhardo/transylo/internal/toolkit/toolkittest"
 )
 
 type run struct {

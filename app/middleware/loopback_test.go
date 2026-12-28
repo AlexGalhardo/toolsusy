@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/app/middleware"
+	"github.com/AlexGalhardo/transylo/app/middleware"
 )
 
 func TestLoopbackHost(t *testing.T) {

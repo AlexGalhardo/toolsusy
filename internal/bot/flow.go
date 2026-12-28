@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/clients/apiclient"
+	"github.com/AlexGalhardo/transylo/clients/apiclient"
 )
 
 // flow is what one person is in the middle of: a tool picked and the files

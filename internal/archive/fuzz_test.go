@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/archive"
+	"github.com/AlexGalhardo/transylo/internal/archive"
 )
 
 // FuzzExtract feeds arbitrary bytes to the extractor.

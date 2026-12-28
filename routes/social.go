@@ -6,7 +6,7 @@ import (
 	"github.com/AlexGalhardo/vukem/router"
 	"github.com/AlexGalhardo/vukem/web"
 
-	"github.com/AlexGalhardo/vukem-tools/app/accounts"
+	"github.com/AlexGalhardo/transylo/app/accounts"
 )
 
 // socialProviders are the providers this app offers. A provider without

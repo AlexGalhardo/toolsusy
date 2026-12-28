@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/toolkit"
+	"github.com/AlexGalhardo/transylo/internal/toolkit"
 )
 
 // QA-C1: the API limits a client to a few requests a second and answers 429

@@ -9,11 +9,11 @@ import (
 	"github.com/AlexGalhardo/vukem/ratelimit"
 	"github.com/AlexGalhardo/vukem/router"
 
-	"github.com/AlexGalhardo/vukem-tools/app/accounts"
-	"github.com/AlexGalhardo/vukem-tools/app/controllers/account"
-	"github.com/AlexGalhardo/vukem-tools/app/devicelink"
-	"github.com/AlexGalhardo/vukem-tools/app/models"
-	"github.com/AlexGalhardo/vukem-tools/app/services"
+	"github.com/AlexGalhardo/transylo/app/accounts"
+	"github.com/AlexGalhardo/transylo/app/controllers/account"
+	"github.com/AlexGalhardo/transylo/app/devicelink"
+	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/transylo/app/services"
 )
 
 // Account registers the account area: the profile, the password, the API keys

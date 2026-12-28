@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/cpu"
+	"github.com/AlexGalhardo/transylo/internal/cpu"
 )
 
 // The DPI bounds the API documents and enforces.

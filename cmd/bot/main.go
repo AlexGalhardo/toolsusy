@@ -31,7 +31,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/bot"
+	"github.com/AlexGalhardo/transylo/internal/bot"
 )
 
 func main() {

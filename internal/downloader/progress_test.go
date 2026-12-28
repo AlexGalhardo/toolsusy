@@ -3,7 +3,7 @@ package downloader_test
 import (
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/downloader"
+	"github.com/AlexGalhardo/transylo/internal/downloader"
 )
 
 func TestProgressIsReadFromTheStructuredStream(t *testing.T) {

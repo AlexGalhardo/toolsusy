@@ -8,7 +8,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/launcher"
+	"github.com/AlexGalhardo/transylo/internal/launcher"
 )
 
 func TestSelectOnlyMovesForward(t *testing.T) {

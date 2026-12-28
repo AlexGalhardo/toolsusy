@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/desktop"
+	"github.com/AlexGalhardo/transylo/internal/desktop"
 )
 
 // The port is chosen at start, so every absolute URL the app prints (the API

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/AlexGalhardo/vukem-tools/clients/apiclient"
+	"github.com/AlexGalhardo/transylo/clients/apiclient"
 )
 
 // watch follows a conversion from its own goroutine, so one person's long

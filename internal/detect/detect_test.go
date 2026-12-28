@@ -15,7 +15,7 @@ import (
 
 	pkcs12 "software.sslmate.com/src/go-pkcs12"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/detect"
+	"github.com/AlexGalhardo/transylo/internal/detect"
 )
 
 // Real headers, not invented ones: a test built from a made-up magic number

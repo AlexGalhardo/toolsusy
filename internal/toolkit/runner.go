@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/clients/apiclient"
+	"github.com/AlexGalhardo/transylo/clients/apiclient"
 )
 
 // Environment variables the CLI and the MCP server read.

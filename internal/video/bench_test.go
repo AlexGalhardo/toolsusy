@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/video"
+	"github.com/AlexGalhardo/transylo/internal/video"
 )
 
 // PeakRSSCeiling720p is the recorded ceiling for a 720p transcode, in bytes.

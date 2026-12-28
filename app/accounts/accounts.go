@@ -21,8 +21,8 @@ import (
 	"github.com/AlexGalhardo/vukem/session"
 	"github.com/AlexGalhardo/vukem/signed"
 
-	"github.com/AlexGalhardo/vukem-tools/app/models"
-	"github.com/AlexGalhardo/vukem-tools/app/services"
+	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/transylo/app/services"
 )
 
 // Accounts holds the authentication services.

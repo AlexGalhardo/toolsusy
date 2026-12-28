@@ -11,8 +11,8 @@ import (
 	"github.com/AlexGalhardo/vukem/database"
 	"github.com/AlexGalhardo/vukem/schema"
 
-	"github.com/AlexGalhardo/vukem-tools/database/migrations"
-	"github.com/AlexGalhardo/vukem-tools/internal/quota"
+	"github.com/AlexGalhardo/transylo/database/migrations"
+	"github.com/AlexGalhardo/transylo/internal/quota"
 )
 
 const (

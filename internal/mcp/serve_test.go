@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/mcp"
-	"github.com/AlexGalhardo/vukem-tools/internal/toolkit"
+	"github.com/AlexGalhardo/transylo/internal/mcp"
+	"github.com/AlexGalhardo/transylo/internal/toolkit"
 )
 
 // stuckAPI never answers the first call a conversion makes, so a tools/call

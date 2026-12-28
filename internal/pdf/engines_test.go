@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/engine"
-	"github.com/AlexGalhardo/vukem-tools/internal/pdf"
-	"github.com/AlexGalhardo/vukem-tools/internal/testenv"
+	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/transylo/internal/pdf"
+	"github.com/AlexGalhardo/transylo/internal/testenv"
 )
 
 // envLookup resolves an engine path from the environment, the same variables

@@ -10,7 +10,7 @@ import (
 
 	"github.com/AlexGalhardo/vukem/z"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/spritesheet"
+	"github.com/AlexGalhardo/transylo/internal/spritesheet"
 )
 
 // The sprite tools' public options.

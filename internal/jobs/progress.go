@@ -9,7 +9,7 @@ import (
 
 	"github.com/AlexGalhardo/vukem/sse"
 
-	"github.com/AlexGalhardo/vukem-tools/app/models"
+	"github.com/AlexGalhardo/transylo/app/models"
 )
 
 // Topic is the event topic of one conversion. It is also the broker channel,

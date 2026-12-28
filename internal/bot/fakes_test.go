@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/clients/apiclient"
-	"github.com/AlexGalhardo/vukem-tools/internal/bot"
+	"github.com/AlexGalhardo/transylo/clients/apiclient"
+	"github.com/AlexGalhardo/transylo/internal/bot"
 )
 
 const (
