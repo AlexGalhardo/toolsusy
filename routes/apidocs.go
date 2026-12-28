@@ -46,7 +46,7 @@ const (
 	DocsPath    = "/docs"
 )
 
-const apiDescription = "The JSON API of Vukem Tools.\n\n" +
+const apiDescription = "The JSON API of Transylo.\n\n" +
 	"Authenticate every call with an API key, either as `Authorization: Bearer <key>` or as the " +
 	"`" + httpx.APIKeyHeader + "` header. Issue a key with `POST /api/v1/tokens`; it carries only the " +
 	"abilities you asked for, and the secret is shown once.\n\n" +

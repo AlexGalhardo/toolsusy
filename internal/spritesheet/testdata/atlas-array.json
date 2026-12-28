@@ -77,7 +77,7 @@
     }
   ],
   "meta": {
-    "app": "vukem-tools",
+    "app": "transylo",
     "version": "1.0",
     "image": "sheet.png",
     "format": "RGBA8888",

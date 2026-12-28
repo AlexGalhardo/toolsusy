@@ -315,7 +315,7 @@ type (
 // that did not write it is the kind of small lie that wastes somebody's
 // afternoon when a version-specific quirk is missing.
 const (
-	metaApp     = "vukem-tools"
+	metaApp     = "transylo"
 	metaVersion = "1.0"
 )
 

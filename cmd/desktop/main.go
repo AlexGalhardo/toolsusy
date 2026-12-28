@@ -101,12 +101,12 @@ func failed(cause error, dataDir string) int {
 // dies on its own leaves a window that cannot work, so done closes it.
 func showWindow(url string, done <-chan struct{}) error {
 	app := application.New(application.Options{
-		Name:        "Vukem Tools",
+		Name:        "Transylo",
 		Description: "File conversion toolbox",
 	})
 
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:  "Vukem Tools " + desktop.ReleaseLabel(version),
+		Title:  "Transylo " + desktop.ReleaseLabel(version),
 		Width:  1200,
 		Height: 800,
 		URL:    url,
