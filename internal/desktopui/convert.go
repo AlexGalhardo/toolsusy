@@ -129,16 +129,12 @@ type BatchEvent struct {
 	Outcome     *ConvertOutcome
 }
 
-// DefaultCoreBudget returns the default worker concurrency: all but 2 cores
-// when the host has more than 2 CPUs (matching the design's 6 of 8 default),
-// always bounded by internal/cpu.Limit().
+// DefaultCoreBudget returns the default worker concurrency, every core this
+// process may use, and the total. Settings can lower it.
 func DefaultCoreBudget() (used, total int) {
 	total = cpu.Limit()
-	if total <= 2 {
-		return total, total
-	}
 
-	return total - 2, total
+	return total, total
 }
 
 // ConvertBatch converts files concurrently using a bounded worker pool sized to
