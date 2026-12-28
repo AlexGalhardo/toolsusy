@@ -77,7 +77,7 @@ func TestLocalModeRunsAConversionOnSQLite(t *testing.T) {
 		t.Fatalf("local mode runs on %q, want sqlite", got)
 	}
 
-	if _, err := os.Stat(filepath.Join(dir, "vukem-tools.db")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "transylo.db")); err != nil {
 		t.Fatalf("the database file is not in the data directory: %v", err)
 	}
 
