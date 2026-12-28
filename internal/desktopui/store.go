@@ -39,22 +39,38 @@ type RecentRun struct {
 	Name      string    `json:"name"`
 	Tool      string    `json:"tool"`
 	ToolName  string    `json:"tool_name"`
+	RouteSrc  string    `json:"route_src,omitempty"`
+	RouteDst  string    `json:"route_dst,omitempty"`
 	Detail    string    `json:"detail"`
 	OutputDir string    `json:"output_dir"`
 	Success   bool      `json:"success"`
 	At        time.Time `json:"at"`
 }
 
+// ThemeMode selects dark, light, or system appearance.
+type ThemeMode string
+
+const (
+	ThemeDark   ThemeMode = "dark"
+	ThemeLight  ThemeMode = "light"
+	ThemeSystem ThemeMode = "system"
+)
+
 // Prefs holds per-machine desktop UI preferences stored alongside the local
 // SQLite database in DataDir/desktop-prefs.json.
 type Prefs struct {
-	Dark           bool        `json:"dark"`
-	ThemeSet       bool        `json:"theme_set"`
-	Favorites      []string    `json:"favorites"`
-	FavoritesInit  bool        `json:"favorites_init"`
-	OutputDir      string      `json:"output_dir"`
-	RememberUserID int64       `json:"remember_user_id,omitempty"`
-	RecentRuns     []RecentRun `json:"recent_runs,omitempty"`
+	Dark                bool        `json:"dark"`
+	ThemeMode           ThemeMode   `json:"theme_mode,omitempty"`
+	ThemeSet            bool        `json:"theme_set"`
+	Language            string      `json:"language,omitempty"`
+	CoreBudget          int         `json:"core_budget,omitempty"`
+	CheckUpdatesAtStart bool        `json:"check_updates_at_start"`
+	UpdatesPrefSet      bool        `json:"updates_pref_set,omitempty"`
+	Favorites           []string    `json:"favorites"`
+	FavoritesInit       bool        `json:"favorites_init"`
+	OutputDir           string      `json:"output_dir"`
+	RememberUserID      int64       `json:"remember_user_id,omitempty"`
+	RecentRuns          []RecentRun `json:"recent_runs,omitempty"`
 }
 
 // BackendOptions configures OpenBackend.
@@ -68,16 +84,22 @@ type BackendOptions struct {
 	FastHash bool
 	// ImageConverter overrides the default auto-probed image conversion engine.
 	ImageConverter ImageConverter
+	// PDFMerger overrides the default auto-probed PDF merge engine.
+	PDFMerger PDFMerger
+	// MediaCompressor overrides the default auto-probed ffmpeg media compressor.
+	MediaCompressor MediaCompressor
 }
 
 // Backend owns Transylo's real local SQLite database, vukem auth/accounts
-// layer, local preferences, and image conversion engine.
+// layer, local preferences, and conversion engines.
 type Backend struct {
 	app      *vukem.App
 	accounts *accounts.Accounts
 	dataDir  string
 	version  string
 	images   ImageConverter
+	pdfs     PDFMerger
+	media    MediaCompressor
 
 	mu    sync.RWMutex
 	prefs Prefs
@@ -143,10 +165,20 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (*Backend, error) {
 		version = defaultVersion
 	}
 
+	workRoot := filepath.Join(dataDir, "work")
 	imgConv := opts.ImageConverter
 	if imgConv == nil {
-		workRoot := filepath.Join(dataDir, "work")
 		imgConv = NewLocalImageConverter(ctx, workRoot)
+	}
+
+	pdfMerger := opts.PDFMerger
+	if pdfMerger == nil {
+		pdfMerger = NewLocalPDFMerger(workRoot)
+	}
+
+	mediaComp := opts.MediaCompressor
+	if mediaComp == nil {
+		mediaComp = NewLocalMediaCompressor(ctx, workRoot)
 	}
 
 	b := &Backend{
@@ -155,6 +187,8 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (*Backend, error) {
 		dataDir:  dataDir,
 		version:  version,
 		images:   imgConv,
+		pdfs:     pdfMerger,
+		media:    mediaComp,
 	}
 
 	b.prefs = b.loadPrefs()
@@ -179,6 +213,12 @@ func (b *Backend) Version() string { return b.version }
 
 // Images returns the configured image converter.
 func (b *Backend) Images() ImageConverter { return b.images }
+
+// PDFs returns the configured PDF merger.
+func (b *Backend) PDFs() PDFMerger { return b.pdfs }
+
+// Media returns the configured video/audio compressor.
+func (b *Backend) Media() MediaCompressor { return b.media }
 
 // HasAnyUser reports whether at least one local account exists in SQLite.
 // When false, the app presents the First-Run Create Account screen.
@@ -325,13 +365,76 @@ func (b *Backend) Prefs() Prefs {
 
 // SetDarkTheme persists the user's dark/light theme preference.
 func (b *Backend) SetDarkTheme(dark bool) error {
+	mode := ThemeLight
+	if dark {
+		mode = ThemeDark
+	}
+	return b.SetThemeMode(mode)
+}
+
+// SetThemeMode persists Light, Dark, or System appearance mode.
+func (b *Backend) SetThemeMode(mode ThemeMode) error {
 	b.mu.Lock()
-	b.prefs.Dark = dark
+	b.prefs.ThemeMode = mode
+	b.prefs.Dark = mode != ThemeLight
 	b.prefs.ThemeSet = true
 	err := b.savePrefsLocked()
 	b.mu.Unlock()
 
 	return err
+}
+
+// SetLanguage persists the UI language preference (English, Português (BR), Español).
+func (b *Backend) SetLanguage(lang string) error {
+	b.mu.Lock()
+	b.prefs.Language = strings.TrimSpace(lang)
+	err := b.savePrefsLocked()
+	b.mu.Unlock()
+
+	return err
+}
+
+// SetCoreBudget persists the user's preferred CPU core count for parallel batches.
+func (b *Backend) SetCoreBudget(cores int) error {
+	b.mu.Lock()
+	b.prefs.CoreBudget = cores
+	err := b.savePrefsLocked()
+	b.mu.Unlock()
+
+	return err
+}
+
+// SetCheckUpdatesAtStart persists the startup release-check preference.
+func (b *Backend) SetCheckUpdatesAtStart(on bool) error {
+	b.mu.Lock()
+	b.prefs.CheckUpdatesAtStart = on
+	b.prefs.UpdatesPrefSet = true
+	err := b.savePrefsLocked()
+	b.mu.Unlock()
+
+	return err
+}
+
+// ClearRecentRuns clears the persisted conversion history.
+func (b *Backend) ClearRecentRuns() error {
+	b.mu.Lock()
+	b.prefs.RecentRuns = nil
+	err := b.savePrefsLocked()
+	b.mu.Unlock()
+
+	return err
+}
+
+// DatabaseStats returns the SQLite database filename and size on disk.
+func (b *Backend) DatabaseStats() (name string, sizeBytes int64) {
+	for _, candidate := range []string{"transylo.db", "vukem-tools.db"} {
+		p := filepath.Join(b.dataDir, candidate)
+		if info, err := os.Stat(p); err == nil {
+			return candidate, info.Size()
+		}
+	}
+
+	return "transylo.db", 0
 }
 
 // ToggleFavorite adds or removes toolName from favorites and persists it.
@@ -375,10 +478,15 @@ func (b *Backend) RecordRun(run RecentRun) ([]RecentRun, error) {
 }
 
 func (b *Backend) loadPrefs() Prefs {
+	defCores, _ := DefaultCoreBudget()
 	p := Prefs{
-		Dark:      true,
-		Favorites: slices.Clone(DefaultFavorites),
-		OutputDir: defaultOutputDir(),
+		Dark:                true,
+		ThemeMode:           ThemeDark,
+		Language:            "English",
+		CoreBudget:          defCores,
+		CheckUpdatesAtStart: false,
+		Favorites:           slices.Clone(DefaultFavorites),
+		OutputDir:           defaultOutputDir(),
 	}
 
 	raw, err := os.ReadFile(filepath.Join(b.dataDir, prefsFileName))
@@ -394,6 +502,26 @@ func (b *Backend) loadPrefs() Prefs {
 	if loaded.ThemeSet {
 		p.Dark = loaded.Dark
 		p.ThemeSet = true
+		if loaded.ThemeMode != "" {
+			p.ThemeMode = loaded.ThemeMode
+		} else if loaded.Dark {
+			p.ThemeMode = ThemeDark
+		} else {
+			p.ThemeMode = ThemeLight
+		}
+	}
+
+	if strings.TrimSpace(loaded.Language) != "" {
+		p.Language = loaded.Language
+	}
+
+	if loaded.CoreBudget > 0 {
+		p.CoreBudget = loaded.CoreBudget
+	}
+
+	if loaded.UpdatesPrefSet {
+		p.CheckUpdatesAtStart = loaded.CheckUpdatesAtStart
+		p.UpdatesPrefSet = true
 	}
 
 	if loaded.FavoritesInit {

@@ -14,13 +14,23 @@ func (a *App) View() {
 
 	ui.OnCleanup(func() {
 		a.CancelBatch()
+		a.CancelPDFMerge()
+		a.CancelVideoCompress()
 		a.bindUIContext(nil)
 	})
 
 	// Keep MyGo's active window theme synced with Transylo's Cobalt + Route
-	// dark/light toggle.
+	// Light / Dark / System mode.
+	c.SetThemes(LightTheme(), DarkTheme())
 	ui.Effect(func() {
-		c.SetTheme(ThemeFor(a.Dark.Get()))
+		switch a.ThemeMode.Get() {
+		case ThemeSystem:
+			c.SetTheme(nil)
+		case ThemeLight:
+			c.SetTheme(LightTheme())
+		default:
+			c.SetTheme(DarkTheme())
+		}
 	})
 
 	ui.Box().Style(

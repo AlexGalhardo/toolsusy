@@ -39,8 +39,22 @@ func (a *App) shellView() {
 				switch route {
 				case RouteImageConvert:
 					a.imageConvertView()
+				case RouteDataTool:
+					a.dataToolView()
+				case RoutePDFMerge:
+					a.pdfMergeView()
+				case RouteVideoCompress:
+					a.videoCompressView()
 				case RouteHistory:
 					a.historyView()
+				case RouteLearn:
+					a.learnView()
+				case RouteAssistants:
+					a.assistantsView()
+				case RouteChangelog:
+					a.changelogView()
+				case RouteSettings:
+					a.settingsView()
 				case RouteComingSoon:
 					a.comingSoonView()
 				default:
@@ -93,30 +107,10 @@ func (a *App) sidebarView() {
 
 	appNav := []navItemSpec{
 		{key: "history", label: "Queue & history", icon: iconHistory, onSelect: a.OpenHistory},
-		{
-			key: "learn", label: "Learn", icon: iconBookOpen,
-			onSelect: func() {
-				a.OpenComingSoon("learn", "Learn", "Format guides and tips are planned for Slice 2.", "learn")
-			},
-		},
-		{
-			key: "assistants", label: "Assistants", icon: iconBot,
-			onSelect: func() {
-				a.OpenComingSoon("assistants", "Assistants (MCP)", "Local MCP assistant configuration is planned for Slice 2.", "assistants")
-			},
-		},
-		{
-			key: "changelog", label: "Changelog", icon: iconSparkles,
-			onSelect: func() {
-				a.OpenComingSoon("changelog", "Changelog", "Release notes inside the desktop app are planned for Slice 2.", "changelog")
-			},
-		},
-		{
-			key: "settings", label: "Settings", icon: iconSettings,
-			onSelect: func() {
-				a.OpenComingSoon("settings", "Settings", "Preferences, CPU core budget, and 2FA settings are planned for Slice 2.", "settings")
-			},
-		},
+		{key: "learn", label: "Learn", icon: iconBookOpen, onSelect: a.OpenLearn},
+		{key: "assistants", label: "Assistants", icon: iconBot, onSelect: a.OpenAssistants},
+		{key: "changelog", label: "Changelog", icon: iconSparkles, onSelect: a.OpenChangelog},
+		{key: "settings", label: "Settings", icon: iconSettings, onSelect: a.OpenSettings},
 	}
 
 	ui.Column().Style(
@@ -501,70 +495,6 @@ func (a *App) comingSoonView() {
 			})
 			ActionButton("Back to Home", iconHouse, "secondary", func() {
 				a.OpenHome("", "home")
-			})
-		})
-	})
-}
-
-func (a *App) historyView() {
-	a.pageHeader(
-		"Queue & history",
-		"Recent conversions",
-		"Completed and failed runs on this computer.",
-		func() {
-			ActionButton("Open Image Convert", iconImage, "primary", func() {
-				a.OpenTool("image-convert")
-			})
-		},
-	)
-
-	ui.Column().Style(stylePanel, s.Grow(1), s.Width(s.Fill), s.Padding(16), s.Gap(12)).Children(func() {
-		ui.Dynamic(func() {
-			runs := a.RecentRuns.Get()
-			if len(runs) == 0 {
-				ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Gap(8), s.Padding(32)).Children(func() {
-					ui.Icon(iconHistory).Style(s.Width(28), s.Height(28), s.TextColor(colorDim))
-					ui.Text("No runs yet").Style(s.FontSize(16), s.FontWeight(s.Semibold), s.TextColor(colorText))
-					ui.Text("Convert an image to see it recorded here.").Style(s.FontSize(13), s.TextColor(colorMuted))
-				})
-				return
-			}
-
-			ui.ScrollView().Style(s.Grow(1)).Children(func() {
-				ui.Column().Style(s.Gap(8)).Children(func() {
-					for _, run := range runs {
-						r := run
-						ui.Row().Style(
-							s.Width(s.Fill),
-							s.Padding(10, 12),
-							s.Radius(8),
-							s.Background(colorBg),
-							s.BorderWidth(1),
-							s.BorderColor(colorLine),
-							s.Align(s.Center),
-							s.Justify(s.SpaceBetween),
-							s.Gap(12),
-						).Children(func() {
-							ui.Row().Style(s.Gap(10), s.Align(s.Center), s.MinWidth(0), s.Grow(1)).Children(func() {
-								if r.Success {
-									ui.Icon(iconCircleCheck).Style(s.Width(16), s.Height(16), s.TextColor(colorOk), s.NoShrink(true))
-								} else {
-									ui.Icon(iconCircleAlert).Style(s.Width(16), s.Height(16), s.TextColor(colorDanger), s.NoShrink(true))
-								}
-								ui.Column().Style(s.MinWidth(0), s.Grow(1), s.Gap(2)).Children(func() {
-									ui.Text(r.Name).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText), s.SingleLine(true))
-									ui.Text(r.Tool+" · "+r.Detail).Style(s.FontSize(12), s.TextColor(colorMuted), s.SingleLine(true))
-								})
-							})
-
-							if r.OutputDir != "" {
-								ActionButton("Open folder", iconFolderOpen, "quiet", func() {
-									go func() { _ = a.host.OpenFolder(r.OutputDir) }()
-								})
-							}
-						})
-					}
-				})
 			})
 		})
 	})
