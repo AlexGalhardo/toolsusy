@@ -7,7 +7,7 @@ description: Security checklist for adding or changing an HTTP route, API key ab
 
 This app accepts untrusted files from the internet and feeds them to C programs. Treat every input
 as hostile. Reference: `docs/web-research.md` (engine traps and CVEs), `.claude/rules/engines.md`,
-and vukem's own <https://vukem.dev/docs/security/overview>.
+and vukem's own <https://alexgalhardo.github.io/vukem/docs/security/overview>.
 
 ## Authentication and authorization
 

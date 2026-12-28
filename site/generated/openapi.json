@@ -3,7 +3,7 @@
   "info": {
     "title": "Transylo API",
     "version": "1.0.0",
-    "description": "The JSON API of Transylo.\n\nAuthenticate every call with an API key, either as `Authorization: Bearer <key>` or as the `X-API-Key` header. Issue a key with `POST /api/v1/tokens`; it carries only the abilities you asked for, and the secret is shown once.\n\nErrors are RFC 9457 problem documents (`application/problem+json`). A `422` adds an `errors` object mapping each rejected field to its messages.\n\nRate limits: 120 requests per minute per IP, 60 per minute per key, and 5 key issues per minute per IP. Over the limit is a `429` with `Retry-After`.\n\nSee /docs for the reference and https://tools.vukem.dev/docs/api/overview/ for the overview."
+    "description": "The JSON API of Transylo.\n\nAuthenticate every call with an API key, either as `Authorization: Bearer <key>` or as the `X-API-Key` header. Issue a key with `POST /api/v1/tokens`; it carries only the abilities you asked for, and the secret is shown once.\n\nErrors are RFC 9457 problem documents (`application/problem+json`). A `422` adds an `errors` object mapping each rejected field to its messages.\n\nRate limits: 120 requests per minute per IP, 60 per minute per key, and 5 key issues per minute per IP. Over the limit is a `429` with `Retry-After`.\n\nSee /docs for the reference and https://alexgalhardo.github.io/transylo/docs/api/overview/ for the overview."
   },
   "paths": {
     "/api/v1/abilities": {

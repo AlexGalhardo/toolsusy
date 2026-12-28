@@ -15,7 +15,7 @@
 # That costs image size. docs/deployment.md records the figure and why it is
 # accepted.
 #
-# https://vukem.dev/docs/deployment/docker-and-railway
+# https://alexgalhardo.github.io/vukem/docs/deployment/docker-and-railway
 
 FROM oven/bun:1.4.3-alpine AS assets
 WORKDIR /src

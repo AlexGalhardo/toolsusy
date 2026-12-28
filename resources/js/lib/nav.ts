@@ -19,7 +19,7 @@ export type Page = {
 };
 
 /** The documentation site (the Astro site in site/), published at /docs. */
-const documentationURL = "https://tools.vukem.dev/docs/";
+const documentationURL = "https://alexgalhardo.github.io/transylo/docs/";
 
 /** The tools and the account: what somebody comes to the app to use. */
 export const mainPages: Page[] = [

@@ -1,7 +1,7 @@
 <div align="center">
 
 <h1>
-  <a href="https://tools.vukem.dev" target="_blank" rel="noopener noreferrer">
+  <a href="https://alexgalhardo.github.io/transylo" target="_blank" rel="noopener noreferrer">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark-theme.png">
       <img src="assets/brand/logo-light-theme.png" alt="Transylo" width="420">
@@ -28,25 +28,25 @@
 
 **Why upload your files to a different website for every conversion, when one tool you run yourself can do it all? This is why Transylo exists.**
 
-Transylo is an open source (MIT), self-hosted file toolbox: a desktop app and a web app, developed together and built with Go and the [Vukem](https://vukem.dev) framework. It is a self-hosted alternative to the hosted file converters, and it is built around the problems that get in the way of working with files:
+Transylo is an open source (MIT), self-hosted file toolbox: a desktop app and a web app, developed together and built with Go and the [Vukem](https://alexgalhardo.github.io/vukem) framework. It is a self-hosted alternative to the hosted file converters, and it is built around the problems that get in the way of working with files:
 
-- **Your files are scattered across converter websites, and each one wants your upload.** One account on a server you run covers the whole [catalogue](https://tools.vukem.dev/docs/concepts/catalogue/):
+- **Your files are scattered across converter websites, and each one wants your upload.** One account on a server you run covers the whole [catalogue](https://alexgalhardo.github.io/transylo/docs/concepts/catalogue/):
   - Images: convert, compress, pixel art to SVG, and images to one PDF.
   - Video and audio: convert, compress, cut and crop, video to GIF, and download from YouTube, Instagram, X and TikTok.
-  - PDF: merge, split, rotate, crop, compress, protect, unlock, OCR, fill forms and sign, with Word, PowerPoint and Excel to PDF. See the [PDF crop guide](https://tools.vukem.dev/docs/guide/pdf-crop/).
+  - PDF: merge, split, rotate, crop, compress, protect, unlock, OCR, fill forms and sign, with Word, PowerPoint and Excel to PDF. See the [PDF crop guide](https://alexgalhardo.github.io/transylo/docs/guide/pdf-crop/).
   - Archives and sprite sheets, and more than a dozen developer tools that run in your browser and never upload anything: JSON, YAML, CSV and XML, diff, hashes, JWT, UUID, Base64 and token estimates.
 - **Your AI agent cannot use the tools you use.** Agents are first-class users: everything you do in the UI they can do through three surfaces:
-  - [Agents overview](https://tools.vukem.dev/docs/agents/overview/).
-  - The [CLI](https://tools.vukem.dev/docs/agents/cli/), the [HTTP API](https://tools.vukem.dev/docs/api/overview/) and the [MCP server](https://tools.vukem.dev/docs/mcp/overview/).
+  - [Agents overview](https://alexgalhardo.github.io/transylo/docs/agents/overview/).
+  - The [CLI](https://alexgalhardo.github.io/transylo/docs/agents/cli/), the [HTTP API](https://alexgalhardo.github.io/transylo/docs/api/overview/) and the [MCP server](https://alexgalhardo.github.io/transylo/docs/mcp/overview/).
 - **Your files and keys live in someone else's cloud.** Transylo runs on your machine or on your own server:
-  - [Installation](https://tools.vukem.dev/docs/getting-started/installation/) as a [desktop app](https://tools.vukem.dev/docs/guide/desktop/) or with [Docker](https://tools.vukem.dev/docs/self-hosting/docker/).
+  - [Installation](https://alexgalhardo.github.io/transylo/docs/getting-started/installation/) as a [desktop app](https://alexgalhardo.github.io/transylo/docs/guide/desktop/) or with [Docker](https://alexgalhardo.github.io/transylo/docs/self-hosting/docker/).
   - A result lives five minutes and is then deleted, and uploads are scanned for malware.
-  - [Configuration](https://tools.vukem.dev/docs/reference/configuration/) is plain environment variables.
+  - [Configuration](https://alexgalhardo.github.io/transylo/docs/reference/configuration/) is plain environment variables.
 - **You want it in the chat you already use.** A Telegram bot serves the tools from a chat, and you sign in on the site, never in the chat.
 
-> **Not for commercial use.** Several conversion engines are licensed under the GPL or the AGPL. Every engine, with its exact licence, is on the `/licenses` page and in the [licences guide](https://tools.vukem.dev/docs/self-hosting/licences/).
+> **Not for commercial use.** Several conversion engines are licensed under the GPL or the AGPL. Every engine, with its exact licence, is on the `/licenses` page and in the [licences guide](https://alexgalhardo.github.io/transylo/docs/self-hosting/licences/).
 
-New here? Start with the [introduction](https://tools.vukem.dev/docs/getting-started/introduction/) and the [quick start](https://tools.vukem.dev/docs/getting-started/quick-start/).
+New here? Start with the [introduction](https://alexgalhardo.github.io/transylo/docs/getting-started/introduction/) and the [quick start](https://alexgalhardo.github.io/transylo/docs/getting-started/quick-start/).
 
 ## Stability
 
