@@ -276,7 +276,7 @@ func (t *VideoDownload) Metadata(ctx context.Context, url string) (downloader.Me
 			"the URL is not on the platform allowlist")
 	}
 
-	dir, err := os.MkdirTemp("", "vukem-probe-")
+	dir, err := os.MkdirTemp("", "transylo-probe-")
 	if err != nil {
 		return downloader.Media{}, jobs.Fail(jobs.DiskFull, err, "create a directory for the probe")
 	}
