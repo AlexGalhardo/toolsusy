@@ -2,13 +2,13 @@
 # Runs the engine-dependent Go tests inside the production image, with
 # REQUIRE_ENGINES=1 so a missing engine fails the run instead of skipping.
 #
-#   scripts/engine-tests.sh [image]     # default: vukem-tools:local
+#   scripts/engine-tests.sh [image]     # default: transylo:local
 #
 # The image has no Go toolchain, so each package's test binary is compiled
 # here for Linux and run in the image from that package's directory.
 set -euo pipefail
 
-image="${1:-vukem-tools:local}"
+image="${1:-transylo:local}"
 packages=(audio compressor downloader editor engine image pdf video)
 # Inside the repository rather than mktemp: Docker Desktop on Windows cannot
 # mount a Git Bash /tmp path.

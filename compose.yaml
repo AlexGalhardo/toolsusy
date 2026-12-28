@@ -13,22 +13,25 @@
 # engines run in an empty network namespace (see below) and uploads are scanned.
 #
 # docs/deployment.md has the production notes.
+#
+# A stack started when the product was called vukem-tools keeps its volumes
+# under that project name; this one starts empty and leaves them in place.
 
-name: vukem-tools
+name: transylo
 
 services:
   postgres:
     image: postgres:18.1-alpine
     environment:
-      POSTGRES_USER: vukem
-      POSTGRES_PASSWORD: vukem
-      POSTGRES_DB: vukem_tools
+      POSTGRES_USER: transylo
+      POSTGRES_PASSWORD: transylo
+      POSTGRES_DB: transylo
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
       # Over TCP, not the socket: during first-run initialisation a temporary
       # server answers on the socket only, and the app would connect too soon.
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U vukem -d vukem_tools"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U transylo -d transylo"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -43,14 +46,14 @@ services:
 
   migrate:
     build: .
-    image: vukem-tools:local
+    image: transylo:local
     command: ["migrate"]
     environment: &app-env
       APP_ENV: development
       APP_DEBUG: "false"
       APP_KEY: ${APP_KEY:?set APP_KEY, for example export APP_KEY="base64:$(openssl rand -base64 32)"}
       APP_URL: http://localhost:3000
-      DATABASE_URL: postgres://vukem:vukem@postgres:5432/vukem_tools?sslmode=disable
+      DATABASE_URL: postgres://transylo:transylo@postgres:5432/transylo?sslmode=disable
       MAIL_MAILER: log
       # The log transport writes the body, and so the verification link, at debug.
       LOG_LEVEL: debug
@@ -62,7 +65,7 @@ services:
 
   app:
     build: .
-    image: vukem-tools:local
+    image: transylo:local
     command: ["serve"]
     environment: *app-env
     ports:
