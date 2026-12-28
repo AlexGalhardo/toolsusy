@@ -122,7 +122,10 @@ var (
 	}
 	mediaTypes   = []string{"audio/", "video/"}
 	videoTypes   = []string{"video/"}
-	archiveTypes = []string{"application/zip", "application/gzip", "application/x-tar"}
+	archiveTypes = []string{
+		"application/zip", "application/gzip", "application/x-tar",
+		"application/x-7z-compressed", "application/vnd.rar",
+	}
 )
 
 // tools, in menu order within each group.
@@ -203,8 +206,8 @@ var tools = []Tool{ //nolint:gochecknoglobals // read-only table
 		Label:   "Convert a video",
 		API:     "video-convert",
 		Ability: abilities.VideoConvert,
-		Prompt:  "Send the video, as a file.",
-		Accept:  videoTypes,
+		Prompt:  "Send the video or the animated GIF, as a file.",
+		Accept:  append(videoTypes, "image/gif"),
 		Min:     1,
 		Max:     1,
 		Choice: &Choice{
@@ -333,7 +336,7 @@ var tools = []Tool{ //nolint:gochecknoglobals // read-only table
 	},
 	{
 		ID: "arcx", Group: "arc", Label: "Extract an archive", API: "archive-extract", Ability: abilities.Archive,
-		Prompt: "Send the archive (ZIP, TAR, TAR.GZ or GZ).",
+		Prompt: "Send the archive (ZIP, TAR, TAR.GZ, GZ, 7z or RAR).",
 		Accept: archiveTypes, Min: 1, Max: 1,
 		Submit: func(ctx context.Context, api API, ids []string, _ string) (apiclient.ConversionView, error) {
 			return api.ToolsArchiveExtract(ctx, apiclient.ToolsArchiveExtractBody{FileID: one(ids)})

@@ -45,8 +45,18 @@ export const archiveForms: Record<string, ToolForm> = {
   },
   "archive-extract": {
     files: "one",
-    accept: ["application/zip", "application/gzip", "application/x-tar"],
+    accept: [
+      "application/zip",
+      "application/gzip",
+      "application/x-tar",
+      "application/x-7z-compressed",
+      "application/vnd.rar",
+      // Not every system knows a media type for these two, so the picker is
+      // told the extensions as well.
+      ".7z",
+      ".rar",
+    ],
     fields: [],
-    note: "Each file inside becomes a download of its own, and all of them have to be fetched before the result expires. Folders are flattened: only a member's filename is kept, and two members that then share a name are both kept, numbered. An archive is refused if it holds more than 64 files, unpacks to more than 512 MB, or contains a link or a device rather than a file.",
+    note: "Each file inside becomes a download of its own, and all of them have to be fetched before the result expires. Folders are flattened: only a member's filename is kept, and two members that then share a name are both kept, numbered. An archive is refused if it holds more than 64 files, unpacks to more than 512 MB, or contains a link or a device rather than a file. ZIP, TAR, TAR.GZ, GZ, 7z and RAR 5 are read. A 7z or RAR is also refused if it is password protected, split into parts, or was compressed with a dictionary over 64 MB, and so is the older RAR 4 format.",
   },
 };

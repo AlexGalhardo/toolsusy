@@ -113,20 +113,20 @@ func archiveOperations() []archiveRoute {
 			description: "ZIP, TAR.GZ, TAR or GZ. The order of file_ids is the order of the " +
 				"entries, and each entry keeps the name its upload had. gz is the exception: it " +
 				"compresses a single stream, so submitting more than one file for it is a " +
-				"validation error rather than an archive holding only the first. XZ and ZSTD are " +
-				"not offered — neither is in the Go standard library, and the four formats here " +
-				"cover what a web service is sent.",
+				"validation error rather than an archive holding only the first. XZ, ZSTD, 7z and " +
+				"RAR are not written.",
 		},
 		{
 			path:    "archive-extract",
 			summary: "Unpack an archive into its files",
-			description: "Each member becomes a result of its own with its own expiry, so all of " +
+			description: "Reads ZIP, TAR, TAR.GZ, GZ, 7z and RAR 5. Each member becomes a result of its own with its own expiry, so all of " +
 				"them have to be downloaded within the result lifetime. The format is read from " +
 				"the archive's bytes rather than its name. Folders are flattened: only a " +
 				"member's filename survives, and two members that then share a name are both " +
 				"kept, numbered. An archive is refused if it holds more than 64 files or " +
 				"unpacks to more than 512 MB, or if any member is a link or a device rather " +
-				"than a file.",
+				"than a file. A 7z or RAR is also refused if it is password protected, split into " +
+				"parts, or was compressed with a dictionary over 64 MB.",
 		},
 	}
 }

@@ -8,12 +8,11 @@ package catalog
 //
 // Two entries where the roadmap had one. The single "Create or extract an
 // archive" entry promised ZIP, TAR, GZ, XZ and ZSTD in both directions; what
-// shipped is ZIP, TAR, TAR.GZ and GZ, as two tools. Both changes are
-// deliberate and recorded in docs/brainstorming.md: XZ and ZSTD are not in the
-// standard library and would each have cost a dependency and a /licenses
-// entry for a format the other four already cover, and the two directions take
-// different inputs, so one tool would have had to accept every type the
-// service knows and the submission-time type gate would have been gone.
+// is written is ZIP, TAR, TAR.GZ and GZ, and 7z and RAR 5 are read on top of
+// those, as two tools. XZ and ZSTD would add nothing the others do not cover,
+// and the two directions take different inputs, so one tool would have had to
+// accept every type the service knows and the submission-time type gate would
+// have been gone.
 var archiveCatalog = []Tool{
 	{
 		Name:    "archive-create",
@@ -32,8 +31,8 @@ var archiveCatalog = []Tool{
 	{
 		Name:     "archive-extract",
 		Title:    "Extract an archive",
-		Summary:  "Unpacks a ZIP, TAR, TAR.GZ or GZ into its files, each one a download of its own.",
-		In:       []string{"ZIP", "TAR", "TAR.GZ", "GZ"},
+		Summary:  "Unpacks a ZIP, TAR, TAR.GZ, GZ, 7z or RAR 5 into its files, each one a download of its own.",
+		In:       []string{"ZIP", "TAR", "TAR.GZ", "GZ", "7z", "RAR"},
 		Out:      []string{"Any file"},
 		Group:    GroupArchives,
 		Icon:     "archive",

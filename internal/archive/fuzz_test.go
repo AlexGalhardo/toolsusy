@@ -6,6 +6,8 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"encoding/binary"
+	"hash/crc32"
 	"os"
 	"path/filepath"
 	"strings"
@@ -38,6 +40,16 @@ func FuzzExtract(f *testing.F) {
 	f.Add(tarWith(f, "dev", tar.TypeChar))
 	f.Add(gzipOf(f, []byte("a plain compressed file")))
 	f.Add(gzipOf(f, tarWith(f, "inside.txt", tar.TypeReg)))
+
+	for _, name := range []string{"lzma2-solid.7z", "ppmd.7z", "bcj2.7z", "plain-header.7z", "encrypted.7z"} {
+		f.Add(fixture(f, "7z", name))
+	}
+
+	for _, name := range []string{
+		"rar5_compressed.rar", "rar5_multiple_files_solid.rar", "rar5_symlink.rar", "rar5_multiarchive.part01.rar",
+	} {
+		f.Add(fixture(f, "rar", name))
+	}
 
 	f.Fuzz(func(t *testing.T, raw []byte) {
 		// The destination is a subdirectory of the test's own, so anything
@@ -85,6 +97,48 @@ func FuzzExtract(f *testing.F) {
 		for _, name := range names {
 			if n := name.Name(); n != "dest" && n != "input" {
 				t.Fatalf("extraction created %q outside the destination", n)
+			}
+		}
+	})
+}
+
+// FuzzExtractSevenZipIndex fuzzes the index of a 7z behind valid checksums.
+// Arbitrary bytes almost never pass them, so FuzzExtract alone stops at the
+// signature and never reaches the parsers this format's limits depend on.
+func FuzzExtractSevenZipIndex(f *testing.F) {
+	const signatureLen = 32
+
+	base := fixture(f, "7z", "plain-header.7z")
+	end := signatureLen + binary.LittleEndian.Uint64(base[12:20])
+
+	for _, name := range []string{"plain-header.7z", "lzma.7z", "lzma2-solid.7z", "bcj2.7z", "encrypted-header.7z"} {
+		raw := fixture(f, "7z", name)
+		offset := binary.LittleEndian.Uint64(raw[12:20])
+
+		f.Add(raw[signatureLen+offset : signatureLen+offset+binary.LittleEndian.Uint64(raw[20:28])])
+	}
+
+	f.Fuzz(func(t *testing.T, index []byte) {
+		raw := append(append([]byte(nil), base[:end]...), index...)
+		binary.LittleEndian.PutUint64(raw[20:28], uint64(len(index)))
+		binary.LittleEndian.PutUint32(raw[28:32], crc32.ChecksumIEEE(index))
+		binary.LittleEndian.PutUint32(raw[8:12], crc32.ChecksumIEEE(raw[12:32]))
+
+		src := filepath.Join(t.TempDir(), "input")
+		if err := os.WriteFile(src, raw, 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		dest := t.TempDir()
+
+		result, err := archive.Extract(context.Background(), dest, src)
+		if err != nil {
+			return
+		}
+
+		for _, entry := range result.Entries {
+			if filepath.Dir(entry.Path) != dest {
+				t.Fatalf("entry %q landed in %q", entry.Name, filepath.Dir(entry.Path))
 			}
 		}
 	})

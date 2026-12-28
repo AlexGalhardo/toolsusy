@@ -1,14 +1,12 @@
 // Package archive creates and extracts archives.
 //
-// Four formats, in both directions: ZIP, TAR, TAR.GZ and GZ. All four are the
-// standard library — `archive/zip`, `archive/tar` and `compress/gzip` — which
-// is why this package adds no dependency and no `/licenses` entry.
+// Four formats in both directions, ZIP, TAR, TAR.GZ and GZ, all from the
+// standard library. Two more are only read: 7z, through
+// github.com/bodgit/sevenzip, and RAR 5, through github.com/nwaples/rardecode.
+// Both are pure Go and listed on `/licenses`.
 //
-// XZ and ZSTD are deliberately absent. Neither is in the standard library, and
-// both would mean a new module for a format the four above already cover for
-// anyone sending files to a web service. `internal/spritesheet` set the
-// precedent this follows: pure Go, benchmarkable without a queue, and a
-// `git diff go.mod` that is empty over the whole feature.
+// XZ and ZSTD as formats of their own are deliberately absent: the formats
+// above already cover anyone sending files to a web service.
 //
 // An archive handed to this package is attacker-controlled, so extraction is
 // the hostile direction and is written that way:
@@ -21,11 +19,15 @@
 //   - A symlink, hard link, device or FIFO entry is refused. Sanitising names
 //     is not enough on its own: a symlink that is created and then written
 //     through is the classic way out of an extraction root.
-//   - The entry count and the total uncompressed size are capped. A ZIP
-//     declares its sizes in its own directory, so a declared bomb is refused
-//     from the directory alone, before a byte is inflated; a TAR declares
-//     each entry's size in that entry's header, so the same check runs per
-//     entry as the stream is read.
+//   - The entry count and the total uncompressed size are capped. ZIP and 7z
+//     declare their sizes in an index, so a declared bomb is refused from it,
+//     before a byte is inflated; TAR and RAR declare each entry's size in that
+//     entry's header, so the same check runs per entry as the stream is read.
+//     A declaration is only a claim, so the cap is applied to the bytes too.
+//   - 7z and RAR decoders take as much memory as the archive states, so the
+//     statement is capped at MaxDictionaryBytes before a decoder is built, and
+//     what cannot be capped is refused. Encrypted and split archives are too.
+//   - A panic in either library is recovered and reported as a FormatError.
 //   - Everything streams. `io.Copy` from the archive to disk and back, never
 //     a member held whole in memory, because this service runs on a small
 //     container and a member can be as large as the cap.
@@ -51,7 +53,7 @@ import (
 	"github.com/gabriel-vasile/mimetype"
 )
 
-// Format is one of the four archive formats.
+// Format is an archive format.
 type Format string
 
 // The formats, in the spelling the API uses.
@@ -65,6 +67,10 @@ const (
 	// FormatGz is a bare gzip stream. It holds exactly one file, because
 	// gzip compresses a stream rather than wrapping a directory.
 	FormatGz Format = "gz"
+	// FormatSevenZip is a 7z archive. Read only.
+	FormatSevenZip Format = "7z"
+	// FormatRar is a RAR 5 archive. Read only.
+	FormatRar Format = "rar"
 )
 
 // Formats returns every format this package writes, in the order the
@@ -546,6 +552,12 @@ func Extract(ctx context.Context, destDir, srcPath string) (ExtractResult, error
 		// A bare gzip and a gzipped tar have the same header, so which one
 		// this is can only be answered from inside the stream.
 		return extractGzip(ctx, destDir, f, srcPath)
+	case kind.Is(mimeSevenZip):
+		return recovered(mimeSevenZip, func() (ExtractResult, error) {
+			return extractSevenZip(ctx, destDir, f, info.Size())
+		})
+	case kind.Is(mimeRar):
+		return recovered(mimeRar, func() (ExtractResult, error) { return extractRar(ctx, destDir, f) })
 	default:
 		return ExtractResult{}, &FormatError{Detected: kind.String()}
 	}
@@ -631,7 +643,7 @@ func extractZip(ctx context.Context, destDir string, r io.ReaderAt, size int64) 
 			declaredEntry = int64(f.UncompressedSize64)
 		}
 
-		err = w.write(f.Name, body, declaredEntry)
+		err = w.write(ctx, f.Name, body, declaredEntry)
 
 		_ = body.Close()
 
@@ -685,7 +697,7 @@ func extractGzip(ctx context.Context, destDir string, r io.Reader, srcPath strin
 
 	w := &extractor{dir: destDir, taken: map[string]bool{}}
 
-	if err := w.write(name, buf, -1); err != nil {
+	if err := w.write(ctx, name, buf, -1); err != nil {
 		return ExtractResult{}, err
 	}
 
@@ -758,7 +770,7 @@ func extractTar(ctx context.Context, destDir string, r io.Reader, format Format)
 			}
 		}
 
-		if err := w.write(header.Name, tr, header.Size); err != nil {
+		if err := w.write(ctx, header.Name, tr, header.Size); err != nil {
 			return ExtractResult{}, err
 		}
 	}
@@ -779,6 +791,9 @@ type extractor struct {
 	dir     string
 	taken   map[string]bool
 	entries []Entry
+	// written is the bytes on disk so far, which MaxTotalBytes bounds whatever
+	// the archive declared.
+	written int64
 }
 
 // write puts one member on disk under a sanitised, unique name.
@@ -787,7 +802,7 @@ type extractor struct {
 // used as the copy's ceiling, so a member whose body is longer than its header
 // says cannot write past the cap: the limit is enforced on the bytes as well
 // as on the claim.
-func (e *extractor) write(raw string, body io.Reader, declared int64) error {
+func (e *extractor) write(ctx context.Context, raw string, body io.Reader, declared int64) error {
 	name, ok := safeName(raw)
 	if !ok {
 		return &MemberError{
@@ -811,20 +826,24 @@ func (e *extractor) write(raw string, body io.Reader, declared int64) error {
 		return fmt.Errorf("archive: create %s: %w", name, err)
 	}
 
-	ceiling := MaxTotalBytes
+	ceiling := MaxTotalBytes - e.written
 	if declared >= 0 && declared < ceiling {
 		ceiling = declared
 	}
 
 	// One byte past the ceiling, so a body that is longer than it claimed is
 	// detected rather than silently truncated to the limit.
-	n, copyErr := io.Copy(dst, io.LimitReader(body, ceiling+1))
+	n, copyErr := io.Copy(dst, io.LimitReader(&bodyReader{ctx: ctx, r: body}, ceiling+1))
 
 	if err := dst.Close(); err != nil && copyErr == nil {
 		return fmt.Errorf("archive: close %s: %w", name, err)
 	}
 
 	if copyErr != nil {
+		if contextError(copyErr) {
+			return copyErr
+		}
+
 		// A limit the guard above the decompressor reached is already the
 		// right answer and the right message; reporting it as a damaged
 		// entry would blame the file for the cap.
@@ -836,6 +855,7 @@ func (e *extractor) write(raw string, body io.Reader, declared int64) error {
 			Entry:  raw,
 			Reason: "its contents cannot be read",
 			Public: fmt.Sprintf("The entry %q cannot be read: the archive is damaged.", truncate(raw)),
+			Cause:  copyErr,
 		}
 	}
 
@@ -843,6 +863,7 @@ func (e *extractor) write(raw string, body io.Reader, declared int64) error {
 		return &LimitError{Limit: "total size", Cap: MaxTotalBytes, Actual: n, Unit: "bytes"}
 	}
 
+	e.written += n
 	e.entries = append(e.entries, Entry{Name: name, Path: path, Size: n})
 
 	return nil

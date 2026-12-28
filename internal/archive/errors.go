@@ -18,20 +18,33 @@ type FormatError struct {
 	// Detected is the MIME type the bytes identified as, empty when nothing
 	// matched.
 	Detected string
+	// Cause is what the parser said about a file that looked like an archive,
+	// for the log.
+	Cause error
 }
 
 // Error implements error.
 func (e *FormatError) Error() string {
-	if e.Detected == "" {
+	switch {
+	case e.Cause != nil:
+		return "archive: cannot read " + e.Detected + ": " + e.Cause.Error()
+	case e.Detected == "":
 		return "archive: unrecognised file type"
+	default:
+		return "archive: " + e.Detected + " is not an archive this tool reads"
 	}
-
-	return "archive: " + e.Detected + " is not an archive this tool reads"
 }
+
+// Unwrap returns the parser's error.
+func (e *FormatError) Unwrap() error { return e.Cause }
 
 // Message is the sentence to show the person.
 func (e *FormatError) Message() string {
-	return "That file is not a ZIP, TAR, TAR.GZ or GZ archive. Those are the four this tool reads."
+	if e.Detected == mimeSevenZip || e.Detected == mimeRar {
+		return "That archive is damaged, or uses a feature this tool cannot read."
+	}
+
+	return "That file is not a ZIP, TAR, TAR.GZ, GZ, 7z or RAR archive. Those are what this tool reads."
 }
 
 // LimitError reports a cap that was reached.
@@ -65,6 +78,13 @@ func (e *LimitError) Message() string {
 			e.Cap>>20)
 	}
 
+	if e.Unit == "bytes of memory" {
+		return fmt.Sprintf(
+			"That archive needs more than %d MB of memory to unpack, which this tool refuses. "+
+				"Compress it again with a smaller dictionary.",
+			e.Cap>>20)
+	}
+
 	return fmt.Sprintf("That archive holds more than %d %s, which is the most this tool will extract.",
 		e.Cap, e.Unit)
 }
@@ -79,7 +99,12 @@ type MemberError struct {
 	Reason string
 	// Public is the sentence to show the person.
 	Public string
+	// Cause is what failed underneath, for the log.
+	Cause error
 }
+
+// Unwrap returns what failed underneath.
+func (e *MemberError) Unwrap() error { return e.Cause }
 
 // Error implements error.
 func (e *MemberError) Error() string {
