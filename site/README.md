@@ -13,7 +13,7 @@ bun run build      # static export to dist/
 bun run preview
 ```
 
-The site is served under the base path of its address. `SITE_URL` (default `https://tools.vukem.dev`, a custom domain on GitHub Pages, so the base is `/`) sets both the address and the base path; an address with a path (a project site) sets that path as the base. Every internal link goes through `withBase` in `lib/site.ts` or the `Link` component.
+The site is served under the base path of its address. `SITE_URL` (default `https://alexgalhardo.github.io/transylo`, the project site on GitHub Pages, so the base is `/transylo`) sets both the address and the base path; a custom domain has no path, so its base is `/`. Every internal link goes through `withBase` in `lib/site.ts` or the `Link` component.
 
 ## Checks
 

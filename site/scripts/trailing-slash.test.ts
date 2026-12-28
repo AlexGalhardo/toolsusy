@@ -17,7 +17,7 @@ test("everything else is left alone", () => {
 		"/docs/",
 		"/docs/#a",
 		"#groups",
-		"https://vukem.dev/docs",
+		"https://alexgalhardo.github.io/vukem/docs",
 		"//cdn.example/x",
 		"/icon.svg",
 		"/llms.txt",

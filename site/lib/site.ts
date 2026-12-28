@@ -1,4 +1,4 @@
-/** The site is served from `origin + base`. https://tools.vukem.dev uses a base of `/`. */
+/** The site is served from `origin + base`. https://alexgalhardo.github.io/transylo uses a base of `/transylo`. */
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export const site = {

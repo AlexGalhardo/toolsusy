@@ -7,10 +7,10 @@ import { navigation, pagePath } from "./lib/page-files.ts";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
-// SITE_URL is the public address. The default is the custom domain on GitHub Pages, so the base is "/".
-// An address with a path (a project site, https://<user>.github.io/<repo>) sets that path as the base
+// SITE_URL is the public address. The default is the project site on GitHub Pages, so the base is "/transylo".
+// A custom domain has no path and gives the base "/"
 // (SDD-010 section 12.4).
-const siteUrl = new URL(process.env.SITE_URL || "https://tools.vukem.dev");
+const siteUrl = new URL(process.env.SITE_URL || "https://alexgalhardo.github.io/transylo");
 const prefix = siteUrl.pathname.replace(/\/$/, "");
 const base = prefix || "/";
 

@@ -1,7 +1,7 @@
 # Contributing
 
 Thanks for looking. This is a personal project built in the open: it is a tool its author uses, and
-a battle test for the [vukem](https://vukem.dev) framework. Contributions are welcome within that
+a battle test for the [vukem](https://alexgalhardo.github.io/vukem) framework. Contributions are welcome within that
 shape.
 
 ## Before you write code

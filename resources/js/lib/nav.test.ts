@@ -32,7 +32,7 @@ test("Documentation opens the documentation site in a new tab by a document link
   const docs = headerPages.find((page) => page.label === "Documentation");
 
   expect(docs).toBeDefined();
-  expect(docs?.href).toBe("https://tools.vukem.dev/docs/");
+  expect(docs?.href).toBe("https://alexgalhardo.github.io/transylo/docs/");
   expect(docs?.document).toBe(true);
   expect(docs?.external).toBe(true);
 });
