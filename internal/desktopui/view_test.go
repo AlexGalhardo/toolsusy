@@ -38,12 +38,27 @@ func (h *fakeHost) ToggleFullScreen() bool      { h.fullScreen = !h.fullScreen; 
 func (h *fakeHost) IsFullScreen() bool          { return h.fullScreen }
 func (h *fakeHost) SetWindowTitle(title string) { h.title = title }
 
+// waitFor draws frames until done, which also runs what goroutines posted.
+func waitFor(t *testing.T, tt *ui.Tester, what string, done func() bool) {
+	t.Helper()
+
+	deadline := time.Now().Add(20 * time.Second)
+	for {
+		tt.Frame()
+		if done() {
+			tt.Frame()
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", what)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
 func TestMyGoViewAuthHomeThemeAndImageConvertEndToEnd(t *testing.T) {
 	b := openTestBackend(t, true)
 	outDir := filepath.Join(t.TempDir(), "converted")
-	if err := b.SetOutputDir(outDir); err != nil {
-		t.Fatalf("SetOutputDir: %v", err)
-	}
 
 	host := &fakeHost{}
 	app, err := NewApp(context.Background(), b, host)
@@ -73,6 +88,10 @@ func TestMyGoViewAuthHomeThemeAndImageConvertEndToEnd(t *testing.T) {
 	if err := tt.Click("Create account"); err != nil {
 		t.Fatalf("click Create account: %v", err)
 	}
+
+	waitFor(t, tt, "the sign-up to finish", func() bool { return !app.AuthBusy.Peek() })
+	app.SetOutputDir(outDir)
+	tt.Frame()
 
 	// 2. Signed-in Home (Tool Index) screen renders real catalog tools.
 	if !app.SignedIn.Peek() {
@@ -254,6 +273,7 @@ func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 		DataDir:   dataDir,
 		Version:   "v0.11.0-test",
 		FastHash:  true,
+		Secrets:   newMemorySecrets(),
 		PDFMerger: NewPDFMergerWithEngines(pdfEng, filepath.Join(dataDir, "work")),
 	})
 	if err != nil {

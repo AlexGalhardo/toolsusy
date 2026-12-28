@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -19,6 +20,7 @@ import (
 	"github.com/AlexGalhardo/vukem/auth/hash"
 	"github.com/AlexGalhardo/vukem/errs"
 	"github.com/AlexGalhardo/vukem/orm"
+	"github.com/AlexGalhardo/vukem/ratelimit"
 	"github.com/AlexGalhardo/vukem/z"
 
 	"github.com/AlexGalhardo/transylo/app/accounts"
@@ -58,8 +60,8 @@ const (
 	ThemeSystem ThemeMode = "system"
 )
 
-// Prefs holds per-machine desktop UI preferences stored alongside the local
-// SQLite database in DataDir/desktop-prefs.json.
+// Prefs is what the UI shows: this machine's settings and, for theme, language
+// and everything after CheckUpdatesAtStart, the signed-in account's own.
 type Prefs struct {
 	Dark                bool        `json:"dark"`
 	ThemeMode           ThemeMode   `json:"theme_mode,omitempty"`
@@ -68,11 +70,25 @@ type Prefs struct {
 	CoreBudget          int         `json:"core_budget,omitempty"`
 	CheckUpdatesAtStart bool        `json:"check_updates_at_start"`
 	UpdatesPrefSet      bool        `json:"updates_pref_set,omitempty"`
-	Favorites           []string    `json:"favorites"`
-	FavoritesInit       bool        `json:"favorites_init"`
-	OutputDir           string      `json:"output_dir"`
-	RememberUserID      int64       `json:"remember_user_id,omitempty"`
-	RecentRuns          []RecentRun `json:"recent_runs,omitempty"`
+	Favorites           []string    `json:"-"`
+	OutputDir           string      `json:"-"`
+	RecentRuns          []RecentRun `json:"-"`
+}
+
+// userPrefs is one account's part of the preferences.
+type userPrefs struct {
+	ThemeMode     ThemeMode   `json:"theme_mode,omitempty"`
+	Language      string      `json:"language,omitempty"`
+	Favorites     []string    `json:"favorites"`
+	FavoritesInit bool        `json:"favorites_init"`
+	OutputDir     string      `json:"output_dir,omitempty"`
+	RecentRuns    []RecentRun `json:"recent_runs,omitempty"`
+}
+
+// prefsFile is DataDir/desktop-prefs.json. It holds no credential.
+type prefsFile struct {
+	Prefs
+	Users map[string]userPrefs `json:"users,omitempty"`
 }
 
 // BackendOptions configures OpenBackend.
@@ -90,6 +106,10 @@ type BackendOptions struct {
 	PDFMerger PDFMerger
 	// MediaCompressor overrides the default auto-probed ffmpeg media compressor.
 	MediaCompressor MediaCompressor
+	// Secrets keeps the remembered sign-in. Without one nothing is remembered.
+	Secrets SecretStore
+	// Now is the clock of the remember tokens; time.Now when nil.
+	Now func() time.Time
 }
 
 // Backend owns Transylo's real local SQLite database, vukem auth/accounts
@@ -106,8 +126,16 @@ type Backend struct {
 	claim   *desktop.Claim
 	onFocus atomic.Pointer[func()]
 
+	secrets      SecretStore
+	now          func() time.Time
+	loginClient  ratelimit.Limiter
+	loginAccount ratelimit.Limiter
+
 	mu    sync.RWMutex
 	prefs Prefs
+	users map[string]userPrefs
+	// user is the signed-in account, 0 for none.
+	user int64
 }
 
 // OpenBackend boots Transylo in local SQLite mode (no web pages, no webview),
@@ -179,7 +207,15 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (_ *Backend, err erro
 	}
 
 	if opts.FastHash {
+		// The guard keeps its own hasher, so it is rebuilt around the fast one.
 		acc.Hasher = hash.Fake()
+		acc.Web = auth.NewSessionGuard("web", acc.Users, acc.Hasher, auth.NewRememberStore(acc.DB))
+	}
+
+	limiters, err := app.RateLimiters()
+	if err != nil {
+		_ = app.Shutdown(context.WithoutCancel(ctx))
+		return nil, fmt.Errorf("desktopui: build the sign-in limits: %w", err)
 	}
 
 	version := strings.TrimSpace(opts.Version)
@@ -205,7 +241,15 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (_ *Backend, err erro
 
 	b.app, b.accounts, b.version = app, acc, version
 	b.images, b.pdfs, b.media = imgConv, pdfMerger, mediaComp
-	b.prefs = b.loadPrefs()
+	b.secrets, b.now = opts.Secrets, opts.Now
+	if b.now == nil {
+		b.now = time.Now
+	}
+
+	// The names and budgets of routes.Auth.
+	b.loginClient = limiters("login", 5, time.Minute)
+	b.loginAccount = limiters("login.account", 20, 10*time.Minute)
+	b.prefs, b.users = b.loadPrefs()
 
 	return b, nil
 }
@@ -279,11 +323,15 @@ func (b *Backend) CreateAccount(
 
 	created, err := b.accounts.Register(ctx, in)
 	if err != nil {
-		return models.User{}, errors.New(formatAuthError(err))
+		if _, exists := errors.AsType[*errs.ValidationError](err); exists {
+			return models.User{}, ErrAccountExists
+		}
+
+		return models.User{}, fmt.Errorf("desktopui: create the account: %w", err)
 	}
 
 	if !created {
-		return models.User{}, errors.New("An account with that email already exists. Sign in instead.")
+		return models.User{}, ErrAccountExists
 	}
 
 	user, err := orm.QueryOf[models.User](b.accounts.DB).Where("email", in.Email).First(ctx)
@@ -291,104 +339,62 @@ func (b *Backend) CreateAccount(
 		return models.User{}, fmt.Errorf("desktopui: load created user: %w", err)
 	}
 
-	// Remember the newly created local account by default.
-	_ = b.SetRememberedUser(user.ID)
-
-	return user, nil
+	// Remembered by default; the caller forgets it when the box is unticked.
+	return user, b.startSession(ctx, user, true)
 }
 
-// SignIn authenticates email and password against the local SQLite users table
-// using Transylo's configured password hasher (Argon2id in production).
-func (b *Backend) SignIn(
-	ctx context.Context,
-	email, password string,
-	remember bool,
-) (models.User, error) {
-	in := requests.Login{
-		Email:    strings.ToLower(strings.TrimSpace(email)),
-		Password: password,
-		Remember: remember,
-	}
-
-	if err := requests.LoginSchema.Check(in); err != nil {
-		return models.User{}, errors.New(formatAuthError(err))
-	}
-
-	user, err := b.accounts.Users.ByCredentials(ctx, map[string]string{"email": in.Email})
-	if err != nil {
-		if errors.Is(err, auth.ErrUserNotFound) {
-			return models.User{}, errors.New("Invalid email or password.")
-		}
-
-		return models.User{}, fmt.Errorf("desktopui: look up user: %w", err)
-	}
-
-	ok, err := b.accounts.Hasher.Verify(user.Password, in.Password)
-	if err != nil {
-		return models.User{}, fmt.Errorf("desktopui: verify password: %w", err)
-	}
-
-	if !ok {
-		return models.User{}, errors.New("Invalid email or password.")
-	}
-
-	if remember {
-		_ = b.SetRememberedUser(user.ID)
-	} else {
-		_ = b.SetRememberedUser(0)
-	}
-
-	return user, nil
-}
-
-// RestoredUser loads the remembered local user if still present in SQLite.
-func (b *Backend) RestoredUser(ctx context.Context) (models.User, bool, error) {
-	b.mu.RLock()
-	id := b.prefs.RememberUserID
-	b.mu.RUnlock()
-
-	if id <= 0 {
-		return models.User{}, false, nil
-	}
-
-	user, err := orm.QueryOf[models.User](b.accounts.DB).Where("id", id).First(ctx)
-	if err != nil {
-		if errors.Is(err, orm.ErrNotFound) {
-			_ = b.SetRememberedUser(0)
-			return models.User{}, false, nil
-		}
-
-		return models.User{}, false, fmt.Errorf("desktopui: restore remembered user: %w", err)
-	}
-
-	return user, true, nil
-}
-
-// SignOut clears the remembered user ID.
-func (b *Backend) SignOut() error {
-	return b.SetRememberedUser(0)
-}
-
-// SetRememberedUser stores or clears the remembered local user ID.
-func (b *Backend) SetRememberedUser(id int64) error {
-	b.mu.Lock()
-	b.prefs.RememberUserID = id
-	err := b.savePrefsLocked()
-	b.mu.Unlock()
-
-	return err
-}
-
-// Prefs returns a snapshot of the current desktop preferences.
+// Prefs returns a snapshot of the preferences as the signed-in account sees them.
 func (b *Backend) Prefs() Prefs {
 	b.mu.RLock()
 	defer b.mu.RUnlock()
 
-	cp := b.prefs
-	cp.Favorites = slices.Clone(b.prefs.Favorites)
-	cp.RecentRuns = slices.Clone(b.prefs.RecentRuns)
+	p := b.prefs
+	p.Favorites = slices.Clone(DefaultFavorites)
+	p.OutputDir = defaultOutputDir()
 
-	return cp
+	if b.user == 0 {
+		return p
+	}
+
+	own := b.users[b.userKeyLocked()]
+
+	if own.ThemeMode != "" {
+		p.ThemeMode, p.Dark, p.ThemeSet = own.ThemeMode, own.ThemeMode != ThemeLight, true
+	}
+
+	if own.Language != "" {
+		p.Language = own.Language
+	}
+
+	if own.FavoritesInit {
+		p.Favorites = slices.Clone(own.Favorites)
+	}
+
+	if own.OutputDir != "" {
+		p.OutputDir = own.OutputDir
+	}
+
+	p.RecentRuns = slices.Clone(own.RecentRuns)
+
+	return p
+}
+
+func (b *Backend) userKeyLocked() string { return strconv.FormatInt(b.user, 10) }
+
+// changeOwn applies change to the signed-in account's preferences and saves.
+func (b *Backend) changeOwn(change func(*userPrefs)) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	if b.user == 0 {
+		return ErrSignedOut
+	}
+
+	own := b.users[b.userKeyLocked()]
+	change(&own)
+	b.users[b.userKeyLocked()] = own
+
+	return b.savePrefsLocked()
 }
 
 // SetDarkTheme persists the user's dark/light theme preference.
@@ -400,26 +406,39 @@ func (b *Backend) SetDarkTheme(dark bool) error {
 	return b.SetThemeMode(mode)
 }
 
-// SetThemeMode persists Light, Dark, or System appearance mode.
+// SetThemeMode persists Light, Dark, or System appearance mode. The last choice
+// also dresses the sign-in screen.
 func (b *Backend) SetThemeMode(mode ThemeMode) error {
 	b.mu.Lock()
+	defer b.mu.Unlock()
+
 	b.prefs.ThemeMode = mode
 	b.prefs.Dark = mode != ThemeLight
 	b.prefs.ThemeSet = true
-	err := b.savePrefsLocked()
-	b.mu.Unlock()
 
-	return err
+	if b.user != 0 {
+		own := b.users[b.userKeyLocked()]
+		own.ThemeMode = mode
+		b.users[b.userKeyLocked()] = own
+	}
+
+	return b.savePrefsLocked()
 }
 
-// SetLanguage persists the UI language preference (English, Português (BR), Español).
+// SetLanguage persists the UI language preference.
 func (b *Backend) SetLanguage(lang string) error {
 	b.mu.Lock()
-	b.prefs.Language = strings.TrimSpace(lang)
-	err := b.savePrefsLocked()
-	b.mu.Unlock()
+	defer b.mu.Unlock()
 
-	return err
+	b.prefs.Language = strings.TrimSpace(lang)
+
+	if b.user != 0 {
+		own := b.users[b.userKeyLocked()]
+		own.Language = b.prefs.Language
+		b.users[b.userKeyLocked()] = own
+	}
+
+	return b.savePrefsLocked()
 }
 
 // SetCoreBudget persists the user's preferred CPU core count for parallel batches.
@@ -443,14 +462,9 @@ func (b *Backend) SetCheckUpdatesAtStart(on bool) error {
 	return err
 }
 
-// ClearRecentRuns clears the persisted conversion history.
+// ClearRecentRuns clears the account's conversion history.
 func (b *Backend) ClearRecentRuns() error {
-	b.mu.Lock()
-	b.prefs.RecentRuns = nil
-	err := b.savePrefsLocked()
-	b.mu.Unlock()
-
-	return err
+	return b.changeOwn(func(own *userPrefs) { own.RecentRuns = nil })
 }
 
 // DatabaseStats returns the SQLite database filename and size on disk.
@@ -467,64 +481,65 @@ func (b *Backend) DatabaseStats() (name string, sizeBytes int64) {
 
 // ToggleFavorite adds or removes toolName from favorites and persists it.
 func (b *Backend) ToggleFavorite(toolName string) ([]string, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
+	var favorites []string
 
-	if idx := slices.Index(b.prefs.Favorites, toolName); idx >= 0 {
-		b.prefs.Favorites = slices.Delete(b.prefs.Favorites, idx, idx+1)
-	} else {
-		b.prefs.Favorites = append(b.prefs.Favorites, toolName)
-	}
-	b.prefs.FavoritesInit = true
+	err := b.changeOwn(func(own *userPrefs) {
+		if !own.FavoritesInit {
+			own.Favorites = slices.Clone(DefaultFavorites)
+		}
 
-	err := b.savePrefsLocked()
-	return slices.Clone(b.prefs.Favorites), err
+		if idx := slices.Index(own.Favorites, toolName); idx >= 0 {
+			own.Favorites = slices.Delete(own.Favorites, idx, idx+1)
+		} else {
+			own.Favorites = append(own.Favorites, toolName)
+		}
+
+		own.FavoritesInit = true
+		favorites = slices.Clone(own.Favorites)
+	})
+
+	return favorites, err
 }
 
 // SetOutputDir persists the chosen output directory.
 func (b *Backend) SetOutputDir(dir string) error {
-	b.mu.Lock()
-	b.prefs.OutputDir = strings.TrimSpace(dir)
-	err := b.savePrefsLocked()
-	b.mu.Unlock()
-
-	return err
+	return b.changeOwn(func(own *userPrefs) { own.OutputDir = strings.TrimSpace(dir) })
 }
 
-// RecordRun prepends a conversion run to the recent history and persists it.
+// RecordRun prepends a conversion run to the account's history and persists it.
 func (b *Backend) RecordRun(run RecentRun) ([]RecentRun, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
+	var runs []RecentRun
 
-	b.prefs.RecentRuns = append([]RecentRun{run}, b.prefs.RecentRuns...)
-	if len(b.prefs.RecentRuns) > maxRecentRuns {
-		b.prefs.RecentRuns = b.prefs.RecentRuns[:maxRecentRuns]
-	}
+	err := b.changeOwn(func(own *userPrefs) {
+		own.RecentRuns = append([]RecentRun{run}, own.RecentRuns...)
+		if len(own.RecentRuns) > maxRecentRuns {
+			own.RecentRuns = own.RecentRuns[:maxRecentRuns]
+		}
 
-	err := b.savePrefsLocked()
-	return slices.Clone(b.prefs.RecentRuns), err
+		runs = slices.Clone(own.RecentRuns)
+	})
+
+	return runs, err
 }
 
-func (b *Backend) loadPrefs() Prefs {
+func (b *Backend) loadPrefs() (Prefs, map[string]userPrefs) {
 	defCores, _ := DefaultCoreBudget()
 	p := Prefs{
-		Dark:                true,
-		ThemeMode:           ThemeDark,
-		Language:            "English",
-		CoreBudget:          defCores,
-		CheckUpdatesAtStart: false,
-		Favorites:           slices.Clone(DefaultFavorites),
-		OutputDir:           defaultOutputDir(),
+		Dark:       true,
+		ThemeMode:  ThemeDark,
+		Language:   "English",
+		CoreBudget: defCores,
 	}
+	users := map[string]userPrefs{}
 
 	raw, err := os.ReadFile(filepath.Join(b.dataDir, prefsFileName))
 	if err != nil {
-		return p
+		return p, users
 	}
 
-	var loaded Prefs
+	var loaded prefsFile
 	if err := json.Unmarshal(raw, &loaded); err != nil {
-		return p
+		return p, users
 	}
 
 	if loaded.ThemeSet {
@@ -552,23 +567,15 @@ func (b *Backend) loadPrefs() Prefs {
 		p.UpdatesPrefSet = true
 	}
 
-	if loaded.FavoritesInit {
-		p.Favorites = loaded.Favorites
-		p.FavoritesInit = true
+	if loaded.Users != nil {
+		users = loaded.Users
 	}
 
-	if strings.TrimSpace(loaded.OutputDir) != "" {
-		p.OutputDir = loaded.OutputDir
-	}
-
-	p.RememberUserID = loaded.RememberUserID
-	p.RecentRuns = loaded.RecentRuns
-
-	return p
+	return p, users
 }
 
 func (b *Backend) savePrefsLocked() error {
-	data, err := json.MarshalIndent(b.prefs, "", "  ")
+	data, err := json.MarshalIndent(prefsFile{Prefs: b.prefs, Users: b.users}, "", "  ")
 	if err != nil {
 		return fmt.Errorf("desktopui: marshal prefs: %w", err)
 	}

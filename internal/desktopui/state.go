@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -223,6 +225,12 @@ type App struct {
 	runCancel   context.CancelFunc
 	pdfCancel   context.CancelFunc
 	videoCancel context.CancelFunc
+
+	// session changes on every sign-in and sign-out; work started under an
+	// earlier one may no longer touch the screen or the account's data.
+	session atomic.Uint64
+	// background counts the goroutines Close waits for.
+	background sync.WaitGroup
 }
 
 // NewApp constructs the reactive desktop UI state from a booted Backend and
@@ -245,9 +253,12 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 	var currentUser models.User
 	signedIn := false
 	if hasUser {
-		if u, ok, restoreErr := backend.RestoredUser(ctx); restoreErr == nil && ok {
-			currentUser = u
-			signedIn = true
+		u, ok, restoreErr := backend.RestoredUser(ctx)
+		if restoreErr != nil {
+			slog.WarnContext(ctx, "desktopui: could not restore the sign-in", "err", restoreErr)
+		} else if ok {
+			currentUser, signedIn = u, true
+			prefs = backend.Prefs()
 		}
 	}
 
@@ -307,37 +318,37 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		AuthEmail:        ui.NewSignal(""),
 		AuthPassword:     ui.NewSignal(""),
 		AuthConfirm:      ui.NewSignal(""),
-		AuthRemember:     ui.NewSignal(true),
+		AuthRemember:     ui.NewSignal(false),
 		AuthShowPassword: ui.NewSignal(false),
 		AuthError:        ui.NewSignal(""),
 		AuthBusy:         ui.NewSignal(false),
 
-		ActiveRoute:      ui.NewSignal(RouteHome),
-		ActiveNav:        ui.NewSignal("home"),
+		ActiveRoute:      ui.NewSignal(Route("")),
+		ActiveNav:        ui.NewSignal(""),
 		ComingSoonTool:   ui.NewSignal(""),
 		ComingSoonTitle:  ui.NewSignal(""),
 		ComingSoonDetail: ui.NewSignal(""),
 		SearchQuery:      ui.NewSignal(""),
 		SelectedCategory: ui.NewSignal(""),
-		Favorites:        ui.NewSignalFunc(prefs.Favorites, slices.Equal),
-		RecentRuns:       ui.NewSignalFunc(prefs.RecentRuns, nil),
+		Favorites:        ui.NewSignalFunc([]string(nil), slices.Equal),
+		RecentRuns:       ui.NewSignalFunc([]RecentRun(nil), nil),
 		HomeDropHover:    ui.NewSignal(false),
 
-		BatchStatus:   ui.NewSignal(BatchEmpty),
+		BatchStatus:   ui.NewSignal(BatchStatus("")),
 		Files:         ui.NewSignalFunc([]QueuedImage(nil), nil),
 		PathDraft:     ui.NewSignal(""),
 		AddError:      ui.NewSignal(""),
 		DropHover:     ui.NewSignal(false),
-		OutputFormat:  ui.NewSignal(defaultFormat),
-		Quality:       ui.NewSignal(82.0),
+		OutputFormat:  ui.NewSignal(""),
+		Quality:       ui.NewSignal(0.0),
 		ResizeModeIdx: ui.NewSignal(0),
-		ResizeWidth:   ui.NewSignal("1920"),
-		ResizeHeight:  ui.NewSignal("1080"),
+		ResizeWidth:   ui.NewSignal(""),
+		ResizeHeight:  ui.NewSignal(""),
 		Upscale:       ui.NewSignal(false),
-		RotateLabel:   ui.NewSignal("None"),
-		FlipLabel:     ui.NewSignal("None"),
+		RotateLabel:   ui.NewSignal(""),
+		FlipLabel:     ui.NewSignal(""),
 		KeepMetadata:  ui.NewSignal(false),
-		OutputDir:     ui.NewSignal(prefs.OutputDir),
+		OutputDir:     ui.NewSignal(""),
 		ActiveCores:   ui.NewSignal(0),
 		BatchProgress: ui.NewSignal(0.0),
 		BatchSummary:  ui.NewSignal(""),
@@ -346,29 +357,29 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		HistoryFilter: ui.NewSignal(0),
 		HistorySearch: ui.NewSignal(""),
 
-		DataInput:     ui.NewSignal(DefaultSampleJSON),
-		DataFrom:      ui.NewSignal(string(DataJSON)),
-		DataTo:        ui.NewSignal(string(DataJSON)),
-		DataIndentIdx: ui.NewSignal(int(Indent2Spaces)),
-		DataSortKeys:  ui.NewSignal(true),
+		DataInput:     ui.NewSignal(""),
+		DataFrom:      ui.NewSignal(""),
+		DataTo:        ui.NewSignal(""),
+		DataIndentIdx: ui.NewSignal(0),
+		DataSortKeys:  ui.NewSignal(false),
 		DataNotice:    ui.NewSignal(""),
 
-		PDFStatus:     ui.NewSignal(BatchEmpty),
+		PDFStatus:     ui.NewSignal(BatchStatus("")),
 		PDFFiles:      ui.NewSignalFunc([]QueuedPDF(nil), nil),
 		PDFPathDraft:  ui.NewSignal(""),
 		PDFError:      ui.NewSignal(""),
 		PDFDropHover:  ui.NewSignal(false),
-		PDFOutputName: ui.NewSignal("merged"),
+		PDFOutputName: ui.NewSignal(""),
 		PDFProgress:   ui.NewSignal(0.0),
 		PDFActiveCore: ui.NewSignal(0),
 		PDFResult:     ui.NewSignal(PDFMergeOutcome{}),
 
-		VideoStatus:     ui.NewSignal(BatchEmpty),
+		VideoStatus:     ui.NewSignal(BatchStatus("")),
 		VideoFiles:      ui.NewSignalFunc([]QueuedMedia(nil), nil),
 		VideoPathDraft:  ui.NewSignal(""),
 		VideoError:      ui.NewSignal(""),
 		VideoDropHover:  ui.NewSignal(false),
-		VideoPreset:     ui.NewSignal(string(PresetBalanced)),
+		VideoPreset:     ui.NewSignal(""),
 		VideoProgress:   ui.NewSignal(0.0),
 		VideoActiveCore: ui.NewSignal(0),
 		VideoSummary:    ui.NewSignal(""),
@@ -384,7 +395,148 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		formatLabels:    formatLabels,
 	}
 
+	a.resetAccountState(defaultFormat)
+
 	return a, nil
+}
+
+// resetAccountState puts everything an account typed, added or produced back to
+// its start, then loads the signed-in account's own preferences.
+func (a *App) resetAccountState(format string) {
+	prefs := a.backend.Prefs()
+
+	a.AuthName.Set("")
+	a.AuthEmail.Set("")
+	a.AuthPassword.Set("")
+	a.AuthConfirm.Set("")
+	a.AuthRemember.Set(true)
+	a.AuthShowPassword.Set(false)
+	a.AuthError.Set("")
+
+	a.ActiveRoute.Set(RouteHome)
+	a.ActiveNav.Set("home")
+	a.ComingSoonTool.Set("")
+	a.ComingSoonTitle.Set("")
+	a.ComingSoonDetail.Set("")
+	a.SearchQuery.Set("")
+	a.SelectedCategory.Set("")
+	a.HomeDropHover.Set(false)
+
+	a.BatchStatus.Set(BatchEmpty)
+	a.Files.Set(nil)
+	a.PathDraft.Set("")
+	a.AddError.Set("")
+	a.DropHover.Set(false)
+	a.OutputFormat.Set(format)
+	a.Quality.Set(82)
+	a.ResizeModeIdx.Set(0)
+	a.ResizeWidth.Set("1920")
+	a.ResizeHeight.Set("1080")
+	a.Upscale.Set(false)
+	a.RotateLabel.Set("None")
+	a.FlipLabel.Set("None")
+	a.KeepMetadata.Set(false)
+	a.ActiveCores.Set(0)
+	a.BatchProgress.Set(0)
+	a.BatchSummary.Set("")
+	a.BatchDetail.Set("")
+
+	a.HistoryFilter.Set(0)
+	a.HistorySearch.Set("")
+
+	a.DataInput.Set(DefaultSampleJSON)
+	a.DataFrom.Set(string(DataJSON))
+	a.DataTo.Set(string(DataJSON))
+	a.DataIndentIdx.Set(int(Indent2Spaces))
+	a.DataSortKeys.Set(true)
+	a.DataNotice.Set("")
+
+	a.PDFStatus.Set(BatchEmpty)
+	a.PDFFiles.Set(nil)
+	a.PDFPathDraft.Set("")
+	a.PDFError.Set("")
+	a.PDFDropHover.Set(false)
+	a.PDFOutputName.Set("merged")
+	a.PDFProgress.Set(0)
+	a.PDFActiveCore.Set(0)
+	a.PDFResult.Set(PDFMergeOutcome{})
+
+	a.VideoStatus.Set(BatchEmpty)
+	a.VideoFiles.Set(nil)
+	a.VideoPathDraft.Set("")
+	a.VideoError.Set("")
+	a.VideoDropHover.Set(false)
+	a.VideoPreset.Set(string(PresetBalanced))
+	a.VideoProgress.Set(0)
+	a.VideoActiveCore.Set(0)
+	a.VideoSummary.Set("")
+	a.VideoDetail.Set("")
+
+	a.LearnArticleIdx.Set(0)
+	a.AssistantsCopied.Set("")
+
+	a.Favorites.Set(prefs.Favorites)
+	a.RecentRuns.Set(prefs.RecentRuns)
+	a.OutputDir.Set(prefs.OutputDir)
+	a.ThemeMode.Set(prefs.ThemeMode)
+	a.Dark.Set(prefs.Dark)
+	a.Language.Set(prefs.Language)
+}
+
+// endSession stops the account's running work and forgets what it left on the
+// screen. Callbacks of that work are dropped from here on.
+func (a *App) endSession() {
+	a.CancelBatch()
+	a.CancelPDFMerge()
+	a.CancelVideoCompress()
+	a.session.Add(1)
+}
+
+// sessionPost returns a function that runs fn on the UI thread only while the
+// account that asked for it is still the signed-in one.
+func (a *App) sessionPost() func(fn func()) {
+	c, session := a.currentUIContext(), a.session.Load()
+
+	return func(fn func()) {
+		a.post(c, func() {
+			if a.session.Load() == session {
+				fn()
+			}
+		})
+	}
+}
+
+// run starts fn on a goroutine that Close waits for.
+func (a *App) run(fn func()) { a.background.Go(fn) }
+
+// Close cancels running work and waits for every goroutine the App started.
+// Call it before closing the Backend.
+func (a *App) Close(ctx context.Context) error {
+	a.endSession()
+
+	done := make(chan struct{})
+
+	go func() {
+		a.background.Wait()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return fmt.Errorf("desktopui: waiting for running work: %w", ctx.Err())
+	}
+}
+
+// SetOutputDir changes where the signed-in account's results are written.
+func (a *App) SetOutputDir(dir string) {
+	if err := a.backend.SetOutputDir(dir); err != nil {
+		a.AddError.Set("Could not save the output folder: " + err.Error())
+		return
+	}
+
+	a.OutputDir.Set(dir)
 }
 
 // Version returns the version footer string.
@@ -449,7 +601,8 @@ func (a *App) ToggleFullScreen() {
 	a.Rail.Set(fs)
 }
 
-// SubmitAuth runs CreateAccount or SignIn against the real SQLite database.
+// SubmitAuth runs CreateAccount or SignIn against the real SQLite database, off
+// the UI thread: password hashing is slow on purpose.
 func (a *App) SubmitAuth() {
 	if a.AuthBusy.Peek() {
 		return
@@ -457,59 +610,88 @@ func (a *App) SubmitAuth() {
 
 	a.AuthError.Set("")
 	a.AuthBusy.Set(true)
-	defer a.AuthBusy.Set(false)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	create := a.AuthMode.Peek() == AuthCreateAccount
+	name, email := a.AuthName.Peek(), a.AuthEmail.Peek()
+	password, confirm := a.AuthPassword.Peek(), a.AuthConfirm.Peek()
+	remember := a.AuthRemember.Peek()
+	post := a.sessionPost()
 
-	var (
-		user models.User
-		err  error
-	)
+	a.run(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
 
-	if a.AuthMode.Peek() == AuthCreateAccount {
-		user, err = a.backend.CreateAccount(
-			ctx,
-			a.AuthName.Peek(),
-			a.AuthEmail.Peek(),
-			a.AuthPassword.Peek(),
-			a.AuthConfirm.Peek(),
+		var (
+			user models.User
+			err  error
 		)
-	} else {
-		user, err = a.backend.SignIn(
-			ctx,
-			a.AuthEmail.Peek(),
-			a.AuthPassword.Peek(),
-			a.AuthRemember.Peek(),
-		)
-	}
 
-	if err != nil {
-		a.AuthError.Set(err.Error())
-		return
-	}
+		if create {
+			user, err = a.backend.CreateAccount(ctx, name, email, password, confirm)
+			if err == nil && !remember {
+				err = a.backend.ForgetSignIn(ctx)
+			}
+		} else {
+			user, err = a.backend.SignIn(ctx, email, password, remember)
+		}
 
-	a.UserName.Set(user.Name)
-	a.UserEmail.Set(user.Email)
-	a.AuthPassword.Set("")
-	a.AuthConfirm.Set("")
-	a.AuthError.Set("")
-	a.SignedIn.Set(true)
-	a.ActiveRoute.Set(RouteHome)
-	a.ActiveNav.Set("home")
+		post(func() {
+			a.AuthBusy.Set(false)
+
+			if err != nil {
+				a.AuthError.Set(authMessage(err))
+				return
+			}
+
+			a.endSession()
+			a.resetAccountState(a.defaultFormat())
+			a.UserName.Set(user.Name)
+			a.UserEmail.Set(user.Email)
+			a.SignedIn.Set(true)
+		})
+	})
 }
 
-// SignOut returns to the Sign In screen and clears any remembered session.
+// authMessage is what the sign-in screens say about a refused attempt.
+func authMessage(err error) string {
+	switch {
+	case errors.Is(err, ErrBadCredentials):
+		return "Invalid email or password."
+	case errors.Is(err, ErrAccountExists):
+		return "An account with that email already exists. Sign in instead."
+	}
+
+	if throttled, ok := errors.AsType[*ThrottledError](err); ok {
+		seconds := int(throttled.RetryAfter.Round(time.Second).Seconds())
+		return fmt.Sprintf("Too many attempts. Try again in %d seconds.", max(1, seconds))
+	}
+
+	return err.Error()
+}
+
+func (a *App) defaultFormat() string {
+	if len(a.formatLabels) > 0 {
+		return a.formatLabels[0]
+	}
+
+	return "JPEG"
+}
+
+// SignOut returns to the Sign In screen, stops the account's work, clears what
+// it left and revokes the remembered sign-in.
 func (a *App) SignOut() {
-	a.CancelBatch()
-	a.CancelPDFMerge()
-	a.CancelVideoCompress()
-	_ = a.backend.SignOut()
+	a.endSession()
+	err := a.backend.SignOut()
+	a.resetAccountState(a.defaultFormat())
+	a.UserName.Set("")
+	a.UserEmail.Set("")
+	a.AuthBusy.Set(false)
 	a.SignedIn.Set(false)
 	a.AuthMode.Set(AuthSignIn)
-	a.AuthPassword.Set("")
-	a.AuthConfirm.Set("")
-	a.AuthError.Set("")
+
+	if err != nil {
+		a.AuthError.Set("Signed out, but the saved sign-in could not be removed: " + err.Error())
+	}
 }
 
 // OpenHome navigates to the Home tool index, optionally filtering by category.
@@ -648,30 +830,30 @@ func (a *App) SelectedOutputFormat() vipsimage.Format {
 // PickImagesAsync opens the native OS file dialog off the main thread and adds
 // chosen images to the bench.
 func (a *App) PickImagesAsync() {
-	c := a.currentUIContext()
+	post := a.sessionPost()
 	go func() {
 		paths, err := a.host.PickImages()
 		if err != nil {
-			a.post(c, func() { a.AddError.Set("Could not open file picker: " + err.Error()) })
+			post(func() { a.AddError.Set("Could not open file picker: " + err.Error()) })
 			return
 		}
 		if len(paths) == 0 {
 			return
 		}
-		a.post(c, func() { a.AddImagePaths(paths) })
+		post(func() { a.AddImagePaths(paths) })
 	}()
 }
 
 // PickOutputDirAsync opens the native directory picker off the main thread.
 func (a *App) PickOutputDirAsync() {
 	initial := a.OutputDir.Peek()
-	c := a.currentUIContext()
+	post := a.sessionPost()
 	go func() {
 		dir, err := a.host.PickDirectory(initial)
 		if err != nil || strings.TrimSpace(dir) == "" {
 			return
 		}
-		a.post(c, func() {
+		post(func() {
 			a.OutputDir.Set(dir)
 			_ = a.backend.SetOutputDir(dir)
 		})
@@ -951,17 +1133,17 @@ func (a *App) StartBatch(retryOnly bool) {
 	runCtx, cancel := context.WithCancel(context.Background())
 	a.mu.Lock()
 	a.runCancel = cancel
-	c := a.uiCtx
 	a.mu.Unlock()
+	post := a.sessionPost()
 
 	startedAt := time.Now()
 	targetLabel := vipsimage.Format(opts.To).Label()
 
-	go func() {
+	a.run(func() {
 		defer cancel()
 
 		outcomes := ConvertBatch(runCtx, a.backend.Images(), toRun, opts, outputDir, a.MaxCores, func(ev BatchEvent) {
-			a.post(c, func() {
+			post(func() {
 				cur := slices.Clone(a.Files.Peek())
 				fileIdx := indices[ev.Index]
 				if fileIdx >= 0 && fileIdx < len(cur) {
@@ -997,7 +1179,7 @@ func (a *App) StartBatch(retryOnly bool) {
 		// Capture cancellation state BEFORE defer cancel() runs as this goroutine returns.
 		elapsed := time.Since(startedAt)
 		cancelled := errors.Is(runCtx.Err(), context.Canceled)
-		a.post(c, func() {
+		post(func() {
 			a.mu.Lock()
 			a.runCancel = nil
 			a.mu.Unlock()
@@ -1063,7 +1245,7 @@ func (a *App) StartBatch(retryOnly bool) {
 				a.RecentRuns.Set(runs)
 			}
 		})
-	}()
+	})
 }
 
 // CancelBatch cancels any running image conversion batch immediately via context.

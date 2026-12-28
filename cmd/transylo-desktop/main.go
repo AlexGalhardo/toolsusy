@@ -53,6 +53,7 @@ func run() int {
 	backend, err := desktopui.OpenBackend(bootCtx, desktopui.BackendOptions{
 		DataDir: dataDir,
 		Version: desktop.ReleaseLabel(version),
+		Secrets: desktopui.SystemSecrets{},
 	})
 	cancelBoot()
 	if running, ok := errors.AsType[*desktop.RunningError](err); ok {
@@ -75,6 +76,14 @@ func run() int {
 	if err != nil {
 		return fatalStartup(err)
 	}
+	// Runs before the backend closes: running jobs stop before the database does.
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), stopTimeout)
+		defer cancel()
+		if err := app.Close(ctx); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+		}
+	}()
 
 	if slug := strings.TrimSpace(envvar.Get(os.Getenv, envvar.Tool)); slug != "" {
 		app.OpenTool(slug)
