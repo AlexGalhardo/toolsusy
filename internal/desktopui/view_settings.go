@@ -65,7 +65,7 @@ func (a *App) settingsView() {
 
 				settingsCard(iconLanguages, "Language", func() {
 					ui.Segmented(langIdx, "Português (BR)", "English", "Español").FillEqually().Label("Interface language")
-					ui.Text("Preference saved locally; full multi-language translations are scheduled after Slice 2.").Style(
+					ui.Text("Your choice is saved. The app itself is still in English only.").Style(
 						s.FontSize(12),
 						s.TextColor(colorDim),
 						s.LineHeight(1.4),
@@ -135,7 +135,7 @@ func (a *App) settingsView() {
 					ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
 						ui.Column().Style(s.Gap(2)).Children(func() {
 							ui.Text(a.Version()+" installed").Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
-							ui.Text("Auto-updater installs signed GitHub releases (Slice 3).").Style(s.FontSize(12), s.TextColor(colorDim))
+							ui.Text("Automatic updates are not available yet.").Style(s.FontSize(12), s.TextColor(colorDim))
 						})
 						ActionButton("Changelog", iconSparkles, "secondary", a.OpenChangelog)
 					})
@@ -181,7 +181,7 @@ func (a *App) settingsView() {
 
 						ActionButton("Sign out", iconLogOut, "danger", a.SignOut)
 					})
-					ui.Text("Two-factor authentication and recovery backup codes arrive in Slice 3.").Style(
+					ui.Text("Two-factor authentication and backup codes are not available yet.").Style(
 						s.FontSize(12),
 						s.TextColor(colorDim),
 					)

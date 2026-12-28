@@ -36,7 +36,8 @@ func (a *App) homeView() {
 					Ref(&searchEl).
 					Style(
 						s.Grow(1),
-						s.Padding(9, 12),
+						// SearchField paints its magnifier and clear button in the side padding.
+						s.Padding(9, 28, 9, 32),
 						s.Radius(8),
 						s.Background(colorSurface),
 						s.BorderWidth(1),
@@ -310,7 +311,7 @@ func (a *App) homeRightRail() {
 							ui.ButtonBase().Label("Open favourite "+t.Title).Style(s.Grow(1), s.MinWidth(0)).OnClick(func() {
 								a.OpenTool(t.Name)
 							}).Children(func() {
-								ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+								ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 									ui.Icon(toolIcon(t.Name, t.Group)).Style(s.Width(15), s.Height(15), s.TextColor(colorMuted), s.NoShrink(true))
 									ui.Text(t.Title).Style(s.FontSize(13), s.TextColor(colorText), s.SingleLine(true))
 								})

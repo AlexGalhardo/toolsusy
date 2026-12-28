@@ -53,7 +53,7 @@ func run() int {
 	backend, err := desktopui.OpenBackend(bootCtx, desktopui.BackendOptions{
 		DataDir: dataDir,
 		Version: desktop.ReleaseLabel(version),
-		Secrets: desktopui.SystemSecrets{},
+		Secrets: secretStore(),
 	})
 	cancelBoot()
 	if running, ok := errors.AsType[*desktop.RunningError](err); ok {
