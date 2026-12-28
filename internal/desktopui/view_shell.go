@@ -460,9 +460,9 @@ func (a *App) pageHeader(crumb, title, subtitle string, extraActions func()) {
 
 func (a *App) comingSoonView() {
 	a.pageHeader(
-		"Native desktop · Slice 2",
+		"Not available yet",
 		a.ComingSoonTitle.Peek(),
-		"Planned for the next native UI slice.",
+		"This page is not in the desktop app yet.",
 		func() {
 			ActionButton("Back to Home", iconChevronLeft, "secondary", func() {
 				a.OpenHome("", "home")
