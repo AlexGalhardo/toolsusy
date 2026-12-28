@@ -16,15 +16,16 @@ package catalog
 // downgrades a Live entry and never promotes a Planned one.
 var videoCatalog = []Tool{
 	{
-		Name:     "video-convert",
-		Title:    "Convert a video",
-		Summary:  "Between MP4, WebM and MKV, with the codec and the resolution under your control.",
-		In:       []string{"MP4", "WebM", "MKV", "MOV", "AVI"},
+		Name:  "video-convert",
+		Title: "Convert a video",
+		Summary: "Between MP4, WebM and MKV, or from an animated GIF, with the codec and the " +
+			"resolution under your control.",
+		In:       []string{"MP4", "WebM", "MKV", "MOV", "AVI", "GIF"},
 		Out:      []string{"MP4", "WebM", "MKV"},
 		Group:    GroupVideo,
 		Icon:     "video",
 		Status:   Live,
-		Keywords: []string{"ffmpeg", "h264", "av1", "transcode", "mp4"},
+		Keywords: []string{"ffmpeg", "h264", "av1", "transcode", "mp4", "gif to mp4", "gif to video"},
 	},
 	{
 		Name:  "video-to-gif",

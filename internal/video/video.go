@@ -615,13 +615,21 @@ func assemble(input, output string, o Options, p plan) []string {
 			"lp="+strconv.Itoa(min(cpu.Limit(), maxAV1LogicalProcessors)))
 	}
 
+	var filters []string
+
 	if o.Height > 0 {
 		// -2 rather than -1 on the open axis: every codec here needs even
 		// dimensions, and -1 produces an odd width on a 1080x1920 source,
 		// which ffmpeg then refuses. min() keeps it to downscaling only.
-		args = append(args, "-vf",
-			fmt.Sprintf("scale=-2:'min(%d,ih)':flags=lanczos", o.Height))
+		filters = append(filters, fmt.Sprintf("scale=-2:'min(%d,ih)':flags=lanczos", o.Height))
 	}
+
+	// After the scale, because an odd height asked for, or kept from an odd
+	// source (a cropped GIF, a screen recording), is refused by yuv420p. It
+	// adds at most one row and one column and nothing to an even picture.
+	filters = append(filters, evenDimensions)
+
+	args = append(args, "-vf", strings.Join(filters, ","))
 
 	if o.FrameRate > 0 {
 		args = append(args, "-r", strconv.FormatFloat(o.FrameRate, 'f', -1, 64))
@@ -659,6 +667,9 @@ func assemble(input, output string, o Options, p plan) []string {
 
 	return append(args, output)
 }
+
+// evenDimensions pads a picture to the next even width and height.
+const evenDimensions = "pad=ceil(iw/2)*2:ceil(ih/2)*2"
 
 // maxAV1LogicalProcessors caps SVT-AV1's own thread pool, and the cap is
 // arithmetic rather than taste.

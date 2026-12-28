@@ -66,8 +66,10 @@ func (*VideoConvert) Ability() string { return abilities.VideoConvert }
 // conversions, and the duration limit is what actually bounds the cost.
 func (*VideoConvert) Timeout() time.Duration { return 30 * time.Minute }
 
-// Accepted implements jobs.Accepter.
-func (*VideoConvert) Accepted() []string { return videoTypes() }
+// Accepted implements jobs.Accepter. A GIF is accepted here and not by the
+// other video tools: it is a silent clip that a video codec stores in a
+// fraction of the size.
+func (*VideoConvert) Accepted() []string { return append(videoTypes(), "image/gif") }
 
 // VideoConvertOptions is the validated input of a video-convert conversion.
 type VideoConvertOptions struct {
