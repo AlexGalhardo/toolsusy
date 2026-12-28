@@ -281,7 +281,7 @@ export const pdfForms: Record<string, ToolForm> = {
   },
   "pdf-ocr": {
     files: "one",
-    accept: ["application/pdf"],
+    accept: ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/tiff", "image/avif", "image/gif", "image/bmp"],
     fields: [
       {
         name: "languages",
@@ -290,9 +290,9 @@ export const pdfForms: Record<string, ToolForm> = {
         choices: ["eng", "por", "eng+por"],
         help: "eng is English and por is Portuguese. Pick eng+por for a document that mixes both.",
       },
-      { name: "deskew", label: "Straighten crooked pages", kind: "toggle" },
+      { name: "deskew", label: "Straighten crooked pages", kind: "toggle", help: "PDF only." },
     ],
-    note: "At most 100 pages. Pages that already have text are left as they are. Recognition makes mistakes, so check names and numbers.",
+    note: "A PDF comes back searchable, at most 100 pages, and pages that already have text are left as they are. A picture comes back as a text file. Recognition makes mistakes, so check names and numbers.",
   },
   "pdf-forms": {
     files: "one",

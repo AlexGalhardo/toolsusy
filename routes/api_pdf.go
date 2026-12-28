@@ -311,8 +311,8 @@ func pdfOperations() []pdfRoute {
 		},
 		{
 			path:        "pdf-ocr",
-			summary:     "Make a scanned PDF searchable",
-			description: "Recognises the text of scanned pages with Tesseract and adds it as an invisible layer, so the document can be searched and copied from. Pages that already have text are left as they are. English and Portuguese are installed; name both for a mixed document. At most 100 pages. Recognition makes mistakes: check names and numbers.",
+			summary:     "Make a scanned PDF searchable, or read the text of a picture",
+			description: "Recognises the text of scanned pages with Tesseract and adds it as an invisible layer, so the document can be searched and copied from. Pages that already have text are left as they are. A picture comes back as a text file instead. English and Portuguese are installed; name both for a mixed document. At most 100 pages. Recognition makes mistakes: check names and numbers.",
 		},
 		{
 			path:    "pdf-forms",

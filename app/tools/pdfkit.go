@@ -21,6 +21,7 @@ import (
 	"github.com/AlexGalhardo/transylo/internal/detect"
 	"github.com/AlexGalhardo/transylo/internal/engine"
 	"github.com/AlexGalhardo/transylo/internal/files"
+	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
 	"github.com/AlexGalhardo/transylo/internal/jobs"
 	"github.com/AlexGalhardo/transylo/internal/pdf"
 )
@@ -65,6 +66,8 @@ var pdfBinaries = []engine.Binary{
 	{Name: pdf.EngineVips, EnvVar: "VIPS_PATH", VersionArgs: []string{"--version"}},
 	{Name: pdf.EngineLibreOffice, EnvVar: "SOFFICE_PATH", VersionArgs: []string{"--version"}},
 	{Name: pdf.EngineOCRmyPDF, EnvVar: "OCRMYPDF_PATH", VersionArgs: []string{"--version"}},
+	{Name: pdf.EngineVipsHeader, EnvVar: "VIPSHEADER_PATH", VersionArgs: []string{"--vips-version"}},
+	{Name: pdf.EngineTesseract, EnvVar: "TESSERACT_PATH", VersionArgs: []string{"--version"}},
 }
 
 // The engine limits the PDF tools run under.
@@ -533,6 +536,15 @@ func classifyPDF(err error) error {
 	case errors.As(err, &missing):
 		return jobs.Refuse(jobs.EngineFailure, err,
 			"This tool is not available on this server.", missing.Error())
+	case isAnyType[*vipsimage.DimensionError](err),
+		isAnyType[*vipsimage.UnsupportedError](err),
+		isAnyType[*vipsimage.SVGError](err),
+		isAnyType[*vipsimage.EngineError](err):
+		// The picture side of pdf-ocr, worded by the image tools' mapping.
+		return classifyImage(err)
+	case errors.As(err, &engineErr) && engineErr.Engine == pdf.EngineTesseract:
+		return jobs.Refuse(jobs.EngineFailure, err,
+			"The recogniser could not read that picture.", engineErr.Error())
 	case errors.As(err, &engineErr):
 		// The engine ran and rejected the document. Not retryable: the same
 		// file would reach the same answer.

@@ -63,6 +63,11 @@ const (
 	// EngineOCRmyPDF is ocrmypdf, which drives Tesseract: scans to searchable
 	// PDF.
 	EngineOCRmyPDF = "ocrmypdf"
+	// EngineVipsHeader is libvips's metadata probe, which bounds a picture's
+	// size before it is decoded.
+	EngineVipsHeader = "vipsheader"
+	// EngineTesseract is tesseract: the words of a picture as plain text.
+	EngineTesseract = "tesseract"
 )
 
 // Registry resolves an engine's path. engine.Registry satisfies it, and a
@@ -130,6 +135,8 @@ type command struct {
 	// timeout bounds this invocation. Zero leaves the runner's own bound,
 	// which is the longest any engine may run.
 	timeout time.Duration
+	// env is added to the runner's minimal environment.
+	env []string
 }
 
 // run executes one engine and classifies what came back.
@@ -159,6 +166,7 @@ func (e *Engines) run(ctx context.Context, cmd command) (engine.Result, error) {
 		Stdin:    cmd.stdin,
 		Stdout:   cmd.stdout,
 		Progress: cmd.progress,
+		Env:      cmd.env,
 	})
 	if err == nil {
 		return result, nil
