@@ -416,6 +416,15 @@ func classifyImage(err error) error {
 		return jobs.Refuse(jobs.UnsupportedInput, err, crop.Message(), crop.Error())
 	}
 
+	if svg, ok := errors.AsType[*vipsimage.SVGError](err); ok {
+		code := jobs.UnsupportedInput
+		if svg.TooLarge {
+			code = jobs.InputTooLarge
+		}
+
+		return jobs.Refuse(code, err, svg.Message(), svg.Error())
+	}
+
 	if errors.Is(err, vipsimage.ErrPathHasOptionSyntax) {
 		// Not the user's fault and not their problem: the tool chooses the
 		// local filename, so this can only be a bug here.

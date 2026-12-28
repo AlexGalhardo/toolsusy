@@ -88,6 +88,24 @@ var components = []Component{
 		Role: "Identifying an uploaded file from its bytes rather than its name",
 	},
 	{
+		Name: "sevenzip",
+		SPDX: "BSD-3-Clause",
+		URL:  "https://github.com/bodgit/sevenzip",
+		Role: "Reading 7z archives",
+	},
+	{
+		Name: "golang-lru",
+		SPDX: "MPL-2.0",
+		URL:  "https://github.com/hashicorp/golang-lru",
+		Role: "The decoder cache inside sevenzip",
+	},
+	{
+		Name: "rardecode",
+		SPDX: "BSD-2-Clause",
+		URL:  "https://github.com/nwaples/rardecode",
+		Role: "Reading RAR archives",
+	},
+	{
 		Name: "go-pkcs12",
 		SPDX: "BSD-3-Clause",
 		URL:  "https://github.com/SSLMate/go-pkcs12",
@@ -125,6 +143,12 @@ var components = []Component{
 		Role: "Image conversion and resizing",
 	},
 	{
+		Name: "librsvg",
+		SPDX: "LGPL-2.1-or-later",
+		URL:  "https://gitlab.gnome.org/GNOME/librsvg",
+		Role: "Rendering SVG, through libvips",
+	},
+	{
 		Name:     "Ghostscript",
 		SPDX:     "AGPL-3.0-or-later",
 		URL:      "https://www.ghostscript.com",
@@ -157,7 +181,7 @@ var components = []Component{
 		Name: "Tesseract",
 		SPDX: "Apache-2.0",
 		URL:  "https://github.com/tesseract-ocr/tesseract",
-		Role: "The OCR engine behind it",
+		Role: "Reading the text of a picture, and the OCR engine behind OCRmyPDF",
 	},
 	{
 		Name: "util-linux",

@@ -131,6 +131,11 @@ func Edit(ctx context.Context, e Engine, r Runner, dir, input string, o EditOpti
 		return Result{}, err
 	}
 
+	input, err := renderable(dir, input)
+	if err != nil {
+		return Result{}, err
+	}
+
 	source, err := Probe(ctx, e, r, dir, input)
 	if err != nil {
 		return Result{}, err
@@ -141,8 +146,10 @@ func Edit(ctx context.Context, e Engine, r Runner, dir, input string, o EditOpti
 	}
 
 	if o.Crop == nil && o.Rotate == Rotate0 && o.Flip == FlipNone {
-		return Convert(ctx, e, r, dir, input, o.Encode)
+		return convert(ctx, e, r, dir, input, o.Encode)
 	}
+
+	o.Encode.fromVector = isVector(source)
 
 	current, step := input, 0
 

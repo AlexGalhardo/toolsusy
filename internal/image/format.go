@@ -40,6 +40,8 @@ const (
 	TIFF Format = "tiff"
 	BMP  Format = "bmp"
 	ICO  Format = "ico"
+	// SVG is read, never written, and only as the copy SanitizeSVG made.
+	SVG Format = "svg"
 )
 
 // spec describes one format: how libvips names its loader and saver, the
@@ -89,6 +91,8 @@ var specs = []spec{
 	// honest rather than a promise the engine cannot keep.
 	{BMP, "image/bmp", ".bmp", "magickload", "", false, "BMP"},
 	{ICO, "image/x-icon", ".ico", "magickload", "", false, "icon"},
+	// librsvg, when the build has it.
+	{SVG, "image/svg+xml", ".svg", "svgload", "", false, "SVG"},
 }
 
 // byFormat indexes specs. Built once at load, so a format added to specs is
