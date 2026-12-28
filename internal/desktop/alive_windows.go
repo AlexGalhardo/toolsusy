@@ -1,20 +1,28 @@
 package desktop
 
-import "os"
+import (
+	"errors"
+	"math"
+	"syscall"
+)
 
-// processAlive reports whether pid is a running process. On Windows
-// FindProcess opens the process and fails when there is none.
+// processAlive reports whether pid is a running process. Opening it is not
+// enough on Windows: an exited process can be opened for as long as any other
+// program holds a handle to it, so the handle is asked whether it has ended.
 func processAlive(pid int) bool {
-	if pid <= 0 {
+	if pid <= 0 || int64(pid) > math.MaxUint32 {
 		return false
 	}
 
-	p, err := os.FindProcess(pid)
+	h, err := syscall.OpenProcess(syscall.SYNCHRONIZE, false, uint32(pid))
 	if err != nil {
-		return false
+		// A process of another user exists but cannot be opened.
+		return errors.Is(err, syscall.ERROR_ACCESS_DENIED)
 	}
 
-	_ = p.Release()
+	defer func() { _ = syscall.CloseHandle(h) }()
 
-	return true
+	state, err := syscall.WaitForSingleObject(h, 0)
+
+	return err == nil && state == syscall.WAIT_TIMEOUT
 }
