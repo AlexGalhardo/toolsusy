@@ -391,9 +391,7 @@ func (c *LocalImageConverter) ConvertFile(
 	}
 
 	targetFormat := vipsimage.Format(norm.To)
-	destPath := uniqueOutputPath(outputDir, input.Name, targetFormat.Extension())
-
-	writtenBytes, err := streamFile(producedPath, destPath)
+	destPath, writtenBytes, err := streamToUniqueOutput(producedPath, outputDir, input.Name, targetFormat.Extension())
 	if err != nil {
 		out.Err = fmt.Errorf("Cannot save output file: %w", err)
 		return out, out.Err
@@ -805,28 +803,65 @@ func streamFile(srcPath, dstPath string) (int64, error) {
 	return n, nil
 }
 
-// uniqueOutputPath chooses <stem><ext> inside dir, appending -2, -3, ... if a
-// file with the same name already exists so existing user files are never silently
-// overwritten.
-func uniqueOutputPath(dir, inputName, ext string) string {
+// streamToUniqueOutput atomically reserves a non-colliding file in dir with
+// O_CREATE|O_EXCL and streams srcPath into it via io.Copy, preventing TOCTOU
+// overwrites when concurrent workers process inputs sharing a basename.
+func streamToUniqueOutput(srcPath, dir, inputName, ext string) (string, int64, error) {
+	in, err := os.Open(srcPath)
+	if err != nil {
+		return "", 0, err
+	}
+	defer func() { _ = in.Close() }()
+
+	out, destPath, err := createUniqueFile(dir, inputName, ext)
+	if err != nil {
+		return "", 0, err
+	}
+
+	n, err := io.Copy(out, in)
+	if err != nil {
+		_ = out.Close()
+		_ = os.Remove(destPath)
+		return "", 0, err
+	}
+
+	if err := out.Close(); err != nil {
+		_ = os.Remove(destPath)
+		return "", 0, err
+	}
+
+	return destPath, n, nil
+}
+
+// createUniqueFile atomically creates <stem><ext> (or <stem>-2<ext>, ...) in
+// dir using O_CREATE|O_EXCL so concurrent callers never clobber each other.
+func createUniqueFile(dir, inputName, ext string) (*os.File, string, error) {
 	base := strings.TrimSuffix(filepath.Base(inputName), filepath.Ext(inputName))
 	if base == "" {
 		base = "image"
 	}
 
-	candidate := filepath.Join(dir, base+ext)
-	if _, err := os.Stat(candidate); errors.Is(err, os.ErrNotExist) {
-		return candidate
+	tryCreate := func(name string) (*os.File, string, error) {
+		candidate := filepath.Join(dir, name)
+		f, err := os.OpenFile(candidate, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+		return f, candidate, err
+	}
+
+	if f, p, err := tryCreate(base + ext); err == nil {
+		return f, p, nil
+	} else if !errors.Is(err, os.ErrExist) {
+		return nil, "", err
 	}
 
 	for n := 2; n < 10_000; n++ {
-		candidate = filepath.Join(dir, fmt.Sprintf("%s-%d%s", base, n, ext))
-		if _, err := os.Stat(candidate); errors.Is(err, os.ErrNotExist) {
-			return candidate
+		if f, p, err := tryCreate(fmt.Sprintf("%s-%d%s", base, n, ext)); err == nil {
+			return f, p, nil
+		} else if !errors.Is(err, os.ErrExist) {
+			return nil, "", err
 		}
 	}
 
-	return filepath.Join(dir, fmt.Sprintf("%s-%d%s", base, time.Now().UnixNano(), ext))
+	return tryCreate(fmt.Sprintf("%s-%d%s", base, time.Now().UnixNano(), ext))
 }
 
 func friendlyImageError(err error) error {

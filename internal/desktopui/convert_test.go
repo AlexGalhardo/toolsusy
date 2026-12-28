@@ -251,3 +251,48 @@ func TestConvertBatchCancellationAndErrorHandling(t *testing.T) {
 	}
 	_ = time.Second
 }
+
+func TestConvertBatchConcurrentSameBasenameNoOverwrite(t *testing.T) {
+	ctx := context.Background()
+	outDir := t.TempDir()
+	conv := NewLocalImageConverter(ctx, t.TempDir())
+
+	const n = 6
+	inputs := make([]ImageFileInfo, 0, n)
+	for i := range n {
+		subDir := t.TempDir()
+		// Same basename "photo.png" across separate folders, distinct sizes.
+		p := writeSeedPNG(t, subDir, "photo.png", 64+i*16, 48+i*8)
+		info, err := conv.ProbeFile(ctx, p)
+		if err != nil {
+			t.Fatalf("probe input %d: %v", i, err)
+		}
+		inputs = append(inputs, info)
+	}
+
+	outcomes := ConvertBatch(ctx, conv, inputs, tools.ImageConvertOptions{
+		To:      "jpeg",
+		Quality: 85,
+	}, outDir, n, nil)
+
+	seen := make(map[string]bool, n)
+	for i, o := range outcomes {
+		if o.Err != nil {
+			t.Fatalf("outcome[%d] failed: %v", i, o.Err)
+		}
+		if seen[o.OutputPath] {
+			t.Fatalf("duplicate output path %q — concurrent overwrite occurred", o.OutputPath)
+		}
+		seen[o.OutputPath] = true
+
+		f, err := os.Open(o.OutputPath)
+		if err != nil {
+			t.Fatalf("open output[%d] %q: %v", i, o.OutputPath, err)
+		}
+		kind, detErr := detect.Of(f)
+		_ = f.Close()
+		if detErr != nil || kind.MIME != "image/jpeg" {
+			t.Errorf("output[%d] magic = %+v, err=%v; want image/jpeg", i, kind, detErr)
+		}
+	}
+}
