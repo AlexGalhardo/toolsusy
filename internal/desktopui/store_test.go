@@ -1,0 +1,178 @@
+package desktopui
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+)
+
+func openTestBackend(t *testing.T, fastHash bool) *Backend {
+	t.Helper()
+
+	dir := t.TempDir()
+	b, err := OpenBackend(context.Background(), BackendOptions{
+		DataDir:  dir,
+		Version:  "v0.11.0-test",
+		FastHash: fastHash,
+	})
+	if err != nil {
+		t.Fatalf("OpenBackend: %v", err)
+	}
+
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := b.Close(ctx); err != nil {
+			t.Errorf("Close backend: %v", err)
+		}
+	})
+
+	return b
+}
+
+func TestLocalSQLiteAuthCreateSignInAndRestore(t *testing.T) {
+	// Exercise real Argon2id password hashing against a real temp SQLite DB.
+	b := openTestBackend(t, false)
+	ctx := context.Background()
+
+	has, err := b.HasAnyUser(ctx)
+	if err != nil {
+		t.Fatalf("HasAnyUser: %v", err)
+	}
+	if has {
+		t.Fatal("fresh SQLite DB should have no users")
+	}
+
+	// Weak password is rejected by Transylo's real password policy.
+	if _, err := b.CreateAccount(ctx, "Alex", "alex@example.com", "weak", "weak"); err == nil {
+		t.Fatal("expected weak password to be rejected")
+	}
+
+	// Mismatched confirmation is rejected.
+	if _, err := b.CreateAccount(ctx, "Alex", "alex@example.com", "StrongPass!99", "Different!99"); err == nil {
+		t.Fatal("expected mismatched confirmation to be rejected")
+	}
+
+	// Valid registration creates the local account and remembers it.
+	created, err := b.CreateAccount(ctx, "Alex", "Alex@Example.com", "StrongPass!99", "StrongPass!99")
+	if err != nil {
+		t.Fatalf("CreateAccount: %v", err)
+	}
+	if created.Email != "alex@example.com" || created.Name != "Alex" {
+		t.Fatalf("unexpected user: %+v", created)
+	}
+
+	has, err = b.HasAnyUser(ctx)
+	if err != nil || !has {
+		t.Fatalf("HasAnyUser after create = %v, %v; want true", has, err)
+	}
+
+	// Duplicate local account is refused cleanly.
+	if _, err := b.CreateAccount(ctx, "Alex 2", "alex@example.com", "StrongPass!99", "StrongPass!99"); err == nil {
+		t.Fatal("expected duplicate email to fail in local mode")
+	}
+
+	// Remembered user restores on next launch.
+	restored, ok, err := b.RestoredUser(ctx)
+	if err != nil || !ok || restored.ID != created.ID {
+		t.Fatalf("RestoredUser = %+v, %v, %v; want user ID %d", restored, ok, err, created.ID)
+	}
+
+	// SignOut clears remembered user.
+	if err := b.SignOut(); err != nil {
+		t.Fatalf("SignOut: %v", err)
+	}
+	if _, ok, err := b.RestoredUser(ctx); err != nil || ok {
+		t.Fatalf("after SignOut RestoredUser = ok:%v err:%v; want false, nil", ok, err)
+	}
+
+	// Wrong password fails.
+	if _, err := b.SignIn(ctx, "alex@example.com", "WrongPass!99", true); err == nil {
+		t.Fatal("expected wrong password to fail")
+	}
+
+	// Unknown user fails without leaking details.
+	if _, err := b.SignIn(ctx, "nobody@example.com", "StrongPass!99", true); err == nil {
+		t.Fatal("expected unknown email to fail")
+	}
+
+	// Correct credentials succeed and re-remember.
+	signedIn, err := b.SignIn(ctx, "ALEX@example.com", "StrongPass!99", true)
+	if err != nil {
+		t.Fatalf("SignIn: %v", err)
+	}
+	if signedIn.ID != created.ID {
+		t.Fatalf("signed in ID %d, want %d", signedIn.ID, created.ID)
+	}
+}
+
+func TestPrefsPersistAcrossReopen(t *testing.T) {
+	dir := t.TempDir()
+	ctx := context.Background()
+
+	b1, err := OpenBackend(ctx, BackendOptions{DataDir: dir, Version: "v1.0.0", FastHash: true})
+	if err != nil {
+		t.Fatalf("open b1: %v", err)
+	}
+
+	if err := b1.SetDarkTheme(false); err != nil {
+		t.Fatalf("SetDarkTheme: %v", err)
+	}
+	if _, err := b1.ToggleFavorite("pdf-split"); err != nil {
+		t.Fatalf("ToggleFavorite: %v", err)
+	}
+	if err := b1.SetOutputDir(dir); err != nil {
+		t.Fatalf("SetOutputDir: %v", err)
+	}
+	if _, err := b1.RecordRun(RecentRun{
+		ID:      "r1",
+		Name:    "photo.png",
+		Tool:    "Convert to JPEG",
+		Success: true,
+		At:      time.Now(),
+	}); err != nil {
+		t.Fatalf("RecordRun: %v", err)
+	}
+
+	if err := b1.Close(ctx); err != nil {
+		t.Fatalf("close b1: %v", err)
+	}
+
+	b2, err := OpenBackend(ctx, BackendOptions{DataDir: dir, Version: "v1.0.0", FastHash: true})
+	if err != nil {
+		t.Fatalf("open b2: %v", err)
+	}
+	t.Cleanup(func() { _ = b2.Close(context.Background()) })
+
+	p := b2.Prefs()
+	if p.Dark {
+		t.Error("expected light theme preference to persist")
+	}
+	if p.OutputDir != dir {
+		t.Errorf("OutputDir = %q, want %q", p.OutputDir, dir)
+	}
+	if !containsString(p.Favorites, "pdf-split") {
+		t.Errorf("expected pdf-split in persisted favorites, got %v", p.Favorites)
+	}
+	if len(p.RecentRuns) != 1 || p.RecentRuns[0].Name != "photo.png" {
+		t.Errorf("unexpected persisted RecentRuns: %+v", p.RecentRuns)
+	}
+}
+
+func TestPasswordStrength(t *testing.T) {
+	score, msg, tone := PasswordStrength("")
+	if score != 0 || tone != ToneMuted || msg == "" {
+		t.Errorf("empty password: got %d %q %q", score, msg, tone)
+	}
+
+	score, _, tone = PasswordStrength("abc")
+	if tone != ToneWarn || score > 2 {
+		t.Errorf("short password: got score=%d tone=%q", score, tone)
+	}
+
+	score, msg, tone = PasswordStrength("StrongPass!2026")
+	if score != 4 || tone != ToneOk || !strings.Contains(msg, "Strong") {
+		t.Errorf("strong password: got score=%d tone=%q msg=%q", score, tone, msg)
+	}
+}
