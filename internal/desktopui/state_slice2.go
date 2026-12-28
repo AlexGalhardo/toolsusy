@@ -77,12 +77,12 @@ func (a *App) SaveDataOutputAsync() {
 	ext := "." + strings.ToLower(a.DataTo.Peek())
 	defaultName := "converted" + ext
 	outDir := a.OutputDir.Peek()
-	c := a.currentUIContext()
+	post := a.sessionPost()
 
 	go func() {
 		target, err := a.host.SaveFile(defaultName)
 		if err != nil {
-			a.post(c, func() { a.DataNotice.Set("Save failed: " + err.Error()) })
+			post(func() { a.DataNotice.Set("Save failed: " + err.Error()) })
 			return
 		}
 		if strings.TrimSpace(target) == "" {
@@ -92,25 +92,25 @@ func (a *App) SaveDataOutputAsync() {
 			_ = os.MkdirAll(outDir, 0o755)
 			f, p, createErr := createUniqueFile(outDir, defaultName, ext)
 			if createErr != nil {
-				a.post(c, func() { a.DataNotice.Set("Save failed: " + createErr.Error()) })
+				post(func() { a.DataNotice.Set("Save failed: " + createErr.Error()) })
 				return
 			}
 			_, wErr := f.WriteString(res.Output)
 			cErr := f.Close()
 			if wErr != nil || cErr != nil {
 				_ = os.Remove(p)
-				a.post(c, func() { a.DataNotice.Set("Save failed") })
+				post(func() { a.DataNotice.Set("Save failed") })
 				return
 			}
-			a.post(c, func() { a.DataNotice.Set("Saved to " + filepath.Base(p)) })
+			post(func() { a.DataNotice.Set("Saved to " + filepath.Base(p)) })
 			return
 		}
 
 		if err := os.WriteFile(target, []byte(res.Output), 0o644); err != nil {
-			a.post(c, func() { a.DataNotice.Set("Save failed: " + err.Error()) })
+			post(func() { a.DataNotice.Set("Save failed: " + err.Error()) })
 			return
 		}
-		a.post(c, func() { a.DataNotice.Set("Saved to " + filepath.Base(target)) })
+		post(func() { a.DataNotice.Set("Saved to " + filepath.Base(target)) })
 	}()
 }
 
@@ -118,17 +118,17 @@ func (a *App) SaveDataOutputAsync() {
 
 // PickPDFsAsync opens the native OS file picker for PDF files.
 func (a *App) PickPDFsAsync() {
-	c := a.currentUIContext()
+	post := a.sessionPost()
 	go func() {
 		paths, err := a.host.PickPDFs()
 		if err != nil {
-			a.post(c, func() { a.PDFError.Set("Could not open PDF picker: " + err.Error()) })
+			post(func() { a.PDFError.Set("Could not open PDF picker: " + err.Error()) })
 			return
 		}
 		if len(paths) == 0 {
 			return
 		}
-		a.post(c, func() { a.AddPDFPaths(paths) })
+		post(func() { a.AddPDFPaths(paths) })
 	}()
 }
 
@@ -285,14 +285,14 @@ func (a *App) StartPDFMerge() {
 	runCtx, cancel := context.WithCancel(context.Background())
 	a.mu.Lock()
 	a.pdfCancel = cancel
-	c := a.uiCtx
 	a.mu.Unlock()
+	post := a.sessionPost()
 
-	go func() {
+	a.run(func() {
 		defer cancel()
 
 		res, err := a.backend.PDFs().MergePDFs(runCtx, infos, outDir, baseName, func(done, total int) {
-			a.post(c, func() {
+			post(func() {
 				cur := slices.Clone(a.PDFFiles.Peek())
 				for i := range cur {
 					if i < done {
@@ -309,7 +309,7 @@ func (a *App) StartPDFMerge() {
 		})
 
 		cancelled := errors.Is(runCtx.Err(), context.Canceled)
-		a.post(c, func() {
+		post(func() {
 			a.mu.Lock()
 			a.pdfCancel = nil
 			a.mu.Unlock()
@@ -366,7 +366,7 @@ func (a *App) StartPDFMerge() {
 				a.RecentRuns.Set(runs)
 			}
 		})
-	}()
+	})
 }
 
 // CancelPDFMerge cancels a running PDF merge immediately.
@@ -383,17 +383,17 @@ func (a *App) CancelPDFMerge() {
 
 // PickMediaAsync opens the native OS file picker for video & audio files.
 func (a *App) PickMediaAsync() {
-	c := a.currentUIContext()
+	post := a.sessionPost()
 	go func() {
 		paths, err := a.host.PickMedia()
 		if err != nil {
-			a.post(c, func() { a.VideoError.Set("Could not open media picker: " + err.Error()) })
+			post(func() { a.VideoError.Set("Could not open media picker: " + err.Error()) })
 			return
 		}
 		if len(paths) == 0 {
 			return
 		}
-		a.post(c, func() { a.AddMediaPaths(paths) })
+		post(func() { a.AddMediaPaths(paths) })
 	}()
 }
 
@@ -546,16 +546,16 @@ func (a *App) StartVideoCompress(retryOnly bool) {
 	runCtx, cancel := context.WithCancel(context.Background())
 	a.mu.Lock()
 	a.videoCancel = cancel
-	c := a.uiCtx
 	a.mu.Unlock()
+	post := a.sessionPost()
 
 	startedAt := time.Now()
 
-	go func() {
+	a.run(func() {
 		defer cancel()
 
 		outcomes := CompressMediaBatch(runCtx, a.backend.Media(), toRun, preset, outputDir, a.MaxCores, func(ev MediaBatchEvent) {
-			a.post(c, func() {
+			post(func() {
 				cur := slices.Clone(a.VideoFiles.Peek())
 				idx := indices[ev.Index]
 				if idx >= 0 && idx < len(cur) {
@@ -594,7 +594,7 @@ func (a *App) StartVideoCompress(retryOnly bool) {
 		elapsed := time.Since(startedAt)
 		cancelled := errors.Is(runCtx.Err(), context.Canceled)
 
-		a.post(c, func() {
+		post(func() {
 			a.mu.Lock()
 			a.videoCancel = nil
 			a.mu.Unlock()
@@ -661,7 +661,7 @@ func (a *App) StartVideoCompress(retryOnly bool) {
 				a.RecentRuns.Set(runs)
 			}
 		})
-	}()
+	})
 }
 
 // CancelVideoCompress cancels a running video/audio compression batch immediately.

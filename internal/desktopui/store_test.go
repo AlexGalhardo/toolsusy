@@ -15,6 +15,7 @@ func openTestBackend(t *testing.T, fastHash bool) *Backend {
 		DataDir:  dir,
 		Version:  "v0.11.0-test",
 		FastHash: fastHash,
+		Secrets:  newMemorySecrets(),
 	})
 	if err != nil {
 		t.Fatalf("OpenBackend: %v", err)
@@ -116,6 +117,11 @@ func TestPrefsPersistAcrossReopen(t *testing.T) {
 		t.Fatalf("open b1: %v", err)
 	}
 
+	// Favorites, folder and history belong to an account.
+	if _, err := b1.CreateAccount(ctx, "Alex", "alex@example.com", "StrongPass!99", "StrongPass!99"); err != nil {
+		t.Fatalf("CreateAccount: %v", err)
+	}
+
 	if err := b1.SetDarkTheme(false); err != nil {
 		t.Fatalf("SetDarkTheme: %v", err)
 	}
@@ -156,6 +162,10 @@ func TestPrefsPersistAcrossReopen(t *testing.T) {
 		t.Fatalf("open b2: %v", err)
 	}
 	t.Cleanup(func() { _ = b2.Close(context.Background()) })
+
+	if _, err := b2.SignIn(ctx, "alex@example.com", "StrongPass!99", false); err != nil {
+		t.Fatalf("SignIn: %v", err)
+	}
 
 	p := b2.Prefs()
 	if p.ThemeMode != ThemeSystem {
