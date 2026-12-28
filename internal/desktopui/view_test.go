@@ -11,7 +11,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/AlexGalhardo/transylo/internal/detect"
-	"github.com/AlexGalhardo/transylo/internal/pdf"
 )
 
 type fakeHost struct {
@@ -262,19 +261,12 @@ func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 	dataDir := t.TempDir()
 	outDir := filepath.Join(t.TempDir(), "slice2-out")
 
-	// Wire a real internal/pdf.Engines backed by fakeQPDFRunner so PDF Merge runs end-to-end in UI.
-	qpdfRunner := &fakeQPDFRunner{}
-	pdfEng, err := pdf.NewEngines(staticPDFRegistry{pdf.EngineQPDF: "/usr/bin/qpdf"}, qpdfRunner)
-	if err != nil {
-		t.Fatalf("pdf.NewEngines: %v", err)
-	}
-
 	b, err := OpenBackend(ctx, BackendOptions{
-		DataDir:   dataDir,
-		Version:   "v0.11.0-test",
-		FastHash:  true,
-		Secrets:   newMemorySecrets(),
-		PDFMerger: NewPDFMergerWithEngines(pdfEng, filepath.Join(dataDir, "work")),
+		DataDir:  dataDir,
+		Version:  "v0.11.0-test",
+		FastHash: true,
+		Secrets:  newMemorySecrets(),
+		Tools:    stubs(nil),
 	})
 	if err != nil {
 		t.Fatalf("OpenBackend: %v", err)
@@ -370,7 +362,7 @@ func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 	if app.VideoStatus.Peek() != BatchFiles || !tt.HasText("memo.wav") {
 		t.Fatalf("expected memo.wav queued, status=%q err=%q", app.VideoStatus.Peek(), app.VideoError.Peek())
 	}
-	if b.Media().HasFFmpeg() && b.Media().HasMP3() {
+	if b.Media().Available() {
 		if err := tt.Click("Compress media"); err != nil {
 			t.Fatalf("click Compress media: %v", err)
 		}

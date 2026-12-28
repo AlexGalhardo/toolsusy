@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -68,6 +69,9 @@ type Conversions struct {
 	// exists, so the scheduler can sweep abandoned uploads without the
 	// handler being built twice.
 	uploadCleanup func(context.Context) (int, error)
+
+	// extraTools replaces or adds tools by name, see SetExtraTools.
+	extraTools func(*files.Store) []jobs.Tool
 }
 
 // NewConversions returns an unresolved Conversions. Nothing is built until
@@ -311,7 +315,7 @@ func (c *Conversions) build(app *vukem.App) error {
 		// which ask for this pipeline, so resolving it here would be a
 		// circular build.
 		Queue:    app.Queue,
-		Tools:    tools.All(c.files, tools.Engines{Registry: c.engines, Runner: c.runner, Config: app.Source}, c.media),
+		Tools:    c.tools(app),
 		Quota:    c.quota,
 		WorkRoot: root,
 		Log:      app.Log,
@@ -329,6 +333,25 @@ func (c *Conversions) build(app *vukem.App) error {
 	})
 
 	return err
+}
+
+// SetExtraTools replaces tools by name, or adds them. It is called before
+// Resolve, by a test that stands in for an engine the machine does not have.
+func (c *Conversions) SetExtraTools(build func(*files.Store) []jobs.Tool) { c.extraTools = build }
+
+func (c *Conversions) tools(app *vukem.App) []jobs.Tool {
+	all := tools.All(c.files, tools.Engines{Registry: c.engines, Runner: c.runner, Config: app.Source}, c.media)
+
+	if c.extraTools == nil {
+		return all
+	}
+
+	for _, extra := range c.extraTools(c.files) {
+		all = slices.DeleteFunc(all, func(t jobs.Tool) bool { return t.Name() == extra.Name() })
+		all = append(all, extra)
+	}
+
+	return all
 }
 
 // buildFiles wires the file store: the bucket, the signer for download links,

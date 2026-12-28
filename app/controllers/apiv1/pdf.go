@@ -1,20 +1,18 @@
 package apiv1
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"slices"
 
-	"github.com/AlexGalhardo/vukem/database"
 	"github.com/AlexGalhardo/vukem/errs"
 	"github.com/AlexGalhardo/vukem/web"
 	"github.com/AlexGalhardo/vukem/z"
 
 	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/transylo/app/services"
 	"github.com/AlexGalhardo/transylo/app/tools"
-	"github.com/AlexGalhardo/transylo/internal/detect"
 	"github.com/AlexGalhardo/transylo/internal/jobs"
 )
 
@@ -138,26 +136,10 @@ func submitMany[O optionsNormaliser[O]](
 		Options:        encoded,
 		IdempotencyKey: key,
 		BytesIn:        bytesIn,
-		Attach: func(ctx context.Context, ex database.Executor, conversionID string) error {
-			for i := range inputs {
-				attached, err := h.files.AttachTx(ctx, ex, userID, inputs[i].ID, conversionID)
-				if err != nil {
-					return err
-				}
-
-				if !attached {
-					// Taken by another conversion between the check above and
-					// this attach. The whole conversion must not exist, so
-					// the transaction rolls back.
-					return errInputAlreadyUsed
-				}
-			}
-
-			return nil
-		},
+		Attach:         services.AttachInputs(h.files, userID, inputs),
 	})
 	if err != nil {
-		if errors.Is(err, errInputAlreadyUsed) {
+		if errors.Is(err, services.ErrInputAlreadyUsed) {
 			return ConversionView{}, z.FieldError("file_ids",
 				"One of those uploads has already been converted. Upload it again to convert it twice.")
 		}
@@ -179,35 +161,17 @@ func (h *Conversions) conversionInputs(
 	tool jobs.Tool,
 	fileIDs []string,
 ) ([]models.File, int64, error) {
-	accepted, _ := tool.(jobs.Accepter)
-
-	out := make([]models.File, 0, len(fileIDs))
-
-	var total int64
-
-	for _, id := range fileIDs {
-		input, err := h.files.Find(c.Context(), userID, id)
-		if err != nil {
-			// Someone else's upload, or one that does not exist: the same
-			// answer either way, so an id cannot be probed.
+	inputs, total, err := services.Inputs(c.Context(), h.files, userID, tool, fileIDs)
+	if problem, ok := errors.AsType[*services.InputError](err); ok {
+		if problem.Unreadable == "" {
 			return nil, 0, z.FieldError("file_ids", "One of those uploads does not exist.")
 		}
 
-		if accepted != nil && !slices.Contains(accepted.Accepted(), input.MIME) {
-			kind, _ := detect.KindOf(input.MIME)
-			if kind.Label == "" {
-				kind.Label = input.MIME
-			}
-
-			return nil, 0, z.FieldError("file_ids",
-				"One of those uploads is "+kind.Label+", which this tool cannot read.")
-		}
-
-		out = append(out, input)
-		total += input.SizeBytes
+		return nil, 0, z.FieldError("file_ids",
+			"One of those uploads is "+problem.Unreadable+", which this tool cannot read.")
 	}
 
-	return out, total, nil
+	return inputs, total, err
 }
 
 // SubmitPDFMerge is the body of POST /api/v1/tools/pdf-merge.

@@ -22,11 +22,16 @@ import (
 
 // New builds the application; cmd/app and the tests call it.
 func New(opts ...vukem.Option) (*vukem.App, error) {
+	return NewWithConversions(services.NewConversions(), opts...)
+}
+
+// NewWithConversions is New for a host that drives the pipeline itself, such as
+// the native desktop app: after Boot, conversions is resolved and usable.
+func NewWithConversions(conversions *services.Conversions, opts ...vukem.Option) (*vukem.App, error) {
 	// One conversion pipeline per process, resolved at boot by
 	// services.Provider and shared by the routes, the worker and the
 	// scheduler. Two would mean two event hubs, and each hub holds a
 	// listening database connection per watched conversion.
-	conversions := services.NewConversions()
 
 	// Telemetry is its own service because it is registered before the
 	// pipeline, and the pipeline records into its instruments.

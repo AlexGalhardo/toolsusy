@@ -16,6 +16,7 @@ func openTestBackend(t *testing.T, fastHash bool) *Backend {
 		Version:  "v0.11.0-test",
 		FastHash: fastHash,
 		Secrets:  newMemorySecrets(),
+		Tools:    stubs(nil),
 	})
 	if err != nil {
 		t.Fatalf("OpenBackend: %v", err)
@@ -186,13 +187,13 @@ func TestPrefsPersistAcrossReopen(t *testing.T) {
 	if !containsString(p.Favorites, "pdf-split") {
 		t.Errorf("expected pdf-split in persisted favorites, got %v", p.Favorites)
 	}
-	if len(p.RecentRuns) != 1 || p.RecentRuns[0].Name != "photo.png" {
-		t.Errorf("unexpected persisted RecentRuns: %+v", p.RecentRuns)
+	if runs := b2.RecentRuns(); len(runs) != 1 || runs[0].Name != "photo.png" {
+		t.Errorf("unexpected persisted RecentRuns: %+v", runs)
 	}
 	if err := b2.ClearRecentRuns(); err != nil {
 		t.Fatalf("ClearRecentRuns: %v", err)
 	}
-	if len(b2.Prefs().RecentRuns) != 0 {
+	if len(b2.RecentRuns()) != 0 {
 		t.Error("expected RecentRuns cleared")
 	}
 }

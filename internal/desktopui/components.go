@@ -224,6 +224,15 @@ func StateTag(label string, tone Tone, icon *ui.SVG) {
 	})
 }
 
+// EngineMissing says that a tool cannot run here, and why.
+func EngineMissing(reason string) {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(6), s.Padding(10, 12), s.Radius(8), s.Background(colorRaised),
+		s.BorderWidth(1), s.BorderColor(colorLine)).Children(func() {
+		StateTag("Engine missing", ToneWarn, iconLock)
+		ui.Text(reason).Style(s.FontSize(12), s.TextColor(colorMuted))
+	})
+}
+
 // OfflineBadge visibly indicates whether a tool runs locally offline or needs
 // the internet (never color alone: icon + text).
 func OfflineBadge(online bool) {
