@@ -18,8 +18,11 @@ func TestJoinOrdersChunksAndMovesTheirTimes(t *testing.T) {
 	t.Parallel()
 
 	second := transcribe.Part{
-		Chunk:  transcribe.Chunk{Offset: 600 * sec},
-		Result: transcribe.Result{Language: "en", Segments: []transcribe.Segment{{Start: sec, End: 2 * sec, Text: " two "}}},
+		Chunk: transcribe.Chunk{Offset: 600 * sec},
+		Result: transcribe.Result{
+			Language: "en",
+			Segments: []transcribe.Segment{{Start: sec, End: 2 * sec, Text: " two "}},
+		},
 	}
 	first := transcribe.Part{Result: transcribe.Result{Language: "pt", Segments: []transcribe.Segment{
 		{Start: 0, End: sec, Text: "one"},

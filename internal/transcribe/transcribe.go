@@ -3,7 +3,9 @@
 // It holds the parts every engine shares: the provider contract, the timed
 // segments, how the chunks of a long file join, and the TXT, SRT and VTT
 // writers. An engine (a local whisper.cpp, or an API the user chose) implements
-// [Provider]; none is registered here.
+// [Provider]; [Whisper] is the local one, [Pipeline] runs a whole file through
+// a provider and [Store] keeps the local models. Nothing here is registered in
+// the app.
 package transcribe
 
 import (
