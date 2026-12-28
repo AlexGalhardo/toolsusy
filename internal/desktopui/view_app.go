@@ -1,0 +1,33 @@
+package desktopui
+
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+// View is the root MyGo UI view passed to mygo.WindowOptions.Content (and to
+// ui.NewTester in tests). It runs once per window and reacts strictly through
+// signals.
+func (a *App) View() {
+	c := ui.Current()
+	a.bindUIContext(c)
+
+	ui.OnCleanup(func() {
+		a.CancelBatch()
+		a.bindUIContext(nil)
+	})
+
+	// Keep MyGo's active window theme synced with Transylo's Cobalt + Route
+	// dark/light toggle.
+	ui.Effect(func() {
+		c.SetTheme(ThemeFor(a.Dark.Get()))
+	})
+
+	ui.Box().Style(
+		s.Width(s.Fill),
+		s.Height(s.Fill),
+		s.Background(colorBg),
+	).Children(func() {
+		ui.Show(a.SignedIn, a.shellView, a.authView)
+	})
+}

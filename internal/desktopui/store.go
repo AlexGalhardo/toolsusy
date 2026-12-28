@@ -1,0 +1,513 @@
+package desktopui
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+	"unicode"
+
+	vukem "github.com/AlexGalhardo/vukem"
+	"github.com/AlexGalhardo/vukem/auth"
+	"github.com/AlexGalhardo/vukem/auth/hash"
+	"github.com/AlexGalhardo/vukem/errs"
+	"github.com/AlexGalhardo/vukem/orm"
+	"github.com/AlexGalhardo/vukem/z"
+
+	"github.com/AlexGalhardo/transylo/app/accounts"
+	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/transylo/app/requests"
+	"github.com/AlexGalhardo/transylo/bootstrap"
+)
+
+const (
+	prefsFileName  = "desktop-prefs.json"
+	maxRecentRuns  = 25
+	defaultVersion = "dev"
+)
+
+// RecentRun records one completed or failed desktop conversion for the Home
+// recent list and Queue & history screen.
+type RecentRun struct {
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	Tool      string    `json:"tool"`
+	ToolName  string    `json:"tool_name"`
+	Detail    string    `json:"detail"`
+	OutputDir string    `json:"output_dir"`
+	Success   bool      `json:"success"`
+	At        time.Time `json:"at"`
+}
+
+// Prefs holds per-machine desktop UI preferences stored alongside the local
+// SQLite database in DataDir/desktop-prefs.json.
+type Prefs struct {
+	Dark           bool        `json:"dark"`
+	ThemeSet       bool        `json:"theme_set"`
+	Favorites      []string    `json:"favorites"`
+	FavoritesInit  bool        `json:"favorites_init"`
+	OutputDir      string      `json:"output_dir"`
+	RememberUserID int64       `json:"remember_user_id,omitempty"`
+	RecentRuns     []RecentRun `json:"recent_runs,omitempty"`
+}
+
+// BackendOptions configures OpenBackend.
+type BackendOptions struct {
+	// DataDir is the local mode directory (SQLite DB, keys, desktop prefs).
+	// When empty, bootstrap.DataDir() is used.
+	DataDir string
+	// Version is the build version string shown in the sidebar footer.
+	Version string
+	// FastHash swaps Argon2id for hash.Fake() in unit tests when true.
+	FastHash bool
+	// ImageConverter overrides the default auto-probed image conversion engine.
+	ImageConverter ImageConverter
+}
+
+// Backend owns Transylo's real local SQLite database, vukem auth/accounts
+// layer, local preferences, and image conversion engine.
+type Backend struct {
+	app      *vukem.App
+	accounts *accounts.Accounts
+	dataDir  string
+	version  string
+	images   ImageConverter
+
+	mu    sync.RWMutex
+	prefs Prefs
+}
+
+// OpenBackend boots Transylo in local SQLite mode (no HTTP server, no webview),
+// runs database migrations, initializes accounts, loads preferences, and probes
+// available image conversion engines.
+func OpenBackend(ctx context.Context, opts BackendOptions) (*Backend, error) {
+	dataDir := strings.TrimSpace(opts.DataDir)
+	if dataDir == "" {
+		var err error
+		dataDir, err = bootstrap.DataDir()
+		if err != nil {
+			return nil, fmt.Errorf("desktopui: resolve data dir: %w", err)
+		}
+	}
+
+	if err := os.MkdirAll(dataDir, 0o700); err != nil {
+		return nil, fmt.Errorf("desktopui: create data dir: %w", err)
+	}
+
+	// Local mode with port 0: opens SQLite, runs migrations, wires accounts
+	// without binding a TCP listener.
+	serveOpts, err := bootstrap.LocalServeOptions(dataDir, 0)
+	if err != nil {
+		return nil, fmt.Errorf("desktopui: build local options: %w", err)
+	}
+
+	app, err := bootstrap.New(serveOpts...)
+	if err != nil {
+		return nil, fmt.Errorf("desktopui: build app: %w", err)
+	}
+
+	if err := app.Boot(ctx); err != nil {
+		_ = app.Shutdown(context.WithoutCancel(ctx))
+		return nil, fmt.Errorf("desktopui: boot app: %w", err)
+	}
+
+	m, err := app.Migrator()
+	if err != nil {
+		_ = app.Shutdown(context.WithoutCancel(ctx))
+		return nil, fmt.Errorf("desktopui: open migrator: %w", err)
+	}
+
+	if _, err := m.Up(ctx); err != nil {
+		_ = app.Shutdown(context.WithoutCancel(ctx))
+		return nil, fmt.Errorf("desktopui: run migrations: %w", err)
+	}
+
+	acc, err := accounts.New(app)
+	if err != nil {
+		_ = app.Shutdown(context.WithoutCancel(ctx))
+		return nil, fmt.Errorf("desktopui: init accounts: %w", err)
+	}
+
+	if opts.FastHash {
+		acc.Hasher = hash.Fake()
+	}
+
+	version := strings.TrimSpace(opts.Version)
+	if version == "" {
+		version = defaultVersion
+	}
+
+	imgConv := opts.ImageConverter
+	if imgConv == nil {
+		workRoot := filepath.Join(dataDir, "work")
+		imgConv = NewLocalImageConverter(ctx, workRoot)
+	}
+
+	b := &Backend{
+		app:      app,
+		accounts: acc,
+		dataDir:  dataDir,
+		version:  version,
+		images:   imgConv,
+	}
+
+	b.prefs = b.loadPrefs()
+
+	return b, nil
+}
+
+// Close shuts down the vukem application cleanly, closing SQLite handles.
+func (b *Backend) Close(ctx context.Context) error {
+	if b == nil || b.app == nil {
+		return nil
+	}
+
+	return b.app.Shutdown(ctx)
+}
+
+// DataDir returns the active local data directory.
+func (b *Backend) DataDir() string { return b.dataDir }
+
+// Version returns the release label displayed in the UI footer.
+func (b *Backend) Version() string { return b.version }
+
+// Images returns the configured image converter.
+func (b *Backend) Images() ImageConverter { return b.images }
+
+// HasAnyUser reports whether at least one local account exists in SQLite.
+// When false, the app presents the First-Run Create Account screen.
+func (b *Backend) HasAnyUser(ctx context.Context) (bool, error) {
+	var count int64
+	err := b.accounts.DB.QueryRowContext(ctx, "SELECT COUNT(*) FROM users").Scan(&count)
+	if err != nil {
+		return false, fmt.Errorf("desktopui: count users: %w", err)
+	}
+
+	return count > 0, nil
+}
+
+// CreateAccount validates registration fields with Transylo's real
+// requests.RegisterSchema and creates the account in the local SQLite database.
+func (b *Backend) CreateAccount(
+	ctx context.Context,
+	name, email, password, confirm string,
+) (models.User, error) {
+	in := requests.Register{
+		Name:                 strings.TrimSpace(name),
+		Email:                strings.ToLower(strings.TrimSpace(email)),
+		Password:             password,
+		PasswordConfirmation: confirm,
+	}
+
+	if err := requests.RegisterSchema.Check(in); err != nil {
+		return models.User{}, errors.New(formatAuthError(err))
+	}
+
+	created, err := b.accounts.Register(ctx, in)
+	if err != nil {
+		return models.User{}, errors.New(formatAuthError(err))
+	}
+
+	if !created {
+		return models.User{}, errors.New("An account with that email already exists. Sign in instead.")
+	}
+
+	user, err := orm.QueryOf[models.User](b.accounts.DB).Where("email", in.Email).First(ctx)
+	if err != nil {
+		return models.User{}, fmt.Errorf("desktopui: load created user: %w", err)
+	}
+
+	// Remember the newly created local account by default.
+	_ = b.SetRememberedUser(user.ID)
+
+	return user, nil
+}
+
+// SignIn authenticates email and password against the local SQLite users table
+// using Transylo's configured password hasher (Argon2id in production).
+func (b *Backend) SignIn(
+	ctx context.Context,
+	email, password string,
+	remember bool,
+) (models.User, error) {
+	in := requests.Login{
+		Email:    strings.ToLower(strings.TrimSpace(email)),
+		Password: password,
+		Remember: remember,
+	}
+
+	if err := requests.LoginSchema.Check(in); err != nil {
+		return models.User{}, errors.New(formatAuthError(err))
+	}
+
+	user, err := b.accounts.Users.ByCredentials(ctx, map[string]string{"email": in.Email})
+	if err != nil {
+		if errors.Is(err, auth.ErrUserNotFound) {
+			return models.User{}, errors.New("Invalid email or password.")
+		}
+
+		return models.User{}, fmt.Errorf("desktopui: look up user: %w", err)
+	}
+
+	ok, err := b.accounts.Hasher.Verify(user.Password, in.Password)
+	if err != nil {
+		return models.User{}, fmt.Errorf("desktopui: verify password: %w", err)
+	}
+
+	if !ok {
+		return models.User{}, errors.New("Invalid email or password.")
+	}
+
+	if remember {
+		_ = b.SetRememberedUser(user.ID)
+	} else {
+		_ = b.SetRememberedUser(0)
+	}
+
+	return user, nil
+}
+
+// RestoredUser loads the remembered local user if still present in SQLite.
+func (b *Backend) RestoredUser(ctx context.Context) (models.User, bool, error) {
+	b.mu.RLock()
+	id := b.prefs.RememberUserID
+	b.mu.RUnlock()
+
+	if id <= 0 {
+		return models.User{}, false, nil
+	}
+
+	user, err := orm.QueryOf[models.User](b.accounts.DB).Where("id", id).First(ctx)
+	if err != nil {
+		if errors.Is(err, orm.ErrNotFound) {
+			_ = b.SetRememberedUser(0)
+			return models.User{}, false, nil
+		}
+
+		return models.User{}, false, fmt.Errorf("desktopui: restore remembered user: %w", err)
+	}
+
+	return user, true, nil
+}
+
+// SignOut clears the remembered user ID.
+func (b *Backend) SignOut() error {
+	return b.SetRememberedUser(0)
+}
+
+// SetRememberedUser stores or clears the remembered local user ID.
+func (b *Backend) SetRememberedUser(id int64) error {
+	b.mu.Lock()
+	b.prefs.RememberUserID = id
+	err := b.savePrefsLocked()
+	b.mu.Unlock()
+
+	return err
+}
+
+// Prefs returns a snapshot of the current desktop preferences.
+func (b *Backend) Prefs() Prefs {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+
+	cp := b.prefs
+	cp.Favorites = slices.Clone(b.prefs.Favorites)
+	cp.RecentRuns = slices.Clone(b.prefs.RecentRuns)
+
+	return cp
+}
+
+// SetDarkTheme persists the user's dark/light theme preference.
+func (b *Backend) SetDarkTheme(dark bool) error {
+	b.mu.Lock()
+	b.prefs.Dark = dark
+	b.prefs.ThemeSet = true
+	err := b.savePrefsLocked()
+	b.mu.Unlock()
+
+	return err
+}
+
+// ToggleFavorite adds or removes toolName from favorites and persists it.
+func (b *Backend) ToggleFavorite(toolName string) ([]string, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	if idx := slices.Index(b.prefs.Favorites, toolName); idx >= 0 {
+		b.prefs.Favorites = slices.Delete(b.prefs.Favorites, idx, idx+1)
+	} else {
+		b.prefs.Favorites = append(b.prefs.Favorites, toolName)
+	}
+	b.prefs.FavoritesInit = true
+
+	err := b.savePrefsLocked()
+	return slices.Clone(b.prefs.Favorites), err
+}
+
+// SetOutputDir persists the chosen output directory.
+func (b *Backend) SetOutputDir(dir string) error {
+	b.mu.Lock()
+	b.prefs.OutputDir = strings.TrimSpace(dir)
+	err := b.savePrefsLocked()
+	b.mu.Unlock()
+
+	return err
+}
+
+// RecordRun prepends a conversion run to the recent history and persists it.
+func (b *Backend) RecordRun(run RecentRun) ([]RecentRun, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	b.prefs.RecentRuns = append([]RecentRun{run}, b.prefs.RecentRuns...)
+	if len(b.prefs.RecentRuns) > maxRecentRuns {
+		b.prefs.RecentRuns = b.prefs.RecentRuns[:maxRecentRuns]
+	}
+
+	err := b.savePrefsLocked()
+	return slices.Clone(b.prefs.RecentRuns), err
+}
+
+func (b *Backend) loadPrefs() Prefs {
+	p := Prefs{
+		Dark:      true,
+		Favorites: slices.Clone(DefaultFavorites),
+		OutputDir: defaultOutputDir(),
+	}
+
+	raw, err := os.ReadFile(filepath.Join(b.dataDir, prefsFileName))
+	if err != nil {
+		return p
+	}
+
+	var loaded Prefs
+	if err := json.Unmarshal(raw, &loaded); err != nil {
+		return p
+	}
+
+	if loaded.ThemeSet {
+		p.Dark = loaded.Dark
+		p.ThemeSet = true
+	}
+
+	if loaded.FavoritesInit {
+		p.Favorites = loaded.Favorites
+		p.FavoritesInit = true
+	}
+
+	if strings.TrimSpace(loaded.OutputDir) != "" {
+		p.OutputDir = loaded.OutputDir
+	}
+
+	p.RememberUserID = loaded.RememberUserID
+	p.RecentRuns = loaded.RecentRuns
+
+	return p
+}
+
+func (b *Backend) savePrefsLocked() error {
+	data, err := json.MarshalIndent(b.prefs, "", "  ")
+	if err != nil {
+		return fmt.Errorf("desktopui: marshal prefs: %w", err)
+	}
+
+	target := filepath.Join(b.dataDir, prefsFileName)
+	tmp := target + ".tmp"
+
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+		return fmt.Errorf("desktopui: write prefs: %w", err)
+	}
+
+	if err := os.Rename(tmp, target); err != nil {
+		_ = os.Remove(tmp)
+		return fmt.Errorf("desktopui: commit prefs: %w", err)
+	}
+
+	return nil
+}
+
+func defaultOutputDir() string {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return filepath.Join(".", "Transylo")
+	}
+
+	return filepath.Join(home, "Pictures", "Transylo")
+}
+
+// PasswordStrength evaluates a password against Transylo's real policy
+// (requests.PasswordMinLength + 4 character classes) and returns a 0..4 segment
+// score, human-readable guidance, and semantic tone.
+func PasswordStrength(password string) (score int, label string, tone Tone) {
+	if password == "" {
+		return 0, "At least 8 characters with upper, lower, digit and symbol.", ToneMuted
+	}
+
+	var upper, lower, digit, special bool
+	for _, r := range password {
+		switch {
+		case unicode.IsUpper(r):
+			upper = true
+		case unicode.IsLower(r):
+			lower = true
+		case unicode.IsDigit(r):
+			digit = true
+		case !unicode.IsSpace(r) && !unicode.IsLetter(r):
+			special = true
+		}
+	}
+
+	classes := 0
+	for _, ok := range []bool{upper, lower, digit, special} {
+		if ok {
+			classes++
+		}
+	}
+
+	length := len([]rune(password))
+	if length > requests.PasswordMaxLength {
+		return 1, fmt.Sprintf("Too long: maximum %d characters.", requests.PasswordMaxLength), ToneDanger
+	}
+
+	if length < requests.PasswordMinLength {
+		return min(classes, 2), fmt.Sprintf("Too short: %d of %d characters minimum.", length, requests.PasswordMinLength), ToneWarn
+	}
+
+	if err := requests.ValidatePassword(password); err != nil {
+		return max(1, classes-1), formatAuthError(err), ToneWarn
+	}
+
+	if length >= 12 {
+		return 4, fmt.Sprintf("Strong: %d characters, meets all rules.", length), ToneOk
+	}
+
+	return 3, fmt.Sprintf("Good: %d characters, meets all rules.", length), ToneOk
+}
+
+func formatAuthError(err error) string {
+	if err == nil {
+		return ""
+	}
+
+	var issues z.Issues
+	if errors.As(err, &issues) && len(issues) > 0 {
+		return issues[0].Message
+	}
+
+	var valErr *errs.ValidationError
+	if errors.As(err, &valErr) {
+		for _, msgs := range valErr.Fields {
+			if len(msgs) > 0 {
+				return msgs[0]
+			}
+		}
+	}
+
+	return err.Error()
+}
