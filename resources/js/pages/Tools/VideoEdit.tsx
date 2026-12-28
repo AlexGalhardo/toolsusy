@@ -264,7 +264,7 @@ export default function VideoEdit({
             "video/quicktime",
             "video/x-msvideo",
             ...(mode === "compress"
-              ? ["audio/mpeg", "audio/wav", "audio/flac", "audio/ogg", "audio/aac"]
+              ? ["audio/mpeg", "audio/wav", "audio/flac", "audio/ogg", "audio/aac", "audio/x-m4a"]
               : []),
           ]}
           maxBytes={maxBytes}

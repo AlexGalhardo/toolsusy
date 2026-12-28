@@ -1,6 +1,7 @@
 package detect
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -75,6 +76,13 @@ func OfResult(r io.Reader) (Kind, error) {
 	n, err := io.ReadFull(r, head)
 	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
 		return Kind{}, fmt.Errorf("detect: read the header: %w", err)
+	}
+
+	if isASF(head[:n]) {
+		kind, err := ofASF(io.MultiReader(bytes.NewReader(head[:n]), r))
+		if !errors.Is(err, ErrUnknown) {
+			return kind, err
+		}
 	}
 
 	for t := mimetype.Detect(head[:n]); t != nil; t = t.Parent() {

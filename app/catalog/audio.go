@@ -17,14 +17,18 @@ package catalog
 // a model pinned at build time.
 var audioCatalog = []Tool{
 	{
-		Name:     "audio-convert",
-		Title:    "Convert audio",
-		Summary:  "Between MP3, WAV, FLAC, Ogg and AAC, with the bitrate under your control.",
-		In:       []string{"MP3", "WAV", "FLAC", "OGG", "AAC"},
+		Name:  "audio-convert",
+		Title: "Convert audio",
+		Summary: "To MP3, WAV, FLAC, Ogg or AAC from any audio recording, or takes the audio out " +
+			"of a video, with the bitrate under your control.",
+		In: []string{
+			"MP3", "WAV", "FLAC", "OGG", "AAC", "M4A", "AIFF", "AMR", "WMA",
+			"MP4", "WebM", "MKV", "MOV", "AVI",
+		},
 		Out:      []string{"MP3", "WAV", "FLAC", "OGG", "AAC"},
 		Group:    GroupVideo,
 		Icon:     "audio",
 		Status:   Live,
-		Keywords: []string{"mp3", "wav", "flac", "bitrate"},
+		Keywords: []string{"mp3", "wav", "flac", "bitrate", "extract audio", "video to mp3", "voice memo"},
 	},
 }

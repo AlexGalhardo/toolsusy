@@ -426,7 +426,8 @@ func (*VideoCompress) Timeout() time.Duration { return 15 * time.Minute }
 // same tool answers both, with the engine profile chosen from what ffprobe
 // found rather than from what the client said.
 func (*VideoCompress) Accepted() []string {
-	return append(editedVideoTypes(), "audio/mpeg", "audio/wav", "audio/flac", "audio/ogg", "audio/aac")
+	return append(editedVideoTypes(),
+		"audio/mpeg", "audio/wav", "audio/flac", "audio/ogg", "audio/aac", "audio/x-m4a")
 }
 
 // Run implements jobs.Tool.
