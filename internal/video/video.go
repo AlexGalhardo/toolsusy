@@ -20,8 +20,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/cpu"
-	"github.com/AlexGalhardo/vukem-tools/internal/ffmpeg"
+	"github.com/AlexGalhardo/transylo/internal/cpu"
+	"github.com/AlexGalhardo/transylo/internal/ffmpeg"
 )
 
 // Container is an output container format.

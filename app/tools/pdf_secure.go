@@ -8,9 +8,9 @@ import (
 
 	"github.com/AlexGalhardo/vukem/z"
 
-	"github.com/AlexGalhardo/vukem-tools/app/abilities"
-	"github.com/AlexGalhardo/vukem-tools/internal/jobs"
-	"github.com/AlexGalhardo/vukem-tools/internal/pdf"
+	"github.com/AlexGalhardo/transylo/app/abilities"
+	"github.com/AlexGalhardo/transylo/internal/jobs"
+	"github.com/AlexGalhardo/transylo/internal/pdf"
 )
 
 // ---------------------------------------------------------------------------

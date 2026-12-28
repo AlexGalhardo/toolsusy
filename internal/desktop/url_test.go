@@ -3,7 +3,7 @@ package desktop_test
 import (
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/desktop"
+	"github.com/AlexGalhardo/transylo/internal/desktop"
 )
 
 func TestToolURLIsTheWebToolPage(t *testing.T) {

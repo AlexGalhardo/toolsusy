@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/ffmpeg"
+	"github.com/AlexGalhardo/transylo/internal/ffmpeg"
 )
 
 // Result is what a conversion produced.

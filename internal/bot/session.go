@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/clients/apiclient"
+	"github.com/AlexGalhardo/transylo/clients/apiclient"
 )
 
 // session is one signed-in person. It holds the calls made with their key, and

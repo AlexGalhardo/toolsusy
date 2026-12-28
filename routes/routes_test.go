@@ -8,7 +8,7 @@ import (
 
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/vukem-tools/bootstrap"
+	"github.com/AlexGalhardo/transylo/bootstrap"
 )
 
 // public lists every route that is reachable without an account, and why.

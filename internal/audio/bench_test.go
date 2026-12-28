@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/audio"
+	"github.com/AlexGalhardo/transylo/internal/audio"
 )
 
 // PeakRSSCeilingAudio is the recorded ceiling for an audio conversion, in

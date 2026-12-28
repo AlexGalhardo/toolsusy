@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/editor"
-	"github.com/AlexGalhardo/vukem-tools/internal/engine"
+	"github.com/AlexGalhardo/transylo/internal/editor"
+	"github.com/AlexGalhardo/transylo/internal/engine"
 )
 
 func TestFFmpegFailuresAreClassifiedFromFixtures(t *testing.T) {

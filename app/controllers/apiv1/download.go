@@ -8,9 +8,9 @@ import (
 	"github.com/AlexGalhardo/vukem/web"
 	"github.com/AlexGalhardo/vukem/z"
 
-	"github.com/AlexGalhardo/vukem-tools/app/tools"
-	"github.com/AlexGalhardo/vukem-tools/internal/downloader"
-	"github.com/AlexGalhardo/vukem-tools/internal/jobs"
+	"github.com/AlexGalhardo/transylo/app/tools"
+	"github.com/AlexGalhardo/transylo/internal/downloader"
+	"github.com/AlexGalhardo/transylo/internal/jobs"
 )
 
 // The download routes are their own file because a download has no upload.

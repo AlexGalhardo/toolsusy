@@ -6,8 +6,8 @@ import (
 
 	"github.com/AlexGalhardo/vukem/web"
 
-	"github.com/AlexGalhardo/vukem-tools/app/tools"
-	"github.com/AlexGalhardo/vukem-tools/internal/audio"
+	"github.com/AlexGalhardo/transylo/app/tools"
+	"github.com/AlexGalhardo/transylo/internal/audio"
 )
 
 // AudioCapabilities is what this server can produce for audio.

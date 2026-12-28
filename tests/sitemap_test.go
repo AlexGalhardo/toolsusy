@@ -9,9 +9,9 @@ import (
 
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/vukem-tools/app/controllers"
-	"github.com/AlexGalhardo/vukem-tools/bootstrap"
-	"github.com/AlexGalhardo/vukem-tools/routes"
+	"github.com/AlexGalhardo/transylo/app/controllers"
+	"github.com/AlexGalhardo/transylo/bootstrap"
+	"github.com/AlexGalhardo/transylo/routes"
 )
 
 // sitemapDoc is the document as a crawler parses it.

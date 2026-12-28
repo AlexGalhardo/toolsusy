@@ -22,8 +22,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/mcp"
-	"github.com/AlexGalhardo/vukem-tools/internal/toolkit"
+	"github.com/AlexGalhardo/transylo/internal/mcp"
+	"github.com/AlexGalhardo/transylo/internal/toolkit"
 )
 
 // Options are the process's surroundings, so tests can run a command without

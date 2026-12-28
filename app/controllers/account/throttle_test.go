@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/app/controllers/account"
+	"github.com/AlexGalhardo/transylo/app/controllers/account"
 )
 
 func post(body, contentType, remote string) *http.Request {

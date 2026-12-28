@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/downloader"
-	"github.com/AlexGalhardo/vukem-tools/internal/engine"
-	"github.com/AlexGalhardo/vukem-tools/internal/testenv"
+	"github.com/AlexGalhardo/transylo/internal/downloader"
+	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/transylo/internal/testenv"
 )
 
 // The test in this file downloads a real video from a real platform.

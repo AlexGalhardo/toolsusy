@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/engine"
-	vipsimage "github.com/AlexGalhardo/vukem-tools/internal/image"
-	"github.com/AlexGalhardo/vukem-tools/internal/testenv"
+	"github.com/AlexGalhardo/transylo/internal/engine"
+	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
+	"github.com/AlexGalhardo/transylo/internal/testenv"
 )
 
 // The tests in this package need libvips. It is in the production image and

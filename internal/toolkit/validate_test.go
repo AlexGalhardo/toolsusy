@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/toolkit"
+	"github.com/AlexGalhardo/transylo/internal/toolkit"
 )
 
 func mustTool(t *testing.T, name string) toolkit.Tool {

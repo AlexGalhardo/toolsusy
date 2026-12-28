@@ -9,10 +9,10 @@ import (
 	"github.com/AlexGalhardo/vukem/orm"
 	"github.com/AlexGalhardo/vukem/web"
 
-	"github.com/AlexGalhardo/vukem-tools/app/catalog"
-	"github.com/AlexGalhardo/vukem-tools/app/licenses"
-	"github.com/AlexGalhardo/vukem-tools/app/tools"
-	"github.com/AlexGalhardo/vukem-tools/internal/spritesheet"
+	"github.com/AlexGalhardo/transylo/app/catalog"
+	"github.com/AlexGalhardo/transylo/app/licenses"
+	"github.com/AlexGalhardo/transylo/app/tools"
+	"github.com/AlexGalhardo/transylo/internal/spritesheet"
 )
 
 // Pages renders the public pages: the tool index and the licence notice.

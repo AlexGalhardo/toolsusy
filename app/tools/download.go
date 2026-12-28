@@ -16,13 +16,13 @@ import (
 
 	"github.com/AlexGalhardo/vukem/z"
 
-	"github.com/AlexGalhardo/vukem-tools/app/abilities"
-	"github.com/AlexGalhardo/vukem-tools/internal/compressor"
-	"github.com/AlexGalhardo/vukem-tools/internal/downloader"
-	"github.com/AlexGalhardo/vukem-tools/internal/editor"
-	"github.com/AlexGalhardo/vukem-tools/internal/engine"
-	"github.com/AlexGalhardo/vukem-tools/internal/files"
-	"github.com/AlexGalhardo/vukem-tools/internal/jobs"
+	"github.com/AlexGalhardo/transylo/app/abilities"
+	"github.com/AlexGalhardo/transylo/internal/compressor"
+	"github.com/AlexGalhardo/transylo/internal/downloader"
+	"github.com/AlexGalhardo/transylo/internal/editor"
+	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/transylo/internal/files"
+	"github.com/AlexGalhardo/transylo/internal/jobs"
 )
 
 // Engines is what a tool needs to run an external program: the resolved

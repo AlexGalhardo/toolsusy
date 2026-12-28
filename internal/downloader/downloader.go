@@ -26,7 +26,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/engine"
+	"github.com/AlexGalhardo/transylo/internal/engine"
 )
 
 // Runner runs one engine under its limits. *engine.Runner satisfies it; a

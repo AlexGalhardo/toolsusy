@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/engine"
-	"github.com/AlexGalhardo/vukem-tools/internal/pdf"
+	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/transylo/internal/pdf"
 )
 
 // ROADMAP S6.5, first assert: "A protected file cannot be opened by

@@ -8,8 +8,8 @@ import (
 	"github.com/AlexGalhardo/vukem/web"
 	"github.com/AlexGalhardo/vukem/z"
 
-	"github.com/AlexGalhardo/vukem-tools/app/accounts"
-	"github.com/AlexGalhardo/vukem-tools/app/devicelink"
+	"github.com/AlexGalhardo/transylo/app/accounts"
+	"github.com/AlexGalhardo/transylo/app/devicelink"
 )
 
 // DeviceLinks lets a program that cannot show a login form, such as the

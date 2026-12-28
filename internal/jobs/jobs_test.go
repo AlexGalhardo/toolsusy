@@ -18,10 +18,10 @@ import (
 	"github.com/AlexGalhardo/vukem/schema"
 	"github.com/AlexGalhardo/vukem/ulid"
 
-	"github.com/AlexGalhardo/vukem-tools/app/models"
-	"github.com/AlexGalhardo/vukem-tools/database/migrations"
-	"github.com/AlexGalhardo/vukem-tools/internal/jobs"
-	"github.com/AlexGalhardo/vukem-tools/internal/quota"
+	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/transylo/database/migrations"
+	"github.com/AlexGalhardo/transylo/internal/jobs"
+	"github.com/AlexGalhardo/transylo/internal/quota"
 )
 
 const (

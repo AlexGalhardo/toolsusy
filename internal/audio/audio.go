@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/ffmpeg"
+	"github.com/AlexGalhardo/transylo/internal/ffmpeg"
 )
 
 // Format is an output audio format.

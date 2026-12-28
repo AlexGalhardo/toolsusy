@@ -12,10 +12,10 @@ import (
 	"github.com/AlexGalhardo/vukem/ratelimit"
 	"github.com/AlexGalhardo/vukem/router"
 
-	"github.com/AlexGalhardo/vukem-tools/app/accounts"
-	"github.com/AlexGalhardo/vukem-tools/app/controllers/apiv1"
-	"github.com/AlexGalhardo/vukem-tools/app/devicelink"
-	"github.com/AlexGalhardo/vukem-tools/internal/httpx"
+	"github.com/AlexGalhardo/transylo/app/accounts"
+	"github.com/AlexGalhardo/transylo/app/controllers/apiv1"
+	"github.com/AlexGalhardo/transylo/app/devicelink"
+	"github.com/AlexGalhardo/transylo/internal/httpx"
 )
 
 // API registers /api/v1: token issuance and revocation, /me, CORS from

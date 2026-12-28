@@ -17,8 +17,8 @@ import (
 	"github.com/AlexGalhardo/vukem/ratelimit"
 	"github.com/AlexGalhardo/vukem/web"
 
-	"github.com/AlexGalhardo/vukem-tools/app/accounts"
-	"github.com/AlexGalhardo/vukem-tools/app/requests"
+	"github.com/AlexGalhardo/transylo/app/accounts"
+	"github.com/AlexGalhardo/transylo/app/requests"
 )
 
 // Handlers serves the account pages.

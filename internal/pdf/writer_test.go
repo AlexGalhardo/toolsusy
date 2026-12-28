@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/pdf"
+	"github.com/AlexGalhardo/transylo/internal/pdf"
 )
 
 func TestAWrittenDocumentHasTheStructureAReaderNeeds(t *testing.T) {

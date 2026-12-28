@@ -16,9 +16,9 @@ import (
 	"github.com/AlexGalhardo/vukem/orm"
 	"github.com/AlexGalhardo/vukem/queue"
 
-	"github.com/AlexGalhardo/vukem-tools/app/models"
-	"github.com/AlexGalhardo/vukem-tools/internal/cpu"
-	"github.com/AlexGalhardo/vukem-tools/internal/quota"
+	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/transylo/internal/cpu"
+	"github.com/AlexGalhardo/transylo/internal/quota"
 )
 
 // Work is what a tool is handed to do one conversion.

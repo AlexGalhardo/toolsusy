@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/app/abilities"
-	"github.com/AlexGalhardo/vukem-tools/app/catalog"
-	"github.com/AlexGalhardo/vukem-tools/internal/detect"
-	"github.com/AlexGalhardo/vukem-tools/internal/jobs"
+	"github.com/AlexGalhardo/transylo/app/abilities"
+	"github.com/AlexGalhardo/transylo/app/catalog"
+	"github.com/AlexGalhardo/transylo/internal/detect"
+	"github.com/AlexGalhardo/transylo/internal/jobs"
 )
 
 // pdfRegistered returns the PDF tools. They need no file store to be

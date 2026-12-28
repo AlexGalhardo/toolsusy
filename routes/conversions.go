@@ -11,11 +11,11 @@ import (
 	"github.com/AlexGalhardo/vukem/ratelimit"
 	"github.com/AlexGalhardo/vukem/router"
 
-	"github.com/AlexGalhardo/vukem-tools/app/abilities"
-	"github.com/AlexGalhardo/vukem-tools/app/accounts"
-	"github.com/AlexGalhardo/vukem-tools/app/controllers/apiv1"
-	"github.com/AlexGalhardo/vukem-tools/app/services"
-	"github.com/AlexGalhardo/vukem-tools/internal/httpx"
+	"github.com/AlexGalhardo/transylo/app/abilities"
+	"github.com/AlexGalhardo/transylo/app/accounts"
+	"github.com/AlexGalhardo/transylo/app/controllers/apiv1"
+	"github.com/AlexGalhardo/transylo/app/services"
+	"github.com/AlexGalhardo/transylo/internal/httpx"
 )
 
 // Tags for the conversion operations in the OpenAPI document.

@@ -15,9 +15,9 @@ import (
 	"github.com/AlexGalhardo/vukem/errs"
 	"github.com/AlexGalhardo/vukem/orm"
 
-	"github.com/AlexGalhardo/vukem-tools/app/mail"
-	"github.com/AlexGalhardo/vukem-tools/app/models"
-	"github.com/AlexGalhardo/vukem-tools/app/requests"
+	"github.com/AlexGalhardo/transylo/app/mail"
+	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/transylo/app/requests"
 )
 
 // Register signs in.Email up without revealing whether it already has an

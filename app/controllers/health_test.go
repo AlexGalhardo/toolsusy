@@ -16,8 +16,8 @@ import (
 	"github.com/AlexGalhardo/vukem/storage"
 	"github.com/AlexGalhardo/vukem/web"
 
-	"github.com/AlexGalhardo/vukem-tools/app/controllers"
-	"github.com/AlexGalhardo/vukem-tools/internal/engine"
+	"github.com/AlexGalhardo/transylo/app/controllers"
+	"github.com/AlexGalhardo/transylo/internal/engine"
 )
 
 // brokenDisk fails the way a bucket with the wrong credentials fails, and

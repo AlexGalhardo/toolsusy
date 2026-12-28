@@ -10,10 +10,10 @@ import (
 
 	"github.com/AlexGalhardo/vukem/z"
 
-	"github.com/AlexGalhardo/vukem-tools/app/abilities"
-	"github.com/AlexGalhardo/vukem-tools/internal/files"
-	vipsimage "github.com/AlexGalhardo/vukem-tools/internal/image"
-	"github.com/AlexGalhardo/vukem-tools/internal/jobs"
+	"github.com/AlexGalhardo/transylo/app/abilities"
+	"github.com/AlexGalhardo/transylo/internal/files"
+	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
+	"github.com/AlexGalhardo/transylo/internal/jobs"
 )
 
 // ImageTools is the image domain's tools.

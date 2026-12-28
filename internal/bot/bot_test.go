@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/app/abilities"
-	"github.com/AlexGalhardo/vukem-tools/clients/apiclient"
-	"github.com/AlexGalhardo/vukem-tools/internal/bot"
+	"github.com/AlexGalhardo/transylo/app/abilities"
+	"github.com/AlexGalhardo/transylo/clients/apiclient"
+	"github.com/AlexGalhardo/transylo/internal/bot"
 )
 
 // ---------------------------------------------------------------------------

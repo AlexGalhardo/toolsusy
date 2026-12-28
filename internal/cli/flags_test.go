@@ -4,7 +4,7 @@ import (
 	"flag"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/toolkit"
+	"github.com/AlexGalhardo/transylo/internal/toolkit"
 )
 
 // An option named like a flag every tool has would be shadowed. This pins

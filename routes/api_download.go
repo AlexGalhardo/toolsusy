@@ -13,12 +13,12 @@ import (
 	"github.com/AlexGalhardo/vukem/router"
 	"github.com/AlexGalhardo/vukem/web"
 
-	"github.com/AlexGalhardo/vukem-tools/app/accounts"
-	"github.com/AlexGalhardo/vukem-tools/app/controllers"
-	"github.com/AlexGalhardo/vukem-tools/app/controllers/apiv1"
-	"github.com/AlexGalhardo/vukem-tools/app/services"
-	"github.com/AlexGalhardo/vukem-tools/app/tools"
-	"github.com/AlexGalhardo/vukem-tools/internal/httpx"
+	"github.com/AlexGalhardo/transylo/app/accounts"
+	"github.com/AlexGalhardo/transylo/app/controllers"
+	"github.com/AlexGalhardo/transylo/app/controllers/apiv1"
+	"github.com/AlexGalhardo/transylo/app/services"
+	"github.com/AlexGalhardo/transylo/app/tools"
+	"github.com/AlexGalhardo/transylo/internal/httpx"
 )
 
 // Downloads registers the download and edit routes (S3).

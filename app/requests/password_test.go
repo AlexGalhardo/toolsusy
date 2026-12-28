@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/app/requests"
+	"github.com/AlexGalhardo/transylo/app/requests"
 )
 
 // The policy is the one the client mirrors, so each class is asserted

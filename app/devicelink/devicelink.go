@@ -30,7 +30,7 @@ import (
 
 	"github.com/AlexGalhardo/vukem/cache"
 
-	"github.com/AlexGalhardo/vukem-tools/app/abilities"
+	"github.com/AlexGalhardo/transylo/app/abilities"
 )
 
 // Client names a kind of program that may ask for a link. The abilities a

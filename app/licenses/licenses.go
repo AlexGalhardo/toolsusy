@@ -35,7 +35,7 @@ func Project() Component {
 	return Component{
 		Name: "Vukem Tools",
 		SPDX: "MIT",
-		URL:  "https://github.com/AlexGalhardo/vukem-tools",
+		URL:  "https://github.com/AlexGalhardo/transylo",
 		Role: "This service",
 	}
 }

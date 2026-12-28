@@ -19,8 +19,8 @@ import (
 	"context"
 	"strings"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/cpu"
-	"github.com/AlexGalhardo/vukem-tools/internal/engine"
+	"github.com/AlexGalhardo/transylo/internal/cpu"
+	"github.com/AlexGalhardo/transylo/internal/engine"
 )
 
 // Runner runs one engine subprocess under limits. engine.Runner satisfies it.

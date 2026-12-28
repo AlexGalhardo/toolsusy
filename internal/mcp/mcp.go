@@ -22,7 +22,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/toolkit"
+	"github.com/AlexGalhardo/transylo/internal/toolkit"
 )
 
 // defaultProtocol is answered when a client names no version.

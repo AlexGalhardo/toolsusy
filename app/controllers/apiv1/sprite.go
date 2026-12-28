@@ -3,8 +3,8 @@ package apiv1
 import (
 	"github.com/AlexGalhardo/vukem/web"
 
-	"github.com/AlexGalhardo/vukem-tools/app/tools"
-	"github.com/AlexGalhardo/vukem-tools/internal/spritesheet"
+	"github.com/AlexGalhardo/transylo/app/tools"
+	"github.com/AlexGalhardo/transylo/internal/spritesheet"
 )
 
 // The sprite sheet submit routes, and the one endpoint that publishes the

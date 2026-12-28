@@ -4,7 +4,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/cpu"
+	"github.com/AlexGalhardo/transylo/internal/cpu"
 )
 
 // ctxCheckRows is how many rows a worker processes between cancellation

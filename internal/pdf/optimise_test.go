@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/AlexGalhardo/vukem-tools/internal/pdf"
+	"github.com/AlexGalhardo/transylo/internal/pdf"
 )
 
 // ROADMAP S6.4, first assert: "Compression never increases the file size: a

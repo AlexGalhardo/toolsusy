@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/vukem-tools/app/abilities"
-	"github.com/AlexGalhardo/vukem-tools/clients/apiclient"
-	"github.com/AlexGalhardo/vukem-tools/internal/testenv"
-	"github.com/AlexGalhardo/vukem-tools/internal/toolkit"
-	"github.com/AlexGalhardo/vukem-tools/internal/toolkit/toolkittest"
+	"github.com/AlexGalhardo/transylo/app/abilities"
+	"github.com/AlexGalhardo/transylo/clients/apiclient"
+	"github.com/AlexGalhardo/transylo/internal/testenv"
+	"github.com/AlexGalhardo/transylo/internal/toolkit"
+	"github.com/AlexGalhardo/transylo/internal/toolkit/toolkittest"
 )
 
 func runner(env *toolkittest.Env) *toolkit.Runner {
