@@ -319,7 +319,7 @@ function write(file: string, text: string, expected: Set<string>, base = outDir)
 
 async function main() {
 	console.error(
-		"vukem-tools docs are written by hand under content/docs/en. This generator is the vukem-video shell and does not run here.",
+		"transylo docs are written by hand under content/docs/en. This generator is the vukem-video shell and does not run here.",
 	);
 	process.exitCode = 1;
 }

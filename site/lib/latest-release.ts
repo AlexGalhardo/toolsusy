@@ -1,4 +1,4 @@
-export const IMAGE = "ghcr.io/alexgalhardo/vukem-tools";
+export const IMAGE = "ghcr.io/alexgalhardo/transylo";
 
 /**
  * The command that starts the stack from this repository: Postgres, ClamAV and the app on port 3000.

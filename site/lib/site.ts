@@ -2,13 +2,13 @@
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export const site = {
-	name: "Vukem Tools",
+	name: "Transylo",
 	origin: import.meta.env.SITE as string,
 	base,
 	url: `${import.meta.env.SITE}${base}`,
-	repo: "https://github.com/AlexGalhardo/vukem-tools",
-	releases: "https://github.com/AlexGalhardo/vukem-tools/releases",
-	editBase: "https://github.com/AlexGalhardo/vukem-tools/edit/main/site/content",
+	repo: "https://github.com/AlexGalhardo/transylo",
+	releases: "https://github.com/AlexGalhardo/transylo/releases",
+	editBase: "https://github.com/AlexGalhardo/transylo/edit/main/site/content",
 } as const;
 
 /** Prefixes an internal path (`/docs/...`, `/icon.svg`) with the base path; anything else is returned as is. */

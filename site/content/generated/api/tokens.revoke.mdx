@@ -55,7 +55,7 @@ The error follows RFC 9457. See [Errors](/docs/api/overview#errors).
 
 ```bash title="curl"
 curl -X DELETE "http://localhost:3000/api/v1/tokens/KEY_ID" \
-  -H "Authorization: Bearer $VUKEM_TOOLS_API_KEY"
+  -H "Authorization: Bearer $TRANSYLO_API_KEY"
 ```
 
 ```python title="Python"
@@ -65,7 +65,7 @@ import requests
 
 response = requests.delete(
     "http://localhost:3000/api/v1/tokens/KEY_ID",
-    headers={"Authorization": f"Bearer {os.environ['VUKEM_TOOLS_API_KEY']}"},
+    headers={"Authorization": f"Bearer {os.environ['TRANSYLO_API_KEY']}"},
     timeout=30,
 )
 response.raise_for_status()
@@ -76,7 +76,7 @@ print(response.status_code, len(response.content))
 const response = await fetch("http://localhost:3000/api/v1/tokens/KEY_ID", {
   method: "DELETE",
   headers: {
-    Authorization: `Bearer ${process.env.VUKEM_TOOLS_API_KEY}`,
+    Authorization: `Bearer ${process.env.TRANSYLO_API_KEY}`,
   },
 });
 if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
@@ -98,7 +98,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	req.Header.Set("Authorization", "Bearer "+os.Getenv("VUKEM_TOOLS_API_KEY"))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("TRANSYLO_API_KEY"))
 
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -122,7 +122,7 @@ curl_setopt_array($ch, [
     CURLOPT_CUSTOMREQUEST => "DELETE",
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => [
-        "Authorization: Bearer " . getenv("VUKEM_TOOLS_API_KEY"),
+        "Authorization: Bearer " . getenv("TRANSYLO_API_KEY"),
     ],
 ]);
 
@@ -143,7 +143,7 @@ public class Example {
     public static void main(String[] args) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
             .uri(URI.create("http://localhost:3000/api/v1/tokens/KEY_ID"))
-            .header("Authorization", "Bearer " + System.getenv("VUKEM_TOOLS_API_KEY"))
+            .header("Authorization", "Bearer " + System.getenv("TRANSYLO_API_KEY"))
             .method("DELETE", HttpRequest.BodyPublishers.noBody())
             .build();
 
@@ -163,7 +163,7 @@ using var client = new HttpClient();
 using var request = new HttpRequestMessage(
     HttpMethod.Delete, "http://localhost:3000/api/v1/tokens/KEY_ID");
 request.Headers.Authorization = new AuthenticationHeaderValue(
-    "Bearer", Environment.GetEnvironmentVariable("VUKEM_TOOLS_API_KEY"));
+    "Bearer", Environment.GetEnvironmentVariable("TRANSYLO_API_KEY"));
 
 using var response = await client.SendAsync(request);
 var bytes = await response.Content.ReadAsByteArrayAsync();
@@ -176,7 +176,7 @@ require "uri"
 
 uri = URI("http://localhost:3000/api/v1/tokens/KEY_ID")
 request = Net::HTTP::Delete.new(uri)
-request["Authorization"] = "Bearer #{ENV.fetch('VUKEM_TOOLS_API_KEY')}"
+request["Authorization"] = "Bearer #{ENV.fetch('TRANSYLO_API_KEY')}"
 
 response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https") do |http|
   http.request(request)

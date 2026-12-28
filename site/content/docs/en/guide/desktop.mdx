@@ -19,13 +19,15 @@ The release is shown in the bottom-right corner of every screen.
 
 ## Your data
 
-Everything is under your user configuration directory, in a folder named `vukem-tools`: the database, the uploads, the results and the working files.
+Everything is under your user configuration directory, in a folder named `transylo`: the database, the uploads, the results and the working files.
+
+An install made when the app was called Vukem Tools keeps using its `vukem-tools` folder, in the same place. Nothing is moved.
 
 | System | Folder |
 | --- | --- |
-| Windows | `%APPDATA%\vukem-tools` |
-| macOS | `~/Library/Application Support/vukem-tools` |
-| Linux | `~/.config/vukem-tools` |
+| Windows | `%APPDATA%\transylo` |
+| macOS | `~/Library/Application Support/transylo` |
+| Linux | `~/.config/transylo` |
 
 Uploads and results live only for a short time: 30 minutes for an upload nobody used, five minutes for a result.
 
@@ -39,16 +41,18 @@ A tool only works when its engine is installed on your machine. The app does not
 
 ## Point it at another server
 
-Set `VUKEM_TOOLS_URL` before you start the app and it shows that server instead. It starts nothing in that case. If the address does not answer, the window says so and keeps the release visible.
+Set `TRANSYLO_URL` before you start the app and it shows that server instead. It starts nothing in that case. If the address does not answer, the window says so and keeps the release visible.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `VUKEM_TOOLS_URL` | none | Origin of a server that is already running. Leave it unset to start one. |
-| `VUKEM_TOOLS_TOOL` | none | A catalogue name, such as `pdf-crop`, to open instead of the home page. |
+| `TRANSYLO_URL` | none | Origin of a server that is already running. Leave it unset to start one. |
+| `TRANSYLO_TOOL` | none | A catalogue name, such as `pdf-crop`, to open instead of the home page. |
+
+The earlier names, `VUKEM_TOOLS_URL` and `VUKEM_TOOLS_TOOL`, are still read when these are unset.
 
 ## Use it from the CLI or an agent
 
-The port changes on every start. The address of the running app is in `desktop.lock`, in the data folder, as JSON with an `origin`. Use it as `VUKEM_TOOLS_URL`, with an API key from **Account**. If you want a fixed port, run the server with [Docker](/docs/self-hosting/docker) instead.
+The port changes on every start. The address of the running app is in `desktop.lock`, in the data folder, as JSON with an `origin`. Use it as `TRANSYLO_URL`, with an API key from **Account**. If you want a fixed port, run the server with [Docker](/docs/self-hosting/docker) instead.
 
 ## Downloads and checks
 
