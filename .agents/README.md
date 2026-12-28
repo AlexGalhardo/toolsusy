@@ -26,7 +26,7 @@ commits, CI, changelog, markdown), and are not repeated here.
 | `skills/qa-campaign/` | The epics are done: three seniors test end to end and fix what they find |
 | `skills/verify/` | Before every hand-off: the narrow command, then the wide one |
 | `skills/ci-preflight/` | The checks CI runs that a Windows machine does not show by itself |
-| `skills/release-pr/` | A release is requested; it routes to `vukem-tools-release` |
+| `skills/release-pr/` | A release is requested; it routes to `transylo-release` |
 
 The documents that define the product stay in `docs/` and `PRODUCT.md`; this folder never overrides
 them. Decisions are final unless `docs/brainstorming.md` is updated first.

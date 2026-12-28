@@ -1,6 +1,6 @@
 ---
-name: vukem-tools-verification
-description: Validate a change in vukem-tools exactly like the git hooks and CI do (Go build, vet, golangci-lint, race tests, govulncheck, tsc, Vite build, markdownlint) before calling it done. Use after any code, config, infra or dependency change in this repository, and before committing or opening a PR.
+name: transylo-verification
+description: Validate a change in transylo exactly like the git hooks and CI do (Go build, vet, golangci-lint, race tests, govulncheck, tsc, Vite build, markdownlint) before calling it done. Use after any code, config, infra or dependency change in this repository, and before committing or opening a PR.
 ---
 
 # Local verification (the same gates as CI)

@@ -1,10 +1,10 @@
 # Security policy
 
-Vukem Tools accepts arbitrary files from the internet and hands them to decoders and media tools
+Transylo accepts arbitrary files from the internet and hands them to decoders and media tools
 written in C. That is the whole attack surface, and it is treated as such: the threat model, the
 engine CVE history and the mitigations are kept by the maintainer, and
 the checklist every new route and engine call follows is in
-[`.claude/skills/vukem-tools-secure-endpoint`](.claude/skills/vukem-tools-secure-endpoint/SKILL.md).
+[`.claude/skills/transylo-secure-endpoint`](.claude/skills/transylo-secure-endpoint/SKILL.md).
 
 ## Supported versions
 
@@ -20,7 +20,7 @@ Before `1.0.0` only the latest minor is supported. Upgrade before reporting.
 **Do not open a public issue.**
 
 Report privately through GitHub: **Security → Report a vulnerability** on
-<https://github.com/AlexGalhardo/vukem-tools/security/advisories/new>.
+<https://github.com/AlexGalhardo/transylo/security/advisories/new>.
 
 Please include:
 

@@ -1,9 +1,9 @@
 ---
-name: vukem-tools-secure-endpoint
-description: Security checklist for adding or changing an HTTP route, API key ability, upload handler, conversion job or engine invocation in vukem-tools. Use whenever routes, middleware, uploads, storage, queue jobs, yt-dlp options or ffmpeg/libvips/Ghostscript invocations change.
+name: transylo-secure-endpoint
+description: Security checklist for adding or changing an HTTP route, API key ability, upload handler, conversion job or engine invocation in transylo. Use whenever routes, middleware, uploads, storage, queue jobs, yt-dlp options or ffmpeg/libvips/Ghostscript invocations change.
 ---
 
-# Secure endpoint in vukem-tools
+# Secure endpoint in transylo
 
 This app accepts untrusted files from the internet and feeds them to C programs. Treat every input
 as hostile. Reference: `docs/web-research.md` (engine traps and CVEs), `.claude/rules/engines.md`,
@@ -100,7 +100,7 @@ and vukem's own <https://vukem.dev/docs/security/overview>.
 - Add a test for the malicious case, not only the happy path: wrong magic bytes, oversized input,
   path traversal in a filename, a cancelled job, a timeout.
 - Confirm the engine is on the `/licenses` page with its exact licence.
-- Run the `vukem-tools-verification` skill.
+- Run the `transylo-verification` skill.
 - If vukem itself got in the way, append an entry to
-  `../framework-feedback/vukem-tools-feedback.md` and mark the workaround in code with
+  `../framework-feedback/transylo-feedback.md` and mark the workaround in code with
   `// workaround(vukem): <entry title>`.

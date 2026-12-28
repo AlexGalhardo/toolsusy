@@ -14,7 +14,7 @@ For the senior that received an epic. The rule is `rules/plans.md`; this is the 
 2. Read the whole epic, `AGENTS.md`, `.claude/rules/go.md` and every document the epic links.
 3. **Check that the epic is still true.** Open the files, functions and commands it names. If one
    no longer matches the code, stop and report; do not adapt the plan silently.
-4. Load the skills the briefing names (`golang-how-to`, `tdd`, `vukem-tools-verification`).
+4. Load the skills the briefing names (`golang-how-to`, `tdd`, `transylo-verification`).
 5. Record the starting point: `git rev-parse HEAD` and `git status --short`.
 
 ## 2. One task
