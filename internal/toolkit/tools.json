@@ -3,7 +3,7 @@
 		"name": "archive-create",
 		"title": "Create an archive",
 		"summary": "Packs several files into one ZIP, TAR.GZ, TAR or GZ, with the compression level yours to set.",
-		"description": "ZIP, TAR.GZ, TAR or GZ. The order of file_ids is the order of the entries, and each entry keeps the name its upload had. gz is the exception: it compresses a single stream, so submitting more than one file for it is a validation error rather than an archive holding only the first. XZ and ZSTD are not offered — neither is in the Go standard library, and the four formats here cover what a web service is sent.",
+		"description": "ZIP, TAR.GZ, TAR or GZ. The order of file_ids is the order of the entries, and each entry keeps the name its upload had. gz is the exception: it compresses a single stream, so submitting more than one file for it is a validation error rather than an archive holding only the first. XZ, ZSTD, 7z and RAR are not written.",
 		"group": "Archives and data",
 		"kind": "pipeline",
 		"area": "archive",
@@ -40,8 +40,8 @@
 	{
 		"name": "archive-extract",
 		"title": "Extract an archive",
-		"summary": "Unpacks a ZIP, TAR, TAR.GZ or GZ into its files, each one a download of its own.",
-		"description": "Each member becomes a result of its own with its own expiry, so all of them have to be downloaded within the result lifetime. The format is read from the archive's bytes rather than its name. Folders are flattened: only a member's filename survives, and two members that then share a name are both kept, numbered. An archive is refused if it holds more than 64 files or unpacks to more than 512 MB, or if any member is a link or a device rather than a file.",
+		"summary": "Unpacks a ZIP, TAR, TAR.GZ, GZ, 7z or RAR 5 into its files, each one a download of its own.",
+		"description": "Reads ZIP, TAR, TAR.GZ, GZ, 7z and RAR 5. Each member becomes a result of its own with its own expiry, so all of them have to be downloaded within the result lifetime. The format is read from the archive's bytes rather than its name. Folders are flattened: only a member's filename survives, and two members that then share a name are both kept, numbered. An archive is refused if it holds more than 64 files or unpacks to more than 512 MB, or if any member is a link or a device rather than a file. A 7z or RAR is also refused if it is password protected, split into parts, or was compressed with a dictionary over 64 MB.",
 		"group": "Archives and data",
 		"kind": "pipeline",
 		"area": "archive",
@@ -61,7 +61,7 @@
 	{
 		"name": "audio-convert",
 		"title": "Convert audio",
-		"summary": "Between MP3, WAV, FLAC, Ogg and AAC, with the bitrate under your control.",
+		"summary": "To MP3, WAV, FLAC, Ogg or AAC from any audio recording, or takes the audio out of a video, with the bitrate under your control.",
 		"description": "The same operation either way: a video input has its picture dropped and its audio encoded. Loudness normalisation aims at -16 LUFS, the figure streaming platforms use, and the two-pass form measures the whole recording first so it actually hits the target.",
 		"group": "Video and audio",
 		"kind": "pipeline",
@@ -647,9 +647,9 @@
 	},
 	{
 		"name": "pdf-ocr",
-		"title": "OCR a PDF",
-		"summary": "Recognises the text of a scanned PDF and adds it as a hidden layer, so it can be searched and copied. English and Portuguese.",
-		"description": "Recognises the text of scanned pages with Tesseract and adds it as an invisible layer, so the document can be searched and copied from. Pages that already have text are left as they are. English and Portuguese are installed; name both for a mixed document. At most 100 pages. Recognition makes mistakes: check names and numbers.",
+		"title": "OCR a PDF or picture",
+		"summary": "Recognises the text of a scanned PDF and adds it as a hidden layer, so it can be searched and copied, or reads a photo or screenshot into a text file. English and Portuguese.",
+		"description": "Recognises the text of scanned pages with Tesseract and adds it as an invisible layer, so the document can be searched and copied from. Pages that already have text are left as they are. A picture comes back as a text file instead. English and Portuguese are installed; name both for a mixed document. At most 100 pages. Recognition makes mistakes: check names and numbers.",
 		"group": "PDF tools",
 		"kind": "pipeline",
 		"area": "pdf",
@@ -664,11 +664,11 @@
 			"description": "The languages in the scan.",
 			"properties": {
 				"deskew": {
-					"description": "Straighten pages that were scanned at a slight angle.",
+					"description": "Straighten PDF pages that were scanned at a slight angle. PDF input only.",
 					"type": "boolean"
 				},
 				"languages": {
-					"description": "Languages in the scan: eng, por. Several may be combined. Default eng.",
+					"description": "Languages in the scan or picture: eng, por. Several may be combined. Default eng.",
 					"items": {
 						"maxLength": 8,
 						"type": "string"
@@ -1570,7 +1570,7 @@
 	{
 		"name": "video-convert",
 		"title": "Convert a video",
-		"summary": "Between MP4, WebM and MKV, with the codec and the resolution under your control.",
+		"summary": "Between MP4, WebM and MKV, or from an animated GIF, with the codec and the resolution under your control.",
 		"description": "Progress is reported on the conversion's event stream. A codec the container cannot carry usefully, or that this build cannot encode, is refused here rather than by the engine a minute later.",
 		"group": "Video and audio",
 		"kind": "pipeline",

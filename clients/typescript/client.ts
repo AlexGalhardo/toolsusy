@@ -1181,7 +1181,7 @@ export interface Client {
   toolsPdfMerge(args: { body: ToolsPdfMergeBody }): Promise<ToolsPdfMergeResponse>;
 
   /**
-   * POST /api/v1/tools/pdf-ocr: Make a scanned PDF searchable
+   * POST /api/v1/tools/pdf-ocr: Make a scanned PDF searchable, or read the text of a picture
    */
   toolsPdfOcr(args: { body: ToolsPdfOcrBody }): Promise<ToolsPdfOcrResponse>;
 
