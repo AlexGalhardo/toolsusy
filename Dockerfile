@@ -17,9 +17,10 @@
 #
 # https://alexgalhardo.github.io/vukem/docs/deployment/docker-and-railway
 
-FROM oven/bun:1.4.3-alpine AS assets
+FROM oven/bun:1.5.0-alpine AS assets
 WORKDIR /src
 COPY package.json bun.lock* ./
+COPY scripts/require-bun.mjs scripts/
 RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build

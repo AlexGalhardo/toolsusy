@@ -3,7 +3,12 @@
   "version": "0.7.0",
   "private": true,
   "type": "module",
+  "packageManager": "bun@1.5.0",
+  "engines": {
+    "bun": "1.5.x"
+  },
   "scripts": {
+    "preinstall": "node scripts/require-bun.mjs",
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
@@ -19,7 +24,7 @@
     "test:base-path": "node --test scripts/base-path.test.ts",
     "check:links-live": "node scripts/check-links-live.ts",
     "test:scripts": "node --test scripts/check-last-updated.test.ts scripts/committed-dates.test.ts scripts/trailing-slash.test.ts scripts/check-links-live.test.ts",
-    "test:site": "node --test scripts/link-anchors.test.ts scripts/markdown-twin.test.ts scripts/generate-reference.test.ts scripts/api-reference.test.ts scripts/mcp-reference.test.ts scripts/check-doc-claims.test.ts scripts/accessibility-page.test.ts scripts/latest-release.test.ts scripts/glossary.test.ts scripts/shortcuts-reference.test.ts scripts/base-path.test.ts scripts/check-built.test.ts"
+    "test:site": "node --test scripts/link-anchors.test.ts scripts/markdown-twin.test.ts scripts/generate-reference.test.ts scripts/api-reference.test.ts scripts/mcp-reference.test.ts scripts/check-doc-claims.test.ts scripts/accessibility-page.test.ts scripts/latest-release.test.ts scripts/glossary.test.ts scripts/shortcuts-reference.test.ts scripts/base-path.test.ts scripts/check-built.test.ts scripts/require-bun.test.ts"
   },
   "dependencies": {
     "@astrojs/react": "7.1.4",

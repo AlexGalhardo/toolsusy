@@ -54,7 +54,7 @@ Versions follow SemVer. Transylo is in `0.x`: a minor release may break. See the
 
 ## Contributing
 
-To build from source you need Go (see `go.mod`) and [Bun](https://bun.com). Read the [contribution guide](CONTRIBUTING.md) to get started and [`AGENTS.md`](AGENTS.md) for how the team of agents works on this repository.
+To build from source you need Go (see `go.mod`) and [Bun](https://bun.com) 1.5. Read the [contribution guide](CONTRIBUTING.md) to get started and [`AGENTS.md`](AGENTS.md) for how the team of agents works on this repository.
 
 ## Code of conduct
 
