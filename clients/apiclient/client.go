@@ -543,9 +543,9 @@ type PDFFormsOptions struct {
 type PDFMergeOptions map[string]any
 
 type PDFOCROptions struct {
-	// Straighten pages that were scanned at a slight angle.
+	// Straighten PDF pages that were scanned at a slight angle. PDF input only.
 	Deskew *bool `json:"deskew,omitempty"`
-	// Languages in the scan: eng, por. Several may be combined. Default eng.
+	// Languages in the scan or picture: eng, por. Several may be combined. Default eng.
 	Languages []string `json:"languages,omitempty"`
 }
 
@@ -993,7 +993,7 @@ type ToolsArchiveCreateBody struct {
 }
 
 type ToolsArchiveExtractBody struct {
-	// The id of an upload of yours: a ZIP, TAR, TAR.GZ or GZ.
+	// The id of an upload of yours: a ZIP, TAR, TAR.GZ, GZ, 7z or RAR 5.
 	FileID string `json:"file_id"`
 	// Repeat a submission safely.
 	IdempotencyKey *string `json:"idempotency_key,omitempty"`
@@ -1567,7 +1567,7 @@ func (c *Client) ToolsPdfMerge(ctx context.Context, body ToolsPdfMergeBody) (Con
 	return out, err
 }
 
-// ToolsPdfOcr calls POST /api/v1/tools/pdf-ocr: Make a scanned PDF searchable.
+// ToolsPdfOcr calls POST /api/v1/tools/pdf-ocr: Make a scanned PDF searchable, or read the text of a picture.
 func (c *Client) ToolsPdfOcr(ctx context.Context, body ToolsPdfOcrBody) (ConversionView, error) {
 	var out ConversionView
 	err := c.do(ctx, "POST", "/api/v1/tools/pdf-ocr", nil, body, &out)
