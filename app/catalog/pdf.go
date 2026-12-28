@@ -195,14 +195,14 @@ var pdfCatalog = []Tool{
 	},
 	{
 		Name:     "pdf-ocr",
-		Title:    "OCR a PDF",
-		Summary:  "Recognises the text of a scanned PDF and adds it as a hidden layer, so it can be searched and copied. English and Portuguese.",
-		In:       []string{"PDF"},
-		Out:      []string{"PDF"},
+		Title:    "OCR a PDF or picture",
+		Summary:  "Recognises the text of a scanned PDF and adds it as a hidden layer, so it can be searched and copied, or reads a photo or screenshot into a text file. English and Portuguese.",
+		In:       []string{"PDF", "JPEG", "PNG", "WebP", "TIFF", "AVIF", "GIF", "BMP"},
+		Out:      []string{"PDF", "TXT"},
 		Group:    GroupDocuments,
 		Icon:     "document",
 		Status:   Live,
-		Keywords: []string{"ocr", "scanned", "searchable", "tesseract", "ilovepdf"},
+		Keywords: []string{"ocr", "scanned", "searchable", "tesseract", "ilovepdf", "image to text", "screenshot"},
 	},
 
 	// --- S6.5 Security: take most ---

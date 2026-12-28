@@ -45,6 +45,8 @@ var engines = []engine.Binary{
 	// OCRmyPDF, with Tesseract underneath: scans to searchable PDF (S6).
 	// MPL-2.0 and Apache-2.0.
 	{Name: "ocrmypdf", EnvVar: "OCRMYPDF_PATH", VersionArgs: []string{"--version"}},
+	// Tesseract on its own: the text of a picture. Apache-2.0.
+	{Name: "tesseract", EnvVar: "TESSERACT_PATH", VersionArgs: []string{"--version"}},
 }
 
 // Engine limits. They are deliberately generous enough for a 4K image and

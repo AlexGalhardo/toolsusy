@@ -31,6 +31,8 @@ var testBinaries = []engine.Binary{
 	{Name: pdf.EngineVips, EnvVar: "VIPS_PATH", VersionArgs: []string{"--version"}},
 	{Name: pdf.EngineLibreOffice, EnvVar: "SOFFICE_PATH", VersionArgs: []string{"--version"}},
 	{Name: pdf.EngineOCRmyPDF, EnvVar: "OCRMYPDF_PATH", VersionArgs: []string{"--version"}},
+	{Name: pdf.EngineVipsHeader, EnvVar: "VIPSHEADER_PATH", VersionArgs: []string{"--vips-version"}},
+	{Name: pdf.EngineTesseract, EnvVar: "TESSERACT_PATH", VersionArgs: []string{"--version"}},
 }
 
 // testEngines returns an engine set, skipping the test when one of the

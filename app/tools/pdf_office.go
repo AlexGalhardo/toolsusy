@@ -2,6 +2,8 @@ package tools
 
 import (
 	"context"
+	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -34,9 +36,9 @@ func (o PDFOfficeOptions) Normalise() (PDFOfficeOptions, error) { return o, nil 
 // PDFOCROptions is the input of a recognition run.
 type PDFOCROptions struct {
 	// Languages are the Tesseract models to use together.
-	Languages []string `json:"languages" validate:"max=4,dive,trim,max=8" doc:"Languages in the scan: eng, por. Several may be combined. Default eng."`
+	Languages []string `json:"languages" validate:"max=4,dive,trim,max=8" doc:"Languages in the scan or picture: eng, por. Several may be combined. Default eng."`
 	// Deskew straightens pages scanned at an angle.
-	Deskew bool `json:"deskew" doc:"Straighten pages that were scanned at a slight angle."`
+	Deskew bool `json:"deskew" doc:"Straighten PDF pages that were scanned at a slight angle. PDF input only."`
 }
 
 // Normalise implements the option contract.
@@ -64,6 +66,15 @@ func (o PDFOCROptions) Normalise() (PDFOCROptions, error) {
 	return o, nil
 }
 
+// ocrInputTypes is what pdf-ocr reads: a scanned PDF, which comes back
+// searchable, or a picture of text, which comes back as a .txt file. One tool
+// for both, because it is one recogniser with one language option.
+func ocrInputTypes() []string { return slices.Concat(pdfInputTypes, imageInputTypes) }
+
+// noWordsMessage explains an empty text file.
+const noWordsMessage = "No text was recognised in that picture. Check that the language is right and " +
+	"that the words are sharp and upright."
+
 // pdfOfficeTools are the Word, PowerPoint and Excel converters and the
 // recogniser (S6.2).
 //
@@ -87,9 +98,11 @@ func pdfOfficeTools(deps *pdfDeps) []jobs.Tool {
 		office(NameExcelToPDF, detect.SpreadsheetTypes()),
 		&pdfTool[PDFOCROptions]{
 			deps: deps, name: NamePDFOCR, ability: abilities.PDFConvert,
-			timeout: pdfOCRTimeout, accepted: pdfInputTypes,
-			engines: []string{pdf.EngineOCRmyPDF}, maxInputs: 1,
-			work: ocrPDF,
+			timeout: pdfOCRTimeout, accepted: ocrInputTypes(),
+			// No engines listed: a PDF and a picture need different ones, and
+			// each library call reports its own as missing.
+			maxInputs: 1,
+			work:      ocrPDF,
 		},
 	}
 }
@@ -110,9 +123,13 @@ func officeToPDF(ctx context.Context, w pdfWork[PDFOfficeOptions]) (pdfResult, e
 	}, nil
 }
 
-// ocrPDF makes a scan searchable.
+// ocrPDF makes a scan searchable, or reads the words of a picture.
 func ocrPDF(ctx context.Context, w pdfWork[PDFOCROptions]) (pdfResult, error) {
 	in := w.Inputs[0]
+
+	if in.MIME != mimePDF {
+		return ocrPicture(ctx, w)
+	}
 
 	doc, err := w.Engines.Inspect(ctx, w.Dir, in.Path)
 	if err != nil {
@@ -138,5 +155,42 @@ func ocrPDF(ctx context.Context, w pdfWork[PDFOCROptions]) (pdfResult, error) {
 		Message: "Recognised " + strconv.Itoa(doc.Count) + " pages in " + strings.Join(w.Options.Languages, "+") +
 			". Pages that already had text were left as they were. Check names and numbers: recognition " +
 			"makes mistakes.",
+	}, nil
+}
+
+// ocrPicture writes the words of a picture to a text file.
+func ocrPicture(ctx context.Context, w pdfWork[PDFOCROptions]) (pdfResult, error) {
+	in := w.Inputs[0]
+
+	if w.Options.Deskew {
+		return pdfResult{}, &pdf.OptionError{
+			Field:  "deskew",
+			Reason: "Straightening applies to PDFs only. Turn it off for a picture.",
+		}
+	}
+
+	out := filepath.Join(w.Dir, "recognised.txt")
+
+	err := w.Engines.ImageText(ctx, pdf.ImageTextRequest{
+		Dir: w.Dir, Input: in.Path, Output: out, Languages: w.Options.Languages,
+	})
+	if err != nil {
+		return pdfResult{}, err
+	}
+
+	written, err := os.Stat(out)
+	if err != nil {
+		return pdfResult{}, fmt.Errorf("tools: read the recognised text: %w", err)
+	}
+
+	message := "Recognised the text in " + strings.Join(w.Options.Languages, "+") +
+		". Check names and numbers: recognition makes mistakes."
+	if written.Size() == 0 {
+		message = noWordsMessage
+	}
+
+	return pdfResult{
+		Outputs: []pdfOutput{{Path: out, Name: in.Stem() + ".txt", MIME: mimePlain}},
+		Message: message,
 	}, nil
 }
