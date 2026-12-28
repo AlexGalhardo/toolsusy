@@ -161,15 +161,25 @@ export function fromYaml(text: string): unknown {
 
 /* ---------- CSV ---------- */
 
-/** parseCSV reads RFC 4180 CSV into rows; delimiter is one character. */
-export function parseCSV(text: string, delimiter = ","): string[][] {
-  const rows: string[][] = [];
+interface CsvRecord {
+  /** line is where the record starts, counted from 1. */
+  line: number;
+  fields: string[];
+}
+
+function readCSV(text: string, delimiter: string): CsvRecord[] {
+  const rows: CsvRecord[] = [];
+  let line = 1;
+  let start = 1;
   let row: string[] = [];
   let field = "";
   let quoted = false;
+  // pending marks a last record without a newline, even when it is only "".
+  let pending = false;
   const src = text.replace(/^﻿/, "");
   for (let i = 0; i < src.length; i++) {
     const c = src[i]!;
+    pending = c !== "\n" && c !== "\r";
     if (quoted) {
       if (c === '"' && src[i + 1] === '"') {
         field += '"';
@@ -177,6 +187,7 @@ export function parseCSV(text: string, delimiter = ","): string[][] {
       } else if (c === '"') {
         quoted = false;
       } else {
+        if (c === "\n") line++;
         field += c;
       }
     } else if (c === '"') {
@@ -187,7 +198,8 @@ export function parseCSV(text: string, delimiter = ","): string[][] {
     } else if (c === "\n" || c === "\r") {
       if (c === "\r" && src[i + 1] === "\n") i++;
       row.push(field);
-      rows.push(row);
+      rows.push({ line: start, fields: row });
+      start = ++line;
       row = [];
       field = "";
     } else {
@@ -195,24 +207,33 @@ export function parseCSV(text: string, delimiter = ","): string[][] {
     }
   }
   if (quoted) throw new Error("a quoted field is never closed");
-  if (field !== "" || row.length > 0) {
+  if (pending) {
     row.push(field);
-    rows.push(row);
+    rows.push({ line: start, fields: row });
   }
 
   return rows;
 }
 
-function csvCell(v: unknown, delimiter: string): string {
-  const s = v === null || v === undefined ? "" : v instanceof ExactNumber ? v.raw : typeof v === "object" ? stringifyJSON(v) : String(v);
-
-  return s.includes('"') || s.includes("\n") || s.includes("\r") || s.includes(delimiter)
-    ? `"${s.replace(/"/g, '""')}"`
-    : s;
+/** parseCSV reads RFC 4180 CSV into rows; delimiter is one character. */
+export function parseCSV(text: string, delimiter = ","): string[][] {
+  return readCSV(text, delimiter).map((r) => r.fields);
 }
 
-/** toCSV writes an array of objects as CSV, with the union of keys as header. */
-export function toCSV(value: unknown, delimiter = ","): string {
+function cellText(v: unknown): string {
+  if (v === null || v === undefined) return "";
+  if (v instanceof ExactNumber) return v.raw;
+
+  return typeof v === "object" ? stringifyJSON(v) : String(v);
+}
+
+const plainNumber = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
+
+/** isFormula reports a cell that Excel or LibreOffice would run. */
+const isFormula = (cell: string): boolean => /^[=+\-@\t\r]/.test(cell) && !plainNumber.test(cell);
+
+/** csvTable is the header, the union of the keys, followed by the rows. */
+function csvTable(value: unknown): string[][] {
   const rows = Array.isArray(value) ? value : [value];
   const header: string[] = [];
   for (const r of rows) {
@@ -220,17 +241,50 @@ export function toCSV(value: unknown, delimiter = ","): string {
     for (const k of Object.keys(r)) if (!header.includes(k)) header.push(k);
   }
 
-  return [header, ...rows.map((r) => header.map((k) => (r as Obj)[k]))]
-    .map((r) => r.map((c) => csvCell(c, delimiter)).join(delimiter))
-    .join("\n");
+  return [header, ...rows.map((r) => header.map((k) => cellText((r as Obj)[k])))];
 }
 
-/** fromCSV reads CSV with a header row into an array of objects. */
-export function fromCSV(text: string, delimiter = ","): Obj[] {
-  const [header, ...rows] = parseCSV(text, delimiter);
-  if (!header) return [];
+/** formulaCells counts the cells of the CSV of value that a spreadsheet would run. */
+export function formulaCells(value: unknown): number {
+  return csvTable(value).flat().filter(isFormula).length;
+}
 
-  return rows.map((r) => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ""])));
+/** toCSV writes an array of objects as CSV, with the union of keys as header.
+ *  safe prefixes formula-like cells with an apostrophe, which changes them, so
+ *  it is only done when asked for. */
+export function toCSV(value: unknown, delimiter = ",", safe = false): string {
+  const table = csvTable(value);
+  const cell = (raw: string): string => {
+    const s = safe && isFormula(raw) ? `'${raw}` : raw;
+    // An empty cell alone on its line would read as a blank line.
+    const quote =
+      s.includes('"') || s.includes("\n") || s.includes("\r") || s.includes(delimiter) || (s === "" && table[0]!.length === 1);
+
+    return quote ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+
+  return table.map((r) => r.map(cell).join(delimiter)).join("\n");
+}
+
+/** fromCSV reads CSV with a header row into an array of objects. It refuses what
+ *  would lose a value: a column named twice, or a row whose width is not the
+ *  header's. */
+export function fromCSV(text: string, delimiter = ","): Obj[] {
+  const [first, ...rows] = readCSV(text, delimiter);
+  if (!first) return [];
+  const header = first.fields;
+  const twice = header.find((h, i) => header.indexOf(h) !== i);
+  if (twice !== undefined) throw new Error(`Line 1, column 1: The column ${JSON.stringify(twice)} appears twice.`);
+  // Blank lines at the end of a table of several columns are not rows.
+  while (header.length > 1 && rows.at(-1)?.fields.length === 1 && rows.at(-1)!.fields[0] === "") rows.pop();
+
+  return rows.map(({ line, fields }) => {
+    if (fields.length !== header.length) {
+      throw new Error(`Line ${line}, column 1: This row has ${fields.length} values and the header has ${header.length}.`);
+    }
+
+    return Object.fromEntries(header.map((h, i) => [h, fields[i]!]));
+  });
 }
 
 /* ---------- XML ---------- */
@@ -238,26 +292,64 @@ export function fromCSV(text: string, delimiter = ","): Obj[] {
 const esc = (s: string): string =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const tag = (name: string): string => (/^[A-Za-z_][\w.-]*$/.test(name) ? name : "item");
+const xmlName = /^[\p{L}_][\p{L}\p{N}_.-]*(:[\p{L}_][\p{L}\p{N}_.-]*)?$/u;
+
+/** checkName refuses a key XML cannot spell: renaming it would lose it. */
+function checkName(name: string, kind: "element" | "attribute"): string {
+  if (!xmlName.test(name)) throw new Error(`${JSON.stringify(name)} cannot be an XML ${kind} name.`);
+
+  return name;
+}
+
+// Anything outside the Char production of XML 1.0, a lone surrogate included.
+const illegalXml = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u;
+
+/** xmlText escapes a single value; null is empty. No escape can spell a character
+ *  XML lacks, so one is refused. */
+function xmlText(v: unknown): string {
+  const s = v === null || v === undefined ? "" : String(v);
+  const bad = illegalXml.exec(s);
+  if (bad) {
+    const code = bad[0].codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0");
+    throw new Error(`XML cannot hold the character U+${code}.`);
+  }
+
+  return esc(s);
+}
+
+/** singleText is xmlText for an attribute or "#text", which hold one value. */
+function singleText(key: string, v: unknown): string {
+  if (container(v)) throw new Error(`${JSON.stringify(key)} must be a single value to be written in XML.`);
+
+  return xmlText(v);
+}
 
 function xmlNode(name: string, v: unknown, depth: number): string {
   const pad = "  ".repeat(depth);
-  const n = tag(name);
-  if (Array.isArray(v)) return v.map((x) => xmlNode(name, x, depth)).join("");
+  const n = checkName(name, "element");
+  if (Array.isArray(v)) {
+    // Repeating the name is how XML spells a list, which leaves no spelling for
+    // a list inside one.
+    if (v.some(Array.isArray)) throw new Error("XML cannot hold a list inside a list.");
+    // An empty list keeps its name, as an empty element.
+    if (v.length === 0) return xmlNode(name, "", depth);
+
+    return v.map((x) => xmlNode(name, x, depth)).join("");
+  }
   if (container(v)) {
     const o = v as Obj;
     const attrs = Object.entries(o)
-      .filter(([k, x]) => k.startsWith("@") && !container(x))
-      .map(([k, x]) => ` ${tag(k.slice(1))}="${esc(String(x))}"`)
+      .filter(([k]) => k.startsWith("@"))
+      .map(([k, x]) => ` ${checkName(k.slice(1), "attribute")}="${singleText(k, x)}"`)
       .join("");
     const kids = Object.entries(o).filter(([k]) => !k.startsWith("@") && k !== "#text");
-    const text = o["#text"] === undefined ? "" : esc(String(o["#text"]));
+    const text = singleText("#text", o["#text"]);
     if (kids.length === 0) return `${pad}<${n}${attrs}>${text}</${n}>\n`;
 
     return `${pad}<${n}${attrs}>${text}\n${kids.map(([k, x]) => xmlNode(k, x, depth + 1)).join("")}${pad}</${n}>\n`;
   }
 
-  return `${pad}<${n}>${v === null || v === undefined ? "" : esc(String(v))}</${n}>\n`;
+  return `${pad}<${n}>${xmlText(v)}</${n}>\n`;
 }
 
 /** toXML writes a value as XML. Keys starting with "@" become attributes and
@@ -277,7 +369,7 @@ const unesc = (s: string): string =>
 export function fromXML(text: string): unknown {
   if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new Error("DOCTYPE and entity declarations are not supported");
   const src = text.replace(/<\?[\s\S]*?\?>/g, "").replace(/<!--[\s\S]*?-->/g, "");
-  const re = /<(\/?)([A-Za-z_][\w.:-]*)([^>]*?)(\/?)>|([^<]+)/g;
+  const re = /<(\/?)([\p{L}_][\p{L}\p{N}_.:-]*)([^>]*?)(\/?)>|([^<]+)/gu;
   const root: Obj = {};
   const stack: { name: string; node: Obj; text: string }[] = [{ name: "", node: root, text: "" }];
   let m: RegExpExecArray | null;
@@ -298,7 +390,7 @@ export function fromXML(text: string): unknown {
       continue;
     }
     const node: Obj = {};
-    for (const a of attrText.matchAll(/([\w:.-]+)\s*=\s*("([^"]*)"|'([^']*)')/g)) {
+    for (const a of attrText.matchAll(/([\p{L}\p{N}_:.-]+)\s*=\s*("([^"]*)"|'([^']*)')/gu)) {
       node[`@${a[1]}`] = unesc(a[3] ?? a[4] ?? "");
     }
     if (selfClosing) {
@@ -341,15 +433,15 @@ export function parseAs(format: Format, text: string): unknown {
   }
 }
 
-/** writeAs serialises a value in a format. */
-export function writeAs(format: Format, value: unknown): string {
+/** writeAs serialises a value in a format; safeCSV only applies to CSV, see toCSV. */
+export function writeAs(format: Format, value: unknown, safeCSV = false): string {
   switch (format) {
     case "json":
       return stringifyJSON(value, 2);
     case "yaml":
       return toYaml(value);
     case "csv":
-      return toCSV(value);
+      return toCSV(value, ",", safeCSV);
     case "xml":
       return toXML(value);
   }
