@@ -104,7 +104,7 @@ func fromProblem(status int, problem apiclient.Problem) *Error {
 	case http.StatusUnauthorized:
 		return &Error{
 			Code:    CodeUnauthorized,
-			Message: "The API key was refused. Check VUKEM_TOOLS_API_KEY: it may be wrong, revoked or expired.",
+			Message: "The API key was refused. Check TRANSYLO_API_KEY: it may be wrong, revoked or expired.",
 		}
 	case http.StatusForbidden:
 		return &Error{

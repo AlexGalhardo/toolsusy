@@ -175,7 +175,7 @@ func (s *Server) Handle(ctx context.Context, req Request) (Response, bool) {
 		return reply(map[string]any{
 			"protocolVersion": p.ProtocolVersion,
 			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": "vukem-tools", "version": s.version},
+			"serverInfo":      map[string]any{"name": "transylo", "version": s.version},
 		})
 	case "ping":
 		return reply(map[string]any{})

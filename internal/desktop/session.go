@@ -5,13 +5,15 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/AlexGalhardo/transylo/internal/envvar"
 )
 
 // Mode is how a window got the app it shows.
 type Mode int
 
 const (
-	// ModeRemote shows the server named by VUKEM_TOOLS_URL. Nothing is started.
+	// ModeRemote shows the server named by TRANSYLO_URL. Nothing is started.
 	ModeRemote Mode = iota
 	// ModeLocal shows a server this process started and stops on exit.
 	ModeLocal
@@ -66,15 +68,15 @@ func (s *Session) Stop(ctx context.Context) error {
 
 // Open decides what the window shows.
 //
-// VUKEM_TOOLS_URL set means remote mode: no server is started, and an origin
+// TRANSYLO_URL set means remote mode: no server is started, and an origin
 // that does not answer gets the offline page. Otherwise the app starts in this
 // process; when another instance already holds the data directory, the window
-// attaches to that one instead. VUKEM_TOOLS_TOOL opens a tool page rather than
+// attaches to that one instead. TRANSYLO_TOOL opens a tool page rather than
 // the home page.
 func Open(ctx context.Context, getenv func(string) string, opts OpenOptions) (*Session, error) {
-	tool := strings.TrimSpace(getenv("VUKEM_TOOLS_TOOL"))
+	tool := strings.TrimSpace(envvar.Get(getenv, envvar.Tool))
 
-	if base := getenv("VUKEM_TOOLS_URL"); base != "" {
+	if base := envvar.Get(getenv, envvar.URL); base != "" {
 		return openRemote(ctx, base, tool, opts.Version)
 	}
 

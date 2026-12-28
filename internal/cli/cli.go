@@ -1,9 +1,9 @@
-// Package cli is the vukem-tools command line.
+// Package cli is the transylo command line.
 //
-// Every pipeline tool of the catalogue is a subcommand, `vukem-tools <area>
+// Every pipeline tool of the catalogue is a subcommand, `transylo <area>
 // <tool> --input FILE --output PATH`, generated from the same table the MCP
 // server lists (internal/toolkit). The CLI never converts: it uploads to the
-// HTTP API at VUKEM_TOOLS_URL with VUKEM_TOOLS_API_KEY, waits, and downloads
+// HTTP API at TRANSYLO_URL with TRANSYLO_API_KEY, waits, and downloads
 // the result.
 package cli
 
@@ -81,7 +81,7 @@ func Execute(ctx context.Context, args []string, stdout, stderr io.Writer, opt O
 	case "run":
 		if len(args) < 2 {
 			return c.fail(
-				&toolkit.Error{Code: toolkit.CodeInvalidInput, Message: "usage: vukem-tools run <tool> [flags]"},
+				&toolkit.Error{Code: toolkit.CodeInvalidInput, Message: "usage: transylo run <tool> [flags]"},
 				2,
 			)
 		}
@@ -100,7 +100,7 @@ func Execute(ctx context.Context, args []string, stdout, stderr io.Writer, opt O
 	if !slices.Contains(toolkit.Areas(), args[0]) {
 		return c.fail(&toolkit.Error{
 			Code:    toolkit.CodeUnknownTool,
-			Message: fmt.Sprintf("unknown command %q; run `vukem-tools help`", args[0]),
+			Message: fmt.Sprintf("unknown command %q; run `transylo help`", args[0]),
 		}, 2)
 	}
 
@@ -112,7 +112,7 @@ func Execute(ctx context.Context, args []string, stdout, stderr io.Writer, opt O
 	if !ok {
 		return c.fail(&toolkit.Error{
 			Code:    toolkit.CodeUnknownTool,
-			Message: fmt.Sprintf("unknown tool %q in %s; run `vukem-tools %s`", args[1], args[0], args[0]),
+			Message: fmt.Sprintf("unknown tool %q in %s; run `transylo %s`", args[1], args[0], args[0]),
 		}, 2)
 	}
 
@@ -142,16 +142,16 @@ func (c *command) usage() int {
 }
 
 func (c *command) help(w io.Writer) {
-	_, _ = fmt.Fprintf(w, `vukem-tools %s
+	_, _ = fmt.Fprintf(w, `transylo %s
 
 Usage:
-  vukem-tools <area> <tool> --input FILE --output PATH [flags]
-  vukem-tools run <tool> ...      the same, by tool name
-  vukem-tools <area>              list the tools of an area
-  vukem-tools tools               list every tool as JSON
-  vukem-tools mcp                 serve every tool over MCP on stdin and stdout
-  vukem-tools serve [--addr A]    serve MCP over local HTTP
-  vukem-tools version
+  transylo <area> <tool> --input FILE --output PATH [flags]
+  transylo run <tool> ...      the same, by tool name
+  transylo <area>              list the tools of an area
+  transylo tools               list every tool as JSON
+  transylo mcp                 serve every tool over MCP on stdin and stdout
+  transylo serve [--addr A]    serve MCP over local HTTP
+  transylo version
 
 Areas: %s
 
@@ -424,7 +424,7 @@ func (c *command) runTool(tool toolkit.Tool, args []string) int {
 }
 
 func (c *command) toolHelp(tool toolkit.Tool, fs *flag.FlagSet) {
-	_, _ = fmt.Fprintf(c.stdout, "vukem-tools %s %s: %s\n\n", tool.Area, tool.Command, tool.Summary)
+	_, _ = fmt.Fprintf(c.stdout, "transylo %s %s: %s\n\n", tool.Area, tool.Command, tool.Summary)
 
 	if tool.Description != "" {
 		_, _ = fmt.Fprintf(c.stdout, "%s\n\n", tool.Description)

@@ -218,7 +218,7 @@ func TestOpenRemoteModeStartsNoServer(t *testing.T) {
 	const url = "http://127.0.0.1:1"
 
 	s, err := desktop.Open(t.Context(), func(k string) string {
-		if k == "VUKEM_TOOLS_URL" {
+		if k == "TRANSYLO_URL" {
 			return url
 		}
 
