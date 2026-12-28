@@ -1,6 +1,7 @@
 package desktopui
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -14,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -30,6 +32,7 @@ import (
 	"github.com/AlexGalhardo/transylo/internal/cpu"
 	"github.com/AlexGalhardo/transylo/internal/detect"
 	"github.com/AlexGalhardo/transylo/internal/editor"
+	"github.com/AlexGalhardo/transylo/internal/engine"
 	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
 	"github.com/AlexGalhardo/transylo/internal/ingest"
 	"github.com/AlexGalhardo/transylo/internal/jobs"
@@ -673,7 +676,8 @@ func (p pipelinePDFs) EngineLabel() string {
 	return "qpdf"
 }
 
-// ProbePDF checks the bytes and, when qpdf is there, counts the pages.
+// ProbePDF validates the PDF bytes and counts its real pages using
+// qpdf --show-npages when installed or the pure-Go PDF parser otherwise.
 func (p pipelinePDFs) ProbePDF(ctx context.Context, path string) (PDFFileInfo, error) {
 	if err := ctx.Err(); err != nil {
 		return PDFFileInfo{}, err
@@ -708,28 +712,58 @@ func (p pipelinePDFs) ProbePDF(ctx context.Context, path string) (PDFFileInfo, e
 }
 
 func (p *pipeline) pageCount(ctx context.Context, path string) (int, error) {
-	if !p.conv.Engines().Has("qpdf") {
-		return 0, ErrEngineMissing
+	if qpdfPath, ok := p.conv.Engines().Path("qpdf"); ok {
+		dir, staged, remove, err := p.scratch(path, "probe.pdf")
+		if err != nil {
+			return 0, err
+		}
+		defer remove()
+
+		return countPDFPagesQPDF(ctx, p.conv.Engines(), p.conv.Runner(), qpdfPath, dir, staged)
 	}
 
-	engines, err := pdf.NewEngines(p.conv.Engines(), p.conv.Runner())
+	return CountPDFPages(path)
+}
+
+func countPDFPagesQPDF(
+	ctx context.Context,
+	reg pdf.Registry,
+	runner pdf.Subprocess,
+	qpdfPath, dir, staged string,
+) (int, error) {
+	engines, err := pdf.NewEngines(reg, runner)
 	if err != nil {
 		return 0, err
 	}
 
-	dir, staged, remove, err := p.scratch(path, "probe.pdf")
+	encrypted, err := engines.IsEncrypted(ctx, dir, staged)
 	if err != nil {
 		return 0, err
 	}
-
-	defer remove()
-
-	doc, err := engines.Inspect(ctx, dir, staged)
-	if err != nil {
-		return 0, err
+	if encrypted {
+		return 0, pdf.ErrEncrypted
 	}
 
-	return doc.Count, nil
+	var stdout bytes.Buffer
+	res, err := runner.Run(ctx, engine.Command{
+		Path:   qpdfPath,
+		Args:   []string{"--show-npages", staged},
+		Dir:    dir,
+		Stdout: &stdout,
+	})
+	if err != nil {
+		// qpdf exit code 3 signals warnings with usable output.
+		if exitErr, ok := errors.AsType[*engine.ExitError](err); !ok || exitErr.Code != 3 {
+			return 0, fmt.Errorf("desktopui: qpdf --show-npages: %w (%s)", err, strings.TrimSpace(res.Stderr))
+		}
+	}
+
+	n, err := strconv.Atoi(strings.TrimSpace(stdout.String()))
+	if err != nil || n < 1 || n > pdf.MaxPages {
+		return 0, fmt.Errorf("desktopui: unexpected qpdf --show-npages output %q", strings.TrimSpace(stdout.String()))
+	}
+
+	return n, nil
 }
 
 // MergePDFs runs one pdf-merge conversion over the files in the order given.

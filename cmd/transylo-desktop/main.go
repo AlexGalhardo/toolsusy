@@ -96,6 +96,10 @@ func run() int {
 
 	mygo.App.SetName("Transylo")
 	mygo.App.WhenReady(func() {
+		if _, err := desktopui.RegisterFonts(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+		}
+
 		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:     title,
 			Width:     1366,
