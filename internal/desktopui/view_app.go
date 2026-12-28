@@ -9,6 +9,8 @@ import (
 // ui.NewTester in tests). It runs once per window and reacts strictly through
 // signals.
 func (a *App) View() {
+	_, _ = RegisterFonts()
+
 	c := ui.Current()
 	a.bindUIContext(c)
 

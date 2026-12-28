@@ -1,9 +1,9 @@
 package desktopui
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
+
+	"github.com/AlexGalhardo/transylo"
 )
 
 // ChangelogNote is one item under a release section (Added, Changed, Fixed, Security).
@@ -19,18 +19,10 @@ type ChangelogRelease struct {
 	Notes   []ChangelogNote
 }
 
-// LoadChangelog parses CHANGELOG.md when readable from the workspace or app
-// directory, falling back to the embedded release notes matching CHANGELOG.md.
+// LoadChangelog parses the embedded CHANGELOG.md so desktop builds always show
+// the real release notes regardless of the process working directory.
 func LoadChangelog() []ChangelogRelease {
-	for _, candidate := range []string{"CHANGELOG.md", filepath.Join("..", "..", "CHANGELOG.md")} {
-		if raw, err := os.ReadFile(candidate); err == nil {
-			if parsed := ParseChangelog(string(raw), 6); len(parsed) > 0 {
-				return parsed
-			}
-		}
-	}
-
-	return builtinChangelog()
+	return ParseChangelog(transylo.ChangelogMarkdown, 6)
 }
 
 // ParseChangelog extracts up to maxReleases versions from Keep-a-Changelog Markdown.
@@ -102,36 +94,4 @@ func cleanChangelogBullet(s string) string {
 		}
 	}
 	return strings.TrimSpace(s)
-}
-
-func builtinChangelog() []ChangelogRelease {
-	return []ChangelogRelease{
-		{
-			Version: "v0.10.0",
-			Date:    "2026-11-22",
-			Notes: []ChangelogNote{
-				{Kind: "Added", Text: "Use the new logo and icon in the app and the readme"},
-				{Kind: "Added", Text: "Give the desktop builds the new icon"},
-				{Kind: "Fixed", Text: "Run the engines on Windows without a console of their own"},
-				{Kind: "Fixed", Text: "Keep the local app running when an engine fails its probe"},
-			},
-		},
-		{
-			Version: "v0.9.0",
-			Date:    "2026-11-22",
-			Notes: []ChangelogNote{
-				{Kind: "Added", Text: "Run the whole app in one process on SQLite in local mode"},
-				{Kind: "Added", Text: "Drive every tool from the CLI and MCP through the HTTP API"},
-				{Kind: "Fixed", Text: "Keep large numbers exact and report JSON errors at the bad character"},
-			},
-		},
-		{
-			Version: "v0.8.0",
-			Date:    "2026-11-18",
-			Notes: []ChangelogNote{
-				{Kind: "Added", Text: "Document this toolbox on the static site"},
-				{Kind: "Fixed", Text: "Correct the release label, auth copy, dates, and buttons"},
-			},
-		},
-	}
 }

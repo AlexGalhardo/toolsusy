@@ -10,7 +10,7 @@ type PDFFileInfo struct {
 	Path      string
 	Name      string
 	SizeBytes int64
-	Pages     int // 0 when there is no qpdf to count them
+	Pages     int // exact page count via qpdf --show-npages or pure-Go parser; 0 only if unreadable
 }
 
 // PDFMergeOutcome is the result of a PDF Merge run.
