@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 
@@ -24,6 +25,7 @@ import (
 	"github.com/AlexGalhardo/transylo/app/models"
 	"github.com/AlexGalhardo/transylo/app/requests"
 	"github.com/AlexGalhardo/transylo/bootstrap"
+	"github.com/AlexGalhardo/transylo/internal/desktop"
 )
 
 const (
@@ -101,14 +103,20 @@ type Backend struct {
 	pdfs     PDFMerger
 	media    MediaCompressor
 
+	claim   *desktop.Claim
+	onFocus atomic.Pointer[func()]
+
 	mu    sync.RWMutex
 	prefs Prefs
 }
 
-// OpenBackend boots Transylo in local SQLite mode (no HTTP server, no webview),
+// OpenBackend boots Transylo in local SQLite mode (no web pages, no webview),
 // runs database migrations, initializes accounts, loads preferences, and probes
 // available image conversion engines.
-func OpenBackend(ctx context.Context, opts BackendOptions) (*Backend, error) {
+//
+// It holds the data directory's instance lock until Close, and returns a
+// *desktop.RunningError when another instance of either desktop app has it.
+func OpenBackend(ctx context.Context, opts BackendOptions) (_ *Backend, err error) {
 	dataDir := strings.TrimSpace(opts.DataDir)
 	if dataDir == "" {
 		var err error
@@ -121,6 +129,20 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (*Backend, error) {
 	if err := os.MkdirAll(dataDir, 0o700); err != nil {
 		return nil, fmt.Errorf("desktopui: create data dir: %w", err)
 	}
+
+	b := &Backend{dataDir: dataDir}
+
+	// Before anything touches the database.
+	b.claim, err = desktop.ClaimDataDir(ctx, dataDir, b.focus)
+	if err != nil {
+		return nil, fmt.Errorf("desktopui: claim the data directory: %w", err)
+	}
+
+	defer func() {
+		if err != nil {
+			b.claim.Release()
+		}
+	}()
 
 	// Local mode with port 0: opens SQLite, runs migrations, wires accounts
 	// without binding a TCP listener.
@@ -181,28 +203,34 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (*Backend, error) {
 		mediaComp = NewLocalMediaCompressor(ctx, workRoot)
 	}
 
-	b := &Backend{
-		app:      app,
-		accounts: acc,
-		dataDir:  dataDir,
-		version:  version,
-		images:   imgConv,
-		pdfs:     pdfMerger,
-		media:    mediaComp,
-	}
-
+	b.app, b.accounts, b.version = app, acc, version
+	b.images, b.pdfs, b.media = imgConv, pdfMerger, mediaComp
 	b.prefs = b.loadPrefs()
 
 	return b, nil
 }
 
-// Close shuts down the vukem application cleanly, closing SQLite handles.
+// Close shuts down the vukem application cleanly, closing SQLite handles, and
+// then frees the data directory.
 func (b *Backend) Close(ctx context.Context) error {
 	if b == nil || b.app == nil {
 		return nil
 	}
 
-	return b.app.Shutdown(ctx)
+	err := b.app.Shutdown(ctx)
+	b.claim.Release()
+
+	return err
+}
+
+// OnFocusRequest sets what runs, on a server goroutine, when another start of
+// the app asks this one to come to the front.
+func (b *Backend) OnFocusRequest(fn func()) { b.onFocus.Store(&fn) }
+
+func (b *Backend) focus() {
+	if fn := b.onFocus.Load(); fn != nil {
+		(*fn)()
+	}
 }
 
 // DataDir returns the active local data directory.
