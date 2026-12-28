@@ -169,7 +169,7 @@ func (i *Ingester) identify(ctx context.Context, info upload.TusInfo, open Opene
 
 	defer i.close(ctx, r)
 
-	kind, err := detect.Check(io.LimitReader(r, detect.HeaderBytes), info.Filename(), i.accepted)
+	kind, err := detect.Check(io.LimitReader(r, detect.MaxHeaderBytes), info.Filename(), i.accepted)
 	if err == nil {
 		return kind, nil
 	}

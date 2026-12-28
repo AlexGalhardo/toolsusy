@@ -3,6 +3,8 @@ package ingest_test
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"io"
 	"os"
@@ -255,5 +257,49 @@ func TestNewValidatesItsOptions(t *testing.T) {
 
 	if _, err := ingest.New(ingest.Options{Files: s, MaxBytes: 1}); err != nil {
 		t.Errorf("no scanner is allowed outside production: %v", err)
+	}
+}
+
+// taggedWMA is an ASF header whose stream declaration sits past the few
+// kilobytes every other type is identified from, as cover art puts it.
+func taggedWMA(t *testing.T) []byte {
+	t.Helper()
+
+	object := func(id string, body []byte) []byte {
+		raw, err := hex.DecodeString(id)
+		if err != nil {
+			t.Fatalf("guid: %v", err)
+		}
+
+		out := binary.LittleEndian.AppendUint64(raw, uint64(24+len(body)))
+
+		return append(out, body...)
+	}
+
+	audio, err := hex.DecodeString("409e69f84d5bcf11a8fd00805f5c442b")
+	if err != nil {
+		t.Fatalf("guid: %v", err)
+	}
+
+	body := []byte{2, 0, 0, 0, 1, 2}
+	body = append(body, object("3326b2758e66cf11a6d900aa0062ce6c", make([]byte, 64<<10))...)
+	body = append(body, object("9107dcb7b7a9cf118ee600c00c205365", append(audio, make([]byte, 62)...))...)
+
+	return object("3026b2758e66cf11a6d900aa0062ce6c", body)
+}
+
+func TestAcceptStoresATaggedWMA(t *testing.T) {
+	t.Parallel()
+
+	file := taggedWMA(t)
+	ing := ingester(t, store(t, 0), &scanner{}, 1<<20)
+
+	f, err := ing.Accept(t.Context(), owner, info("song.wma", len(file)), open(file))
+	if err != nil {
+		t.Fatalf("accept: %v", err)
+	}
+
+	if f.MIME != "audio/x-ms-wma" || f.SizeBytes != int64(len(file)) {
+		t.Errorf("stored %s, %d bytes", f.MIME, f.SizeBytes)
 	}
 }

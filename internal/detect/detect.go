@@ -113,13 +113,18 @@ var known = map[string]Kind{
 	"video/x-matroska": {
 		"video/x-matroska", ".mkv", "a Matroska video",
 	},
-	"video/quicktime":  {"video/quicktime", ".mov", "a QuickTime video"},
-	"video/x-msvideo":  {"video/x-msvideo", ".avi", "an AVI video"},
-	"audio/mpeg":       {"audio/mpeg", ".mp3", "an MP3 audio file"},
-	"audio/wav":        {"audio/wav", ".wav", "a WAV audio file"},
-	"audio/flac":       {"audio/flac", ".flac", "a FLAC audio file"},
-	"audio/ogg":        {"audio/ogg", ".ogg", "an Ogg audio file"},
-	"audio/aac":        {"audio/aac", ".aac", "an AAC audio file"},
+	"video/quicktime": {"video/quicktime", ".mov", "a QuickTime video"},
+	"video/x-msvideo": {"video/x-msvideo", ".avi", "an AVI video"},
+	"audio/mpeg":      {"audio/mpeg", ".mp3", "an MP3 audio file"},
+	"audio/wav":       {"audio/wav", ".wav", "a WAV audio file"},
+	"audio/flac":      {"audio/flac", ".flac", "a FLAC audio file"},
+	"audio/ogg":       {"audio/ogg", ".ogg", "an Ogg audio file"},
+	"audio/aac":       {"audio/aac", ".aac", "an AAC audio file"},
+	"audio/x-m4a":     {"audio/x-m4a", ".m4a", "an M4A audio file"},
+	"audio/aiff":      {"audio/aiff", ".aiff", "an AIFF audio file"},
+	"audio/amr":       {"audio/amr", ".amr", "an AMR audio file"},
+	// mimetype only says "ASF" for this one; see ofASF.
+	mimeWMA:            {mimeWMA, ".wma", "a WMA audio file"},
 	"application/zip":  {"application/zip", ".zip", "a ZIP archive"},
 	"application/gzip": {"application/gzip", ".gz", "a gzip archive"},
 	// TAR is accepted because archive-extract reads it. It widens the upload
@@ -127,6 +132,11 @@ var known = map[string]Kind{
 	// standard library rather than by a C library, so the widening carries no
 	// new attack surface of the kind docs/deployment.md tracks.
 	"application/x-tar": {"application/x-tar", ".tar", "a TAR archive"},
+
+	// Read by archive-extract through pure Go libraries, which internal/archive
+	// keeps inside memory limits and a recover.
+	"application/x-7z-compressed": {"application/x-7z-compressed", ".7z", "a 7z archive"},
+	"application/vnd.rar":         {"application/vnd.rar", ".rar", "a RAR archive"},
 
 	// Office documents. They are ZIP containers (or OLE files for the old
 	// formats) that mimetype tells apart by their contents, and each is
@@ -147,6 +157,9 @@ var known = map[string]Kind{
 	// header instead.
 	MIMEPKCS12: {MIMEPKCS12, ".p12", "a PKCS#12 certificate bundle"},
 }
+
+// mimeWMA is named because ofASF returns it itself.
+const mimeWMA = "audio/x-ms-wma"
 
 // MIMEPKCS12 is the media type of a .p12 or .pfx certificate bundle.
 const MIMEPKCS12 = "application/x-pkcs12"
@@ -209,6 +222,7 @@ var extensions = func() map[string]string {
 	m[".jpeg"] = "image/jpeg"
 	m[".jpe"] = "image/jpeg"
 	m[".tif"] = "image/tiff"
+	m[".aif"] = "audio/aiff"
 	m[".gzip"] = "application/gzip"
 	// A gzipped tar, which is one stream and two conventional spellings.
 	m[".tgz"] = "application/gzip"
@@ -217,12 +231,18 @@ var extensions = func() map[string]string {
 	return m
 }()
 
+// sharedContainer is an extension that is also a legitimate name for another
+// type's container. Android's recorder writes a generic MP4 brand into an
+// .m4a, and the header cannot say whether there is a picture, so such a file
+// is identified as MP4 without its name counting as a disagreement.
+var sharedContainer = map[string]string{".m4a": "video/mp4"}
+
 // Of identifies the bytes in r.
 //
-// It reads at most HeaderBytes and does not consume more, so the caller can
-// go on reading the rest — but r must be a reader the caller is willing to
-// have advanced by that much, which in practice means a file on disk the
-// caller will seek back, or a header already in memory.
+// It reads at most HeaderBytes, except for ASF, which it reads to the end of
+// the header object and never past MaxHeaderBytes. r must be a reader the
+// caller is willing to have advanced by that much, which in practice means a
+// file on disk the caller will seek back, or a header already in memory.
 func Of(r io.Reader) (Kind, error) {
 	head := make([]byte, HeaderBytes)
 
@@ -231,11 +251,19 @@ func Of(r io.Reader) (Kind, error) {
 		return Kind{}, fmt.Errorf("detect: read the header: %w", err)
 	}
 
+	if isASF(head[:n]) {
+		return ofASF(io.MultiReader(bytes.NewReader(head[:n]), r))
+	}
+
 	return OfBytes(head[:n])
 }
 
 // OfBytes identifies head, which must hold at least the start of the file.
 func OfBytes(head []byte) (Kind, error) {
+	if isASF(head) {
+		return ofASF(bytes.NewReader(head))
+	}
+
 	mt := mimetype.Detect(head)
 
 	// mimetype walks a tree from the most specific match upward, so a type
@@ -289,7 +317,7 @@ func Check(r io.Reader, name string, accepted []string) (Kind, error) {
 	// wrong name is either a mistake worth reporting or an attempt worth
 	// refusing — never something to convert quietly.
 	if ext := strings.ToLower(filepath.Ext(name)); ext != "" {
-		if mime, ok := extensions[ext]; !ok || mime != kind.MIME {
+		if mime, ok := extensions[ext]; (!ok || mime != kind.MIME) && sharedContainer[ext] != kind.MIME {
 			return Kind{}, &MismatchError{Detected: kind, Extension: ext}
 		}
 	}

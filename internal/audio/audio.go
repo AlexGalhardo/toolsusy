@@ -87,7 +87,7 @@ var specs = []spec{
 	},
 	{
 		format: AAC, encoder: "aac", container: "ipod", extension: ".m4a",
-		label: "AAC", mime: "audio/aac",
+		label: "AAC", mime: "audio/x-m4a",
 		// The ipod muxer rather than mp4: it writes an .m4a that every
 		// player and every phone reads, where a bare MP4 holding only audio
 		// confuses several of them.
@@ -347,6 +347,7 @@ func labelsOf(formats []Format) []string {
 func MIMETypes() []string {
 	out := []string{
 		"audio/mpeg", "audio/wav", "audio/flac", "audio/ogg", "audio/aac",
+		"audio/x-m4a", "audio/aiff", "audio/amr", "audio/x-ms-wma",
 		"video/mp4", "video/webm", "video/x-matroska", "video/quicktime", "video/x-msvideo",
 	}
 
