@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleName</key>
-	<string>Vukem Tools</string>
+	<string>Transylo</string>
 	<key>CFBundleDisplayName</key>
-	<string>Vukem Tools</string>
+	<string>Transylo</string>
 	<key>CFBundleIdentifier</key>
-	<string>dev.vukem.tools</string>
+	<string>io.github.alexgalhardo.transylo</string>
 	<key>CFBundleVersion</key>
 	<string>@VERSION@</string>
 	<key>CFBundleShortVersionString</key>
 	<string>@VERSION@</string>
 	<key>CFBundleExecutable</key>
-	<string>vukem-tools</string>
+	<string>transylo</string>
 	<key>CFBundleIconFile</key>
 	<string>icon</string>
 	<key>CFBundlePackageType</key>

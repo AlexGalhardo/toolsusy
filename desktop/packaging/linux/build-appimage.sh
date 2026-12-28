@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds vukem-tools-<version>-linux-amd64.AppImage from the desktop binary.
-# Dots in the version become hyphens: 0.7.0 is vukem-tools-0-7-0-linux-amd64.AppImage.
+# Builds transylo-<version>-linux-amd64.AppImage from the desktop binary.
+# Dots in the version become hyphens: 0.7.0 is transylo-0-7-0-linux-amd64.AppImage.
 # appimagetool 1.9.1 is downloaded and checked before it runs.
 set -euo pipefail
 
@@ -32,13 +32,13 @@ fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-appdir="$work/vukem-tools.AppDir"
+appdir="$work/transylo.AppDir"
 mkdir -p "$appdir/usr/bin" "$out"
-install -m 0755 "$desktop" "$appdir/usr/bin/vukem-tools"
+install -m 0755 "$desktop" "$appdir/usr/bin/transylo"
 install -m 0755 "$here/AppRun" "$appdir/AppRun"
-install -m 0644 "$here/vukem-tools.desktop" "$appdir/vukem-tools.desktop"
-install -m 0644 "$here/vukem-tools.png" "$appdir/vukem-tools.png"
+install -m 0644 "$here/transylo.desktop" "$appdir/transylo.desktop"
+install -m 0644 "$here/transylo.png" "$appdir/transylo.png"
 
-file="$out/vukem-tools-${slug}-linux-amd64.AppImage"
+file="$out/transylo-${slug}-linux-amd64.AppImage"
 ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$tool" --no-appstream "$appdir" "$file" >&2
 echo "$file"

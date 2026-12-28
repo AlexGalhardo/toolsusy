@@ -58,8 +58,8 @@ jobs:
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     env:
-      GHCR_IMAGE: ghcr.io/alexgalhardo/vukem-tools
-      HUB_IMAGE: docker.io/${{ vars.DOCKERHUB_USERNAME }}/vukem-tools
+      GHCR_IMAGE: ghcr.io/alexgalhardo/transylo
+      HUB_IMAGE: docker.io/${{ vars.DOCKERHUB_USERNAME }}/transylo
       TAG: ${{ github.ref_name }}
     permissions:
       contents: read
@@ -104,7 +104,7 @@ jobs:
         with:
           context: .
           load: true
-          tags: smoke:vukem-tools
+          tags: smoke:transylo
           build-args: APP_VERSION=${{ steps.meta.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -114,7 +114,7 @@ jobs:
             -e APP_KEY="base64:$(openssl rand -base64 32)" \
             -e MAIL_MAILER=log \
             -e APP_ENV=development \
-            smoke:vukem-tools about
+            smoke:transylo about
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         id: build
         with:
@@ -138,12 +138,12 @@ jobs:
           cosign sign --yes "$HUB_IMAGE@$DIGEST"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-name: ghcr.io/alexgalhardo/vukem-tools
+          subject-name: ghcr.io/alexgalhardo/transylo
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-name: docker.io/${{ vars.DOCKERHUB_USERNAME }}/vukem-tools
+          subject-name: docker.io/${{ vars.DOCKERHUB_USERNAME }}/transylo
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
 
@@ -198,7 +198,8 @@ jobs:
         run: bash scripts/build-windows.sh "${{ needs.meta.outputs.version }}" dist
       # A broken exe fails here, not on the owner's machine. The window is not
       # started (it would wait for a user); the zip must hold a PE file, and the
-      # per-user installer must install it silently and remove it again.
+      # per-user installer must install it silently and remove it again, and it
+      # must remove an install made under the earlier name.
       - name: Smoke test the zip and the installer
         shell: pwsh
         run: |
@@ -211,14 +212,23 @@ jobs:
           }
           $zip = Get-ChildItem dist -Filter '*-portable.zip' | Select-Object -First 1
           Expand-Archive $zip.FullName -DestinationPath "$env:RUNNER_TEMP\portable"
-          Assert-Pe "$env:RUNNER_TEMP\portable\vukem-tools.exe"
+          Assert-Pe "$env:RUNNER_TEMP\portable\transylo.exe"
           $setup = Get-ChildItem dist -Filter '*-setup.exe' | Select-Object -First 1
           $dir = "$env:RUNNER_TEMP\installed"
+          $old = "$env:RUNNER_TEMP\old-install"
+          $oldKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\VukemTools'
+          New-Item -ItemType Directory $old | Out-Null
+          Set-Content "$old\vukem-tools.exe" 'old'
+          Set-Content "$old\uninstall.exe" 'old'
+          New-Item $oldKey -Force | Out-Null
+          Set-ItemProperty $oldKey -Name InstallLocation -Value $old
           Start-Process $setup.FullName -ArgumentList '/S', "/D=$dir" -Wait
-          Assert-Pe "$dir\vukem-tools.exe"
+          Assert-Pe "$dir\transylo.exe"
+          if (Test-Path $old) { throw 'the installer left the Vukem Tools files behind' }
+          if (Test-Path $oldKey) { throw 'the installer left the Vukem Tools uninstall entry behind' }
           if (-not (Test-Path "$dir\uninstall.exe")) { throw 'no uninstaller was installed' }
           Start-Process "$dir\uninstall.exe" -ArgumentList '/S', "_?=$dir" -Wait
-          if (Test-Path "$dir\vukem-tools.exe") { throw 'the uninstaller left vukem-tools.exe behind' }
+          if (Test-Path "$dir\transylo.exe") { throw 'the uninstaller left transylo.exe behind' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: files-windows
@@ -245,9 +255,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          CGO_ENABLED=0 go build -tags purego -trimpath -ldflags "-s -w -X main.version=${{ needs.meta.outputs.version }}" -o out/vukem-tools ./cmd/desktop
+          CGO_ENABLED=0 go build -tags purego -trimpath -ldflags "-s -w -X main.version=${{ needs.meta.outputs.version }}" -o out/transylo ./cmd/desktop
       - name: Build the AppImage
-        run: bash desktop/packaging/linux/build-appimage.sh out/vukem-tools "${{ needs.meta.outputs.version }}" dist
+        run: bash desktop/packaging/linux/build-appimage.sh out/transylo "${{ needs.meta.outputs.version }}" dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: files-linux
@@ -272,9 +282,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          CGO_ENABLED=0 GOARCH=arm64 go build -tags purego -trimpath -ldflags "-s -w -X main.version=${{ needs.meta.outputs.version }}" -o out/vukem-tools ./cmd/desktop
+          CGO_ENABLED=0 GOARCH=arm64 go build -tags purego -trimpath -ldflags "-s -w -X main.version=${{ needs.meta.outputs.version }}" -o out/transylo ./cmd/desktop
       - name: Build the disk image
-        run: bash desktop/packaging/macos/build-dmg.sh out/vukem-tools "${{ needs.meta.outputs.version }}" arm64 dist
+        run: bash desktop/packaging/macos/build-dmg.sh out/transylo "${{ needs.meta.outputs.version }}" arm64 dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: files-macos
