@@ -2,20 +2,19 @@ package desktopui
 
 import (
 	"bytes"
-	"encoding/csv"
 	"encoding/json"
 	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
-// DataFormat names one of the four structured text formats supported offline
-// by the Developer data workbench (screens 41-42).
+// DataFormat names one of the structured text formats of the data tool.
 type DataFormat string
 
 const (
@@ -25,7 +24,7 @@ const (
 	DataXML  DataFormat = "XML"
 )
 
-// DataFormats lists the supported structured formats in UI order.
+// DataFormats lists the formats in UI order. YAML is written but not read.
 var DataFormats = []string{string(DataJSON), string(DataYAML), string(DataCSV), string(DataXML)}
 
 // IndentMode controls pretty-printing vs minification.
@@ -37,8 +36,27 @@ const (
 	IndentMinified
 )
 
-// DataTransformResult holds the formatted/converted output or structured error
-// with exact 1-based line and column coordinates.
+func (m IndentMode) spaces() string {
+	switch m {
+	case Indent4Spaces:
+		return "    "
+	case IndentMinified:
+		return ""
+	}
+
+	return "  "
+}
+
+// The limits of one conversion: it runs in the app's own process.
+const (
+	maxDataInput  = 2 << 20
+	maxDataDepth  = 100
+	maxDataOutput = 8 << 20
+	maxDataCells  = 1_000_000
+)
+
+// DataTransformResult is the converted output, or the error with its 1-based
+// line and column where one is known.
 type DataTransformResult struct {
 	Valid   bool
 	Output  string
@@ -46,6 +64,10 @@ type DataTransformResult struct {
 	Detail  string
 	Line    int
 	Column  int
+	// Warnings say what the output format could not keep.
+	Warnings []string
+	// Formulas counts CSV cells a spreadsheet would run.
+	Formulas int
 }
 
 // DefaultSampleJSON is the sample JSON matching design/v1/screens_pages.py.
@@ -60,104 +82,86 @@ const DefaultSampleJSON = `{
   "parallel": 6
 }`
 
-// TransformData validates, formats, and converts structured text between JSON,
-// YAML, CSV, and XML completely offline.
+// TransformData validates, formats and converts structured text. It refuses
+// what it cannot convert faithfully.
 func TransformData(input string, from, to DataFormat, indent IndentMode, sortKeys bool) DataTransformResult {
-	trimmed := strings.TrimSpace(input)
-	if trimmed == "" {
-		return DataTransformResult{
-			Valid:   true,
-			Output:  "",
-			Summary: "Empty input",
-		}
+	return transform(input, from, to, dataOptions{indent: indent, sortKeys: sortKeys})
+}
+
+type dataOptions struct {
+	indent   IndentMode
+	sortKeys bool
+	// safeCSV prefixes formula-like cells with an apostrophe.
+	safeCSV bool
+}
+
+func transform(input string, from, to DataFormat, o dataOptions) DataTransformResult {
+	if strings.TrimSpace(input) == "" {
+		return DataTransformResult{Valid: true, Summary: "Empty input"}
 	}
 
-	val, err := parseData(input, from)
+	out := &limited{}
+	err := convertData(input, from, to, o, out)
+
+	if err == nil && out.full {
+		err = errOutputTooLarge
+	}
+
 	if err != nil {
 		line, col, detail := extractLineCol(input, err)
+
 		summary := fmt.Sprintf("Invalid %s", from)
 		if line > 0 {
 			summary = fmt.Sprintf("Invalid %s: line %d, column %d", from, line, col)
 		}
-		return DataTransformResult{
-			Valid:   false,
-			Summary: summary,
-			Detail:  detail,
-			Line:    line,
-			Column:  col,
-		}
-	}
 
-	out, err := emitData(val, to, indent, sortKeys)
-	if err != nil {
-		return DataTransformResult{
-			Valid:   false,
-			Summary: fmt.Sprintf("Cannot emit %s", to),
-			Detail:  err.Error(),
+		if errors.As(err, new(*emitError)) {
+			summary = fmt.Sprintf("Cannot write %s", to)
 		}
+
+		return DataTransformResult{Summary: summary, Detail: detail, Line: line, Column: col}
 	}
 
 	return DataTransformResult{
-		Valid:   true,
-		Output:  out,
-		Summary: fmt.Sprintf("Valid %s", from),
+		Valid: true, Output: out.String(), Summary: fmt.Sprintf("Valid %s", from),
+		Warnings: out.warnings, Formulas: out.formulas,
 	}
 }
 
-// orderedMap preserves key order unless SortKeys is requested.
-type orderedMap struct {
-	keys   []string
-	values map[string]any
+// limited collects the output and stops growing past maxDataOutput.
+type limited struct {
+	bytes.Buffer
+	full     bool
+	warnings []string
+	formulas int
 }
 
-func newOrderedMap() *orderedMap {
-	return &orderedMap{values: make(map[string]any)}
-}
+func (w *limited) put(parts ...string) {
+	for _, p := range parts {
+		if w.full || w.Len()+len(p) > maxDataOutput {
+			w.full = true
 
-func (m *orderedMap) set(k string, v any) {
-	if _, exists := m.values[k]; !exists {
-		m.keys = append(m.keys, k)
-	}
-	m.values[k] = v
-}
+			return
+		}
 
-func (m *orderedMap) orderedKeys(sortKeys bool) []string {
-	ks := slices.Clone(m.keys)
-	if sortKeys {
-		sort.Strings(ks)
-	}
-	return ks
-}
-
-func parseData(input string, format DataFormat) (any, error) {
-	switch format {
-	case DataJSON:
-		return parseJSON(input)
-	case DataYAML:
-		return parseYAML(input)
-	case DataCSV:
-		return parseCSV(input)
-	case DataXML:
-		return parseXML(input)
-	default:
-		return nil, fmt.Errorf("unsupported input format %q", format)
+		w.WriteString(p)
 	}
 }
 
-func emitData(val any, format DataFormat, indent IndentMode, sortKeys bool) (string, error) {
-	switch format {
-	case DataJSON:
-		return emitJSON(val, indent, sortKeys)
-	case DataYAML:
-		return emitYAML(val, indent, sortKeys), nil
-	case DataCSV:
-		return emitCSV(val, sortKeys)
-	case DataXML:
-		return emitXML(val, indent, sortKeys)
-	default:
-		return "", fmt.Errorf("unsupported output format %q", format)
+func (w *limited) warn(text string) {
+	if !slices.Contains(w.warnings, text) {
+		w.warnings = append(w.warnings, text)
 	}
 }
+
+var errOutputTooLarge = &emitError{fmt.Sprintf("The result would be over %d MB.", maxDataOutput>>20)}
+
+// emitError is a value the output format cannot hold.
+type emitError struct{ msg string }
+
+func (e *emitError) Error() string { return e.msg }
+
+func cannotWrite(format string, args ...any) error { return &emitError{fmt.Sprintf(format, args...)} }
 
 type positionedError struct {
 	line int
@@ -167,934 +171,1100 @@ type positionedError struct {
 
 func (e *positionedError) Error() string { return e.msg }
 
-// --- JSON (exact key order + exact number preservation + line/column errors) ---
+// orderedMap keeps key order.
+type orderedMap struct {
+	keys   []string
+	values map[string]any
+}
 
-func parseJSON(input string) (any, error) {
-	dec := json.NewDecoder(strings.NewReader(input))
-	dec.UseNumber()
+func newOrderedMap() *orderedMap { return &orderedMap{values: make(map[string]any)} }
 
-	val, err := decodeJSONValue(dec)
-	if err != nil {
-		return nil, err
+func (m *orderedMap) set(k string, v any) {
+	if _, exists := m.values[k]; !exists {
+		m.keys = append(m.keys, k)
 	}
 
-	// Refuse trailing tokens after the root value.
-	if tok, err := dec.Token(); err != io.EOF {
+	m.values[k] = v
+}
+
+func (m *orderedMap) orderedKeys(sortKeys bool) []string {
+	ks := slices.Clone(m.keys)
+	if sortKeys {
+		slices.Sort(ks)
+	}
+
+	return ks
+}
+
+func convertData(input string, from, to DataFormat, o dataOptions, out *limited) error {
+	if len(input) > maxDataInput {
+		return fmt.Errorf("The input is over %d MB.", maxDataInput>>20)
+	}
+
+	if !utf8.ValidString(input) {
+		return errors.New("The input is not valid UTF-8 text.")
+	}
+
+	var (
+		val any
+		err error
+	)
+
+	switch from {
+	case DataJSON:
+		// Formatting JSON copies every token as written, so nothing can change:
+		// big numbers, escapes and even repeated keys stay.
+		formatting := to == DataJSON && !o.sortKeys
+
+		var parsed jsonDocument
+
+		parsed, err = parseJSON(input, formatting)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		line, col := offsetToLineCol(input, dec.InputOffset())
-		return nil, &positionedError{
-			line: line,
-			col:  col,
-			msg:  fmt.Sprintf("Unexpected trailing token %v after top-level value.", tok),
+
+		if formatting {
+			return formatJSON(input, o.indent, parsed, out)
+		}
+
+		val = parsed.value
+	case DataCSV:
+		val, err = parseCSV(input)
+	case DataXML:
+		val, err = parseXML(input, out)
+	case DataYAML:
+		return errors.New("Reading YAML is not available yet. YAML can be written from JSON, CSV or XML.")
+	default:
+		err = fmt.Errorf("unsupported input format %q", from)
+	}
+
+	if err != nil {
+		return err
+	}
+
+	switch to {
+	case DataJSON:
+		writeJSON(out, val, o, 0)
+	case DataYAML:
+		err = writeYAML(out, val, o, 0)
+		// The last line needs no break.
+		if n := out.Len(); err == nil && n > 0 && out.Bytes()[n-1] == '\n' {
+			out.Truncate(n - 1)
+		}
+	case DataCSV:
+		err = writeCSV(out, val, o)
+	case DataXML:
+		err = writeXML(out, val, o)
+	default:
+		err = fmt.Errorf("unsupported output format %q", to)
+	}
+
+	return err
+}
+
+// --- JSON ---
+
+type jsonDocument struct {
+	value any
+	// indented is how many indentation levels the pretty form writes in all.
+	indented int
+}
+
+type jsonParser struct {
+	input   string
+	dec     *json.Decoder
+	doc     jsonDocument
+	repeats bool
+}
+
+func (p *jsonParser) at(msg string) error {
+	line, col := offsetToLineCol(p.input, p.dec.InputOffset())
+
+	return &positionedError{line: line, col: col, msg: msg}
+}
+
+// parseJSON reads one document. allowRepeats lets an object hold a key twice,
+// which only formatting can keep.
+func parseJSON(input string, allowRepeats bool) (jsonDocument, error) {
+	p := &jsonParser{input: input, dec: json.NewDecoder(strings.NewReader(input)), repeats: allowRepeats}
+	p.dec.UseNumber()
+
+	value, err := p.value(0)
+	if err != nil {
+		return jsonDocument{}, err
+	}
+
+	if tok, err := p.dec.Token(); !errors.Is(err, io.EOF) {
+		if err != nil {
+			return jsonDocument{}, err
+		}
+
+		return jsonDocument{}, p.at(fmt.Sprintf("Unexpected trailing token %v after top-level value.", tok))
+	}
+
+	// The decoder would replace half a surrogate pair with U+FFFD in silence.
+	if offset, found := loneSurrogate(input); found && !allowRepeats {
+		line, col := offsetToLineCol(input, int64(offset+1))
+
+		return jsonDocument{}, &positionedError{line: line, col: col, msg: "Half of a surrogate pair is not a character."}
+	}
+
+	p.doc.value = value
+
+	return p.doc, nil
+}
+
+func loneSurrogate(input string) (int, bool) {
+	code := func(i int) (int64, bool) {
+		if i+6 > len(input) || input[i] != '\\' || input[i+1] != 'u' {
+			return 0, false
+		}
+
+		n, err := strconv.ParseInt(input[i+2:i+6], 16, 32)
+
+		return n, err == nil
+	}
+
+	for i := 0; i+1 < len(input); i++ {
+		if input[i] != '\\' {
+			continue
+		}
+
+		n, ok := code(i)
+		switch {
+		case !ok:
+			i++ // another escape, which may be an escaped backslash
+		case n >= 0xD800 && n < 0xDC00:
+			if low, ok := code(i + 6); !ok || low < 0xDC00 || low > 0xDFFF {
+				return i, true
+			}
+
+			i += 11
+		case n >= 0xDC00 && n <= 0xDFFF:
+			return i, true
+		default:
+			i += 5
 		}
 	}
 
-	return val, nil
+	return 0, false
 }
 
-func decodeJSONValue(dec *json.Decoder) (any, error) {
-	tok, err := dec.Token()
+func (p *jsonParser) value(depth int) (any, error) {
+	tok, err := p.dec.Token()
 	if err != nil {
 		return nil, err
 	}
 
-	return decodeJSONToken(dec, tok)
-}
-
-func decodeJSONToken(dec *json.Decoder, tok json.Token) (any, error) {
-	switch d := tok.(type) {
-	case json.Delim:
-		switch d {
-		case '{':
-			obj := newOrderedMap()
-			for dec.More() {
-				kt, err := dec.Token()
-				if err != nil {
-					return nil, err
-				}
-				key, ok := kt.(string)
-				if !ok {
-					return nil, fmt.Errorf("expected object key string, got %v", kt)
-				}
-				v, err := decodeJSONValue(dec)
-				if err != nil {
-					return nil, err
-				}
-				obj.set(key, v)
-			}
-			// Consume closing '}'.
-			if _, err := dec.Token(); err != nil {
-				return nil, err
-			}
-			return obj, nil
-		case '[':
-			var arr []any
-			for dec.More() {
-				v, err := decodeJSONValue(dec)
-				if err != nil {
-					return nil, err
-				}
-				arr = append(arr, v)
-			}
-			// Consume closing ']'.
-			if _, err := dec.Token(); err != nil {
-				return nil, err
-			}
-			if arr == nil {
-				arr = []any{}
-			}
-			return arr, nil
-		default:
-			return nil, fmt.Errorf("unexpected delimiter %q", d)
-		}
-	default:
+	delim, ok := tok.(json.Delim)
+	if !ok {
 		return tok, nil
 	}
+
+	if depth >= maxDataDepth {
+		return nil, p.at(fmt.Sprintf("Nested more than %d levels deep.", maxDataDepth))
+	}
+
+	var result any
+
+	switch delim {
+	case '{':
+		obj := newOrderedMap()
+
+		for p.dec.More() {
+			kt, err := p.dec.Token()
+			if err != nil {
+				return nil, err
+			}
+
+			key, ok := kt.(string)
+			if !ok {
+				return nil, p.at("Expected an object key.")
+			}
+
+			if _, repeated := obj.values[key]; repeated && !p.repeats {
+				return nil, p.at(fmt.Sprintf("The key %q appears twice; one value would be lost.", key))
+			}
+
+			v, err := p.value(depth + 1)
+			if err != nil {
+				return nil, err
+			}
+
+			p.doc.indented += depth + 1
+			obj.set(key, v)
+		}
+
+		result = obj
+	case '[':
+		arr := []any{}
+
+		for p.dec.More() {
+			v, err := p.value(depth + 1)
+			if err != nil {
+				return nil, err
+			}
+
+			p.doc.indented += depth + 1
+			arr = append(arr, v)
+		}
+
+		result = arr
+	default:
+		return nil, p.at(fmt.Sprintf("Unexpected %q.", delim))
+	}
+
+	if _, err := p.dec.Token(); err != nil {
+		return nil, err
+	}
+
+	return result, nil
 }
 
-func emitJSON(val any, indent IndentMode, sortKeys bool) (string, error) {
+func formatJSON(input string, indent IndentMode, doc jsonDocument, out *limited) error {
+	src := []byte(strings.TrimSpace(input))
+	unit := indent.spaces()
+
+	var err error
+
+	switch {
+	case unit == "":
+		err = json.Compact(&out.Buffer, src)
+	case len(src)+doc.indented*len(unit) > maxDataOutput:
+		return errOutputTooLarge
+	default:
+		err = json.Indent(&out.Buffer, src, "", unit)
+	}
+
+	return err
+}
+
+func jsonString(s string) string {
 	var buf bytes.Buffer
-	indStr := "  "
-	switch indent {
-	case Indent4Spaces:
-		indStr = "    "
-	case IndentMinified:
-		indStr = ""
-	}
 
-	if err := writeJSON(&buf, val, indStr, 0, sortKeys); err != nil {
-		return "", err
-	}
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	// A string always encodes.
+	_ = enc.Encode(s)
 
-	return buf.String(), nil
+	return strings.TrimSuffix(buf.String(), "\n")
 }
 
-func writeJSON(buf *bytes.Buffer, val any, indent string, depth int, sortKeys bool) error {
+func writeJSON(out *limited, val any, o dataOptions, depth int) {
+	unit := o.indent.spaces()
+	newline := func(level int) {
+		if unit != "" {
+			out.put("\n", strings.Repeat(unit, level))
+		}
+	}
+
 	switch v := val.(type) {
 	case nil:
-		buf.WriteString("null")
+		out.put("null")
 	case bool:
-		if v {
-			buf.WriteString("true")
-		} else {
-			buf.WriteString("false")
-		}
+		out.put(strconv.FormatBool(v))
 	case json.Number:
-		buf.WriteString(v.String())
-	case float64:
-		buf.WriteString(strconv.FormatFloat(v, 'f', -1, 64))
-	case int:
-		buf.WriteString(strconv.Itoa(v))
-	case int64:
-		buf.WriteString(strconv.FormatInt(v, 10))
+		out.put(v.String())
 	case string:
-		b, err := json.Marshal(v)
-		if err != nil {
-			return err
-		}
-		buf.Write(b)
+		out.put(jsonString(v))
 	case []any:
-		if len(v) == 0 {
-			buf.WriteString("[]")
-			return nil
-		}
-		buf.WriteByte('[')
+		out.put("[")
+
 		for i, item := range v {
+			if out.full {
+				return
+			}
+
 			if i > 0 {
-				buf.WriteByte(',')
+				out.put(",")
 			}
-			if indent != "" {
-				buf.WriteByte('\n')
-				buf.WriteString(strings.Repeat(indent, depth+1))
-			}
-			if err := writeJSON(buf, item, indent, depth+1, sortKeys); err != nil {
-				return err
-			}
+
+			newline(depth + 1)
+			writeJSON(out, item, o, depth+1)
 		}
-		if indent != "" {
-			buf.WriteByte('\n')
-			buf.WriteString(strings.Repeat(indent, depth))
+
+		if len(v) > 0 {
+			newline(depth)
 		}
-		buf.WriteByte(']')
+
+		out.put("]")
 	case *orderedMap:
-		keys := v.orderedKeys(sortKeys)
-		if len(keys) == 0 {
-			buf.WriteString("{}")
+		out.put("{")
+
+		for i, k := range v.orderedKeys(o.sortKeys) {
+			if out.full {
+				return
+			}
+
+			if i > 0 {
+				out.put(",")
+			}
+
+			newline(depth + 1)
+			out.put(jsonString(k), ":")
+
+			if unit != "" {
+				out.put(" ")
+			}
+
+			writeJSON(out, v.values[k], o, depth+1)
+		}
+
+		if len(v.keys) > 0 {
+			newline(depth)
+		}
+
+		out.put("}")
+	}
+}
+
+// --- YAML (written only) ---
+
+var yamlPlain = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_./-]*$`)
+
+// yamlText writes a string so that YAML 1.1 and 1.2 readers both read a string.
+func yamlText(s string) string {
+	switch strings.ToLower(s) {
+	case "true", "false", "null", "yes", "no", "on", "off", "y", "n":
+	default:
+		if yamlPlain.MatchString(s) {
+			return s
+		}
+	}
+
+	var b strings.Builder
+
+	b.WriteByte('"')
+
+	for _, r := range s {
+		switch {
+		case r == '"' || r == '\\':
+			b.WriteByte('\\')
+			b.WriteRune(r)
+		case r == '\n':
+			b.WriteString(`\n`)
+		case r == '\r':
+			b.WriteString(`\r`)
+		case r == '\t':
+			b.WriteString(`\t`)
+		case r < 0x20 || (r >= 0x7F && r <= 0x9F) || r == 0x2028 || r == 0x2029 || r == 0xFEFF || r == 0xFFFE || r == 0xFFFF:
+			fmt.Fprintf(&b, `\u%04X`, r)
+		default:
+			b.WriteRune(r)
+		}
+	}
+
+	b.WriteByte('"')
+
+	return b.String()
+}
+
+// yamlInline is a value that fits after "key:" or "-".
+func yamlInline(val any) (string, bool) {
+	switch v := val.(type) {
+	case nil:
+		return "null", true
+	case bool:
+		return strconv.FormatBool(v), true
+	case json.Number:
+		return v.String(), true
+	case string:
+		return yamlText(v), true
+	case []any:
+		return "[]", len(v) == 0
+	case *orderedMap:
+		return "{}", len(v.keys) == 0
+	}
+
+	return "", false
+}
+
+// maxYAMLKey keeps a key within what a YAML reader accepts on one line.
+const maxYAMLKey = 1000
+
+func writeYAML(out *limited, val any, o dataOptions, depth int) error {
+	if text, ok := yamlInline(val); ok {
+		out.put(text, "\n")
+
+		return nil
+	}
+
+	unit := "  "
+	if o.indent == Indent4Spaces {
+		unit = "    "
+	}
+
+	pad := strings.Repeat(unit, depth)
+	entry := func(head string, child any) error {
+		out.put(pad, head)
+
+		if text, ok := yamlInline(child); ok {
+			out.put(" ", text, "\n")
+
 			return nil
 		}
-		buf.WriteByte('{')
-		for i, k := range keys {
-			if i > 0 {
-				buf.WriteByte(',')
+
+		out.put("\n")
+
+		return writeYAML(out, child, o, depth+1)
+	}
+
+	switch v := val.(type) {
+	case []any:
+		for _, item := range v {
+			if out.full {
+				break
 			}
-			if indent != "" {
-				buf.WriteByte('\n')
-				buf.WriteString(strings.Repeat(indent, depth+1))
-			}
-			kb, err := json.Marshal(k)
-			if err != nil {
-				return err
-			}
-			buf.Write(kb)
-			if indent != "" {
-				buf.WriteString(": ")
-			} else {
-				buf.WriteByte(':')
-			}
-			if err := writeJSON(buf, v.values[k], indent, depth+1, sortKeys); err != nil {
+
+			if err := entry("-", item); err != nil {
 				return err
 			}
 		}
-		if indent != "" {
-			buf.WriteByte('\n')
-			buf.WriteString(strings.Repeat(indent, depth))
+	case *orderedMap:
+		for _, k := range v.orderedKeys(o.sortKeys) {
+			if out.full {
+				break
+			}
+
+			key := yamlText(k)
+			if len(key) > maxYAMLKey {
+				return cannotWrite("A key is too long for YAML.")
+			}
+
+			// Some readers merge under "<<" even when it is quoted.
+			if k == "<<" {
+				switch v.values[k].(type) {
+				case []any, *orderedMap:
+					return cannotWrite(`A "<<" key holding a list or an object would be read as a merge key.`)
+				}
+			}
+
+			if err := entry(key+":", v.values[k]); err != nil {
+				return err
+			}
 		}
-		buf.WriteByte('}')
-	default:
-		b, err := json.Marshal(v)
-		if err != nil {
-			return err
-		}
-		buf.Write(b)
 	}
 
 	return nil
 }
 
-// --- YAML (clean block & flow YAML subset covering standard config & data files) ---
+// --- CSV (RFC 4180) ---
 
-type yamlLine struct {
-	num    int
-	indent int
-	text   string
+type csvRecord struct {
+	line   int
+	fields []string
 }
 
-func parseYAML(input string) (any, error) {
-	rawLines := strings.Split(strings.ReplaceAll(input, "\r\n", "\n"), "\n")
-	var lines []yamlLine
+func readCSV(input string) ([]csvRecord, error) {
+	src := strings.TrimPrefix(input, "\uFEFF")
 
-	for i, raw := range rawLines {
-		if strings.ContainsRune(raw[:len(raw)-len(strings.TrimLeft(raw, " \t"))], '\t') {
-			return nil, &positionedError{
-				line: i + 1,
-				col:  1,
-				msg:  "Tabs are not allowed for YAML indentation; use spaces.",
-			}
-		}
-		trimmed := strings.TrimSpace(raw)
-		if trimmed == "" || strings.HasPrefix(trimmed, "#") || trimmed == "---" || trimmed == "..." {
-			continue
-		}
-		indent := len(raw) - len(strings.TrimLeft(raw, " "))
-		lines = append(lines, yamlLine{num: i + 1, indent: indent, text: stripYAMLComment(trimmed)})
+	var (
+		records []csvRecord
+		fields  []string
+		field   strings.Builder
+		line    = 1
+		column  = 1
+		start   = 1
+	)
+
+	fail := func(msg string) error { return &positionedError{line: line, col: column, msg: msg} }
+	endField := func() {
+		fields = append(fields, field.String())
+		field.Reset()
+	}
+	endRecord := func() {
+		endField()
+		records = append(records, csvRecord{line: start, fields: fields})
+		fields = nil
 	}
 
-	if len(lines) == 0 {
-		return nil, nil
-	}
+	quoted, closed, pending := false, false, false
 
-	val, next, err := parseYAMLBlock(lines, 0, lines[0].indent)
-	if err != nil {
-		return nil, err
-	}
-	if next < len(lines) {
-		return nil, &positionedError{
-			line: lines[next].num,
-			col:  lines[next].indent + 1,
-			msg:  "Unexpected YAML line at top level.",
-		}
-	}
+	for i := 0; i < len(src); i++ {
+		c := src[i]
+		column++
 
-	return val, nil
-}
-
-func parseYAMLBlock(lines []yamlLine, idx, baseIndent int) (any, int, error) {
-	if idx >= len(lines) {
-		return nil, idx, nil
-	}
-
-	line := lines[idx]
-	if strings.HasPrefix(line.text, "- ") || line.text == "-" {
-		return parseYAMLSeq(lines, idx, line.indent)
-	}
-
-	if _, _, ok := splitYAMLKeyValue(line.text); ok {
-		return parseYAMLMap(lines, idx, line.indent)
-	}
-
-	val, err := parseYAMLScalar(line.text, line.num)
-	return val, idx + 1, err
-}
-
-func parseYAMLSeq(lines []yamlLine, idx, baseIndent int) ([]any, int, error) {
-	var out []any
-	for idx < len(lines) {
-		l := lines[idx]
-		if l.indent < baseIndent {
-			break
-		}
-		if l.indent > baseIndent {
-			return nil, idx, &positionedError{line: l.num, col: l.indent + 1, msg: "Unexpected indentation inside YAML sequence."}
-		}
-		if !strings.HasPrefix(l.text, "- ") && l.text != "-" {
-			break
-		}
-
-		rest := strings.TrimSpace(strings.TrimPrefix(l.text, "-"))
-		idx++
-
-		if rest == "" {
-			if idx < len(lines) && lines[idx].indent > baseIndent {
-				child, next, err := parseYAMLBlock(lines, idx, lines[idx].indent)
-				if err != nil {
-					return nil, next, err
-				}
-				out = append(out, child)
-				idx = next
-			} else {
-				out = append(out, nil)
-			}
-			continue
-		}
-
-		if k, v, ok := splitYAMLKeyValue(rest); ok {
-			m := newOrderedMap()
-			if v == "" {
-				if idx < len(lines) && lines[idx].indent > baseIndent+2 {
-					child, next, err := parseYAMLBlock(lines, idx, lines[idx].indent)
-					if err != nil {
-						return nil, next, err
-					}
-					m.set(k, child)
-					idx = next
-				} else {
-					m.set(k, nil)
-				}
-			} else {
-				sv, err := parseYAMLScalar(v, l.num)
-				if err != nil {
-					return nil, idx, err
-				}
-				m.set(k, sv)
-			}
-			for idx < len(lines) && lines[idx].indent > baseIndent {
-				sub := lines[idx]
-				sk, svStr, ok := splitYAMLKeyValue(sub.text)
-				if !ok {
-					break
-				}
-				idx++
-				if svStr == "" && idx < len(lines) && lines[idx].indent > sub.indent {
-					child, next, err := parseYAMLBlock(lines, idx, lines[idx].indent)
-					if err != nil {
-						return nil, next, err
-					}
-					m.set(sk, child)
-					idx = next
-				} else {
-					sv, err := parseYAMLScalar(svStr, sub.num)
-					if err != nil {
-						return nil, idx, err
-					}
-					m.set(sk, sv)
-				}
-			}
-			out = append(out, m)
-			continue
-		}
-
-		sv, err := parseYAMLScalar(rest, l.num)
-		if err != nil {
-			return nil, idx, err
-		}
-		out = append(out, sv)
-	}
-
-	return out, idx, nil
-}
-
-func parseYAMLMap(lines []yamlLine, idx, baseIndent int) (*orderedMap, int, error) {
-	m := newOrderedMap()
-	for idx < len(lines) {
-		l := lines[idx]
-		if l.indent < baseIndent {
-			break
-		}
-		if l.indent > baseIndent {
-			return nil, idx, &positionedError{line: l.num, col: l.indent + 1, msg: "Unexpected indentation inside YAML mapping."}
-		}
-
-		k, vStr, ok := splitYAMLKeyValue(l.text)
-		if !ok {
-			return nil, idx, &positionedError{line: l.num, col: l.indent + 1, msg: "Expected 'key: value' mapping entry."}
-		}
-		idx++
-
-		if vStr == "" {
-			if idx < len(lines) && (lines[idx].indent > baseIndent || (lines[idx].indent == baseIndent && strings.HasPrefix(lines[idx].text, "-"))) {
-				child, next, err := parseYAMLBlock(lines, idx, lines[idx].indent)
-				if err != nil {
-					return nil, next, err
-				}
-				m.set(k, child)
-				idx = next
-			} else {
-				m.set(k, nil)
-			}
-			continue
-		}
-
-		sv, err := parseYAMLScalar(vStr, l.num)
-		if err != nil {
-			return nil, idx, err
-		}
-		m.set(k, sv)
-	}
-
-	return m, idx, nil
-}
-
-func splitYAMLKeyValue(line string) (key, val string, ok bool) {
-	inSingle, inDouble := false, false
-	for i := 0; i < len(line); i++ {
-		c := line[i]
-		switch c {
-		case '\'':
-			if !inDouble {
-				inSingle = !inSingle
-			}
-		case '"':
-			if !inSingle && (i == 0 || line[i-1] != '\\') {
-				inDouble = !inDouble
-			}
-		case ':':
-			if !inSingle && !inDouble && (i+1 == len(line) || line[i+1] == ' ') {
-				k := strings.TrimSpace(line[:i])
-				k = unquoteYAML(k)
-				return k, strings.TrimSpace(line[i+1:]), true
-			}
-		}
-	}
-
-	return "", "", false
-}
-
-func stripYAMLComment(s string) string {
-	inSingle, inDouble := false, false
-	for i := 0; i < len(s); i++ {
-		switch s[i] {
-		case '\'':
-			if !inDouble {
-				inSingle = !inSingle
-			}
-		case '"':
-			if !inSingle && (i == 0 || s[i-1] != '\\') {
-				inDouble = !inDouble
-			}
-		case '#':
-			if !inSingle && !inDouble && (i == 0 || s[i-1] == ' ') {
-				return strings.TrimSpace(s[:i])
-			}
-		}
-	}
-	return s
-}
-
-func parseYAMLScalar(s string, lineNum int) (any, error) {
-	s = strings.TrimSpace(s)
-	if s == "" || s == "null" || s == "~" {
-		return nil, nil
-	}
-	if s == "true" {
-		return true, nil
-	}
-	if s == "false" {
-		return false, nil
-	}
-	// Flow JSON-style array or object: [a, b] or {a: 1}
-	if (strings.HasPrefix(s, "[") && strings.HasSuffix(s, "]")) ||
-		(strings.HasPrefix(s, "{") && strings.HasSuffix(s, "}")) {
-		if val, err := parseJSON(s); err == nil {
-			return val, nil
-		}
-		if strings.HasPrefix(s, "[") {
-			inner := strings.TrimSpace(s[1 : len(s)-1])
-			if inner == "" {
-				return []any{}, nil
-			}
-			parts := strings.Split(inner, ",")
-			out := make([]any, 0, len(parts))
-			for _, p := range parts {
-				sv, err := parseYAMLScalar(p, lineNum)
-				if err != nil {
-					return nil, err
-				}
-				out = append(out, sv)
-			}
-			return out, nil
-		}
-	}
-	if strings.HasPrefix(s, `"`) && strings.HasSuffix(s, `"`) && len(s) >= 2 {
-		u, err := strconv.Unquote(s)
-		if err != nil {
-			return nil, &positionedError{line: lineNum, col: 1, msg: "Invalid quoted string in YAML."}
-		}
-		return u, nil
-	}
-	if strings.HasPrefix(s, `'`) && strings.HasSuffix(s, `'`) && len(s) >= 2 {
-		return strings.ReplaceAll(s[1:len(s)-1], "''", "'"), nil
-	}
-	if isJSONNumber(s) {
-		return json.Number(s), nil
-	}
-
-	return s, nil
-}
-
-func unquoteYAML(s string) string {
-	if len(s) >= 2 && s[0] == '"' && s[len(s)-1] == '"' {
-		if u, err := strconv.Unquote(s); err == nil {
-			return u
-		}
-	}
-	if len(s) >= 2 && s[0] == '\'' && s[len(s)-1] == '\'' {
-		return strings.ReplaceAll(s[1:len(s)-1], "''", "'")
-	}
-	return s
-}
-
-func isJSONNumber(s string) bool {
-	if _, err := strconv.ParseInt(s, 10, 64); err == nil {
-		return true
-	}
-	if _, err := strconv.ParseFloat(s, 64); err == nil && !strings.EqualFold(s, "nan") && !strings.EqualFold(s, "inf") {
-		return true
-	}
-	return false
-}
-
-func emitYAML(val any, indent IndentMode, sortKeys bool) string {
-	step := 2
-	if indent == Indent4Spaces {
-		step = 4
-	}
-	var sb strings.Builder
-	writeYAML(&sb, val, 0, step, sortKeys)
-	return strings.TrimRight(sb.String(), "\n")
-}
-
-func writeYAML(sb *strings.Builder, val any, depth, step int, sortKeys bool) {
-	pad := strings.Repeat(" ", depth*step)
-	switch v := val.(type) {
-	case nil:
-		sb.WriteString("null\n")
-	case bool:
-		if v {
-			sb.WriteString("true\n")
-		} else {
-			sb.WriteString("false\n")
-		}
-	case json.Number:
-		sb.WriteString(v.String() + "\n")
-	case string:
-		sb.WriteString(formatYAMLScalar(v) + "\n")
-	case []any:
-		if len(v) == 0 {
-			sb.WriteString("[]\n")
-			return
-		}
-		for _, item := range v {
-			sb.WriteString(pad + "-")
-			switch sub := item.(type) {
-			case *orderedMap:
-				if len(sub.keys) == 0 {
-					sb.WriteString(" {}\n")
-				} else {
-					sb.WriteByte('\n')
-					writeYAML(sb, sub, depth+1, step, sortKeys)
-				}
-			case []any:
-				if len(sub) == 0 {
-					sb.WriteString(" []\n")
-				} else {
-					sb.WriteByte('\n')
-					writeYAML(sb, sub, depth+1, step, sortKeys)
-				}
+		if quoted {
+			switch {
+			case c == '"' && i+1 < len(src) && src[i+1] == '"':
+				field.WriteByte('"')
+				i++
+				column++
+			case c == '"':
+				quoted, closed = false, true
 			default:
-				sb.WriteByte(' ')
-				writeYAML(sb, item, depth+1, step, sortKeys)
-			}
-		}
-	case *orderedMap:
-		keys := v.orderedKeys(sortKeys)
-		if len(keys) == 0 {
-			sb.WriteString("{}\n")
-			return
-		}
-		for _, k := range keys {
-			sb.WriteString(pad + formatYAMLKey(k) + ":")
-			sub := v.values[k]
-			switch s := sub.(type) {
-			case *orderedMap:
-				if len(s.keys) == 0 {
-					sb.WriteString(" {}\n")
-				} else {
-					sb.WriteByte('\n')
-					writeYAML(sb, s, depth+1, step, sortKeys)
+				if c == '\n' {
+					line, column = line+1, 1
 				}
-			case []any:
-				if len(s) == 0 {
-					sb.WriteString(" []\n")
-				} else {
-					sb.WriteByte('\n')
-					writeYAML(sb, s, depth+1, step, sortKeys)
-				}
-			default:
-				sb.WriteByte(' ')
-				writeYAML(sb, sub, depth+1, step, sortKeys)
+
+				field.WriteByte(c)
 			}
+
+			continue
 		}
-	default:
-		sb.WriteString(fmt.Sprintf("%v\n", v))
-	}
-}
 
-func formatYAMLKey(k string) string {
-	if k == "" || strings.ContainsAny(k, ":#{}[]&*!|>'\"%@`,\n\t ") {
-		return strconv.Quote(k)
-	}
-	return k
-}
+		switch {
+		case c == ',':
+			endField()
+			closed, pending = false, true
+		case c == '\n' || c == '\r':
+			if c == '\r' && i+1 < len(src) && src[i+1] == '\n' {
+				i++
+			}
 
-func formatYAMLScalar(s string) string {
-	if s == "" || s == "true" || s == "false" || s == "null" || s == "~" ||
-		isJSONNumber(s) || strings.ContainsAny(s, ":#{}[]&*!|>'\"%@`,\n\t") ||
-		strings.HasPrefix(s, " ") || strings.HasSuffix(s, " ") {
-		return strconv.Quote(s)
+			endRecord()
+			line, column = line+1, 1
+			start = line
+			closed, pending = false, false
+		case closed:
+			return nil, fail("Text after a closing quote.")
+		case c == '"' && field.Len() == 0:
+			quoted, pending = true, true
+		case c == '"':
+			return nil, fail("A quote inside a field that does not start with one.")
+		default:
+			field.WriteByte(c)
+			pending = true
+		}
 	}
-	return s
-}
 
-// --- CSV ---
+	if quoted {
+		return nil, fail("A quoted field is never closed.")
+	}
+
+	if pending {
+		endRecord()
+	}
+
+	return records, nil
+}
 
 func parseCSV(input string) (any, error) {
-	r := csv.NewReader(strings.NewReader(input))
-	rows, err := r.ReadAll()
+	records, err := readCSV(input)
 	if err != nil {
 		return nil, err
 	}
-	if len(rows) == 0 {
+
+	if len(records) == 0 {
 		return []any{}, nil
 	}
 
-	headers := rows[0]
-	out := make([]any, 0, max(0, len(rows)-1))
-	for _, row := range rows[1:] {
+	headers := records[0].fields
+	seen := map[string]bool{}
+
+	for _, h := range headers {
+		if seen[h] {
+			return nil, &positionedError{line: 1, col: 1, msg: fmt.Sprintf("The column %q appears twice.", h)}
+		}
+
+		seen[h] = true
+	}
+
+	rows := records[1:]
+	// Blank lines at the end of a table of several columns are not rows.
+	for len(headers) > 1 && len(rows) > 0 && slices.Equal(rows[len(rows)-1].fields, []string{""}) {
+		rows = rows[:len(rows)-1]
+	}
+
+	if len(rows) == 0 {
+		return nil, errors.New("The CSV has a header line and no rows.")
+	}
+
+	if len(rows)*len(headers) > maxDataCells {
+		return nil, errors.New("The CSV has too many cells.")
+	}
+
+	out := make([]any, 0, len(rows))
+
+	for _, row := range rows {
+		if len(row.fields) != len(headers) {
+			return nil, &positionedError{line: row.line, col: 1, msg: fmt.Sprintf(
+				"This row has %d values and the header has %d.", len(row.fields), len(headers))}
+		}
+
 		m := newOrderedMap()
 		for i, h := range headers {
-			val := ""
-			if i < len(row) {
-				val = row[i]
-			}
-			m.set(h, val)
+			m.set(h, row.fields[i])
 		}
+
 		out = append(out, m)
 	}
 
 	return out, nil
 }
 
-func emitCSV(val any, sortKeys bool) (string, error) {
+var plainNumber = regexp.MustCompile(`^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$`)
+
+// spreadsheetFormula reports a cell that Excel or LibreOffice would run.
+func spreadsheetFormula(cell string) bool {
+	return cell != "" && strings.ContainsRune("=+-@\t\r", rune(cell[0])) && !plainNumber.MatchString(cell)
+}
+
+func writeCSV(out *limited, val any, o dataOptions) error {
 	var rows []*orderedMap
+
 	switch v := val.(type) {
 	case []any:
 		for _, item := range v {
 			m, ok := item.(*orderedMap)
 			if !ok {
-				return "", errors.New("CSV output requires an array of objects (or a single object).")
+				return cannotWrite("CSV needs a list of objects, or one object.")
 			}
+
 			rows = append(rows, m)
 		}
 	case *orderedMap:
 		rows = []*orderedMap{v}
 	default:
-		return "", errors.New("CSV output requires an object or an array of objects.")
+		return cannotWrite("CSV needs a list of objects, or one object.")
 	}
 
-	if len(rows) == 0 {
-		return "", nil
-	}
+	seen := map[string]bool{}
 
-	seen := make(map[string]bool)
 	var headers []string
+
 	for _, r := range rows {
-		for _, k := range r.orderedKeys(sortKeys) {
+		for _, k := range r.keys {
 			if !seen[k] {
 				seen[k] = true
 				headers = append(headers, k)
 			}
 		}
 	}
-	if sortKeys {
-		sort.Strings(headers)
+
+	if len(headers) == 0 {
+		return cannotWrite("There is nothing to write as a table.")
 	}
 
-	var buf bytes.Buffer
-	w := csv.NewWriter(&buf)
-	if err := w.Write(headers); err != nil {
-		return "", err
+	if len(rows)*len(headers) > maxDataCells {
+		return cannotWrite("The table would have too many cells.")
 	}
+
+	if o.sortKeys {
+		slices.Sort(headers)
+	}
+
+	cell := func(s string) {
+		if spreadsheetFormula(s) {
+			out.formulas++
+
+			if o.safeCSV {
+				s = "'" + s
+			}
+		}
+
+		// An empty cell alone on its line would read as a blank line.
+		quote := strings.ContainsAny(s, ",\"\r\n") || s != strings.TrimSpace(s) ||
+			(s == "" && len(headers) == 1) || strings.HasPrefix(s, "\uFEFF")
+		if quote {
+			s = `"` + strings.ReplaceAll(s, `"`, `""`) + `"`
+		}
+
+		out.put(s)
+	}
+
+	for i, h := range headers {
+		if i > 0 {
+			out.put(",")
+		}
+
+		cell(h)
+	}
+
 	for _, r := range rows {
-		rec := make([]string, len(headers))
+		if out.full {
+			break
+		}
+
+		out.put("\n")
+
 		for i, h := range headers {
-			rec[i] = stringifyCell(r.values[h])
+			if i > 0 {
+				out.put(",")
+			}
+
+			value, present := r.values[h]
+
+			switch v := value.(type) {
+			case string:
+				cell(v)
+			case json.Number:
+				cell(v.String())
+			case bool:
+				cell(strconv.FormatBool(v))
+			case nil:
+				if present {
+					out.warn("null is written as an empty cell.")
+				} else {
+					out.warn("A missing key is written as an empty cell.")
+				}
+
+				cell("")
+			default:
+				nested := &limited{}
+				writeJSON(nested, v, dataOptions{indent: IndentMinified}, 0)
+				out.full = out.full || nested.full
+				out.warn("Nested values are written as JSON text.")
+				cell(nested.String())
+			}
 		}
-		if err := w.Write(rec); err != nil {
-			return "", err
-		}
-	}
-	w.Flush()
-	if err := w.Error(); err != nil {
-		return "", err
 	}
 
-	return strings.TrimRight(buf.String(), "\n"), nil
-}
-
-func stringifyCell(v any) string {
-	switch x := v.(type) {
-	case nil:
-		return ""
-	case string:
-		return x
-	case json.Number:
-		return x.String()
-	case bool:
-		return strconv.FormatBool(x)
-	default:
-		s, err := emitJSON(x, IndentMinified, false)
-		if err == nil {
-			return s
-		}
-		return fmt.Sprintf("%v", x)
-	}
+	return nil
 }
 
 // --- XML ---
 
-func parseXML(input string) (any, error) {
+type xmlFrame struct {
+	name      string
+	node      *orderedMap
+	text      strings.Builder
+	lastChild string
+}
+
+func xmlName(n xml.Name) string {
+	if n.Space == "" {
+		return n.Local
+	}
+
+	return n.Space + ":" + n.Local
+}
+
+// parseXML reads one element tree. Attributes become "@name" keys, an element's
+// own text "#text" and repeated elements a list. The raw tokens keep the
+// namespace prefixes as written.
+func parseXML(input string, out *limited) (any, error) {
 	dec := xml.NewDecoder(strings.NewReader(input))
+	root := newOrderedMap()
+	stack := []*xmlFrame{}
+
+	fail := func(msg string) error {
+		line, col := dec.InputPos()
+
+		return &positionedError{line: line, col: col, msg: msg}
+	}
+
 	for {
-		tok, err := dec.Token()
+		tok, err := dec.RawToken()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+
 		if err != nil {
 			return nil, err
 		}
+
 		switch t := tok.(type) {
 		case xml.Directive:
-			if strings.HasPrefix(strings.ToUpper(strings.TrimSpace(string(t))), "DOCTYPE") {
-				return nil, errors.New("XML DOCTYPE declarations are refused for security.")
+			return nil, fail("DOCTYPE and other declarations are refused for security.")
+		case xml.Comment:
+			out.warn("XML comments are not kept.")
+		case xml.ProcInst:
+			if t.Target != "xml" {
+				return nil, fail("Processing instructions cannot be kept.")
 			}
 		case xml.StartElement:
-			val, err := decodeXMLElement(dec, t)
-			if err != nil {
-				return nil, err
+			if len(stack) == 0 && len(root.keys) > 0 {
+				return nil, fail("A document has one root element.")
 			}
-			root := newOrderedMap()
-			root.set(t.Name.Local, val)
-			return root, nil
-		}
-	}
-}
 
-func decodeXMLElement(dec *xml.Decoder, start xml.StartElement) (any, error) {
-	m := newOrderedMap()
-	for _, attr := range start.Attr {
-		m.set("@"+attr.Name.Local, attr.Value)
-	}
-
-	var textBuf strings.Builder
-	hasChildren := false
-
-	for {
-		tok, err := dec.Token()
-		if err != nil {
-			return nil, err
-		}
-		switch t := tok.(type) {
-		case xml.StartElement:
-			hasChildren = true
-			childVal, err := decodeXMLElement(dec, t)
-			if err != nil {
-				return nil, err
+			if len(stack) >= maxDataDepth {
+				return nil, fail(fmt.Sprintf("Nested more than %d levels deep.", maxDataDepth))
 			}
-			k := t.Name.Local
-			if existing, exists := m.values[k]; exists {
-				if arr, ok := existing.([]any); ok {
-					m.set(k, append(arr, childVal))
-				} else {
-					m.set(k, []any{existing, childVal})
+
+			frame := &xmlFrame{name: xmlName(t.Name), node: newOrderedMap()}
+
+			for _, attr := range t.Attr {
+				key := "@" + xmlName(attr.Name)
+				if _, repeated := frame.node.values[key]; repeated {
+					return nil, fail(fmt.Sprintf("The attribute %q appears twice.", key[1:]))
 				}
-			} else {
-				m.set(k, childVal)
+
+				frame.node.set(key, attr.Value)
 			}
+
+			stack = append(stack, frame)
 		case xml.CharData:
-			textBuf.Write(t)
+			if len(stack) > 0 {
+				stack[len(stack)-1].text.Write(t)
+			} else if strings.TrimSpace(strings.TrimPrefix(string(t), "\uFEFF")) != "" {
+				return nil, fail("Text outside the root element.")
+			}
 		case xml.EndElement:
-			text := strings.TrimSpace(textBuf.String())
-			if !hasChildren && len(m.keys) == 0 {
-				return text, nil
+			if len(stack) == 0 || stack[len(stack)-1].name != xmlName(t.Name) {
+				return nil, fail(fmt.Sprintf("</%s> closes no open element.", xmlName(t.Name)))
 			}
-			if text != "" {
-				m.set("#text", text)
+
+			frame := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+
+			value, err := frame.value()
+			if err != nil {
+				return nil, fail(err.Error())
 			}
-			return m, nil
-		}
-	}
-}
 
-func emitXML(val any, indent IndentMode, sortKeys bool) (string, error) {
-	var buf bytes.Buffer
-	ind := "  "
-	switch indent {
-	case Indent4Spaces:
-		ind = "    "
-	case IndentMinified:
-		ind = ""
-	}
+			if len(stack) == 0 {
+				root.set(frame.name, value)
 
-	switch v := val.(type) {
-	case *orderedMap:
-		keys := v.orderedKeys(sortKeys)
-		if len(keys) == 1 {
-			writeXMLElement(&buf, sanitizeXMLName(keys[0]), v.values[keys[0]], ind, 0, sortKeys)
-		} else {
-			writeXMLElement(&buf, "root", v, ind, 0, sortKeys)
-		}
-	case []any:
-		writeXMLElement(&buf, "root", v, ind, 0, sortKeys)
-	default:
-		writeXMLElement(&buf, "value", v, ind, 0, sortKeys)
-	}
-
-	return strings.TrimRight(buf.String(), "\n"), nil
-}
-
-func writeXMLElement(buf *bytes.Buffer, name string, val any, indent string, depth int, sortKeys bool) {
-	pad := ""
-	if indent != "" {
-		pad = strings.Repeat(indent, depth)
-	}
-
-	switch v := val.(type) {
-	case *orderedMap:
-		keys := v.orderedKeys(sortKeys)
-		buf.WriteString(pad + "<" + name)
-		var childKeys []string
-		for _, k := range keys {
-			if strings.HasPrefix(k, "@") {
-				buf.WriteString(" " + sanitizeXMLName(k[1:]) + `="`)
-				_ = xml.EscapeText(buf, []byte(stringifyCell(v.values[k])))
-				buf.WriteByte('"')
-			} else {
-				childKeys = append(childKeys, k)
-			}
-		}
-		if len(childKeys) == 0 {
-			buf.WriteString("/>")
-			if indent != "" {
-				buf.WriteByte('\n')
-			}
-			return
-		}
-		buf.WriteByte('>')
-		if indent != "" {
-			buf.WriteByte('\n')
-		}
-		for _, k := range childKeys {
-			if k == "#text" {
-				if indent != "" {
-					buf.WriteString(strings.Repeat(indent, depth+1))
-				}
-				_ = xml.EscapeText(buf, []byte(stringifyCell(v.values[k])))
-				if indent != "" {
-					buf.WriteByte('\n')
-				}
 				continue
 			}
-			sub := v.values[k]
-			if arr, ok := sub.([]any); ok {
-				for _, item := range arr {
-					writeXMLElement(buf, sanitizeXMLName(k), item, indent, depth+1, sortKeys)
-				}
-			} else {
-				writeXMLElement(buf, sanitizeXMLName(k), sub, indent, depth+1, sortKeys)
+
+			if err := stack[len(stack)-1].add(frame.name, value); err != nil {
+				return nil, fail(err.Error())
 			}
 		}
-		buf.WriteString(pad + "</" + name + ">")
-		if indent != "" {
-			buf.WriteByte('\n')
-		}
-	case []any:
-		buf.WriteString(pad + "<" + name + ">")
-		if indent != "" {
-			buf.WriteByte('\n')
-		}
-		for _, item := range v {
-			writeXMLElement(buf, "item", item, indent, depth+1, sortKeys)
-		}
-		buf.WriteString(pad + "</" + name + ">")
-		if indent != "" {
-			buf.WriteByte('\n')
-		}
-	default:
-		buf.WriteString(pad + "<" + name + ">")
-		_ = xml.EscapeText(buf, []byte(stringifyCell(v)))
-		buf.WriteString("</" + name + ">")
-		if indent != "" {
-			buf.WriteByte('\n')
-		}
 	}
+
+	if len(stack) > 0 {
+		return nil, fail(fmt.Sprintf("<%s> is never closed.", stack[len(stack)-1].name))
+	}
+
+	if len(root.keys) == 0 {
+		return nil, fail("There is no root element.")
+	}
+
+	return root, nil
 }
 
-func sanitizeXMLName(name string) string {
-	var sb strings.Builder
-	for i, r := range name {
-		valid := (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || r == '_' || (i > 0 && ((r >= '0' && r <= '9') || r == '-' || r == '.'))
-		if valid {
-			sb.WriteRune(r)
-		} else {
-			sb.WriteByte('_')
+func (f *xmlFrame) value() (any, error) {
+	text := f.text.String()
+
+	if f.lastChild != "" {
+		if strings.TrimSpace(text) != "" {
+			return nil, fmt.Errorf("<%s> mixes text and elements, which has no faithful form.", f.name)
+		}
+
+		return f.node, nil
+	}
+
+	if len(f.node.keys) == 0 {
+		return text, nil
+	}
+
+	if text != "" {
+		f.node.set("#text", text)
+	}
+
+	return f.node, nil
+}
+
+func (f *xmlFrame) add(name string, value any) error {
+	existing, repeated := f.node.values[name]
+	if repeated && f.lastChild != name {
+		return fmt.Errorf("The <%s> elements are not together; their order would be lost.", name)
+	}
+
+	f.lastChild = name
+
+	switch list, isList := existing.([]any); {
+	case !repeated:
+		f.node.set(name, value)
+	case isList:
+		f.node.set(name, append(list, value))
+	default:
+		f.node.set(name, []any{existing, value})
+	}
+
+	return nil
+}
+
+var validXMLName = regexp.MustCompile(`^[\p{L}_][\p{L}\p{N}_.-]*(:[\p{L}_][\p{L}\p{N}_.-]*)?$`)
+
+func xmlText(s string, attribute bool) (string, error) {
+	for _, r := range s {
+		legal := r == '\t' || r == '\n' || r == '\r' || (r >= 0x20 && r <= 0xD7FF) ||
+			(r >= 0xE000 && r <= 0xFFFD) || r >= 0x10000
+		if !legal {
+			return "", cannotWrite("XML cannot hold the character U+%04X.", r)
 		}
 	}
-	if sb.Len() == 0 {
-		return "item"
+
+	pairs := []string{"&", "&amp;", "<", "&lt;", ">", "&gt;", "\r", "&#xD;"}
+	if attribute {
+		pairs = append(pairs, `"`, "&quot;", "\n", "&#xA;", "\t", "&#x9;")
 	}
-	return sb.String()
+
+	return strings.NewReplacer(pairs...).Replace(s), nil
+}
+
+// xmlScalar is the text of a value that is not a list or an object.
+func xmlScalar(out *limited, val any) (string, bool) {
+	switch v := val.(type) {
+	case nil:
+		out.warn(xmlHasNoTypes)
+
+		return "", true
+	case string:
+		return v, true
+	case json.Number:
+		out.warn(xmlHasNoTypes)
+
+		return v.String(), true
+	case bool:
+		out.warn(xmlHasNoTypes)
+
+		return strconv.FormatBool(v), true
+	}
+
+	return "", false
+}
+
+const xmlHasNoTypes = "XML has no numbers, booleans, null or lists: reading it back gives text."
+
+func writeXML(out *limited, val any, o dataOptions) error {
+	name := "root"
+
+	switch v := val.(type) {
+	case *orderedMap:
+		if len(v.keys) == 1 && !strings.HasPrefix(v.keys[0], "@") && v.keys[0] != "#text" {
+			if _, list := v.values[v.keys[0]].([]any); !list {
+				name, val = v.keys[0], v.values[v.keys[0]]
+			}
+		}
+	case []any:
+		items := newOrderedMap()
+		items.set("item", v)
+		val = items
+
+		out.warn(xmlHasNoTypes)
+	}
+
+	if err := writeElement(out, name, val, o, 0); err != nil {
+		return err
+	}
+
+	if n := out.Len(); o.indent != IndentMinified && n > 0 && out.Bytes()[n-1] == '\n' {
+		out.Truncate(n - 1)
+	}
+
+	return nil
+}
+
+func writeElement(out *limited, name string, val any, o dataOptions, depth int) error {
+	if !validXMLName.MatchString(name) {
+		return cannotWrite("%q cannot be an XML element name.", name)
+	}
+
+	unit := o.indent.spaces()
+	pad := strings.Repeat(unit, depth)
+	newline := ""
+
+	if unit != "" {
+		newline = "\n"
+	}
+
+	node, isNode := val.(*orderedMap)
+	if !isNode {
+		text, ok := xmlScalar(out, val)
+		if !ok {
+			return cannotWrite("XML cannot hold a list inside a list.")
+		}
+
+		node = newOrderedMap()
+		if text != "" {
+			node.set("#text", text)
+		}
+	}
+
+	out.put(pad, "<", name)
+
+	var (
+		children []string
+		text     string
+	)
+
+	for _, k := range node.orderedKeys(o.sortKeys) {
+		switch {
+		case strings.HasPrefix(k, "@"), k == "#text":
+			raw, ok := xmlScalar(out, node.values[k])
+			if !ok {
+				return cannotWrite("%q must be a single value to be written in XML.", k)
+			}
+
+			escaped, err := xmlText(raw, k != "#text")
+			if err != nil {
+				return err
+			}
+
+			if k == "#text" {
+				text = escaped
+
+				continue
+			}
+
+			if !validXMLName.MatchString(k[1:]) {
+				return cannotWrite("%q cannot be an XML attribute name.", k[1:])
+			}
+
+			out.put(" ", k[1:], `="`, escaped, `"`)
+		default:
+			children = append(children, k)
+		}
+	}
+
+	switch {
+	case len(children) == 0 && text == "":
+		out.put("/>", newline)
+	case len(children) == 0:
+		out.put(">", text, "</", name, ">", newline)
+	case text != "":
+		return cannotWrite("<%s> has both text and elements, which has no faithful form.", name)
+	default:
+		out.put(">", newline)
+
+		for _, k := range children {
+			items, list := node.values[k].([]any)
+			if !list {
+				items = []any{node.values[k]}
+			} else {
+				out.warn(xmlHasNoTypes)
+			}
+
+			// An empty list keeps its name, as an empty element.
+			if len(items) == 0 {
+				items = []any{""}
+			}
+
+			for _, item := range items {
+				if out.full {
+					return nil
+				}
+
+				if err := writeElement(out, k, item, o, depth+1); err != nil {
+					return err
+				}
+			}
+		}
+
+		out.put(pad, "</", name, ">", newline)
+	}
+
+	return nil
 }
 
 func extractLineCol(input string, err error) (line, col int, detail string) {
 	if pe, ok := errors.AsType[*positionedError](err); ok {
 		return pe.line, pe.col, pe.msg
 	}
+
 	if se, ok := errors.AsType[*json.SyntaxError](err); ok {
 		l, c := offsetToLineCol(input, se.Offset)
+
 		return l, c, fmt.Sprintf("%s (line %d, column %d).", se.Error(), l, c)
 	}
+
 	if xe, ok := errors.AsType[*xml.SyntaxError](err); ok {
 		return xe.Line, 1, fmt.Sprintf("%s (line %d).", xe.Msg, xe.Line)
 	}
-	if ce, ok := errors.AsType[*csv.ParseError](err); ok {
-		return ce.Line, ce.Column, fmt.Sprintf("%s (line %d, column %d).", ce.Err.Error(), ce.Line, ce.Column)
-	}
+
 	return 0, 0, err.Error()
 }
 
 func offsetToLineCol(input string, offset int64) (line, col int) {
 	line, col = 1, 1
 	limit := min(int(max(offset-1, 0)), len(input))
-	for i := 0; i < limit; i++ {
+
+	for i := range limit {
 		if input[i] == '\n' {
 			line++
 			col = 1
@@ -1102,5 +1272,6 @@ func offsetToLineCol(input string, offset int64) (line, col int) {
 			col++
 		}
 	}
+
 	return line, col
 }

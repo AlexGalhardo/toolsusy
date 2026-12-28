@@ -183,6 +183,10 @@ type App struct {
 	DataIndentIdx *ui.Signal[int]
 	DataSortKeys  *ui.Signal[bool]
 	DataNotice    *ui.Signal[string]
+	DataSafeCSV   *ui.Signal[bool]
+	// dataKey and dataResult keep the view from converting once per reader.
+	dataKey    dataKey
+	dataResult DataTransformResult
 
 	// PDF Merge workbench signals
 	PDFStatus     *ui.Signal[BatchStatus]
@@ -362,6 +366,7 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		DataIndentIdx: ui.NewSignal(0),
 		DataSortKeys:  ui.NewSignal(false),
 		DataNotice:    ui.NewSignal(""),
+		DataSafeCSV:   ui.NewSignal(false),
 
 		PDFStatus:     ui.NewSignal(BatchStatus("")),
 		PDFFiles:      ui.NewSignalFunc([]QueuedPDF(nil), nil),
@@ -446,7 +451,9 @@ func (a *App) resetAccountState(format string) {
 	a.DataFrom.Set(string(DataJSON))
 	a.DataTo.Set(string(DataJSON))
 	a.DataIndentIdx.Set(int(Indent2Spaces))
-	a.DataSortKeys.Set(true)
+	a.DataSortKeys.Set(false)
+	a.DataSafeCSV.Set(false)
+	a.dataKey, a.dataResult = dataKey{}, DataTransformResult{}
 	a.DataNotice.Set("")
 
 	a.PDFStatus.Set(BatchEmpty)

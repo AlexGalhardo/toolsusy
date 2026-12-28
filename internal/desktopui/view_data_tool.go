@@ -143,13 +143,7 @@ func (a *App) dataToolView() {
 						ui.Text(a.DataNotice).Style(s.FontSize(12), s.TextColor(colorOk))
 					})
 					ActionButton("Copy output", iconCopy, "quiet", func() {
-						res := TransformData(
-							a.DataInput.Peek(),
-							DataFormat(a.DataFrom.Peek()),
-							DataFormat(a.DataTo.Peek()),
-							IndentMode(a.DataIndentIdx.Peek()),
-							a.DataSortKeys.Peek(),
-						)
+						res := a.peekDataResult()
 						if res.Valid && res.Output != "" {
 							ui.Current().WriteClipboard(res.Output)
 							a.DataNotice.Set("Copied")
@@ -191,6 +185,26 @@ func (a *App) dataToolView() {
 					)
 				})
 			})
+		})
+	})
+
+	// What the output could not keep, and the choice about formulas.
+	ui.Dynamic(func() {
+		res := a.CurrentDataResult()
+		if len(res.Warnings) == 0 && res.Formulas == 0 {
+			return
+		}
+
+		ui.Column().Style(stylePanel, s.Width(s.Fill), s.Padding(10, 16), s.Gap(6), s.NoShrink(true)).Children(func() {
+			for _, warning := range res.Warnings {
+				StateTag(warning, ToneWarn, iconCircleAlert)
+			}
+
+			if res.Formulas > 0 {
+				StateTag(fmt.Sprintf("Cells that a spreadsheet would run as a formula: %d", res.Formulas),
+					ToneWarn, iconCircleAlert)
+				ui.Switch(a.DataSafeCSV, "Safe for spreadsheets: add an apostrophe to those cells")
+			}
 		})
 	})
 

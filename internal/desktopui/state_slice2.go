@@ -49,27 +49,50 @@ func (a *App) ClearHistory() {
 
 // --- Data / JSON / YAML / CSV / XML tool actions ---
 
-// CurrentDataResult evaluates the current Data tool signals reactively.
+// dataKey is everything a data conversion depends on.
+type dataKey struct {
+	input    string
+	from, to DataFormat
+	options  dataOptions
+}
+
+// CurrentDataResult converts what the Data tool holds. It reads the signals, so
+// a view that calls it follows them, and converts again only when one changed.
 func (a *App) CurrentDataResult() DataTransformResult {
-	return TransformData(
-		a.DataInput.Get(),
-		DataFormat(a.DataFrom.Get()),
-		DataFormat(a.DataTo.Get()),
-		IndentMode(a.DataIndentIdx.Get()),
-		a.DataSortKeys.Get(),
-	)
+	return a.convertData(dataKey{
+		input: a.DataInput.Get(),
+		from:  DataFormat(a.DataFrom.Get()),
+		to:    DataFormat(a.DataTo.Get()),
+		options: dataOptions{
+			indent: IndentMode(a.DataIndentIdx.Get()), sortKeys: a.DataSortKeys.Get(), safeCSV: a.DataSafeCSV.Get(),
+		},
+	})
+}
+
+// peekDataResult is CurrentDataResult for an event handler.
+func (a *App) peekDataResult() DataTransformResult {
+	return a.convertData(dataKey{
+		input: a.DataInput.Peek(),
+		from:  DataFormat(a.DataFrom.Peek()),
+		to:    DataFormat(a.DataTo.Peek()),
+		options: dataOptions{
+			indent: IndentMode(a.DataIndentIdx.Peek()), sortKeys: a.DataSortKeys.Peek(), safeCSV: a.DataSafeCSV.Peek(),
+		},
+	})
+}
+
+func (a *App) convertData(k dataKey) DataTransformResult {
+	if k != a.dataKey {
+		a.dataKey, a.dataResult = k, transform(k.input, k.from, k.to, k.options)
+	}
+
+	return a.dataResult
 }
 
 // SaveDataOutputAsync saves the formatted/converted text output to disk via
 // Host.SaveFile (or falls back to an atomic file in OutputDir).
 func (a *App) SaveDataOutputAsync() {
-	res := TransformData(
-		a.DataInput.Peek(),
-		DataFormat(a.DataFrom.Peek()),
-		DataFormat(a.DataTo.Peek()),
-		IndentMode(a.DataIndentIdx.Peek()),
-		a.DataSortKeys.Peek(),
-	)
+	res := a.peekDataResult()
 	if !res.Valid || res.Output == "" {
 		return
 	}
