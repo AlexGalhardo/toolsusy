@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { parseAs, writeAs, type Format } from "../../lib/dev/convert";
+import { formulaCells, parseAs, writeAs, type Format } from "../../lib/dev/convert";
 import { diffJSON, diffLines, showValue } from "../../lib/dev/diff";
 import { formatJSON, parseJSON, parseJSONExact } from "../../lib/dev/json";
 import { checkToolDefinition, unsupportedKeywords, validate } from "../../lib/dev/schema";
@@ -53,13 +53,18 @@ export function DataConvert(): React.ReactElement {
   const [to, setTo] = useState<Format>("yaml");
   const [text, setText] = useState('{"name":"transylo","tags":["a","b"],"nested":{"ok":true}}');
 
+  const [safeCSV, setSafeCSV] = useState(false);
+
   const result = useMemo(() => {
     try {
-      return { out: text.trim() ? writeAs(to, parseAs(from, text)) : "", error: "" };
+      if (!text.trim()) return { out: "", error: "", formulas: 0 };
+      const value = parseAs(from, text);
+
+      return { out: writeAs(to, value, safeCSV), error: "", formulas: to === "csv" ? formulaCells(value) : 0 };
     } catch (e) {
-      return { out: "", error: msg(e) };
+      return { out: "", error: msg(e), formulas: 0 };
     }
-  }, [from, to, text]);
+  }, [from, to, text, safeCSV]);
 
   return (
     <Stack>
@@ -69,6 +74,12 @@ export function DataConvert(): React.ReactElement {
       </Grid>
       <Area label="Input" value={text} onChange={setText} />
       {result.error ? <Notice kind="error">{result.error}</Notice> : null}
+      {result.formulas > 0 ? (
+        <>
+          <Notice kind="warn">Cells that a spreadsheet would run as a formula: {result.formulas}</Notice>
+          <Check label="Safe for spreadsheets: add an apostrophe to those cells" checked={safeCSV} onChange={setSafeCSV} />
+        </>
+      ) : null}
       <Output label="Output" value={result.out} />
     </Stack>
   );
