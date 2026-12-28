@@ -1,98 +1,74 @@
-// Command desktop runs Transylo's native Go desktop UI with MyGo
-// (github.com/egoist/mygo/ui) — no webview, no CGO on desktops.
+//go:build windows || purego
+
+// Command desktop opens the web UI in a Wails v3 window.
 //
-// It boots Transylo in local SQLite mode in this process, opens a native MyGo
-// window with the Cobalt + Route design system, and shuts the database down
-// cleanly on exit. Set TRANSYLO_TOOL (e.g. "image-convert") to jump straight
-// to a tool after signing in.
+// By default it starts the app in this process (local mode, SQLite, a random
+// loopback port), shows it, and stops it when the window closes. Set
+// TRANSYLO_URL to show a server that is already running instead; nothing is
+// started then. TRANSYLO_TOOL opens a tool page rather than the home page.
 package main
 
 import (
 	"context"
 	"fmt"
 	"os"
-	"strings"
-	"sync"
 	"time"
 
-	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/AlexGalhardo/transylo/bootstrap"
 	"github.com/AlexGalhardo/transylo/internal/desktop"
-	"github.com/AlexGalhardo/transylo/internal/desktopui"
 	"github.com/AlexGalhardo/transylo/internal/envvar"
 )
 
 // version is the release, set with -X main.version at build time.
 var version = "dev"
 
-// stopTimeout bounds the clean shutdown of the local database.
-const stopTimeout = 15 * time.Second
+// stopTimeout bounds the drain of the worker and the close of the database.
+const stopTimeout = 30 * time.Second
 
 func main() {
+	// os.Exit lives here so the deferred stop of the server still runs.
 	os.Exit(run())
 }
 
+// run returns the process status. The server is stopped when it returns.
 func run() int {
-	// A desktop install runs locally, not as a hosted production container.
-	if os.Getenv("APP_ENV") != "testing" {
-		_ = os.Setenv("APP_ENV", "local")
+	opts := desktop.OpenOptions{Version: version}
+
+	if envvar.Get(os.Getenv, envvar.URL) == "" {
+		dir, err := bootstrap.DataDir()
+		if err != nil {
+			return failed(err, "")
+		}
+
+		opts.DataDir = dir
+
+		// The engine runner reads APP_ENV itself and refuses to start without a
+		// sandbox in production; a desktop install is not production, whatever
+		// the environment the app was launched from says.
+		if os.Getenv("APP_ENV") != "testing" {
+			if err := os.Setenv("APP_ENV", "local"); err != nil {
+				return failed(err, dir)
+			}
+		}
 	}
 
-	dataDir, err := bootstrap.DataDir()
+	session, err := desktop.Open(context.Background(), os.Getenv, opts)
 	if err != nil {
-		return fatalStartup(err)
-	}
-
-	bootCtx, cancelBoot := context.WithTimeout(context.Background(), 60*time.Second)
-	backend, err := desktopui.OpenBackend(bootCtx, desktopui.BackendOptions{
-		DataDir: dataDir,
-		Version: desktop.ReleaseLabel(version),
-	})
-	cancelBoot()
-	if err != nil {
-		return fatalStartup(err)
+		return failed(err, opts.DataDir)
 	}
 
 	defer func() {
 		ctx, cancel := context.WithTimeout(context.Background(), stopTimeout)
 		defer cancel()
-		if err := backend.Close(ctx); err != nil {
+
+		if err := session.Stop(ctx); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		}
 	}()
 
-	host := &mygoHost{}
-	app, err := desktopui.NewApp(context.Background(), backend, host)
-	if err != nil {
-		return fatalStartup(err)
-	}
-
-	if slug := strings.TrimSpace(envvar.Get(os.Getenv, envvar.Tool)); slug != "" {
-		app.OpenTool(slug)
-	}
-
-	title := "Transylo"
-	if lbl := desktop.ReleaseLabel(version); lbl != "" && lbl != "dev" {
-		title += " " + lbl
-	}
-
-	mygo.App.SetName("Transylo")
-	mygo.App.WhenReady(func() {
-		win := mygo.NewWindow(mygo.WindowOptions{
-			Title:     title,
-			Width:     1366,
-			Height:    840,
-			MinWidth:  960,
-			MinHeight: 640,
-			StateKey:  "main",
-			Content:   ui.View(app.View),
-		})
-		host.setWindow(win)
-	})
-
-	if err := mygo.App.Run(); err != nil {
+	if err := showWindow(session.URL, session.Done()); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
@@ -100,114 +76,48 @@ func run() int {
 	return 0
 }
 
-func fatalStartup(cause error) int {
+// failed tells the person why the app could not start. The Windows build has no
+// console, so printing to stderr alone would close the app with nothing on
+// screen: the reason goes in a window as well.
+func failed(cause error, dataDir string) int {
 	fmt.Fprintln(os.Stderr, cause)
+
+	page, err := desktop.StartFailure(version, cause, dataDir)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+
+	defer func() { _ = page.Close(context.Background()) }()
+
+	if err := showWindow(page.URL, nil); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+	}
+
 	return 1
 }
 
-type mygoHost struct {
-	mu  sync.RWMutex
-	win *mygo.Window
-}
-
-func (h *mygoHost) setWindow(w *mygo.Window) {
-	h.mu.Lock()
-	h.win = w
-	h.mu.Unlock()
-}
-
-func (h *mygoHost) window() *mygo.Window {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-	return h.win
-}
-
-func (h *mygoHost) PickImages() ([]string, error) {
-	return mygo.Dialog.Open(mygo.OpenDialogOptions{
-		Parent:   h.window(),
-		Title:    "Choose images",
-		Multiple: true,
-		Filters: []mygo.FileFilter{
-			{
-				Name:       "Images",
-				Extensions: []string{"png", "jpg", "jpeg", "webp", "avif", "gif", "tiff", "tif", "bmp", "ico"},
-			},
-		},
+// showWindow opens url in a window and returns when it closes. A server that
+// dies on its own leaves a window that cannot work, so done closes it.
+func showWindow(url string, done <-chan struct{}) error {
+	app := application.New(application.Options{
+		Name:        "Transylo",
+		Description: "File conversion toolbox",
 	})
-}
 
-func (h *mygoHost) PickPDFs() ([]string, error) {
-	return mygo.Dialog.Open(mygo.OpenDialogOptions{
-		Parent:   h.window(),
-		Title:    "Choose PDFs",
-		Multiple: true,
-		Filters: []mygo.FileFilter{
-			{Name: "PDF Documents", Extensions: []string{"pdf"}},
-		},
+	app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Title:  "Transylo " + desktop.ReleaseLabel(version),
+		Width:  1200,
+		Height: 800,
+		URL:    url,
 	})
-}
 
-func (h *mygoHost) PickMedia() ([]string, error) {
-	return mygo.Dialog.Open(mygo.OpenDialogOptions{
-		Parent:   h.window(),
-		Title:    "Choose videos or audio",
-		Multiple: true,
-		Filters: []mygo.FileFilter{
-			{
-				Name:       "Video & Audio",
-				Extensions: []string{"mp4", "webm", "mkv", "mov", "avi", "mp3", "wav", "flac", "ogg", "aac", "m4a"},
-			},
-		},
-	})
-}
-
-func (h *mygoHost) SaveFile(defaultName string) (string, error) {
-	return mygo.Dialog.Save(mygo.SaveDialogOptions{
-		Parent:      h.window(),
-		Title:       "Save file",
-		DefaultPath: defaultName,
-	})
-}
-
-func (h *mygoHost) PickDirectory(initial string) (string, error) {
-	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
-		Parent:      h.window(),
-		Title:       "Choose output folder",
-		Directory:   true,
-		DefaultPath: initial,
-	})
-	if err != nil || len(paths) == 0 {
-		return "", err
+	if done != nil {
+		go func() {
+			<-done
+			app.Quit()
+		}()
 	}
 
-	return paths[0], nil
-}
-
-func (*mygoHost) OpenFolder(path string) error {
-	return mygo.Shell.OpenPath(path)
-}
-
-func (h *mygoHost) ToggleFullScreen() bool {
-	win := h.window()
-	if win == nil {
-		return false
-	}
-
-	win.ToggleFullScreen()
-	return win.IsFullScreen()
-}
-
-func (h *mygoHost) IsFullScreen() bool {
-	win := h.window()
-	if win == nil {
-		return false
-	}
-
-	return win.IsFullScreen()
-}
-
-func (h *mygoHost) SetWindowTitle(title string) {
-	if win := h.window(); win != nil {
-		win.SetTitle(title)
-	}
+	return app.Run()
 }
