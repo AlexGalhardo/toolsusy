@@ -4,7 +4,7 @@ import { mdxToMarkdown } from "@/lib/text";
 import { withTrailingSlash } from "@/lib/trailing-slash";
 
 const SUMMARY =
-	"Vukem Tools is an open source file conversion toolbox. People use it in the browser or a desktop window. Agents use the same catalogue from the CLI, HTTP, or MCP.";
+	"Transylo is an open source file conversion toolbox. People use it in the browser or a desktop window. Agents use the same catalogue from the CLI, HTTP, or MCP.";
 
 const url = (path: string) => `${site.url}${withTrailingSlash(path)}`;
 

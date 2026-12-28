@@ -677,7 +677,7 @@ function toolPage(t: Tool): string {
 			[
 				["Ability", code(ability)],
 				["Runs", `${code(`POST /api/v1/tools/${t.name}`)}, then downloads the result`],
-				["CLI", code(`vukem-tools ${t.area} ${t.command}`)],
+				["CLI", code(`transylo ${t.area} ${t.command}`)],
 				["Reads", t.files ? "The files named in the arguments, on the machine the server runs on" : "Nothing from disk: the source is a URL in the options"],
 				["Writes", code("output")],
 			],
@@ -709,7 +709,7 @@ function toolPage(t: Tool): string {
 		`A failed call is not a protocol error: it returns \`isError: true\` and a \`code\` the agent can branch on. The ones this tool is likely to meet:`,
 		[
 			"- `invalid_input`: an argument is missing, unknown or out of range, or a file is not readable or is empty. Checked before anything is uploaded.",
-			"- `missing_key` and `unauthorized`: `VUKEM_TOOLS_API_KEY` is not set, or the server refused it.",
+			"- `missing_key` and `unauthorized`: `TRANSYLO_API_KEY` is not set, or the server refused it.",
 			`- \`missing_ability\`: the key lacks ${code(ability)}.`,
 			"- `file_too_large`, `conversion_failed`, `timeout` and `result_expired`: the server could not finish or the result was gone before it was downloaded.",
 			"- `rate_limited`, `network_error` and `io_error`: a limit, the server could not be reached, or a file could not be read or written.",

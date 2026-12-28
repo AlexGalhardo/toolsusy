@@ -15,7 +15,9 @@ curl -i http://127.0.0.1:3000/health
 
 ## The image
 
-The image pins every conversion engine to an exact version. It does not use `latest` for those packages. A stable GitHub release builds the image, signs it with build provenance, and pushes `X.Y.Z`, `X.Y` and `latest` to GHCR (`ghcr.io/alexgalhardo/vukem-tools`) and to Docker Hub (`alexgalhardo/vukem-tools`).
+The image pins every conversion engine to an exact version. It does not use `latest` for those packages. A stable GitHub release builds the image, signs it with build provenance, and pushes `X.Y.Z`, `X.Y` and `latest` to GHCR (`ghcr.io/alexgalhardo/transylo`) and to Docker Hub (`alexgalhardo/transylo`).
+
+A stack started when the project was called Vukem Tools keeps its volumes under the `vukem-tools` Compose project. The `transylo` project starts empty and leaves them in place.
 
 The container runs the engines in an empty network namespace, so a conversion cannot reach the network. The downloader is the one tool that has network access.
 
@@ -31,7 +33,7 @@ The full list of variables is in [Configuration](/docs/reference/configuration).
 
 ## Using it from agents
 
-Point the CLI or the MCP server at the container: set `VUKEM_TOOLS_URL` to its address and `VUKEM_TOOLS_API_KEY` to a key you created in **Account**. See [MCP overview](/docs/mcp/overview).
+Point the CLI or the MCP server at the container: set `TRANSYLO_URL` to its address and `TRANSYLO_API_KEY` to a key you created in **Account**. See [MCP overview](/docs/mcp/overview).
 
 ## Next step
 

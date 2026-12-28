@@ -18,13 +18,13 @@ If the reason is not clear, open an issue and include it.
 
 ## "The web app is not running"
 
-This only happens when `VUKEM_TOOLS_URL` is set. The app then starts nothing, and the window says "The web app is not running" because nothing listens at that address.
+This only happens when `TRANSYLO_URL` is set. The app then starts nothing, and the window says "The web app is not running" because nothing listens at that address.
 
-1. Check the address with `curl -i "$VUKEM_TOOLS_URL/health"`.
+1. Check the address with `curl -i "$TRANSYLO_URL/health"`.
 2. Start that server. For the [Docker](/docs/self-hosting/docker) stack: `docker compose up -d --wait`.
 3. Follow the link **Open the tool** on the status page, or open the app again.
 
-To go back to the built-in server, unset `VUKEM_TOOLS_URL`.
+To go back to the built-in server, unset `TRANSYLO_URL`.
 
 ## Windows warns about the file
 

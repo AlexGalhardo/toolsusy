@@ -19,9 +19,9 @@ You need a running server and an account. See [Installation](/docs/installation)
 Create an API key with the `pdf:structure` ability (Account, then API keys), and set the two variables:
 
 ```bash
-export VUKEM_TOOLS_URL="http://localhost:3000"
-export VUKEM_TOOLS_API_KEY="vk_..."
-vukem-tools pdf crop --input in.pdf --output out.pdf --left 36 --bottom 36 --right 36 --top 36
+export TRANSYLO_URL="http://localhost:3000"
+export TRANSYLO_API_KEY="vk_..."
+transylo pdf crop --input in.pdf --output out.pdf --left 36 --bottom 36 --right 36 --top 36
 ```
 
 The command prints the path and the size of the file it wrote:
@@ -30,7 +30,7 @@ The command prints the path and the size of the file it wrote:
 out.pdf (48213 bytes)
 ```
 
-Each margin is from 0 to 1000 points. `--pages 1-3,5` limits the crop to some pages; leave it out to crop every page. `vukem-tools pdf crop --help` lists every flag.
+Each margin is from 0 to 1000 points. `--pages 1-3,5` limits the crop to some pages; leave it out to crop every page. `transylo pdf crop --help` lists every flag.
 
 ## Over the API
 

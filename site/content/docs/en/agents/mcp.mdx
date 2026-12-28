@@ -1,19 +1,19 @@
 ---
 title: "MCP"
-description: "Connect an agent to vukem-tools mcp and let it run the server tools."
+description: "Connect an agent to transylo mcp and let it run the server tools."
 ---
 
-`vukem-tools mcp` is a Model Context Protocol server. It reads one JSON-RPC message per line on standard input, writes one per line on standard output, and opens no port. `tools/list` returns the 54 tools of the catalogue and `tools/call` runs the 37 that work on files, through the HTTP API of a Vukem Tools server.
+`transylo mcp` is a Model Context Protocol server. It reads one JSON-RPC message per line on standard input, writes one per line on standard output, and opens no port. `tools/list` returns the 54 tools of the catalogue and `tools/call` runs the 37 that work on files, through the HTTP API of a Transylo server.
 
 Add it to Claude Code as a local server:
 
 ```bash
-claude mcp add --env VUKEM_TOOLS_URL=http://localhost:3000 \
-  --env VUKEM_TOOLS_API_KEY=vk_... \
-  --transport stdio vukem-tools -- vukem-tools mcp
+claude mcp add --env TRANSYLO_URL=http://localhost:3000 \
+  --env TRANSYLO_API_KEY=vk_... \
+  --transport stdio transylo -- transylo mcp
 ```
 
-The command is the `vukem-tools` program from a release, see [Installation](/docs/installation#the-command-line-program). Setups for Claude Desktop and Cursor, the protocol and every tool's arguments are in the [MCP section](/docs/mcp/overview).
+The command is the `transylo` program from a release, see [Installation](/docs/installation#the-command-line-program). Setups for Claude Desktop and Cursor, the protocol and every tool's arguments are in the [MCP section](/docs/mcp/overview).
 
 ## Next step
 

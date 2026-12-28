@@ -20,7 +20,7 @@ export type Section = {
 const screen = (src: string, alt: string) => ({ src, alt, width: 1440, height: 900 });
 
 export const landing = {
-	title: "Vukem Tools: convert, compress and edit files on your own machine",
+	title: "Transylo: convert, compress and edit files on your own machine",
 	description:
 		"An open source, self-hosted file toolbox with a desktop app and a web app: PDF, image, video and audio tools, plus a CLI, a REST API and MCP for AI agents.",
 	sectionsLabel: "Sections",
@@ -29,15 +29,15 @@ export const landing = {
 		nav: "Start",
 		eyebrow: "Open source · Self-hosted · Desktop and web",
 		title: "Convert, compress and edit files on your own machine.",
-		lead: "Vukem Tools is one toolbox for PDF, image, video and audio files, in the browser and in a desktop window. Your AI agents get the same tools from a CLI, a REST API and MCP.",
-		download: { label: "Download", href: "https://github.com/AlexGalhardo/vukem-tools/releases", external: true },
+		lead: "Transylo is one toolbox for PDF, image, video and audio files, in the browser and in a desktop window. Your AI agents get the same tools from a CLI, a REST API and MCP.",
+		download: { label: "Download", href: "https://github.com/AlexGalhardo/transylo/releases", external: true },
 		docs: { label: "Read the docs", href: "/docs/quick-start/" },
 		licence:
 			"The code is MIT. Not for commercial use: several conversion engines are GPL or AGPL.",
 		licenceLink: { label: "Every engine and its licence", href: "/docs/self-hosting/licences/" },
 		image: screen(
 			"/screens/catalogue-search.webp",
-			"The Vukem Tools catalogue with the search field filled in with mp4: five video tools match, each with its input and output formats and a Ready badge.",
+			"The Transylo catalogue with the search field filled in with mp4: five video tools match, each with its input and output formats and a Ready badge.",
 		),
 	},
 	sections: [
@@ -121,7 +121,7 @@ export const landing = {
 			],
 			code: {
 				label: "In a terminal",
-				lines: ["vukem-tools tools", "vukem-tools pdf crop --input in.pdf --output out.pdf", "vukem-tools mcp"],
+				lines: ["transylo tools", "transylo pdf crop --input in.pdf --output out.pdf", "transylo mcp"],
 			},
 			links: [
 				{ label: "Agents overview", href: "/docs/agents/overview/" },
@@ -150,7 +150,7 @@ export const landing = {
 			],
 			image: screen(
 				"/screens/licenses.webp",
-				"The Licences page of the app: Vukem Tools is MIT, a warning explains that FFmpeg, Ghostscript and Poppler carry copyleft licences, and a table lists everything the service runs.",
+				"The Licences page of the app: Transylo is MIT, a warning explains that FFmpeg, Ghostscript and Poppler carry copyleft licences, and a table lists everything the service runs.",
 			),
 		},
 	] satisfies Section[],
@@ -159,9 +159,9 @@ export const landing = {
 		nav: "Get started",
 		title: "Start with one file.",
 		text: "Download the desktop app, or run it with Docker, then crop a PDF to see it work. The code is on GitHub.",
-		primary: { label: "Download from GitHub", href: "https://github.com/AlexGalhardo/vukem-tools/releases", external: true },
+		primary: { label: "Download from GitHub", href: "https://github.com/AlexGalhardo/transylo/releases", external: true },
 		secondary: { label: "Quick start", href: "/docs/quick-start/" },
-		tertiary: { label: "Source code", href: "https://github.com/AlexGalhardo/vukem-tools", external: true },
+		tertiary: { label: "Source code", href: "https://github.com/AlexGalhardo/transylo", external: true },
 		note: "Open source under MIT. Not for commercial use: several conversion engines are GPL or AGPL.",
 	},
 };
