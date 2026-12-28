@@ -1,14 +1,14 @@
 # AGENTS.md
 
-Vukem Tools: an open-source file conversion toolbox. Module
-`github.com/AlexGalhardo/vukem-tools`. Backend entirely on the
+Transylo: an open-source file conversion toolbox, a desktop app and a web app, both in active
+development. Module `github.com/AlexGalhardo/transylo`. Backend entirely on the
 [vukem](https://vukem.dev/docs/introduction) framework; frontend Inertia v3 + React with Base UI
-and Tailwind CSS v4.
+and Tailwind CSS v4; the desktop app is a Wails shell around the same pages.
 
 ## Start here
 
-The working documents (decisions, engine research, audits, status and the epics) live in `docs/`.
-That folder is git-ignored: it is the owner's local copy and is not part of the repository.
+The working documents (decisions, engine research, audits, status and the epics) live in `docs/`,
+which is versioned with the code.
 
 1. Read `docs/plans/00-roadmap.md`: the epics and their status. Take the first unblocked one. An
    epic is done only when every task's `Verify:` command and every acceptance criterion pass.
@@ -62,7 +62,7 @@ Regenerate the API clients after any change to `/api/v1` (`docs/api.md`).
 | Path | What |
 | --- | --- |
 | `docs/plans/` | Epics (`NN-<slug>.md`) and their roadmap |
-| `development/feedbacks/` | Git-ignored queues: `vukem.md` (framework friction, `VF-NNN`) and `vukem-tools.md` (QA bugs, `QA-<letter><n>`) |
+| `development/feedbacks/` | Git-ignored queues: `vukem.md` (framework friction, `VF-NNN`) and `transylo.md` (QA bugs, `QA-<letter><n>`) |
 | `.agents/` | Workflow rules and skills: plans, orchestration, epic loop, QA campaign |
 | `app/` | Controllers, models, requests, jobs, listeners, mailables; `catalog/` entries with `Client: true` run in the browser and need no pipeline tool |
 | `bootstrap/` | App wiring: providers, commands |

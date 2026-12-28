@@ -1,16 +1,16 @@
 ---
-name: vukem-tools-release
-description: Cut a vukem-tools release: generate the changelog with git-cliff, tag, push one tag at a time and verify the GitHub release actually published. Use when finishing a ROADMAP phase or when the owner asks for a release.
+name: transylo-release
+description: Cut a transylo release: generate the changelog with git-cliff, tag, push one tag at a time and verify the GitHub release actually published. Use when finishing a ROADMAP phase or when the owner asks for a release.
 ---
 
-# vukem-tools release cycle
+# transylo release cycle
 
 Order matters. Never skip a hook, never move a pushed tag, never hand-edit a released
 `CHANGELOG.md` section. Rules: `.claude/rules/changelog.md`.
 
 ## 1. The gates must be green first
 
-Run the `vukem-tools-verification` skill. A release off a red tree is not a release.
+Run the `transylo-verification` skill. A release off a red tree is not a release.
 
 Also confirm, for the phase being closed, that every task in `ROADMAP.md` is `[x]` **and** its
 quality asserts actually hold. An unchecked assert blocks the release.
@@ -94,7 +94,7 @@ Do not disable the workflow to avoid the red run.
 
 ## 6. Close the loop
 
-- Append anything the framework got wrong to `../framework-feedback/vukem-tools-feedback.md`, and
+- Append anything the framework got wrong to `../framework-feedback/transylo-feedback.md`, and
   update `../framework-feedback/audit.md` when it changes the framework backlog.
 - Update `../status.md` with what shipped and what is next.
 - Update `.claude/skills/` and `.claude/rules/` with what the workflow actually turned out to be.

@@ -1,6 +1,6 @@
 ---
 name: release-pr
-description: Release request entry point. This project releases with git-cliff, an annotated tag and a GHCR and Docker Hub image, not with a release train; it routes to vukem-tools-release.
+description: Release request entry point. This project releases with git-cliff, an annotated tag and a GHCR and Docker Hub image, not with a release train; it routes to transylo-release.
 ---
 
 # Release
@@ -16,5 +16,5 @@ This project does not use a release train or a long-lived release branch. A rele
 5. Verify on the remote: `gh run list --workflow=release.yml`, `gh release view vX.Y.Z`, and the
    image tags `X.Y.Z`, `X.Y` and `latest` on GHCR and Docker Hub.
 
-Load the `vukem-tools-release` skill for the procedure and its traps (it is the source of truth).
+Load the `transylo-release` skill for the procedure and its traps (it is the source of truth).
 Never tag, push or publish without the owner's explicit request, and never move a pushed tag.

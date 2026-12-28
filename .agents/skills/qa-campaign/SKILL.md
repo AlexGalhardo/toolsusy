@@ -14,7 +14,7 @@ This is the only place where seniors run in parallel, in the same directory, wit
 round n:
     build once, from the current tree
     three seniors test in parallel, each on its own area
-    each records findings in development/feedbacks/vukem-tools.md and fixes them with a test first
+    each records findings in development/feedbacks/transylo.md and fixes them with a test first
     the orchestrator reviews every diff and re-runs a sample of five findings
     if the round found nothing new of severity high or medium: the campaign is over
 round n+1: again, on the new tree, the whole product
