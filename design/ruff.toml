@@ -1,0 +1,10 @@
+line-length = 120
+
+[format]
+indent-style = "tab"
+line-ending = "lf"
+
+[lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+# The drawing primitives are one letter on purpose: R rectangle, T text, M centred text, I icon.
+ignore = ["E743"]

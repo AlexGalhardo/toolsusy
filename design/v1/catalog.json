@@ -1,0 +1,744 @@
+[
+	{
+		"name": "archive-create",
+		"title": "Create an archive",
+		"summary": "Packs several files into one ZIP, TAR.GZ, TAR or GZ, with the compression level yours to set.",
+		"in": [
+			"Any file"
+		],
+		"out": [
+			"ZIP",
+			"TAR.GZ",
+			"TAR",
+			"GZ"
+		],
+		"group": "Archives and data"
+	},
+	{
+		"name": "archive-extract",
+		"title": "Extract an archive",
+		"summary": "Unpacks a ZIP, TAR, TAR.GZ or GZ into its files, each one a download of its own.",
+		"in": [
+			"ZIP",
+			"TAR",
+			"TAR.GZ",
+			"GZ"
+		],
+		"out": [
+			"Any file"
+		],
+		"group": "Archives and data"
+	},
+	{
+		"name": "audio-convert",
+		"title": "Convert audio",
+		"summary": "Between MP3, WAV, FLAC, Ogg and AAC, with the bitrate under your control.",
+		"in": [
+			"MP3",
+			"WAV",
+			"FLAC",
+			"OGG",
+			"AAC"
+		],
+		"out": [
+			"MP3",
+			"WAV",
+			"FLAC",
+			"OGG",
+			"AAC"
+		],
+		"group": "Video and audio"
+	},
+	{
+		"name": "pixels-to-svg",
+		"title": "Pixel art to SVG",
+		"summary": "Traces pixel art into clean vector shapes, one path per colour region, with no blurring or smoothing.",
+		"in": [
+			"PNG",
+			"GIF",
+			"BMP",
+			"JPEG"
+		],
+		"out": [
+			"SVG"
+		],
+		"group": "Images"
+	},
+	{
+		"name": "json-format",
+		"title": "Format and validate JSON",
+		"summary": "Pretty-prints, minifies and validates JSON, and points at the line and column of the first error.",
+		"in": [
+			"JSON"
+		],
+		"out": [
+			"JSON"
+		],
+		"group": "Developer tools"
+	},
+	{
+		"name": "json-schema",
+		"title": "Validate against a JSON Schema",
+		"summary": "Checks a JSON document against a JSON Schema, or an LLM tool definition against the shape agents expect.",
+		"in": [
+			"JSON"
+		],
+		"out": [
+			"Report"
+		],
+		"group": "Developer tools"
+	},
+	{
+		"name": "data-convert",
+		"title": "Convert JSON, YAML, CSV and XML",
+		"summary": "Converts between JSON, YAML, CSV and XML in the browser; nothing is uploaded.",
+		"in": [
+			"JSON",
+			"YAML",
+			"CSV",
+			"XML"
+		],
+		"out": [
+			"JSON",
+			"YAML",
+			"CSV",
+			"XML"
+		],
+		"group": "Developer tools"
+	},
+	{
+		"name": "diff",
+		"title": "Diff JSON and text",
+		"summary": "Compares two texts line by line, or two JSON documents key by key, and shows what changed.",
+		"in": [
+			"Text",
+			"JSON"
+		],
+		"out": [
+			"Diff"
+		],
+		"group": "Developer tools"
+	},
+	{
+		"name": "hash",
+		"title": "Hash and HMAC",
+		"summary": "MD5, SHA-1, SHA-256, SHA-384 and SHA-512 of a text or a file, with an optional HMAC key.",
+		"in": [
+			"Text",
+			"Any file"
+		],
+		"out": [
+			"Hex",
+			"Base64"
+		],
+		"group": "Developer tools"
+	},
+	{
+		"name": "password",
+		"title": "Strong password generator",
+		"summary": "Generates random passwords with the browser's secure random source, and shows their entropy.",
+		"in": [
+			"Settings"
+		],
+		"out": [
+			"Text"
+		],
+		"group": "Developer tools"
+	},
+	{
+		"name": "uuid",
+		"title": "UUID and ULID",
+		"summary": "Generates UUID v4, UUID v7 and ULID, and decodes the time inside a v7 or ULID.",
+		"in": [
+			"Settings"
+		],
+		"out": [
+			"Text"
+		],
+		"group": "Developer tools"
+	},
+	{
+		"name": "base64",
+		"title": "Base64 encode and decode",
+		"summary": "Encodes and decodes text or a file as Base64 or URL-safe Base64.",
+		"in": [
+			"Text",
+			"Any file"
+		],
+		"out": [
+			"Text",
+			"Base64"
+		],
+		"group": "Developer tools"
+	},
+	{
+		"name": "jwt-decode",
+		"title": "Decode a JWT",
+		"summary": "Shows a JSON Web Token's header, payload and expiry. It does not verify the signature.",
+		"in": [
+			"JWT"
+		],
+		"out": [
+			"JSON"
+		],
+		"group": "Developer tools"
+	},
+	{
+		"name": "cpf-cnpj",
+		"title": "CPF and CNPJ",
+		"summary": "Generates and validates CPF and CNPJ numbers by their check digits, including the alphanumeric CNPJ.",
+		"in": [
+			"Number"
+		],
+		"out": [
+			"Number"
+		],
+		"group": "Brazil"
+	},
+	{
+		"name": "cep-lookup",
+		"title": "Look up a CEP",
+		"summary": "Finds a Brazilian address from its CEP through ViaCEP.",
+		"in": [
+			"CEP"
+		],
+		"out": [
+			"Address"
+		],
+		"group": "Brazil"
+	},
+	{
+		"name": "cnpj-lookup",
+		"title": "Look up a CNPJ",
+		"summary": "Finds a company's registration data from its CNPJ through BrasilAPI.",
+		"in": [
+			"CNPJ"
+		],
+		"out": [
+			"Company"
+		],
+		"group": "Brazil"
+	},
+	{
+		"name": "fake-person",
+		"title": "Fake person generator",
+		"summary": "Generates people with valid-looking Brazilian documents and addresses for test data. None of them is real.",
+		"in": [
+			"Settings"
+		],
+		"out": [
+			"JSON",
+			"CSV"
+		],
+		"group": "Brazil"
+	},
+	{
+		"name": "token-count",
+		"title": "Count tokens",
+		"summary": "Estimates how many tokens a text costs in GPT and Claude models. The count is an estimate, not the provider's tokenizer.",
+		"in": [
+			"Text"
+		],
+		"out": [
+			"Number"
+		],
+		"group": "LLM and agents"
+	},
+	{
+		"name": "llm-clean",
+		"title": "Clean LLM output",
+		"summary": "Extracts JSON from a model's reply and strips code fences, preambles and stray markdown.",
+		"in": [
+			"Text"
+		],
+		"out": [
+			"JSON",
+			"Text"
+		],
+		"group": "LLM and agents"
+	},
+	{
+		"name": "llm-cost",
+		"title": "Estimate LLM cost",
+		"summary": "Turns input and output token counts into a price for the models in a table you can edit.",
+		"in": [
+			"Number"
+		],
+		"out": [
+			"Number"
+		],
+		"group": "LLM and agents"
+	},
+	{
+		"name": "chat-template",
+		"title": "Convert chat messages",
+		"summary": "Converts a conversation between the OpenAI and Anthropic message formats.",
+		"in": [
+			"JSON"
+		],
+		"out": [
+			"JSON"
+		],
+		"group": "LLM and agents"
+	},
+	{
+		"name": "video-download",
+		"title": "Download a video",
+		"summary": "Fetches a video from YouTube, Instagram, X or TikTok at the quality you pick, keeps the audio only if you prefer, and can split it into short clips.",
+		"in": [
+			"URL"
+		],
+		"out": [
+			"MP4",
+			"MP3",
+			"ZIP"
+		],
+		"group": "Video and audio"
+	},
+	{
+		"name": "video-clip",
+		"title": "Cut and crop a video",
+		"summary": "Trims to a range, crops the frame, or splits a long recording into clips of up to a minute. Cuts on a keyframe without re-encoding unless you ask for an exact cut.",
+		"in": [
+			"MP4",
+			"WebM",
+			"MKV",
+			"MOV",
+			"AVI"
+		],
+		"out": [
+			"MP4"
+		],
+		"group": "Video and audio"
+	},
+	{
+		"name": "video-compress",
+		"title": "Compress a video or audio file",
+		"summary": "Makes a video or an audio file smaller and reports exactly how much was saved. When it cannot be improved you get the original back, unchanged, and it says so.",
+		"in": [
+			"MP4",
+			"WebM",
+			"MKV",
+			"MOV",
+			"AVI",
+			"MP3",
+			"WAV",
+			"FLAC",
+			"OGG",
+			"AAC"
+		],
+		"out": [
+			"MP4",
+			"MP3"
+		],
+		"group": "Video and audio"
+	},
+	{
+		"name": "image-convert",
+		"title": "Convert an image",
+		"summary": "Between PNG, JPEG, WebP, AVIF and more, with control over quality and whether transparency is kept.",
+		"in": [
+			"PNG",
+			"JPEG",
+			"WebP",
+			"AVIF",
+			"GIF",
+			"TIFF",
+			"BMP"
+		],
+		"out": [
+			"PNG",
+			"JPEG",
+			"WebP",
+			"AVIF"
+		],
+		"group": "Images"
+	},
+	{
+		"name": "image-compress",
+		"title": "Compress an image",
+		"summary": "Makes an image smaller without a visible difference, and reports exactly how much was saved.",
+		"in": [
+			"PNG",
+			"JPEG",
+			"WebP",
+			"GIF"
+		],
+		"out": [
+			"PNG",
+			"JPEG",
+			"WebP",
+			"GIF"
+		],
+		"group": "Images"
+	},
+	{
+		"name": "pdf-merge",
+		"title": "Merge PDFs",
+		"summary": "Joins several PDFs into one, in the order you arrange them. Keeps the first document's bookmarks and every document's links.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-split",
+		"title": "Split a PDF",
+		"summary": "Breaks a PDF into separate files, either every n pages or by the ranges you name. Each part has to be downloaded before the result expires.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-extract-pages",
+		"title": "Extract pages",
+		"summary": "Pulls the pages you name into one new PDF. The bookmarks are dropped, because some would point at pages that are no longer there.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-remove-pages",
+		"title": "Remove pages",
+		"summary": "Deletes the pages you name and keeps the rest, in their original order.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-organise",
+		"title": "Organise a PDF",
+		"summary": "Reorders and duplicates pages from one page list. A pure reordering keeps the bookmarks, because every page is still there.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-rotate",
+		"title": "Rotate a PDF",
+		"summary": "Turns pages by 90, 180 or 270 degrees, all of them or the ones you name. Nothing else about the document changes.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-crop",
+		"title": "Crop a PDF",
+		"summary": "Trims the margins by setting the crop box. The content is hidden rather than deleted, so the crop can be undone.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "images-to-pdf",
+		"title": "Images to PDF",
+		"summary": "Binds JPEG, PNG, WebP, TIFF and AVIF into one PDF, one image per page. A JPEG is embedded without being re-encoded.",
+		"in": [
+			"JPEG",
+			"PNG",
+			"WebP",
+			"TIFF",
+			"AVIF",
+			"GIF",
+			"BMP"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "word-to-pdf",
+		"title": "Word to PDF",
+		"summary": "Converts a Word or OpenDocument text file to PDF with LibreOffice. Macros never run.",
+		"in": [
+			"DOCX",
+			"DOC",
+			"ODT"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "powerpoint-to-pdf",
+		"title": "PowerPoint to PDF",
+		"summary": "Converts a presentation to PDF, one slide per page.",
+		"in": [
+			"PPTX",
+			"PPT",
+			"ODP"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "excel-to-pdf",
+		"title": "Excel to PDF",
+		"summary": "Converts a spreadsheet to PDF, each sheet paginated by its own print settings.",
+		"in": [
+			"XLSX",
+			"XLS",
+			"ODS"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-to-image",
+		"title": "PDF to JPG or PNG",
+		"summary": "Renders each page to an image at the resolution you choose, from 36 to 600 DPI.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PNG",
+			"JPEG"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-to-pdfa",
+		"title": "PDF to PDF/A",
+		"summary": "Converts to the archival format, PDF/A-1b, 2b or 3b, and reports the converter's own conformance verdict rather than assuming it.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF/A"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-to-text",
+		"title": "PDF to text or Markdown",
+		"summary": "Extracts the text, optionally as Markdown with headings and lists recognised. It is a text conversion, not a layout reconstruction.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"TXT",
+			"MD"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-compress",
+		"title": "Compress a PDF",
+		"summary": "Makes a PDF smaller at one of three levels, and returns it unchanged rather than larger when it is already optimised.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-repair",
+		"title": "Repair a PDF",
+		"summary": "Rebuilds a damaged PDF's structure. It recovers the structure, not content the file no longer holds, and it says so rather than returning a document that opens empty.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-ocr",
+		"title": "OCR a PDF",
+		"summary": "Recognises the text of a scanned PDF and adds it as a hidden layer, so it can be searched and copied. English and Portuguese.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-protect",
+		"title": "Protect a PDF",
+		"summary": "Encrypts with AES-256 and sets what a reader may print, change and copy. Nobody, including this service, can recover a password you lose.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-unlock",
+		"title": "Unlock a PDF",
+		"summary": "Removes a password you already know. It tries that password once; there is no recovery of a password you do not have, and no code path that guesses.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-compare",
+		"title": "Compare two PDFs",
+		"summary": "A page-aligned difference of the two documents' text. A change to a font, a margin or a picture does not change the text, so it does not appear.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"MD"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-sign",
+		"title": "Sign a PDF",
+		"summary": "Applying a cryptographic signature to a document.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-page-numbers",
+		"title": "Add page numbers",
+		"summary": "Stamps page numbers in the position and format you choose, over the whole document or a range, starting at any number.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-watermark",
+		"title": "Add a watermark",
+		"summary": "Stamps text across pages, at the angle, size and opacity you choose. A watermark is a visible mark, not protection.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "pdf-forms",
+		"title": "PDF forms",
+		"summary": "Lists a form's fields as JSON, fills them by name, and flattens the result into plain page content.",
+		"in": [
+			"PDF"
+		],
+		"out": [
+			"PDF",
+			"JSON"
+		],
+		"group": "PDF tools"
+	},
+	{
+		"name": "sprite-split",
+		"title": "Split a sprite sheet",
+		"summary": "Cuts a sheet into frames and writes the atlas a game engine imports.",
+		"in": [
+			"PNG",
+			"GIF",
+			"JPEG"
+		],
+		"out": [
+			"ZIP",
+			"JSON",
+			"XML",
+			"CSS"
+		],
+		"group": "Images"
+	},
+	{
+		"name": "sprite-build",
+		"title": "Build a sprite sheet",
+		"summary": "Packs a ZIP of frames into one sheet, with the atlas that describes it.",
+		"in": [
+			"ZIP"
+		],
+		"out": [
+			"PNG",
+			"JSON",
+			"XML",
+			"CSS"
+		],
+		"group": "Images"
+	},
+	{
+		"name": "video-convert",
+		"title": "Convert a video",
+		"summary": "Between MP4, WebM and MKV, with the codec and the resolution under your control.",
+		"in": [
+			"MP4",
+			"WebM",
+			"MKV",
+			"MOV",
+			"AVI"
+		],
+		"out": [
+			"MP4",
+			"WebM",
+			"MKV"
+		],
+		"group": "Video and audio"
+	},
+	{
+		"name": "video-to-gif",
+		"title": "Video to GIF",
+		"summary": "Turns a few seconds of a video into an animated GIF, with a palette computed from the clip itself rather than a fixed one.",
+		"in": [
+			"MP4",
+			"WebM",
+			"MKV",
+			"MOV",
+			"AVI"
+		],
+		"out": [
+			"GIF"
+		],
+		"group": "Video and audio"
+	}
+]
