@@ -18,13 +18,14 @@ interface Props {
   tusPath: string;
 }
 
-/** The media types the video tools accept, from internal/detect. */
+/** The media types the video converter accepts, from internal/detect. */
 const accept = [
   "video/mp4",
   "video/webm",
   "video/x-matroska",
   "video/quicktime",
   "video/x-msvideo",
+  "image/gif",
 ];
 
 /**
