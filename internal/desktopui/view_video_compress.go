@@ -354,29 +354,8 @@ func (a *App) videoOptionsPanel() {
 			})
 		})
 
-		ui.Column().Style(s.Gap(6)).Children(func() {
-			ui.Text("Video quality preset").Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
-			ui.Select(a.VideoPreset, VideoPresets).Label("Video quality preset").Disabled(locked).Style(s.Width(s.Fill))
-		})
-
-		if media.HasFFmpeg() && !media.HasX264() {
-			ui.Row().Style(
-				s.Width(s.Fill),
-				s.Padding(10, 12),
-				s.Radius(8),
-				s.Background(colorWarnSoft),
-				s.BorderWidth(1),
-				s.BorderColor(colorWarn),
-				s.Gap(8),
-				s.Align(s.Start),
-			).Children(func() {
-				ui.Icon(iconTriAlert).Style(s.Width(15), s.Height(15), s.TextColor(colorWarn), s.NoShrink(true))
-				ui.Text("Local ffmpeg lacks libx264 (H.264). Audio files compress to MP3; video compression needs a GPL ffmpeg build.").Style(
-					s.FontSize(12),
-					s.TextColor(colorWarn),
-					s.LineHeight(1.4),
-				)
-			})
+		if !media.Available() {
+			EngineMissing("ffmpeg and ffprobe are not installed on this computer, so video and audio cannot be compressed.")
 		}
 
 		for _, card := range []struct {

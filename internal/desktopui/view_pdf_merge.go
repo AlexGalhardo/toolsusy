@@ -344,11 +344,7 @@ func (a *App) pdfFileRow(index, total int, item QueuedPDF, status BatchStatus) {
 					if q.Info.Pages == 1 {
 						unit = "page"
 					}
-					if q.Info.Estimated {
-						pageTxt = fmt.Sprintf("PDF · ~%d %s", q.Info.Pages, unit)
-					} else {
-						pageTxt = fmt.Sprintf("PDF · %d %s", q.Info.Pages, unit)
-					}
+					pageTxt = fmt.Sprintf("PDF · %d %s", q.Info.Pages, unit)
 				}
 				ui.Text(pageTxt+" · "+FormatBytes(q.Info.SizeBytes)).Style(s.FontSize(12), s.TextColor(colorMuted))
 			})
@@ -399,6 +395,10 @@ func (a *App) pdfOptionsPanel() {
 		s.Padding(16),
 		s.Gap(14),
 	).Children(func() {
+		if !a.backend.PDFs().Available() {
+			EngineMissing("qpdf is not installed on this computer, so PDFs cannot be merged.")
+		}
+
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
 			ui.Text("Options").Style(s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(colorText))
 			ui.Show(locked, func() {

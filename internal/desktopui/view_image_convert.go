@@ -357,8 +357,12 @@ func (a *App) imageFileRow(item QueuedImage, batchStatus BatchStatus) {
 				if failed {
 					ui.Text(q.ErrorText).Style(s.FontSize(12), s.TextColor(colorDanger))
 				} else {
-					meta := fmt.Sprintf("%s · %d × %d · %s",
-						q.Info.FormatTag, q.Info.Width, q.Info.Height, FormatBytes(q.Info.SizeBytes))
+					meta := q.Info.FormatTag
+					// Only the engine can measure some formats.
+					if q.Info.Width > 0 {
+						meta += fmt.Sprintf(" · %d × %d", q.Info.Width, q.Info.Height)
+					}
+					meta += " · " + FormatBytes(q.Info.SizeBytes)
 					ui.Text(meta).Style(s.FontSize(12), s.TextColor(colorMuted), s.SingleLine(true))
 				}
 			})
@@ -428,6 +432,10 @@ func (a *App) imageOptionsPanel() {
 				StateTag("Locked while running", ToneMuted, iconLock)
 			})
 		})
+
+		if !a.backend.Images().Available() {
+			EngineMissing("libvips is not installed on this computer, so images cannot be converted.")
+		}
 
 		ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 			ui.Column().Style(s.Gap(14), s.Padding(2, 2, 8, 2)).Children(func() {

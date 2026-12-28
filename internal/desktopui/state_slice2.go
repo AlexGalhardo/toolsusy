@@ -257,6 +257,11 @@ func (a *App) StartPDFMerge() {
 		return
 	}
 
+	if !a.backend.PDFs().Available() {
+		a.PDFError.Set("qpdf is not installed on this computer, so PDFs cannot be merged.")
+		return
+	}
+
 	files := slices.Clone(a.PDFFiles.Peek())
 	if len(files) < 2 {
 		a.PDFError.Set("Add at least two PDF files to merge.")
@@ -510,6 +515,11 @@ func (a *App) StartVideoCompress(retryOnly bool) {
 		return
 	}
 
+	if !a.backend.Media().Available() {
+		a.VideoError.Set("ffmpeg and ffprobe are not installed on this computer.")
+		return
+	}
+
 	files := slices.Clone(a.VideoFiles.Peek())
 	if len(files) == 0 {
 		return
@@ -537,7 +547,6 @@ func (a *App) StartVideoCompress(retryOnly bool) {
 	a.VideoProgress.Set(0)
 	a.VideoActiveCore.Set(0)
 
-	preset := VideoPreset(a.VideoPreset.Peek())
 	outputDir := a.OutputDir.Peek()
 	if strings.TrimSpace(outputDir) == "" {
 		outputDir = defaultOutputDir()
@@ -554,7 +563,7 @@ func (a *App) StartVideoCompress(retryOnly bool) {
 	a.run(func() {
 		defer cancel()
 
-		outcomes := CompressMediaBatch(runCtx, a.backend.Media(), toRun, preset, outputDir, a.MaxCores, func(ev MediaBatchEvent) {
+		outcomes := CompressMediaBatch(runCtx, a.backend.Media(), toRun, outputDir, a.MaxCores, func(ev MediaBatchEvent) {
 			post(func() {
 				cur := slices.Clone(a.VideoFiles.Peek())
 				idx := indices[ev.Index]

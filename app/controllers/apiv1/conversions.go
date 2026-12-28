@@ -1,24 +1,21 @@
 package apiv1
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
-	"slices"
 	"strconv"
 	"time"
 
 	"github.com/AlexGalhardo/vukem/auth"
-	"github.com/AlexGalhardo/vukem/database"
 	"github.com/AlexGalhardo/vukem/errs"
 	"github.com/AlexGalhardo/vukem/sse"
 	"github.com/AlexGalhardo/vukem/web"
 	"github.com/AlexGalhardo/vukem/z"
 
 	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/transylo/app/services"
 	"github.com/AlexGalhardo/transylo/app/tools"
-	"github.com/AlexGalhardo/transylo/internal/detect"
 	"github.com/AlexGalhardo/transylo/internal/files"
 	"github.com/AlexGalhardo/transylo/internal/jobs"
 	"github.com/AlexGalhardo/transylo/internal/quota"
@@ -196,23 +193,18 @@ func (h *Conversions) submit(c *web.Ctx, in submission) (ConversionView, error) 
 		return ConversionView{}, err
 	}
 
-	input, err := h.files.Find(c.Context(), userID, in.FileID)
-	if err != nil {
-		// Someone else's upload, or one that does not exist: the same answer
-		// either way, so an id cannot be probed.
-		return ConversionView{}, z.FieldError("file_id", "That upload does not exist.")
-	}
-
-	if accepter, ok := tool.(jobs.Accepter); ok && !slices.Contains(accepter.Accepted(), input.MIME) {
-		// Refused here rather than in the worker: the caller is still on the
-		// phone, and no worker has been spent on a file this tool cannot read.
-		kind, _ := detect.KindOf(input.MIME)
-		if kind.Label == "" {
-			kind.Label = input.MIME
+	inputs, bytesIn, err := services.Inputs(c.Context(), h.files, userID, tool, []string{in.FileID})
+	if problem, ok := errors.AsType[*services.InputError](err); ok {
+		if problem.Unreadable == "" {
+			return ConversionView{}, z.FieldError("file_id", "That upload does not exist.")
 		}
 
 		return ConversionView{}, z.FieldError("file_id",
-			"That upload is "+kind.Label+", which this tool cannot read.")
+			"That upload is "+problem.Unreadable+", which this tool cannot read.")
+	}
+
+	if err != nil {
+		return ConversionView{}, err
 	}
 
 	created, _, err := h.pipe.Submit(c.Context(), jobs.Submission{
@@ -220,25 +212,13 @@ func (h *Conversions) submit(c *web.Ctx, in submission) (ConversionView, error) 
 		Tool:           in.Tool,
 		Options:        in.Options,
 		IdempotencyKey: in.IdempotencyKey,
-		BytesIn:        input.SizeBytes,
-		Attach: func(ctx context.Context, ex database.Executor, conversionID string) error {
-			attached, err := h.files.AttachTx(ctx, ex, userID, in.FileID, conversionID)
-			if err != nil {
-				return err
-			}
-
-			if !attached {
-				// Already used by another conversion, or taken by a
-				// concurrent submission. Either way this conversion must not
-				// exist, so the transaction rolls back.
-				return errInputAlreadyUsed
-			}
-
-			return nil
-		},
+		BytesIn:        bytesIn,
+		Attach:         services.AttachInputs(h.files, userID, inputs),
 	})
 	if err != nil {
-		if errors.Is(err, errInputAlreadyUsed) {
+		if errors.Is(err, services.ErrInputAlreadyUsed) {
+			// Already used by another conversion, or taken by a concurrent
+			// submission.
 			return ConversionView{}, z.FieldError("file_id",
 				"That upload has already been converted. Upload it again to convert it twice.")
 		}
@@ -259,10 +239,6 @@ func budgetOr(c *web.Ctx, err error) error {
 
 	return err
 }
-
-// errInputAlreadyUsed is returned from inside the submit transaction when the
-// upload is no longer available to attach, which rolls the transaction back.
-var errInputAlreadyUsed = errors.New("apiv1: the upload is already attached to a conversion")
 
 // withinBudget refuses a submission once the account has spent today's
 // budget, with Retry-After naming when it resets.

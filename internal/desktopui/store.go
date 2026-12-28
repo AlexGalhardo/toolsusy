@@ -26,8 +26,11 @@ import (
 	"github.com/AlexGalhardo/transylo/app/accounts"
 	"github.com/AlexGalhardo/transylo/app/models"
 	"github.com/AlexGalhardo/transylo/app/requests"
+	"github.com/AlexGalhardo/transylo/app/services"
 	"github.com/AlexGalhardo/transylo/bootstrap"
 	"github.com/AlexGalhardo/transylo/internal/desktop"
+	"github.com/AlexGalhardo/transylo/internal/files"
+	"github.com/AlexGalhardo/transylo/internal/jobs"
 )
 
 const (
@@ -63,26 +66,24 @@ const (
 // Prefs is what the UI shows: this machine's settings and, for theme, language
 // and everything after CheckUpdatesAtStart, the signed-in account's own.
 type Prefs struct {
-	Dark                bool        `json:"dark"`
-	ThemeMode           ThemeMode   `json:"theme_mode,omitempty"`
-	ThemeSet            bool        `json:"theme_set"`
-	Language            string      `json:"language,omitempty"`
-	CoreBudget          int         `json:"core_budget,omitempty"`
-	CheckUpdatesAtStart bool        `json:"check_updates_at_start"`
-	UpdatesPrefSet      bool        `json:"updates_pref_set,omitempty"`
-	Favorites           []string    `json:"-"`
-	OutputDir           string      `json:"-"`
-	RecentRuns          []RecentRun `json:"-"`
+	Dark                bool      `json:"dark"`
+	ThemeMode           ThemeMode `json:"theme_mode,omitempty"`
+	ThemeSet            bool      `json:"theme_set"`
+	Language            string    `json:"language,omitempty"`
+	CoreBudget          int       `json:"core_budget,omitempty"`
+	CheckUpdatesAtStart bool      `json:"check_updates_at_start"`
+	UpdatesPrefSet      bool      `json:"updates_pref_set,omitempty"`
+	Favorites           []string  `json:"-"`
+	OutputDir           string    `json:"-"`
 }
 
 // userPrefs is one account's part of the preferences.
 type userPrefs struct {
-	ThemeMode     ThemeMode   `json:"theme_mode,omitempty"`
-	Language      string      `json:"language,omitempty"`
-	Favorites     []string    `json:"favorites"`
-	FavoritesInit bool        `json:"favorites_init"`
-	OutputDir     string      `json:"output_dir,omitempty"`
-	RecentRuns    []RecentRun `json:"recent_runs,omitempty"`
+	ThemeMode     ThemeMode `json:"theme_mode,omitempty"`
+	Language      string    `json:"language,omitempty"`
+	Favorites     []string  `json:"favorites"`
+	FavoritesInit bool      `json:"favorites_init"`
+	OutputDir     string    `json:"output_dir,omitempty"`
 }
 
 // prefsFile is DataDir/desktop-prefs.json. It holds no credential.
@@ -100,12 +101,9 @@ type BackendOptions struct {
 	Version string
 	// FastHash swaps Argon2id for hash.Fake() in unit tests when true.
 	FastHash bool
-	// ImageConverter overrides the default auto-probed image conversion engine.
-	ImageConverter ImageConverter
-	// PDFMerger overrides the default auto-probed PDF merge engine.
-	PDFMerger PDFMerger
-	// MediaCompressor overrides the default auto-probed ffmpeg media compressor.
-	MediaCompressor MediaCompressor
+	// Tools stands in for pipeline tools by name, for a test on a machine
+	// without their engines.
+	Tools func(*files.Store) []jobs.Tool
 	// Secrets keeps the remembered sign-in. Without one nothing is remembered.
 	Secrets SecretStore
 	// Now is the clock of the remember tokens; time.Now when nil.
@@ -119,9 +117,7 @@ type Backend struct {
 	accounts *accounts.Accounts
 	dataDir  string
 	version  string
-	images   ImageConverter
-	pdfs     PDFMerger
-	media    MediaCompressor
+	work     *pipeline
 
 	claim   *desktop.Claim
 	onFocus atomic.Pointer[func()]
@@ -179,7 +175,21 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (_ *Backend, err erro
 		return nil, fmt.Errorf("desktopui: build local options: %w", err)
 	}
 
-	app, err := bootstrap.New(serveOpts...)
+	conversions := services.NewConversions()
+	stubbed := map[string]bool{}
+
+	if opts.Tools != nil {
+		conversions.SetExtraTools(func(store *files.Store) []jobs.Tool {
+			extra := opts.Tools(store)
+			for _, t := range extra {
+				stubbed[t.Name()] = true
+			}
+
+			return extra
+		})
+	}
+
+	app, err := bootstrap.NewWithConversions(conversions, serveOpts...)
 	if err != nil {
 		return nil, fmt.Errorf("desktopui: build app: %w", err)
 	}
@@ -223,24 +233,7 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (_ *Backend, err erro
 		version = defaultVersion
 	}
 
-	workRoot := filepath.Join(dataDir, "work")
-	imgConv := opts.ImageConverter
-	if imgConv == nil {
-		imgConv = NewLocalImageConverter(ctx, workRoot)
-	}
-
-	pdfMerger := opts.PDFMerger
-	if pdfMerger == nil {
-		pdfMerger = NewLocalPDFMerger(workRoot)
-	}
-
-	mediaComp := opts.MediaCompressor
-	if mediaComp == nil {
-		mediaComp = NewLocalMediaCompressor(ctx, workRoot)
-	}
-
 	b.app, b.accounts, b.version = app, acc, version
-	b.images, b.pdfs, b.media = imgConv, pdfMerger, mediaComp
 	b.secrets, b.now = opts.Secrets, opts.Now
 	if b.now == nil {
 		b.now = time.Now
@@ -250,6 +243,17 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (_ *Backend, err erro
 	b.loginClient = limiters("login", 5, time.Minute)
 	b.loginAccount = limiters("login.account", 20, 10*time.Minute)
 	b.prefs, b.users = b.loadPrefs()
+
+	if _, err := acc.DB.ExecContext(ctx, historyTable); err != nil {
+		_ = app.Shutdown(context.WithoutCancel(ctx))
+		return nil, fmt.Errorf("desktopui: create the history table: %w", err)
+	}
+
+	b.work, err = startPipeline(b, app, conversions, stubbed)
+	if err != nil {
+		_ = app.Shutdown(context.WithoutCancel(ctx))
+		return nil, err
+	}
 
 	return b, nil
 }
@@ -261,7 +265,8 @@ func (b *Backend) Close(ctx context.Context) error {
 		return nil
 	}
 
-	err := b.app.Shutdown(ctx)
+	// The worker first: it writes to the database the shutdown closes.
+	err := errors.Join(b.work.close(ctx), b.app.Shutdown(ctx))
 	b.claim.Release()
 
 	return err
@@ -283,14 +288,14 @@ func (b *Backend) DataDir() string { return b.dataDir }
 // Version returns the release label displayed in the UI footer.
 func (b *Backend) Version() string { return b.version }
 
-// Images returns the configured image converter.
-func (b *Backend) Images() ImageConverter { return b.images }
+// Images converts and probes images through the pipeline.
+func (b *Backend) Images() ImageConverter { return pipelineImages{b.work} }
 
-// PDFs returns the configured PDF merger.
-func (b *Backend) PDFs() PDFMerger { return b.pdfs }
+// PDFs merges and probes PDFs through the pipeline.
+func (b *Backend) PDFs() PDFMerger { return pipelinePDFs{b.work} }
 
-// Media returns the configured video/audio compressor.
-func (b *Backend) Media() MediaCompressor { return b.media }
+// Media compresses and probes video and audio through the pipeline.
+func (b *Backend) Media() MediaCompressor { return pipelineMedia{b.work} }
 
 // HasAnyUser reports whether at least one local account exists in SQLite.
 // When false, the app presents the First-Run Create Account screen.
@@ -373,8 +378,6 @@ func (b *Backend) Prefs() Prefs {
 	if own.OutputDir != "" {
 		p.OutputDir = own.OutputDir
 	}
-
-	p.RecentRuns = slices.Clone(own.RecentRuns)
 
 	return p
 }
@@ -462,11 +465,6 @@ func (b *Backend) SetCheckUpdatesAtStart(on bool) error {
 	return err
 }
 
-// ClearRecentRuns clears the account's conversion history.
-func (b *Backend) ClearRecentRuns() error {
-	return b.changeOwn(func(own *userPrefs) { own.RecentRuns = nil })
-}
-
 // DatabaseStats returns the SQLite database filename and size on disk.
 func (b *Backend) DatabaseStats() (name string, sizeBytes int64) {
 	for _, candidate := range []string{"transylo.db", "vukem-tools.db"} {
@@ -504,22 +502,6 @@ func (b *Backend) ToggleFavorite(toolName string) ([]string, error) {
 // SetOutputDir persists the chosen output directory.
 func (b *Backend) SetOutputDir(dir string) error {
 	return b.changeOwn(func(own *userPrefs) { own.OutputDir = strings.TrimSpace(dir) })
-}
-
-// RecordRun prepends a conversion run to the account's history and persists it.
-func (b *Backend) RecordRun(run RecentRun) ([]RecentRun, error) {
-	var runs []RecentRun
-
-	err := b.changeOwn(func(own *userPrefs) {
-		own.RecentRuns = append([]RecentRun{run}, own.RecentRuns...)
-		if len(own.RecentRuns) > maxRecentRuns {
-			own.RecentRuns = own.RecentRuns[:maxRecentRuns]
-		}
-
-		runs = slices.Clone(own.RecentRuns)
-	})
-
-	return runs, err
 }
 
 func (b *Backend) loadPrefs() (Prefs, map[string]userPrefs) {

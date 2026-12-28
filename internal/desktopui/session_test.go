@@ -13,8 +13,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-
-	"github.com/AlexGalhardo/transylo/app/tools"
 )
 
 const testPassword = "StrongPass!2026"
@@ -283,7 +281,7 @@ func TestAccountDataNeedsASignedInAccountAndStaysWithIt(t *testing.T) {
 	signUp(t, b, "b@example.com")
 
 	p := b.Prefs()
-	if p.OutputDir == dirA || slices.Contains(p.Favorites, "pdf-split") || len(p.RecentRuns) != 0 {
+	if p.OutputDir == dirA || slices.Contains(p.Favorites, "pdf-split") || len(b.RecentRuns()) != 0 {
 		t.Errorf("the second account sees the first one's data: %+v", p)
 	}
 
@@ -292,7 +290,7 @@ func TestAccountDataNeedsASignedInAccountAndStaysWithIt(t *testing.T) {
 	}
 
 	p = b.Prefs()
-	if p.OutputDir != dirA || !slices.Contains(p.Favorites, "pdf-split") || len(p.RecentRuns) != 1 {
+	if p.OutputDir != dirA || !slices.Contains(p.Favorites, "pdf-split") || len(b.RecentRuns()) != 1 {
 		t.Errorf("the first account lost its data: %+v", p)
 	}
 
@@ -302,40 +300,13 @@ func TestAccountDataNeedsASignedInAccountAndStaysWithIt(t *testing.T) {
 	}
 }
 
-// heldConverter finishes only when the test lets it, even after cancellation,
-// like a job that was already past its last check.
-type heldConverter struct {
-	ImageConverter
-	started chan struct{}
-	finish  chan struct{}
-	dir     string
-}
-
-func (h *heldConverter) ConvertFile(
-	_ context.Context, info ImageFileInfo, _ tools.ImageConvertOptions, _ string,
-) (ConvertOutcome, error) {
-	h.started <- struct{}{}
-	<-h.finish
-
-	return ConvertOutcome{
-		OutputPath: filepath.Join(h.dir, "a-result.jpg"),
-		OutputName: "a-result.jpg",
-		BytesIn:    info.SizeBytes,
-		BytesOut:   1,
-	}, nil
-}
-
 func TestNothingOfAnAccountSurvivesSignOutNotEvenALateJob(t *testing.T) {
-	held := &heldConverter{
-		ImageConverter: NewLocalImageConverter(t.Context(), t.TempDir()),
-		started:        make(chan struct{}, 1),
-		finish:         make(chan struct{}),
-		dir:            t.TempDir(),
-	}
-	b := openWith(t, BackendOptions{DataDir: t.TempDir(), ImageConverter: held})
+	held := newHeldRun()
+	out := t.TempDir()
+	b := openWith(t, BackendOptions{DataDir: t.TempDir(), Tools: stubs(held)})
 	signUp(t, b, "a@example.com")
 
-	if err := b.SetOutputDir(held.dir); err != nil {
+	if err := b.SetOutputDir(out); err != nil {
 		t.Fatal(err)
 	}
 
@@ -391,16 +362,14 @@ func TestNothingOfAnAccountSurvivesSignOutNotEvenALateJob(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	done := make(chan struct{})
-
-	go func() { app.background.Wait(); close(done) }()
-
+	// The engine run outlives the sign-out; wait for it too.
 	select {
-	case <-done:
+	case <-held.done:
 	case <-ctx.Done():
 		t.Fatal("the job never ended")
 	}
 
+	app.background.Wait()
 	tt.Frame()
 
 	if len(app.Files.Peek()) != 0 || app.BatchStatus.Peek() != BatchEmpty || app.BatchSummary.Peek() != "" {
@@ -411,8 +380,12 @@ func TestNothingOfAnAccountSurvivesSignOutNotEvenALateJob(t *testing.T) {
 		t.Errorf("drafts of the earlier account are still there")
 	}
 
-	if app.OutputDir.Peek() == held.dir || len(app.RecentRuns.Peek()) != 0 || len(b.Prefs().RecentRuns) != 0 {
+	if app.OutputDir.Peek() == out || len(app.RecentRuns.Peek()) != 0 || len(b.RecentRuns()) != 0 {
 		t.Errorf("history or folder of the earlier account: %q %+v", app.OutputDir.Peek(), app.RecentRuns.Peek())
+	}
+
+	if entries, err := os.ReadDir(out); err != nil || len(entries) != 0 {
+		t.Errorf("a result was written after the sign-out: %v %v", entries, err)
 	}
 
 	if err := app.Close(ctx); err != nil {

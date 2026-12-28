@@ -201,7 +201,6 @@ type App struct {
 	VideoPathDraft  *ui.Signal[string]
 	VideoError      *ui.Signal[string]
 	VideoDropHover  *ui.Signal[bool]
-	VideoPreset     *ui.Signal[string]
 	VideoProgress   *ui.Signal[float64]
 	VideoActiveCore *ui.Signal[int]
 	VideoSummary    *ui.Signal[string]
@@ -379,7 +378,6 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		VideoPathDraft:  ui.NewSignal(""),
 		VideoError:      ui.NewSignal(""),
 		VideoDropHover:  ui.NewSignal(false),
-		VideoPreset:     ui.NewSignal(""),
 		VideoProgress:   ui.NewSignal(0.0),
 		VideoActiveCore: ui.NewSignal(0),
 		VideoSummary:    ui.NewSignal(""),
@@ -466,7 +464,6 @@ func (a *App) resetAccountState(format string) {
 	a.VideoPathDraft.Set("")
 	a.VideoError.Set("")
 	a.VideoDropHover.Set(false)
-	a.VideoPreset.Set(string(PresetBalanced))
 	a.VideoProgress.Set(0)
 	a.VideoActiveCore.Set(0)
 	a.VideoSummary.Set("")
@@ -476,7 +473,7 @@ func (a *App) resetAccountState(format string) {
 	a.AssistantsCopied.Set("")
 
 	a.Favorites.Set(prefs.Favorites)
-	a.RecentRuns.Set(prefs.RecentRuns)
+	a.RecentRuns.Set(a.backend.RecentRuns())
 	a.OutputDir.Set(prefs.OutputDir)
 	a.ThemeMode.Set(prefs.ThemeMode)
 	a.Dark.Set(prefs.Dark)
@@ -1092,6 +1089,11 @@ func (a *App) StartBatch(retryOnly bool) {
 
 	files := slices.Clone(a.Files.Peek())
 	if len(files) == 0 {
+		return
+	}
+
+	if !a.backend.Images().Available() {
+		a.AddError.Set("libvips is not installed on this computer, so images cannot be converted.")
 		return
 	}
 
