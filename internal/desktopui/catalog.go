@@ -47,9 +47,14 @@ var onlineTools = map[string]bool{
 }
 
 // nativeReadyTools lists tools wired end-to-end in the native MyGo desktop UI.
-// Slice 1 ships Image Convert end-to-end; other tools show a clear placeholder.
+// Slice 1 shipped Image Convert; Slice 2 adds PDF Merge, Video Compress, and
+// JSON/YAML/CSV/XML formatting & conversion.
 var nativeReadyTools = map[string]bool{
-	"image-convert": true,
+	"image-convert":  true,
+	"pdf-merge":      true,
+	"video-compress": true,
+	"json-format":    true,
+	"data-convert":   true,
 }
 
 // DefaultFavorites are the initial pinned tools matching design/v1/screens_home.py.

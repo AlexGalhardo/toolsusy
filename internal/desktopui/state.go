@@ -23,7 +23,10 @@ import (
 // tests.
 type Host interface {
 	PickImages() ([]string, error)
+	PickPDFs() ([]string, error)
+	PickMedia() ([]string, error)
 	PickDirectory(initial string) (string, error)
+	SaveFile(defaultName string) (string, error)
 	OpenFolder(path string) error
 	ToggleFullScreen() bool
 	IsFullScreen() bool
@@ -36,7 +39,10 @@ type NoopHost struct {
 }
 
 func (*NoopHost) PickImages() ([]string, error)        { return nil, nil }
+func (*NoopHost) PickPDFs() ([]string, error)          { return nil, nil }
+func (*NoopHost) PickMedia() ([]string, error)         { return nil, nil }
 func (*NoopHost) PickDirectory(string) (string, error) { return "", nil }
+func (*NoopHost) SaveFile(string) (string, error)      { return "", nil }
 func (*NoopHost) OpenFolder(string) error              { return nil }
 func (h *NoopHost) ToggleFullScreen() bool             { h.fullScreen = !h.fullScreen; return h.fullScreen }
 func (h *NoopHost) IsFullScreen() bool                 { return h.fullScreen }
@@ -46,10 +52,17 @@ func (*NoopHost) SetWindowTitle(string)                {}
 type Route string
 
 const (
-	RouteHome         Route = "home"
-	RouteImageConvert Route = "image-convert"
-	RouteHistory      Route = "history"
-	RouteComingSoon   Route = "coming-soon"
+	RouteHome          Route = "home"
+	RouteImageConvert  Route = "image-convert"
+	RouteDataTool      Route = "data-tool"
+	RoutePDFMerge      Route = "pdf-merge"
+	RouteVideoCompress Route = "video-compress"
+	RouteHistory       Route = "history"
+	RouteLearn         Route = "learn"
+	RouteAssistants    Route = "assistants"
+	RouteChangelog     Route = "changelog"
+	RouteSettings      Route = "settings"
+	RouteComingSoon    Route = "coming-soon"
 )
 
 // AuthMode chooses between first-run account creation and sign-in.
@@ -102,9 +115,13 @@ type App struct {
 	catalog []ToolEntry
 
 	// Appearance & Shell signals
-	Dark       *ui.Signal[bool]
-	Rail       *ui.Signal[bool]
-	FullScreen *ui.Signal[bool]
+	Dark                *ui.Signal[bool]
+	ThemeMode           *ui.Signal[ThemeMode]
+	Language            *ui.Signal[string]
+	CoreBudgetSig       *ui.Signal[float64]
+	CheckUpdatesAtStart *ui.Signal[bool]
+	Rail                *ui.Signal[bool]
+	FullScreen          *ui.Signal[bool]
 
 	// Auth signals
 	SignedIn         *ui.Signal[bool]
@@ -153,6 +170,46 @@ type App struct {
 	BatchSummary  *ui.Signal[string]
 	BatchDetail   *ui.Signal[string]
 
+	// History filter signals
+	HistoryFilter *ui.Signal[int]
+	HistorySearch *ui.Signal[string]
+
+	// Data / JSON / YAML / CSV / XML tool signals
+	DataInput     *ui.Signal[string]
+	DataFrom      *ui.Signal[string]
+	DataTo        *ui.Signal[string]
+	DataIndentIdx *ui.Signal[int]
+	DataSortKeys  *ui.Signal[bool]
+	DataNotice    *ui.Signal[string]
+
+	// PDF Merge workbench signals
+	PDFStatus     *ui.Signal[BatchStatus]
+	PDFFiles      *ui.Signal[[]QueuedPDF]
+	PDFPathDraft  *ui.Signal[string]
+	PDFError      *ui.Signal[string]
+	PDFDropHover  *ui.Signal[bool]
+	PDFOutputName *ui.Signal[string]
+	PDFProgress   *ui.Signal[float64]
+	PDFActiveCore *ui.Signal[int]
+	PDFResult     *ui.Signal[PDFMergeOutcome]
+
+	// Video & Audio Compress workbench signals
+	VideoStatus     *ui.Signal[BatchStatus]
+	VideoFiles      *ui.Signal[[]QueuedMedia]
+	VideoPathDraft  *ui.Signal[string]
+	VideoError      *ui.Signal[string]
+	VideoDropHover  *ui.Signal[bool]
+	VideoPreset     *ui.Signal[string]
+	VideoProgress   *ui.Signal[float64]
+	VideoActiveCore *ui.Signal[int]
+	VideoSummary    *ui.Signal[string]
+	VideoDetail     *ui.Signal[string]
+
+	// Learn, Assistants & Changelog signals
+	LearnArticleIdx  *ui.Signal[int]
+	AssistantsCopied *ui.Signal[string]
+	ChangelogEntries []ChangelogRelease
+
 	TotalCores int
 	MaxCores   int
 
@@ -160,10 +217,12 @@ type App struct {
 	formatLabels    []string
 
 	// Batch cancellation & UI dispatch synchronization
-	mu        sync.Mutex
-	nextID    int
-	uiCtx     *ui.Context
-	runCancel context.CancelFunc
+	mu          sync.Mutex
+	nextID      int
+	uiCtx       *ui.Context
+	runCancel   context.CancelFunc
+	pdfCancel   context.CancelFunc
+	videoCancel context.CancelFunc
 }
 
 // NewApp constructs the reactive desktop UI state from a booted Backend and
@@ -209,15 +268,36 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 	}
 
 	maxCores, totalCores := DefaultCoreBudget()
+	if prefs.CoreBudget >= 1 && prefs.CoreBudget <= totalCores {
+		maxCores = prefs.CoreBudget
+	}
+
+	themeMode := prefs.ThemeMode
+	if themeMode == "" {
+		if prefs.Dark {
+			themeMode = ThemeDark
+		} else {
+			themeMode = ThemeLight
+		}
+	}
+
+	lang := prefs.Language
+	if lang == "" {
+		lang = "English"
+	}
 
 	a := &App{
 		backend: backend,
 		host:    host,
 		catalog: LoadCatalog(),
 
-		Dark:       ui.NewSignal(prefs.Dark),
-		Rail:       ui.NewSignal(false),
-		FullScreen: ui.NewSignal(host.IsFullScreen()),
+		Dark:                ui.NewSignal(prefs.Dark),
+		ThemeMode:           ui.NewSignal(themeMode),
+		Language:            ui.NewSignal(lang),
+		CoreBudgetSig:       ui.NewSignal(float64(maxCores)),
+		CheckUpdatesAtStart: ui.NewSignal(prefs.CheckUpdatesAtStart),
+		Rail:                ui.NewSignal(false),
+		FullScreen:          ui.NewSignal(host.IsFullScreen()),
 
 		SignedIn:         ui.NewSignal(signedIn),
 		AuthMode:         ui.NewSignal(authMode),
@@ -263,6 +343,41 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		BatchSummary:  ui.NewSignal(""),
 		BatchDetail:   ui.NewSignal(""),
 
+		HistoryFilter: ui.NewSignal(0),
+		HistorySearch: ui.NewSignal(""),
+
+		DataInput:     ui.NewSignal(DefaultSampleJSON),
+		DataFrom:      ui.NewSignal(string(DataJSON)),
+		DataTo:        ui.NewSignal(string(DataJSON)),
+		DataIndentIdx: ui.NewSignal(int(Indent2Spaces)),
+		DataSortKeys:  ui.NewSignal(true),
+		DataNotice:    ui.NewSignal(""),
+
+		PDFStatus:     ui.NewSignal(BatchEmpty),
+		PDFFiles:      ui.NewSignalFunc([]QueuedPDF(nil), nil),
+		PDFPathDraft:  ui.NewSignal(""),
+		PDFError:      ui.NewSignal(""),
+		PDFDropHover:  ui.NewSignal(false),
+		PDFOutputName: ui.NewSignal("merged"),
+		PDFProgress:   ui.NewSignal(0.0),
+		PDFActiveCore: ui.NewSignal(0),
+		PDFResult:     ui.NewSignal(PDFMergeOutcome{}),
+
+		VideoStatus:     ui.NewSignal(BatchEmpty),
+		VideoFiles:      ui.NewSignalFunc([]QueuedMedia(nil), nil),
+		VideoPathDraft:  ui.NewSignal(""),
+		VideoError:      ui.NewSignal(""),
+		VideoDropHover:  ui.NewSignal(false),
+		VideoPreset:     ui.NewSignal(string(PresetBalanced)),
+		VideoProgress:   ui.NewSignal(0.0),
+		VideoActiveCore: ui.NewSignal(0),
+		VideoSummary:    ui.NewSignal(""),
+		VideoDetail:     ui.NewSignal(""),
+
+		LearnArticleIdx:  ui.NewSignal(0),
+		AssistantsCopied: ui.NewSignal(""),
+		ChangelogEntries: LoadChangelog(),
+
 		TotalCores:      totalCores,
 		MaxCores:        maxCores,
 		writableFormats: writable,
@@ -277,8 +392,42 @@ func (a *App) Version() string { return a.backend.Version() }
 
 // SetThemeDark switches between Cobalt + Route Dark and Light themes.
 func (a *App) SetThemeDark(dark bool) {
-	a.Dark.Set(dark)
-	_ = a.backend.SetDarkTheme(dark)
+	if dark {
+		a.SetThemeMode(ThemeDark)
+	} else {
+		a.SetThemeMode(ThemeLight)
+	}
+}
+
+// SetThemeMode switches between Light, Dark, and System appearance modes.
+func (a *App) SetThemeMode(mode ThemeMode) {
+	a.ThemeMode.Set(mode)
+	if mode == ThemeLight {
+		a.Dark.Set(false)
+	} else if mode == ThemeDark {
+		a.Dark.Set(true)
+	}
+	_ = a.backend.SetThemeMode(mode)
+}
+
+// SetLanguage updates and persists the preferred UI language.
+func (a *App) SetLanguage(lang string) {
+	a.Language.Set(lang)
+	_ = a.backend.SetLanguage(lang)
+}
+
+// SetCoreBudget updates and persists the CPU core count for parallel batches.
+func (a *App) SetCoreBudget(n int) {
+	n = min(max(n, 1), a.TotalCores)
+	a.MaxCores = n
+	a.CoreBudgetSig.Set(float64(n))
+	_ = a.backend.SetCoreBudget(n)
+}
+
+// SetCheckUpdatesAtStart updates and persists the startup update check toggle.
+func (a *App) SetCheckUpdatesAtStart(on bool) {
+	a.CheckUpdatesAtStart.Set(on)
+	_ = a.backend.SetCheckUpdatesAtStart(on)
 }
 
 // ToggleTheme flips dark/light mode.
@@ -353,6 +502,8 @@ func (a *App) SubmitAuth() {
 // SignOut returns to the Sign In screen and clears any remembered session.
 func (a *App) SignOut() {
 	a.CancelBatch()
+	a.CancelPDFMerge()
+	a.CancelVideoCompress()
 	_ = a.backend.SignOut()
 	a.SignedIn.Set(false)
 	a.AuthMode.Set(AuthSignIn)
@@ -371,12 +522,33 @@ func (a *App) OpenHome(categoryGroup, navKey string) {
 	a.SelectedCategory.Set(categoryGroup)
 }
 
-// OpenTool opens a catalog tool by slug (Image Convert runs end-to-end; other
-// tools open a clear "Coming soon in native UI" view for Slice 2+).
+// OpenTool opens a catalog tool by slug (Image Convert, PDF Merge, Video Compress,
+// and JSON/YAML/CSV/XML run natively; other tools open a clear placeholder).
 func (a *App) OpenTool(slug string) {
-	if slug == "image-convert" {
+	switch slug {
+	case "image-convert":
 		a.ActiveRoute.Set(RouteImageConvert)
 		a.ActiveNav.Set("images")
+		return
+	case "pdf-merge":
+		a.ActiveRoute.Set(RoutePDFMerge)
+		a.ActiveNav.Set("pdf")
+		return
+	case "video-compress":
+		a.ActiveRoute.Set(RouteVideoCompress)
+		a.ActiveNav.Set("media")
+		return
+	case "json-format":
+		a.DataFrom.Set(string(DataJSON))
+		a.DataTo.Set(string(DataJSON))
+		a.ActiveRoute.Set(RouteDataTool)
+		a.ActiveNav.Set("dev")
+		return
+	case "data-convert":
+		a.DataFrom.Set(string(DataJSON))
+		a.DataTo.Set(string(DataYAML))
+		a.ActiveRoute.Set(RouteDataTool)
+		a.ActiveNav.Set("dev")
 		return
 	}
 
@@ -394,10 +566,34 @@ func (a *App) OpenTool(slug string) {
 	a.OpenComingSoon(entry.Name, entry.Title, detail, navKeyForGroup(entry.Group, entry.Name))
 }
 
-// OpenHistory opens the recent conversion history screen.
+// OpenHistory opens the Queue & history screen.
 func (a *App) OpenHistory() {
 	a.ActiveRoute.Set(RouteHistory)
 	a.ActiveNav.Set("history")
+}
+
+// OpenLearn opens the offline Learn guides screen.
+func (a *App) OpenLearn() {
+	a.ActiveRoute.Set(RouteLearn)
+	a.ActiveNav.Set("learn")
+}
+
+// OpenAssistants opens the Assistants (MCP) setup screen.
+func (a *App) OpenAssistants() {
+	a.ActiveRoute.Set(RouteAssistants)
+	a.ActiveNav.Set("assistants")
+}
+
+// OpenChangelog opens the Changelog screen.
+func (a *App) OpenChangelog() {
+	a.ActiveRoute.Set(RouteChangelog)
+	a.ActiveNav.Set("changelog")
+}
+
+// OpenSettings opens the Settings screen.
+func (a *App) OpenSettings() {
+	a.ActiveRoute.Set(RouteSettings)
+	a.ActiveNav.Set("settings")
 }
 
 // OpenComingSoon opens a clean Slice-2 placeholder screen.
@@ -856,6 +1052,8 @@ func (a *App) StartBatch(retryOnly bool) {
 				Name:      runName,
 				Tool:      "Convert to " + targetLabel,
 				ToolName:  "image-convert",
+				RouteSrc:  firstImageTag(toRun),
+				RouteDst:  strings.ToUpper(targetLabel),
 				Detail:    a.BatchDetail.Peek(),
 				OutputDir: outputDir,
 				Success:   failCount == 0 && !cancelled,

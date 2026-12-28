@@ -4,24 +4,32 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
 	"github.com/AlexGalhardo/transylo/internal/detect"
+	"github.com/AlexGalhardo/transylo/internal/pdf"
 )
 
 type fakeHost struct {
 	pickedImages []string
+	pickedPDFs   []string
+	pickedMedia  []string
 	pickedDir    string
+	savedPath    string
 	openedDirs   []string
 	fullScreen   bool
 	title        string
 }
 
 func (h *fakeHost) PickImages() ([]string, error)        { return h.pickedImages, nil }
+func (h *fakeHost) PickPDFs() ([]string, error)          { return h.pickedPDFs, nil }
+func (h *fakeHost) PickMedia() ([]string, error)         { return h.pickedMedia, nil }
 func (h *fakeHost) PickDirectory(string) (string, error) { return h.pickedDir, nil }
+func (h *fakeHost) SaveFile(string) (string, error)      { return h.savedPath, nil }
 func (h *fakeHost) OpenFolder(path string) error {
 	h.openedDirs = append(h.openedDirs, path)
 	return nil
@@ -117,11 +125,11 @@ func TestMyGoViewAuthHomeThemeAndImageConvertEndToEnd(t *testing.T) {
 	app.SearchQuery.Set("")
 	tt.Frame()
 
-	// 6. Opening a non-Slice-1 tool shows honest "Coming soon in native UI".
-	app.OpenTool("pdf-merge")
+	// 6. Opening a Slice-3 tool shows honest "Coming soon in native UI".
+	app.OpenTool("video-download")
 	tt.Frame()
 	if !tt.HasText("Coming soon in native UI") {
-		t.Fatalf("expected Coming soon view for pdf-merge, texts=%q", tt.Texts())
+		t.Fatalf("expected Coming soon view for video-download, texts=%q", tt.Texts())
 	}
 
 	// 7. Navigate to Image Convert and verify Empty -> Files -> Running -> Finished!
@@ -219,6 +227,219 @@ func TestMyGoViewAuthHomeThemeAndImageConvertEndToEnd(t *testing.T) {
 	}
 
 	// 9. Verify MyGo reactive hygiene: zero untracked reads, owned writes, or disposed memos!
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("MyGo untracked signal reads: %v", u)
+	}
+	if ow := tt.OwnedWrites(); len(ow) > 0 {
+		t.Errorf("MyGo owned writes: %v", ow)
+	}
+	if dm := tt.DisposedMemos(); len(dm) > 0 {
+		t.Errorf("MyGo disposed memos: %v", dm)
+	}
+}
+
+func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
+	ctx := context.Background()
+	dataDir := t.TempDir()
+	outDir := filepath.Join(t.TempDir(), "slice2-out")
+
+	// Wire a real internal/pdf.Engines backed by fakeQPDFRunner so PDF Merge runs end-to-end in UI.
+	qpdfRunner := &fakeQPDFRunner{}
+	pdfEng, err := pdf.NewEngines(staticPDFRegistry{pdf.EngineQPDF: "/usr/bin/qpdf"}, qpdfRunner)
+	if err != nil {
+		t.Fatalf("pdf.NewEngines: %v", err)
+	}
+
+	b, err := OpenBackend(ctx, BackendOptions{
+		DataDir:   dataDir,
+		Version:   "v0.11.0-test",
+		FastHash:  true,
+		PDFMerger: NewPDFMergerWithEngines(pdfEng, filepath.Join(dataDir, "work")),
+	})
+	if err != nil {
+		t.Fatalf("OpenBackend: %v", err)
+	}
+	t.Cleanup(func() { _ = b.Close(context.Background()) })
+
+	if _, err := b.CreateAccount(ctx, "Alex", "alex@example.com", "StrongPass!2026", "StrongPass!2026"); err != nil {
+		t.Fatalf("CreateAccount: %v", err)
+	}
+	if err := b.SetOutputDir(outDir); err != nil {
+		t.Fatalf("SetOutputDir: %v", err)
+	}
+
+	host := &fakeHost{}
+	app, err := NewApp(ctx, b, host)
+	if err != nil {
+		t.Fatalf("NewApp: %v", err)
+	}
+
+	tt := ui.NewTester(app.View, 1366, 840)
+	t.Cleanup(tt.Close)
+
+	// 1. Data / JSON / YAML / CSV / XML tool (valid + error + YAML conversion + Copy)
+	app.OpenTool("json-format")
+	tt.Frame()
+	if !tt.HasText("Valid JSON") {
+		t.Fatalf("expected Valid JSON badge, texts=%q", tt.Texts())
+	}
+	app.DataTo.Set(string(DataYAML))
+	tt.Frame()
+	if !tt.HasText("tool: image-convert") {
+		t.Fatalf("expected YAML conversion output, texts=%q", tt.Texts())
+	}
+	if err := tt.Click("Copy output"); err != nil {
+		t.Fatalf("click Copy output: %v", err)
+	}
+	if !strings.Contains(tt.Clipboard(), "tool: image-convert") {
+		t.Errorf("clipboard did not receive YAML output: %q", tt.Clipboard())
+	}
+	// Error state with exact line/column banner
+	app.DataFrom.Set(string(DataJSON))
+	app.DataTo.Set(string(DataJSON))
+	app.DataInput.Set("{\n  \"bad\": true,\n}")
+	tt.Frame()
+	if !tt.HasText("Invalid JSON: line 2") {
+		t.Fatalf("expected line 2 error badge, texts=%q", tt.Texts())
+	}
+
+	// 2. PDF Merge (empty -> add 2 PDFs -> reorder -> merge -> finished!)
+	app.OpenTool("pdf-merge")
+	tt.Frame()
+	if !tt.HasText("Drop PDFs here") {
+		t.Fatalf("expected PDF empty state, texts=%q", tt.Texts())
+	}
+	pdfDir := t.TempDir()
+	p1 := filepath.Join(pdfDir, "first.pdf")
+	p2 := filepath.Join(pdfDir, "second.pdf")
+	_ = os.WriteFile(p1, []byte(minimalPDF), 0o600)
+	_ = os.WriteFile(p2, []byte(minimalPDF), 0o600)
+	app.AddPDFPaths([]string{p1, p2})
+	tt.Frame()
+	if app.PDFStatus.Peek() != BatchFiles || !tt.HasText("2 PDFs") {
+		t.Fatalf("expected 2 PDFs queued, status=%q texts=%q", app.PDFStatus.Peek(), tt.Texts())
+	}
+	// Reorder second PDF up
+	app.MovePDF(1, -1)
+	tt.Frame()
+	if app.PDFFiles.Peek()[0].Info.Name != "second.pdf" {
+		t.Errorf("expected second.pdf moved to index 0, got %s", app.PDFFiles.Peek()[0].Info.Name)
+	}
+	if err := tt.Click("Merge PDFs"); err != nil {
+		t.Fatalf("click Merge PDFs: %v", err)
+	}
+	deadline := time.Now().Add(10 * time.Second)
+	for app.PDFStatus.Peek() == BatchRunning && time.Now().Before(deadline) {
+		tt.Frame()
+		time.Sleep(15 * time.Millisecond)
+	}
+	tt.Frame()
+	if app.PDFStatus.Peek() != BatchFinished || !tt.HasText("Merged into one PDF") {
+		t.Fatalf("PDFStatus = %q err=%q texts=%q", app.PDFStatus.Peek(), app.PDFError.Peek(), tt.Texts())
+	}
+
+	// 3. Video & Audio Compress (empty -> add WAV -> compress -> finished!)
+	app.OpenTool("video-compress")
+	tt.Frame()
+	if !tt.HasText("Drop videos or audio here") {
+		t.Fatalf("expected Video Compress empty state, texts=%q", tt.Texts())
+	}
+	wav := writeSeedWAV(t, t.TempDir(), "memo.wav")
+	app.AddMediaPaths([]string{wav})
+	tt.Frame()
+	if app.VideoStatus.Peek() != BatchFiles || !tt.HasText("memo.wav") {
+		t.Fatalf("expected memo.wav queued, status=%q err=%q", app.VideoStatus.Peek(), app.VideoError.Peek())
+	}
+	if b.Media().HasFFmpeg() && b.Media().HasMP3() {
+		if err := tt.Click("Compress media"); err != nil {
+			t.Fatalf("click Compress media: %v", err)
+		}
+		deadline = time.Now().Add(15 * time.Second)
+		for app.VideoStatus.Peek() == BatchRunning && time.Now().Before(deadline) {
+			tt.Frame()
+			time.Sleep(15 * time.Millisecond)
+		}
+		tt.Frame()
+		if app.VideoStatus.Peek() != BatchFinished {
+			t.Fatalf("VideoStatus = %q summary=%q detail=%q", app.VideoStatus.Peek(), app.VideoSummary.Peek(), app.VideoDetail.Peek())
+		}
+	}
+
+	// 4. Queue & History (shows recorded runs, filter & search, clear history)
+	if err := tt.Click("Queue & history"); err != nil {
+		t.Fatalf("click Queue & history: %v", err)
+	}
+	if !tt.HasText("Merge PDFs") {
+		t.Fatalf("expected recorded Merge PDFs in history, texts=%q", tt.Texts())
+	}
+	app.HistoryFilter.Set(2) // Failed
+	tt.Frame()
+	if !tt.HasText("No runs match that filter") {
+		t.Fatalf("expected empty failed filter, texts=%q", tt.Texts())
+	}
+	app.HistoryFilter.Set(0)
+	tt.Frame()
+	if err := tt.Click("Clear history"); err != nil {
+		t.Fatalf("click Clear history: %v", err)
+	}
+	if len(app.RecentRuns.Peek()) != 0 {
+		t.Errorf("expected history cleared, got %d items", len(app.RecentRuns.Peek()))
+	}
+
+	// 5. Learn screen (article switching + offline badge)
+	if err := tt.Click("Learn"); err != nil {
+		t.Fatalf("click Learn: %v", err)
+	}
+	if !tt.HasText("PNG, JPEG, WebP or AVIF?") {
+		t.Fatalf("expected first Learn article, texts=%q", tt.Texts())
+	}
+	if err := tt.Click("Why EXIF can reveal where you were"); err != nil {
+		t.Fatalf("click second Learn article: %v", err)
+	}
+	if !tt.HasText("GPS latitude") {
+		t.Fatalf("expected EXIF article body, texts=%q", tt.Texts())
+	}
+
+	// 6. Assistants / MCP screen (copyable transylo mcp config)
+	if err := tt.Click("Assistants"); err != nil {
+		t.Fatalf("click Assistants: %v", err)
+	}
+	if !tt.HasText("transylo") {
+		t.Fatalf("expected MCP config snippet, texts=%q", tt.Texts())
+	}
+	if err := tt.Click("Copy MCP config"); err != nil {
+		t.Fatalf("click Copy MCP config: %v", err)
+	}
+	if !strings.Contains(tt.Clipboard(), `"command": "transylo"`) {
+		t.Errorf("clipboard missing transylo mcp config: %q", tt.Clipboard())
+	}
+
+	// 7. Changelog screen
+	if err := tt.Click("Changelog"); err != nil {
+		t.Fatalf("click Changelog: %v", err)
+	}
+	if !tt.HasText("v0.10.0") || !tt.HasText("Installed") {
+		t.Fatalf("expected real changelog entries, texts=%q", tt.Texts())
+	}
+
+	// 8. Settings screen (Theme System/Light/Dark, Language, CPU cores, Updates toggle)
+	if err := tt.Click("Settings"); err != nil {
+		t.Fatalf("click Settings: %v", err)
+	}
+	if !tt.HasText("CPU cores for parallel work") || !tt.HasText("Check for new releases at start") {
+		t.Fatalf("expected Settings cards, texts=%q", tt.Texts())
+	}
+	app.SetLanguage("Português (BR)")
+	app.SetThemeMode(ThemeSystem)
+	app.SetCoreBudget(1)
+	app.SetCheckUpdatesAtStart(true)
+	tt.Frame()
+	p := b.Prefs()
+	if p.Language != "Português (BR)" || p.ThemeMode != ThemeSystem || p.CoreBudget != 1 || !p.CheckUpdatesAtStart {
+		t.Errorf("settings did not persist: %+v", p)
+	}
+
+	// 9. Verify zero MyGo reactive hygiene issues across every Slice 2 screen!
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("MyGo untracked signal reads: %v", u)
 	}

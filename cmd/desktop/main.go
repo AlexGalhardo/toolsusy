@@ -136,6 +136,39 @@ func (h *mygoHost) PickImages() ([]string, error) {
 	})
 }
 
+func (h *mygoHost) PickPDFs() ([]string, error) {
+	return mygo.Dialog.Open(mygo.OpenDialogOptions{
+		Parent:   h.window(),
+		Title:    "Choose PDFs",
+		Multiple: true,
+		Filters: []mygo.FileFilter{
+			{Name: "PDF Documents", Extensions: []string{"pdf"}},
+		},
+	})
+}
+
+func (h *mygoHost) PickMedia() ([]string, error) {
+	return mygo.Dialog.Open(mygo.OpenDialogOptions{
+		Parent:   h.window(),
+		Title:    "Choose videos or audio",
+		Multiple: true,
+		Filters: []mygo.FileFilter{
+			{
+				Name:       "Video & Audio",
+				Extensions: []string{"mp4", "webm", "mkv", "mov", "avi", "mp3", "wav", "flac", "ogg", "aac", "m4a"},
+			},
+		},
+	})
+}
+
+func (h *mygoHost) SaveFile(defaultName string) (string, error) {
+	return mygo.Dialog.Save(mygo.SaveDialogOptions{
+		Parent:      h.window(),
+		Title:       "Save file",
+		DefaultPath: defaultName,
+	})
+}
+
 func (h *mygoHost) PickDirectory(initial string) (string, error) {
 	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 		Parent:      h.window(),

@@ -119,6 +119,18 @@ func TestPrefsPersistAcrossReopen(t *testing.T) {
 	if err := b1.SetDarkTheme(false); err != nil {
 		t.Fatalf("SetDarkTheme: %v", err)
 	}
+	if err := b1.SetThemeMode(ThemeSystem); err != nil {
+		t.Fatalf("SetThemeMode: %v", err)
+	}
+	if err := b1.SetLanguage("Español"); err != nil {
+		t.Fatalf("SetLanguage: %v", err)
+	}
+	if err := b1.SetCoreBudget(2); err != nil {
+		t.Fatalf("SetCoreBudget: %v", err)
+	}
+	if err := b1.SetCheckUpdatesAtStart(true); err != nil {
+		t.Fatalf("SetCheckUpdatesAtStart: %v", err)
+	}
 	if _, err := b1.ToggleFavorite("pdf-split"); err != nil {
 		t.Fatalf("ToggleFavorite: %v", err)
 	}
@@ -146,8 +158,17 @@ func TestPrefsPersistAcrossReopen(t *testing.T) {
 	t.Cleanup(func() { _ = b2.Close(context.Background()) })
 
 	p := b2.Prefs()
-	if p.Dark {
-		t.Error("expected light theme preference to persist")
+	if p.ThemeMode != ThemeSystem {
+		t.Errorf("ThemeMode = %q, want system", p.ThemeMode)
+	}
+	if p.Language != "Español" {
+		t.Errorf("Language = %q, want Español", p.Language)
+	}
+	if p.CoreBudget != 2 {
+		t.Errorf("CoreBudget = %d, want 2", p.CoreBudget)
+	}
+	if !p.CheckUpdatesAtStart {
+		t.Error("expected CheckUpdatesAtStart=true to persist")
 	}
 	if p.OutputDir != dir {
 		t.Errorf("OutputDir = %q, want %q", p.OutputDir, dir)
@@ -157,6 +178,12 @@ func TestPrefsPersistAcrossReopen(t *testing.T) {
 	}
 	if len(p.RecentRuns) != 1 || p.RecentRuns[0].Name != "photo.png" {
 		t.Errorf("unexpected persisted RecentRuns: %+v", p.RecentRuns)
+	}
+	if err := b2.ClearRecentRuns(); err != nil {
+		t.Fatalf("ClearRecentRuns: %v", err)
+	}
+	if len(b2.Prefs().RecentRuns) != 0 {
+		t.Error("expected RecentRuns cleared")
 	}
 }
 
