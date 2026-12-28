@@ -12,7 +12,7 @@
 <a href="https://github.com/AlexGalhardo/transylo/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AlexGalhardo/transylo/ci.yml?branch=main&label=tests" alt="Tests"></a>
 <a href="https://github.com/AlexGalhardo/transylo/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/AlexGalhardo/transylo/release.yml?label=ci%2Fcd" alt="CI/CD"></a>
 <a href="https://github.com/AlexGalhardo/transylo/releases"><img src="https://img.shields.io/github/v/release/AlexGalhardo/transylo?include_prereleases&label=version" alt="Version"></a>
-<a href="go.mod"><img src="https://img.shields.io/badge/go-1.27.4-00ADD8?logo=go&logoColor=white" alt="Go 1.27.4"></a>
+<a href="go.mod"><img src="https://img.shields.io/badge/go-1.27.5-00ADD8?logo=go&logoColor=white" alt="Go 1.27.5"></a>
 <a href="LICENSE.md"><img src="https://img.shields.io/github/license/AlexGalhardo/transylo" alt="License"></a>
 <a href="https://scorecard.dev/viewer/?uri=github.com/AlexGalhardo/transylo"><img src="https://img.shields.io/ossf-scorecard/github.com/AlexGalhardo/transylo?label=openssf%20scorecard" alt="OpenSSF Scorecard"></a>
 
