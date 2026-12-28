@@ -16,23 +16,27 @@ var (
 
 func (a *App) settingsView() {
 	a.pageHeader(
-		"Settings",
-		"Settings",
-		"Saved as you change them, in your local Transylo profile.",
+		a.t("settings.crumb"),
+		a.t("settings.title"),
+		a.t("settings.subtitle"),
 		nil,
 	)
 
 	themeIdx := ui.NewSignal(themeModeIndex(a.ThemeMode.Peek()))
 	ui.Watch(themeIdx.Get, func(idx, _ int) {
 		if idx >= 0 && idx < len(settingsThemes) {
-			a.SetThemeMode(settingsThemes[idx])
+			if target := settingsThemes[idx]; target != a.ThemeMode.Peek() {
+				a.SetThemeMode(target)
+			}
 		}
 	})
 
 	langIdx := ui.NewSignal(languageIndex(a.Language.Peek()))
 	ui.Watch(langIdx.Get, func(idx, _ int) {
 		if idx >= 0 && idx < len(settingsLanguages) {
-			a.SetLanguage(settingsLanguages[idx])
+			if target := settingsLanguages[idx]; ParseLocale(target) != a.localePeek() {
+				a.SetLanguage(target)
+			}
 		}
 	})
 
@@ -45,7 +49,9 @@ func (a *App) settingsView() {
 	})
 
 	ui.Watch(a.CheckUpdatesAtStart.Get, func(on, _ bool) {
-		_ = a.backend.SetCheckUpdatesAtStart(on)
+		if on != a.backend.Prefs().CheckUpdatesAtStart {
+			_ = a.backend.SetCheckUpdatesAtStart(on)
+		}
 	})
 
 	dbName, dbSize := a.backend.DatabaseStats()
@@ -54,53 +60,57 @@ func (a *App) settingsView() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(16), s.Align(s.Start), s.Wrap(true)).Children(func() {
 			// Column 1: Appearance, Language, CPU Cores
 			ui.Column().Style(s.Grow(1), s.MinWidth(320), s.Gap(16)).Children(func() {
-				settingsCard(iconSun, "Theme", func() {
-					ui.Segmented(themeIdx, "Light", "Dark", "System").FillEqually().Label("Theme mode")
-					ui.Text("System follows your operating system appearance automatically. Also at the bottom of the sidebar.").Style(
+				settingsCard(iconSun, a.t("settings.theme_title"), func() {
+					ui.Segmented(themeIdx, a.t("settings.theme_light"), a.t("settings.theme_dark"), a.t("settings.theme_system")).
+						FillEqually().
+						Label(a.t("settings.theme_mode_label"))
+					ui.Text(a.t("settings.theme_hint")).Style(
 						s.FontSize(12),
 						s.TextColor(colorDim),
 						s.LineHeight(1.4),
 					)
 				})
 
-				settingsCard(iconLanguages, "Language", func() {
-					ui.Segmented(langIdx, "Português (BR)", "English", "Español").FillEqually().Label("Interface language")
-					ui.Text("Your choice is saved. The app itself is still in English only.").Style(
+				settingsCard(iconLanguages, a.t("settings.language_title"), func() {
+					ui.Segmented(langIdx, "Português (BR)", "English", "Español").
+						FillEqually().
+						Label(a.t("settings.language_label"))
+					ui.Text(a.t("settings.language_hint")).Style(
 						s.FontSize(12),
 						s.TextColor(colorDim),
 						s.LineHeight(1.4),
 					)
 				})
 
-				settingsCard(iconCPU, "CPU cores for parallel work", func() {
+				settingsCard(iconCPU, a.t("settings.cores_title"), func() {
 					ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
 						ui.Text(func() string {
 							n := int(math.Round(a.CoreBudgetSig.Get()))
-							return fmt.Sprintf("%d of %d cores", n, a.TotalCores)
+							return a.t("settings.cores_of_total", n, a.TotalCores)
 						}).Style(s.FontSize(18), s.FontWeight(s.Bold), s.TextColor(colorText))
 
 						ui.Text(func() string {
 							n := int(math.Round(a.CoreBudgetSig.Get()))
 							left := max(a.TotalCores-n, 0)
-							return fmt.Sprintf("%d left for the rest of the computer", left)
+							return a.t("settings.cores_left", left)
 						}).Style(s.FontSize(12), s.TextColor(colorMuted))
 					})
 
 					if a.TotalCores > 1 {
 						ui.StepSlider(a.CoreBudgetSig, 1, float64(a.TotalCores), 1).
-							Label("CPU core budget").
+							Label(a.t("settings.cores_slider_label")).
 							Style(s.Width(s.Fill))
 					}
 
-					CoreMeter(func() int { return int(math.Round(a.CoreBudgetSig.Get())) }, a.TotalCores)
+					a.coreMeter(func() int { return int(math.Round(a.CoreBudgetSig.Get())) }, a.TotalCores)
 				})
 			})
 
 			// Column 2: Folders, Updates, Account
 			ui.Column().Style(s.Grow(1), s.MinWidth(320), s.Gap(16)).Children(func() {
-				settingsCard(iconFolder, "Folders & database", func() {
+				settingsCard(iconFolder, a.t("settings.folders_title"), func() {
 					ui.Column().Style(s.Gap(6)).Children(func() {
-						ui.Text("Default output folder").Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
+						ui.Text(a.t("settings.output_folder_label")).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
 						ui.Row().Style(
 							s.Width(s.Fill),
 							s.Padding(8, 10),
@@ -114,8 +124,8 @@ func (a *App) settingsView() {
 						).Children(func() {
 							ui.Text(a.OutputDir).Style(styleMono, s.FontSize(12), s.TextColor(colorText), s.SingleLine(true), s.Grow(1))
 							ui.Row().Style(s.Gap(6), s.NoShrink(true)).Children(func() {
-								ActionButton("Change", iconFolder, "secondary", a.PickOutputDirAsync)
-								ActionButton("Open", iconFolderOpen, "quiet", a.OpenOutputFolder)
+								ActionButton(a.t("settings.change"), iconFolder, "secondary", a.PickOutputDirAsync)
+								ActionButton(a.t("settings.open"), iconFolderOpen, "quiet", a.OpenOutputFolder)
 							})
 						})
 					})
@@ -124,34 +134,34 @@ func (a *App) settingsView() {
 
 					ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
 						ui.Column().Style(s.Gap(2)).Children(func() {
-							ui.Text("Local SQLite database").Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
+							ui.Text(a.t("settings.local_db_label")).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
 							ui.Text(fmt.Sprintf("%s · SQLite · %s", dbName, FormatBytes(dbSize))).Style(styleMono, s.FontSize(12), s.TextColor(colorText))
 						})
-						StateTag("Local only", ToneOk, iconLock)
+						StateTag(a.t("settings.local_only"), ToneOk, iconLock)
 					})
 				})
 
-				settingsCard(iconRefresh, "Updates", func() {
+				settingsCard(iconRefresh, a.t("settings.updates_title"), func() {
 					ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
 						ui.Column().Style(s.Gap(2)).Children(func() {
-							ui.Text(a.Version()+" installed").Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
-							ui.Text("Automatic updates are not available yet.").Style(s.FontSize(12), s.TextColor(colorDim))
+							ui.Text(a.t("settings.version_installed", a.Version())).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
+							ui.Text(a.t("settings.auto_updates_unavailable")).Style(s.FontSize(12), s.TextColor(colorDim))
 						})
-						ActionButton("Changelog", iconSparkles, "secondary", a.OpenChangelog)
+						ActionButton(a.t("settings.changelog"), iconSparkles, "secondary", a.OpenChangelog)
 					})
 
 					ui.Divider().Style(s.Background(colorLine))
 
 					ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
 						ui.Column().Style(s.Gap(2), s.Grow(1)).Children(func() {
-							ui.Text("Check for new releases at start").Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
-							ui.Text("Asks GitHub for the latest release. Nothing else is sent.").Style(s.FontSize(12), s.TextColor(colorDim))
+							ui.Text(a.t("settings.check_updates_title")).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
+							ui.Text(a.t("settings.check_updates_hint")).Style(s.FontSize(12), s.TextColor(colorDim))
 						})
-						ui.Switch(a.CheckUpdatesAtStart, "").Label("Check for new releases at start")
+						ui.Switch(a.CheckUpdatesAtStart, "").Label(a.t("settings.check_updates_title"))
 					})
 				})
 
-				settingsCard(iconShieldCheck, "Account", func() {
+				settingsCard(iconShieldCheck, a.t("settings.account_title"), func() {
 					ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center), s.Gap(12)).Children(func() {
 						ui.Row().Style(s.Gap(12), s.Align(s.Center), s.MinWidth(0), s.Grow(1)).Children(func() {
 							ui.Box().Style(
@@ -179,9 +189,9 @@ func (a *App) settingsView() {
 							})
 						})
 
-						ActionButton("Sign out", iconLogOut, "danger", a.SignOut)
+						ActionButton(a.t("shell.sign_out"), iconLogOut, "danger", a.SignOut)
 					})
-					ui.Text("Two-factor authentication and backup codes are not available yet.").Style(
+					ui.Text(a.t("settings.twofa_unavailable")).Style(
 						s.FontSize(12),
 						s.TextColor(colorDim),
 					)
@@ -213,10 +223,10 @@ func themeModeIndex(m ThemeMode) int {
 }
 
 func languageIndex(lang string) int {
-	switch lang {
-	case "Português (BR)":
+	switch ParseLocale(lang) {
+	case LocalePTBR:
 		return 0
-	case "Español":
+	case LocaleES:
 		return 2
 	default:
 		return 1

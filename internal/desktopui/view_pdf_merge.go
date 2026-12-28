@@ -9,11 +9,11 @@ import (
 
 func (a *App) pdfMergeView() {
 	a.pageHeader(
-		"PDF tools  /  Merge PDFs",
-		"Merge PDFs",
-		"Joins several PDFs into one, in the order you arrange them.",
+		a.t("pdf.crumb"),
+		a.t("pdf.title"),
+		a.t("pdf.subtitle"),
 		func() {
-			ui.Button("").Label("Toggle PDF favourite").Style(styleSecondaryBtn).OnClick(func() {
+			ui.Button("").Label(a.t("pdf.toggle_favourite")).Style(styleSecondaryBtn).OnClick(func() {
 				a.ToggleFavorite("pdf-merge")
 			}).Children(func() {
 				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
@@ -30,9 +30,9 @@ func (a *App) pdfMergeView() {
 					}))
 					ui.Text(func() string {
 						if a.IsFavorite("pdf-merge") {
-							return "Favourited"
+							return a.t("common.favourited")
 						}
-						return "Favourite"
+						return a.t("common.favourite")
 					}).Style(s.FontSize(13), s.FontWeight(s.Semibold))
 				})
 			})
@@ -80,7 +80,7 @@ func (a *App) pdfFilesPanel() {
 						ui.Icon(iconCircleAlert).Style(s.Width(15), s.Height(15), s.TextColor(colorDanger), s.NoShrink(true))
 						ui.Text(a.PDFError).Style(s.FontSize(12), s.TextColor(colorDanger))
 					})
-					ui.Button("").Label("Dismiss PDF error").Style(styleIconBtn, s.Padding(3)).OnClick(func() {
+					ui.Button("").Label(a.t("pdf.dismiss_error")).Style(styleIconBtn, s.Padding(3)).OnClick(func() {
 						a.PDFError.Set("")
 					}).Children(func() {
 						ui.Icon(iconX).Style(s.Width(14), s.Height(14), s.TextColor(colorDanger))
@@ -128,19 +128,19 @@ func (a *App) pdfEmptyZone() {
 			).Children(func() {
 				ui.Icon(iconCombine).Style(s.Width(28), s.Height(28), s.TextColor(colorAccent))
 			})
-			ui.Text("Drop PDFs here").Style(s.FontSize(19), s.FontWeight(s.Bold), s.TextColor(colorText))
-			ui.Text("Two or more PDF files — validated from magic bytes and %PDF- header").Style(
+			ui.Text(a.t("pdf.drop_title")).Style(s.FontSize(19), s.FontWeight(s.Bold), s.TextColor(colorText))
+			ui.Text(a.t("pdf.drop_subtitle")).Style(
 				s.FontSize(13),
 				s.TextColor(colorMuted),
 				s.TextAlign(s.Center),
 			)
-			ActionButton("Choose PDFs", iconFolderOpen, "secondary", a.PickPDFsAsync)
+			ActionButton(a.t("pdf.choose_pdfs"), iconFolderOpen, "secondary", a.PickPDFsAsync)
 
 			ui.Row().Style(s.Width(s.Fill), s.MaxWidth(440), s.Gap(8), s.Align(s.Center)).Children(func() {
 				ui.TextInput(a.PDFPathDraft).
-					Placeholder("Or paste a PDF file path and press Enter").
+					Placeholder(a.t("pdf.path_placeholder")).
 					OnSubmit(a.AddPDFPathFromDraft).
-					Label("PDF file path").
+					Label(a.t("pdf.path_label")).
 					Style(
 						s.Grow(1),
 						s.Padding(7, 10),
@@ -151,12 +151,12 @@ func (a *App) pdfEmptyZone() {
 						s.TextColor(colorText),
 						s.FontSize(12),
 					)
-				ActionButton("Add PDF path", iconPlus, "secondary", a.AddPDFPathFromDraft)
+				ActionButton(a.t("pdf.add_path"), iconPlus, "secondary", a.AddPDFPathFromDraft)
 			})
 
 			ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Padding(6, 0, 0, 0)).Children(func() {
 				ui.Icon(iconLock).Style(s.Width(13), s.Height(13), s.TextColor(colorDim))
-				ui.Text("Files stay on this computer").Style(s.FontSize(12), s.TextColor(colorDim))
+				ui.Text(a.t("common.files_stay_local")).Style(s.FontSize(12), s.TextColor(colorDim))
 			})
 		})
 	})
@@ -183,16 +183,16 @@ func (a *App) pdfListZone(status BatchStatus) {
 				files := a.PDFFiles.Get()
 				switch status {
 				case BatchRunning:
-					return "Merging PDFs"
+					return a.t("pdf.merging")
 				case BatchFinished:
-					return "Merged into one PDF"
+					return a.t("pdf.merged_title")
 				case BatchError:
-					return "The merge did not finish"
+					return a.t("pdf.merge_failed_title")
 				default:
 					if len(files) == 1 {
-						return "1 PDF"
+						return a.t("pdf.one_pdf")
 					}
-					return fmt.Sprintf("%d PDFs", len(files))
+					return a.t("pdf.many_pdfs", len(files))
 				}
 			}).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(colorText))
 
@@ -204,8 +204,11 @@ func (a *App) pdfListZone(status BatchStatus) {
 					totalBytes += f.Info.SizeBytes
 					totalPages += f.Info.Pages
 				}
-				if totalPages > 0 {
-					return fmt.Sprintf("%d pages · %s", totalPages, FormatBytes(totalBytes))
+				if totalPages == 1 {
+					return a.t("pdf.one_page_bytes", FormatBytes(totalBytes))
+				}
+				if totalPages > 1 {
+					return a.t("pdf.many_pages_bytes", totalPages, FormatBytes(totalBytes))
 				}
 				return FormatBytes(totalBytes)
 			}).Style(s.FontSize(12), s.TextColor(colorMuted))
@@ -213,10 +216,10 @@ func (a *App) pdfListZone(status BatchStatus) {
 
 		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			if status == BatchFiles || status == BatchError {
-				ActionButton("Add PDFs", iconPlus, "secondary", a.PickPDFsAsync)
+				ActionButton(a.t("pdf.add_pdfs"), iconPlus, "secondary", a.PickPDFsAsync)
 			}
 			if status != BatchRunning {
-				ActionButton("Clear", iconTrash, "quiet", a.ClearPDFs)
+				ActionButton(a.t("common.clear"), iconTrash, "quiet", a.ClearPDFs)
 			}
 		})
 	})
@@ -231,9 +234,9 @@ func (a *App) pdfListZone(status BatchStatus) {
 			s.BorderColor(colorLine),
 		).Children(func() {
 			ui.TextInput(a.PDFPathDraft).
-				Placeholder("Add another PDF by file path...").
+				Placeholder(a.t("pdf.add_another_placeholder")).
 				OnSubmit(a.AddPDFPathFromDraft).
-				Label("Add PDF path").
+				Label(a.t("pdf.add_another_label")).
 				Style(
 					s.Grow(1),
 					s.Padding(6, 10),
@@ -244,7 +247,7 @@ func (a *App) pdfListZone(status BatchStatus) {
 					s.TextColor(colorText),
 					s.FontSize(12),
 				)
-			ActionButton("Add PDF path", iconPlus, "secondary", a.AddPDFPathFromDraft)
+			ActionButton(a.t("pdf.add_path"), iconPlus, "secondary", a.AddPDFPathFromDraft)
 		})
 	}
 
@@ -259,7 +262,7 @@ func (a *App) pdfListZone(status BatchStatus) {
 				if status == BatchFiles {
 					ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Padding(8, 6)).Children(func() {
 						ui.Icon(iconInfo).Style(s.Width(14), s.Height(14), s.TextColor(colorDim))
-						ui.Text("Use the arrows to reorder. The order here is the order of the pages.").Style(
+						ui.Text(a.t("pdf.reorder_hint")).Style(
 							s.FontSize(12),
 							s.TextColor(colorDim),
 						)
@@ -294,14 +297,17 @@ func (a *App) pdfListZone(status BatchStatus) {
 								})
 								ui.Column().Style(s.Gap(2), s.MinWidth(0), s.Grow(1)).Children(func() {
 									ui.Text(res.OutputName).Style(s.FontSize(15), s.FontWeight(s.Bold), s.TextColor(colorText))
-									ui.Text(fmt.Sprintf("%d pages · %s · saved to %s",
-										res.Pages, FormatBytes(res.BytesOut), shortOutputDir(a.OutputDir.Get()))).Style(
+									detail := a.t("pdf.result_detail_no_pages", FormatBytes(res.BytesOut), shortOutputDir(a.OutputDir.Get()))
+									if res.Pages > 0 {
+										detail = a.t("pdf.result_detail_pages", res.Pages, FormatBytes(res.BytesOut), shortOutputDir(a.OutputDir.Get()))
+									}
+									ui.Text(detail).Style(
 										s.FontSize(12),
 										s.TextColor(colorMuted),
 									)
 								})
 							})
-							ActionButton("Open folder", iconFolderOpen, "secondary", a.OpenOutputFolder)
+							ActionButton(a.t("common.open_folder"), iconFolderOpen, "secondary", a.OpenOutputFolder)
 						})
 					}
 				}
@@ -339,12 +345,10 @@ func (a *App) pdfFileRow(index, total int, item QueuedPDF, status BatchStatus) {
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 				ui.Text(q.Info.Name).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText), s.SingleLine(true))
 				pageTxt := "PDF"
-				if q.Info.Pages > 0 {
-					unit := "pages"
-					if q.Info.Pages == 1 {
-						unit = "page"
-					}
-					pageTxt = fmt.Sprintf("PDF · %d %s", q.Info.Pages, unit)
+				if q.Info.Pages == 1 {
+					pageTxt = a.t("pdf.row_one_page")
+				} else if q.Info.Pages > 1 {
+					pageTxt = a.t("pdf.row_many_pages", q.Info.Pages)
 				}
 				ui.Text(pageTxt+" · "+FormatBytes(q.Info.SizeBytes)).Style(s.FontSize(12), s.TextColor(colorMuted))
 			})
@@ -353,17 +357,17 @@ func (a *App) pdfFileRow(index, total int, item QueuedPDF, status BatchStatus) {
 		ui.Row().Style(s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			switch status {
 			case BatchFiles, BatchError:
-				ui.Button("").Label(fmt.Sprintf("Move %s up", q.Info.Name)).Style(styleIconBtn).Disabled(idx == 0).OnClick(func() {
+				ui.Button("").Label(a.t("pdf.move_up", q.Info.Name)).Style(styleIconBtn).Disabled(idx == 0).OnClick(func() {
 					a.MovePDF(idx, -1)
 				}).Children(func() {
 					ui.Icon(iconArrowUp).Style(s.Width(14), s.Height(14))
 				})
-				ui.Button("").Label(fmt.Sprintf("Move %s down", q.Info.Name)).Style(styleIconBtn).Disabled(idx == total-1).OnClick(func() {
+				ui.Button("").Label(a.t("pdf.move_down", q.Info.Name)).Style(styleIconBtn).Disabled(idx == total-1).OnClick(func() {
 					a.MovePDF(idx, 1)
 				}).Children(func() {
 					ui.Icon(iconArrowDown).Style(s.Width(14), s.Height(14))
 				})
-				ui.Button("").Label("Remove " + q.Info.Name).Style(styleIconBtn).OnClick(func() {
+				ui.Button("").Label(a.t("common.remove_item", q.Info.Name)).Style(styleIconBtn).OnClick(func() {
 					a.RemovePDF(q.ID)
 				}).Children(func() {
 					ui.Icon(iconX).Style(s.Width(14), s.Height(14))
@@ -371,14 +375,14 @@ func (a *App) pdfFileRow(index, total int, item QueuedPDF, status BatchStatus) {
 			case BatchRunning:
 				switch q.Status {
 				case FileDone:
-					StateTag("Added", ToneOk, iconCheck)
+					StateTag(a.t("pdf.status_added"), ToneOk, iconCheck)
 				case FileRunning:
-					StateTag("Merging", ToneAccent, iconRefresh)
+					StateTag(a.t("pdf.status_merging"), ToneAccent, iconRefresh)
 				default:
-					StateTag("Waiting", ToneMuted, iconClock)
+					StateTag(a.t("common.waiting"), ToneMuted, iconClock)
 				}
 			case BatchFinished:
-				StateTag("Merged", ToneOk, iconCheck)
+				StateTag(a.t("pdf.status_merged"), ToneOk, iconCheck)
 			}
 		})
 	})
@@ -396,22 +400,22 @@ func (a *App) pdfOptionsPanel() {
 		s.Gap(14),
 	).Children(func() {
 		if !a.backend.PDFs().Available() {
-			EngineMissing("qpdf is not installed on this computer, so PDFs cannot be merged.")
+			a.engineMissing(a.t("pdf.engine_missing_reason"))
 		}
 
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
-			ui.Text("Options").Style(s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(colorText))
+			ui.Text(a.t("common.options")).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(colorText))
 			ui.Show(locked, func() {
-				StateTag("Locked while running", ToneMuted, iconLock)
+				StateTag(a.t("common.locked_while_running"), ToneMuted, iconLock)
 			})
 		})
 
 		ui.Column().Style(s.Gap(6)).Children(func() {
-			ui.Text("Name of the merged file").Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
+			ui.Text(a.t("pdf.output_name_label")).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
 			ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 				ui.TextInput(a.PDFOutputName).
 					Placeholder("merged").
-					Label("Merged PDF name").
+					Label(a.t("pdf.output_name_field")).
 					Disabled(locked).
 					Style(s.Grow(1), styleMono, s.Padding(7, 10), s.Radius(6))
 				ui.Text(".pdf").Style(styleMono, s.FontSize(12), s.TextColor(colorDim))
@@ -421,15 +425,15 @@ func (a *App) pdfOptionsPanel() {
 		ui.Divider().Style(s.Background(colorLine))
 
 		ui.Column().Style(s.Gap(8)).Children(func() {
-			ui.Text("What is kept").Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
+			ui.Text(a.t("pdf.what_is_kept")).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
 			for _, item := range []struct {
 				ok   bool
 				text string
 			}{
-				{true, "Every page, in the order of the list"},
-				{true, "The links of every document"},
-				{true, "The bookmarks of the first document"},
-				{false, "Bookmarks of the other documents"},
+				{true, a.t("pdf.kept_pages")},
+				{true, a.t("pdf.kept_links")},
+				{true, a.t("pdf.kept_first_bookmarks")},
+				{false, a.t("pdf.dropped_other_bookmarks")},
 			} {
 				it := item
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
@@ -446,6 +450,10 @@ func (a *App) pdfOptionsPanel() {
 		ui.Spacer()
 
 		// Honest engine status readout
+		engineLabel := a.backend.PDFs().EngineLabel()
+		if !a.backend.PDFs().Available() {
+			engineLabel = a.t("pdf.engine_not_installed")
+		}
 		ui.Row().Style(
 			s.Width(s.Fill),
 			s.Padding(8, 10),
@@ -456,8 +464,8 @@ func (a *App) pdfOptionsPanel() {
 			s.Justify(s.SpaceBetween),
 			s.Align(s.Center),
 		).Children(func() {
-			ui.Text("Engine").Style(s.FontSize(12), s.TextColor(colorDim))
-			ui.Text(a.backend.PDFs().EngineLabel()).Style(styleMono, s.FontSize(11), s.TextColor(colorMuted))
+			ui.Text(a.t("common.engine")).Style(s.FontSize(12), s.TextColor(colorDim))
+			ui.Text(engineLabel).Style(styleMono, s.FontSize(11), s.TextColor(colorMuted))
 		})
 	})
 }
@@ -473,28 +481,28 @@ func (a *App) pdfRunBar() {
 		s.NoShrink(true),
 	).Children(func() {
 		ui.Row().Style(s.Gap(14), s.Align(s.Center), s.Grow(1), s.MinWidth(0)).Children(func() {
-			CoreMeter(a.PDFActiveCore.Get, a.TotalCores)
+			a.coreMeter(a.PDFActiveCore.Get, a.TotalCores)
 			ui.Column().Style(s.Gap(2), s.MinWidth(0), s.Grow(1)).Children(func() {
 				ui.Text(func() string {
 					switch a.PDFStatus.Get() {
 					case BatchRunning:
-						return fmt.Sprintf("Using 1 of %d CPU cores", a.TotalCores)
+						return a.t("pdf.using_one_core", a.TotalCores)
 					case BatchFinished, BatchError:
-						return "All cores free"
+						return a.t("common.all_cores_free")
 					default:
-						return fmt.Sprintf("Merging uses 1 of %d CPU cores", a.TotalCores)
+						return a.t("pdf.will_use_one_core", a.TotalCores)
 					}
 				}).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
 
 				ui.Text(func() string {
-					return "Saves to " + shortOutputDir(a.OutputDir.Get())
+					return a.t("common.saves_to", shortOutputDir(a.OutputDir.Get()))
 				}).Style(s.FontSize(12), s.TextColor(colorMuted), s.SingleLine(true))
 			})
 		})
 
 		ui.Show(func() bool { return a.PDFStatus.Get() == BatchRunning }, func() {
 			ui.Row().Style(s.Gap(10), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				ui.ProgressBar(a.PDFProgress).Label("Merge progress").Style(s.Width(160), s.Height(6), s.Radius(3))
+				ui.ProgressBar(a.PDFProgress).Label(a.t("pdf.progress_label")).Style(s.Width(160), s.Height(6), s.Radius(3))
 				ui.Text(func() string {
 					return fmt.Sprintf("%.0f%%", a.PDFProgress.Get()*100)
 				}).Style(styleMono, s.FontSize(12), s.TextColor(colorText))
@@ -505,23 +513,23 @@ func (a *App) pdfRunBar() {
 			ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 				switch status {
 				case BatchEmpty:
-					ActionButton("Save to…", iconFolder, "secondary", a.PickOutputDirAsync)
-					ActionButton("Merge PDFs", iconCombine, "primary", nil).Disabled(true)
+					ActionButton(a.t("common.save_to"), iconFolder, "secondary", a.PickOutputDirAsync)
+					ActionButton(a.t("pdf.merge_action"), iconCombine, "primary", nil).Disabled(true)
 				case BatchFiles:
-					ActionButton("Save to…", iconFolder, "secondary", a.PickOutputDirAsync)
+					ActionButton(a.t("common.save_to"), iconFolder, "secondary", a.PickOutputDirAsync)
 					ReactiveActionButton(func() string {
 						n := len(a.PDFFiles.Get())
-						return fmt.Sprintf("Merge %d PDFs", n)
-					}, "Merge PDFs", iconCombine, "primary", a.StartPDFMerge).Disabled(func() bool {
+						return a.t("pdf.merge_count", n)
+					}, a.t("pdf.merge_action"), iconCombine, "primary", a.StartPDFMerge).Disabled(func() bool {
 						return len(a.PDFFiles.Get()) < 2
 					})
 				case BatchRunning:
-					ActionButton("Cancel", iconX, "danger", a.CancelPDFMerge)
+					ActionButton(a.t("common.cancel"), iconX, "danger", a.CancelPDFMerge)
 				case BatchFinished:
-					ActionButton("Merge more", iconPlus, "secondary", a.ClearPDFs)
-					ActionButton("Open folder", iconFolderOpen, "primary", a.OpenOutputFolder)
+					ActionButton(a.t("pdf.merge_more"), iconPlus, "secondary", a.ClearPDFs)
+					ActionButton(a.t("common.open_folder"), iconFolderOpen, "primary", a.OpenOutputFolder)
 				case BatchError:
-					ActionButton("Try again", iconRefresh, "primary", a.StartPDFMerge)
+					ActionButton(a.t("common.try_again"), iconRefresh, "primary", a.StartPDFMerge)
 				}
 			})
 		})

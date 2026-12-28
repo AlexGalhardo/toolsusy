@@ -536,7 +536,7 @@ func (a *App) Close(ctx context.Context) error {
 // SetOutputDir changes where the signed-in account's results are written.
 func (a *App) SetOutputDir(dir string) {
 	if err := a.backend.SetOutputDir(dir); err != nil {
-		a.AddError.Set("Could not save the output folder: " + err.Error())
+		a.AddError.Set(a.t("common.save_output_dir_failed", err.Error()))
 		return
 	}
 
@@ -643,7 +643,7 @@ func (a *App) SubmitAuth() {
 			a.AuthBusy.Set(false)
 
 			if err != nil {
-				a.AuthError.Set(authMessage(err))
+				a.AuthError.Set(a.authMessage(err))
 				return
 			}
 
@@ -657,17 +657,17 @@ func (a *App) SubmitAuth() {
 }
 
 // authMessage is what the sign-in screens say about a refused attempt.
-func authMessage(err error) string {
+func (a *App) authMessage(err error) string {
 	switch {
 	case errors.Is(err, ErrBadCredentials):
-		return "Invalid email or password."
+		return a.t("auth.err_bad_credentials")
 	case errors.Is(err, ErrAccountExists):
-		return "An account with that email already exists. Sign in instead."
+		return a.t("auth.err_account_exists")
 	}
 
 	if throttled, ok := errors.AsType[*ThrottledError](err); ok {
 		seconds := int(throttled.RetryAfter.Round(time.Second).Seconds())
-		return fmt.Sprintf("Too many attempts. Try again in %d seconds.", max(1, seconds))
+		return a.t("auth.err_throttled", max(1, seconds))
 	}
 
 	return err.Error()
@@ -694,7 +694,7 @@ func (a *App) SignOut() {
 	a.AuthMode.Set(AuthSignIn)
 
 	if err != nil {
-		a.AuthError.Set("Signed out, but the saved sign-in could not be removed: " + err.Error())
+		a.AuthError.Set(a.t("auth.err_sign_out_cleanup", err.Error()))
 	}
 }
 
@@ -740,13 +740,13 @@ func (a *App) OpenTool(slug string) {
 
 	entry, ok := a.FindTool(slug)
 	if !ok {
-		a.OpenComingSoon(slug, "Tool", "This tool will arrive in the next native desktop slice.", "home")
+		a.OpenComingSoon(slug, a.t("shell.tool_fallback_title"), a.t("shell.tool_fallback_detail"), "home")
 		return
 	}
 
-	detail := entry.Summary + " Full native UI support is planned for the next slice; the web app already runs it today."
+	detail := a.t("shell.tool_native_planned", entry.Summary)
 	if entry.Online {
-		detail = entry.Summary + " This tool requires internet access and will arrive in a future native slice."
+		detail = a.t("shell.tool_online_planned", entry.Summary)
 	}
 
 	a.OpenComingSoon(entry.Name, entry.Title, detail, navKeyForGroup(entry.Group, entry.Name))
@@ -838,7 +838,7 @@ func (a *App) PickImagesAsync() {
 	go func() {
 		paths, err := a.host.PickImages()
 		if err != nil {
-			post(func() { a.AddError.Set("Could not open file picker: " + err.Error()) })
+			post(func() { a.AddError.Set(a.t("image.picker_failed", err.Error())) })
 			return
 		}
 		if len(paths) == 0 {
@@ -1036,14 +1036,14 @@ func (a *App) BuildImageConvertOptions() (tools.ImageConvertOptions, error) {
 		if wStr != "" {
 			v, err := strconv.Atoi(wStr)
 			if err != nil || v < 0 {
-				return tools.ImageConvertOptions{}, errors.New("Width must be a positive number of pixels.")
+				return tools.ImageConvertOptions{}, errors.New(a.t("image.err_width_positive"))
 			}
 			width = v
 		}
 		if hStr != "" {
 			v, err := strconv.Atoi(hStr)
 			if err != nil || v < 0 {
-				return tools.ImageConvertOptions{}, errors.New("Height must be a positive number of pixels.")
+				return tools.ImageConvertOptions{}, errors.New(a.t("image.err_height_positive"))
 			}
 			height = v
 		}
@@ -1100,7 +1100,7 @@ func (a *App) StartBatch(retryOnly bool) {
 	}
 
 	if !a.backend.Images().Available() {
-		a.AddError.Set("libvips is not installed on this computer, so images cannot be converted.")
+		a.AddError.Set(a.t("image.engine_missing_reason"))
 		return
 	}
 
@@ -1162,7 +1162,7 @@ func (a *App) StartBatch(retryOnly bool) {
 						if ev.Outcome.Err != nil {
 							cur[fileIdx].Status = FileFailed
 							if errors.Is(ev.Outcome.Err, context.Canceled) {
-								cur[fileIdx].ErrorText = "Cancelled."
+								cur[fileIdx].ErrorText = a.t("common.cancelled")
 							} else {
 								cur[fileIdx].ErrorText = ev.Outcome.Err.Error()
 							}
@@ -1213,35 +1213,35 @@ func (a *App) StartBatch(retryOnly bool) {
 			case failCount > 0 || cancelled:
 				a.BatchStatus.Set(BatchError)
 				if cancelled {
-					a.BatchSummary.Set(fmt.Sprintf("%d of %d converted before cancellation", okCount, len(cur)))
+					a.BatchSummary.Set(a.t("image.summary_cancelled", okCount, len(cur)))
 				} else {
-					a.BatchSummary.Set(fmt.Sprintf("%d of %d converted", okCount, len(cur)))
+					a.BatchSummary.Set(a.t("image.summary_partial", okCount, len(cur)))
 				}
-				a.BatchDetail.Set(fmt.Sprintf("%d failed: see the highlighted rows below", failCount))
+				a.BatchDetail.Set(a.t("common.failed_rows_detail", failCount))
 			default:
 				a.BatchStatus.Set(BatchFinished)
 				savedPct := 0
 				if totalIn > 0 && totalOut < totalIn {
 					savedPct = int((totalIn - totalOut) * 100 / totalIn)
 				}
-				label := "image"
-				if okCount != 1 {
-					label = "images"
+				if okCount == 1 {
+					a.BatchSummary.Set(a.t("image.summary_done_one"))
+				} else {
+					a.BatchSummary.Set(a.t("image.summary_done_many", okCount))
 				}
-				a.BatchSummary.Set(fmt.Sprintf("%d %s converted", okCount, label))
-				a.BatchDetail.Set(fmt.Sprintf("%s to %s, %d%% smaller, in %.1f s",
+				a.BatchDetail.Set(a.t("common.size_summary",
 					FormatBytes(totalIn), FormatBytes(totalOut), savedPct, elapsed.Seconds()))
 			}
 
 			// Record a recent run entry for Home & History.
-			runName := fmt.Sprintf("%d images", len(outcomes))
+			runName := a.t("image.many_images", len(outcomes))
 			if len(outcomes) == 1 && len(toRun) == 1 {
 				runName = toRun[0].Name
 			}
 			runs, err := a.backend.RecordRun(RecentRun{
 				ID:        fmt.Sprintf("run-%d", time.Now().UnixNano()),
 				Name:      runName,
-				Tool:      "Convert to " + targetLabel,
+				Tool:      a.t("image.history_tool", targetLabel),
 				ToolName:  "image-convert",
 				RouteSrc:  firstImageTag(toRun),
 				RouteDst:  strings.ToUpper(targetLabel),

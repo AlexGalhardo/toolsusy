@@ -174,6 +174,11 @@ func ReactiveRouteBadge(src string, dst func() string, boxed bool) {
 // CoreMeter renders the second signature element: one block per CPU core, lit
 // in Cobalt while working and neutral when idle.
 func CoreMeter(used func() int, total int) {
+	CoreMeterLabeled(used, total, Translate(LocaleEN, "common.cpu_core_meter"))
+}
+
+// CoreMeterLabeled renders CoreMeter with a localized accessible label.
+func CoreMeterLabeled(used func() int, total int, label string) {
 	if total < 1 {
 		total = 1
 	}
@@ -181,7 +186,7 @@ func CoreMeter(used func() int, total int) {
 	// Cap visual blocks at 16 so ultra-high-core machines stay compact in the run bar.
 	blocks := min(total, 16)
 
-	ui.Row().Style(s.Gap(3), s.Align(s.Center), s.NoShrink(true)).Label("CPU core meter").Children(func() {
+	ui.Row().Style(s.Gap(3), s.Align(s.Center), s.NoShrink(true)).Label(label).Children(func() {
 		for i := range blocks {
 			idx := i
 			ui.Box().Style(
@@ -226,9 +231,14 @@ func StateTag(label string, tone Tone, icon *ui.SVG) {
 
 // EngineMissing says that a tool cannot run here, and why.
 func EngineMissing(reason string) {
+	EngineMissingLabeled(Translate(LocaleEN, "common.engine_missing"), reason)
+}
+
+// EngineMissingLabeled renders an EngineMissing notice with a localized badge label.
+func EngineMissingLabeled(badgeLabel, reason string) {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(6), s.Padding(10, 12), s.Radius(8), s.Background(colorRaised),
 		s.BorderWidth(1), s.BorderColor(colorLine)).Children(func() {
-		StateTag("Engine missing", ToneWarn, iconLock)
+		StateTag(badgeLabel, ToneWarn, iconLock)
 		ui.Text(reason).Style(s.FontSize(12), s.TextColor(colorMuted))
 	})
 }
@@ -236,12 +246,29 @@ func EngineMissing(reason string) {
 // OfflineBadge visibly indicates whether a tool runs locally offline or needs
 // the internet (never color alone: icon + text).
 func OfflineBadge(online bool) {
+	OfflineBadgeFor(LocaleEN, online)
+}
+
+// OfflineBadgeFor renders OfflineBadge in the given locale.
+func OfflineBadgeFor(loc Locale, online bool) {
 	if online {
-		StateTag("Online", ToneWarn, iconGlobe)
+		StateTag(Translate(loc, "common.online"), ToneWarn, iconGlobe)
 		return
 	}
 
-	StateTag("Offline", ToneMuted, iconLock)
+	StateTag(Translate(loc, "common.offline"), ToneMuted, iconLock)
+}
+
+func (a *App) coreMeter(used func() int, total int) {
+	CoreMeterLabeled(used, total, a.t("common.cpu_core_meter"))
+}
+
+func (a *App) engineMissing(reason string) {
+	EngineMissingLabeled(a.t("common.engine_missing"), reason)
+}
+
+func (a *App) offlineBadge(online bool) {
+	OfflineBadgeFor(a.localePeek(), online)
 }
 
 // ActionButton renders an icon+label button matching Transylo's button kinds.
