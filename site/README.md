@@ -6,6 +6,8 @@ The shell is copied from the vukem documentation site (`vukem/site/`, the templa
 
 ## Run it
 
+You need Bun 1.5 and Node. Bun is the only package manager: `scripts/require-bun.mjs` refuses the others. Node runs Astro and the scripts.
+
 ```sh
 bun install
 bun run dev        # http://localhost:4321/

@@ -4,16 +4,20 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "packageManager": "bun@1.4.3",
+  "packageManager": "bun@1.5.0",
+  "engines": {
+    "bun": "1.5.x"
+  },
   "description": "Open-source file conversion toolbox: Go backend on the vukem framework, Inertia v3 + React frontend.",
   "scripts": {
+    "preinstall": "node scripts/require-bun.mjs",
     "changelog": "node scripts/changelog.mjs",
     "prepare": "husky",
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "lint:md": "markdownlint-cli2",
-    "test": "bun test resources/js",
+    "test": "bun test resources/js ./scripts/require-bun.test.ts",
     "check": "bun run typecheck && bun run test && bun run lint:md"
   },
   "dependencies": {

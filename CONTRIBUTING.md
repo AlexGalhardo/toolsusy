@@ -18,7 +18,7 @@ conversation about scope before it is read closely.
 
 ## Setting up
 
-Requirements: Go (the version in `go.mod`), [Bun](https://bun.com), Docker for the image, and
+Requirements: Go (the version in `go.mod`), [Bun](https://bun.com) 1.5 (the only package manager), Docker for the image, and
 PostgreSQL for the schema tests.
 
 ```bash
