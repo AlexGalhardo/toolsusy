@@ -47,7 +47,7 @@ func archiveTools(f *files.Store) []jobs.Tool {
 
 // archiveTimeout bounds one attempt in either direction.
 //
-// Two minutes. Both directions are stdlib compression over at most the
+// Two minutes. Both directions are pure Go compression over at most the
 // service's upload limit, and the recorded benchmark for the cap is seconds,
 // so anything near this bound is a pathological input or a stuck worker and
 // should be stopped rather than waited on.
@@ -354,8 +354,14 @@ func (*ArchiveExtract) Timeout() time.Duration { return archiveTimeout }
 // gzipped tar and a bare gzip are the same bytes at the front, and which one
 // an upload is can only be answered from inside the stream. Both arrive here
 // as application/gzip and the library decides.
+//
+// RAR 4 and RAR 5 share a media type. The library takes RAR 5 only and says so
+// when it is handed the older one.
 func (*ArchiveExtract) Accepted() []string {
-	return []string{"application/zip", "application/gzip", "application/x-tar"}
+	return []string{
+		"application/zip", "application/gzip", "application/x-tar",
+		"application/x-7z-compressed", "application/vnd.rar",
+	}
 }
 
 // ArchiveExtractOptions is the input of an extraction. There is nothing to

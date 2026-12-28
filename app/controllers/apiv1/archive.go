@@ -45,7 +45,7 @@ func (h *Conversions) ArchiveCreate(c *web.Ctx, in SubmitArchiveCreate) (Convers
 
 // SubmitArchiveExtract is the body of POST /api/v1/tools/archive-extract.
 type SubmitArchiveExtract struct {
-	FileID         string                      `json:"file_id"         validate:"required,trim" doc:"The id of an upload of yours: a ZIP, TAR, TAR.GZ or GZ."`
+	FileID         string                      `json:"file_id"         validate:"required,trim" doc:"The id of an upload of yours: a ZIP, TAR, TAR.GZ, GZ, 7z or RAR 5."`
 	IdempotencyKey string                      `json:"idempotency_key" validate:"trim,max=128"  doc:"Repeat a submission safely."`
 	Options        tools.ArchiveExtractOptions `json:"options"                                  doc:"Extracting has no options: the archive says what it is."`
 }
