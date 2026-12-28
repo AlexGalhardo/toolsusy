@@ -12,6 +12,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -54,6 +55,9 @@ func run() int {
 		Version: desktop.ReleaseLabel(version),
 	})
 	cancelBoot()
+	if running, ok := errors.AsType[*desktop.RunningError](err); ok {
+		return alreadyRunning(running.Origin)
+	}
 	if err != nil {
 		return fatalStartup(err)
 	}
@@ -93,6 +97,10 @@ func run() int {
 			Content:   ui.View(app.View),
 		})
 		host.setWindow(win)
+		backend.OnFocusRequest(func() {
+			win.Restore()
+			win.Focus()
+		})
 	})
 
 	if err := mygo.App.Run(); err != nil {
@@ -101,6 +109,38 @@ func run() int {
 	}
 
 	return 0
+}
+
+// alreadyRunning brings the running native app forward. The web-view app cannot
+// be asked to, so for it, or when the request fails, a dialog says why nothing
+// else opened.
+func alreadyRunning(origin string) int {
+	if desktop.FocusRunning(context.Background(), origin) {
+		return 0
+	}
+
+	mygo.App.SetName("Transylo")
+	mygo.App.WhenReady(func() {
+		// Off the UI thread: the dialog waits for the person.
+		go func() {
+			_, err := mygo.Dialog.Message(mygo.MessageOptions{
+				Title:   "Transylo",
+				Message: "Transylo is already open.",
+				Detail:  "Close the other Transylo window, then start this one again.",
+			})
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+			}
+
+			mygo.App.Quit()
+		}()
+	})
+
+	if err := mygo.App.Run(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+	}
+
+	return 1
 }
 
 func fatalStartup(cause error) int {
