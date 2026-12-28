@@ -273,6 +273,11 @@ func Compress(
 		return CompressResult{}, err
 	}
 
+	input, err := renderable(dir, input)
+	if err != nil {
+		return CompressResult{}, err
+	}
+
 	source, err := Probe(ctx, e, r, dir, input)
 	if err != nil {
 		return CompressResult{}, err

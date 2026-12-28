@@ -209,6 +209,9 @@ type Options struct {
 	// the common case is one frame out of a GIF, and loading every frame of
 	// a long animation is the one way to make an image conversion expensive.
 	KeepAnimation bool
+	// fromVector remembers that the pixels came from an SVG once an edit has
+	// turned it into an intermediate file.
+	fromVector bool
 }
 
 // Result is what a conversion produced.
@@ -249,6 +252,16 @@ func Convert(ctx context.Context, e Engine, r Runner, dir, input string, o Optio
 		return Result{}, err
 	}
 
+	input, err := renderable(dir, input)
+	if err != nil {
+		return Result{}, err
+	}
+
+	return convert(ctx, e, r, dir, input, o)
+}
+
+// convert is Convert on an input renderable has already answered for.
+func convert(ctx context.Context, e Engine, r Runner, dir, input string, o Options) (Result, error) {
 	source, err := Probe(ctx, e, r, dir, input)
 	if err != nil {
 		return Result{}, err
@@ -264,12 +277,22 @@ func Convert(ctx context.Context, e Engine, r Runner, dir, input string, o Optio
 
 	width, height, size := target(source, o)
 
+	if isVector(source) {
+		o.fromVector = true
+
+		// A vector renders at whatever size is asked for, so the size of the
+		// result is bounded as well as the file's own.
+		if err := checkRendered(source, o); err != nil {
+			return Result{}, err
+		}
+	}
+
 	output := filepath.Join(dir, "output"+o.To.Extension())
 
 	args := []string{
 		"thumbnail",
 		input + loadSuffix(source, o),
-		output + saveSuffix(o),
+		output + outputSuffix(o),
 		strconv.Itoa(width),
 		"--height", strconv.Itoa(height),
 		"--size", size,
@@ -353,6 +376,56 @@ func positive(v, fallback int) int {
 	}
 
 	return fallback
+}
+
+// isVector reports a source librsvg renders.
+func isVector(source Metadata) bool { return strings.HasPrefix(source.Loader, "svgload") }
+
+// checkRendered refuses a resize that would have the vector rendered past
+// MaxPixels. A fill renders to cover the box before cropping it, so the
+// rendering can be far larger than the result.
+func checkRendered(source Metadata, o Options) error {
+	if o.Resize == ResizeNone {
+		return nil
+	}
+
+	width, height, _ := target(source, o)
+	byWidth := float64(width) / float64(source.Width)
+	byHeight := float64(height) / float64(source.Height)
+
+	w, h := float64(width), float64(height)
+
+	if o.Resize != ResizeExact {
+		scale := min(byWidth, byHeight)
+		if o.Resize == ResizeFill {
+			scale = max(byWidth, byHeight)
+		}
+
+		if !o.Upscale {
+			scale = min(scale, 1)
+		}
+
+		w, h = float64(source.Width)*scale, float64(source.Height)*scale
+	}
+
+	if w*h > MaxPixels {
+		return &DimensionError{Width: int(w), Height: int(h)}
+	}
+
+	return nil
+}
+
+// outputSuffix is saveSuffix, plus a white background for a drawing going to
+// a format with no transparency: libvips would otherwise flatten it onto
+// black.
+func outputSuffix(o Options) string {
+	suffix := saveSuffix(o)
+
+	if o.fromVector && o.To == JPEG {
+		suffix = strings.TrimSuffix(suffix, "]") + ",background=255]"
+	}
+
+	return suffix
 }
 
 // loadSuffix is the libvips load options appended to the input filename.
@@ -514,4 +587,5 @@ var defaults = map[Format]encodeDefaults{
 	// deliberate.
 	BMP: {},
 	ICO: {},
+	SVG: {},
 }

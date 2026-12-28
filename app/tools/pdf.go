@@ -65,9 +65,9 @@ var pdfInputTypes = []string{mimePDF}
 //
 // JPEG is first because it is the one embedded without being re-encoded.
 // Everything else goes through libvips once. SVG is deliberately absent: it
-// is XML, and docs/deployment.md records that no live tool accepts XML
-// input, which is what keeps libxml2's denial-of-service advisory
-// unreachable.
+// is XML, only image-convert reads it, and only through the sanitiser in
+// internal/image/svg.go, which is what keeps libxml2's DTD advisory
+// (CVE-2026-6653) unreachable. This path calls libvips without it.
 var imageInputTypes = []string{
 	"image/jpeg",
 	"image/png",

@@ -241,7 +241,7 @@ func TestTheCapabilityProbeMatchesWholeOperationNames(t *testing.T) {
 			if c.Write {
 				t.Errorf("%s is reported writable, and libvips has no saver for it", c.Format)
 			}
-		case WebP, AVIF, JXL, HEIC, GIF, TIFF:
+		case WebP, AVIF, JXL, HEIC, GIF, TIFF, SVG:
 			if c.Read || c.Write {
 				t.Errorf("%s is reported available and is not in the listing", c.Format)
 			}
