@@ -352,7 +352,14 @@ func TestStartLocalKeepsTheAccountOfAnEarlierInstall(t *testing.T) {
 
 	t.Cleanup(func() { stop(t, l) })
 
-	if code, body, _ := do(t, http.MethodGet, l.Origin+"/api/v1/uploads", key, http.NoBody, nil); code != http.StatusOK {
+	if code, body, _ := do(
+		t,
+		http.MethodGet,
+		l.Origin+"/api/v1/uploads",
+		key,
+		http.NoBody,
+		nil,
+	); code != http.StatusOK {
 		t.Fatalf("the earlier account's key answered %d: %s", code, body)
 	}
 

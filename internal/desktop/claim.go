@@ -109,7 +109,7 @@ func serveClaim(ctx context.Context, lock *instanceLock, onFocus func()) (*Claim
 		defer close(c.served)
 
 		if err := c.server.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			slog.Warn("desktop: stopped listening for other starts", "err", err)
+			slog.WarnContext(ctx, "desktop: stopped listening for other starts", "err", err)
 		}
 	}()
 
