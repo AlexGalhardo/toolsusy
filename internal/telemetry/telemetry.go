@@ -28,12 +28,12 @@ import (
 // conventions' shape: a duration is a histogram in seconds, so its count is
 // the conversion count and no separate counter is needed.
 const (
-	MetricConversionDuration = "vukem_tools.conversion.duration"
-	MetricConversionsEnded   = "vukem_tools.conversion.ended"
-	MetricQueueDepth         = "vukem_tools.queue.depth"
-	MetricBytesIn            = "vukem_tools.conversion.bytes.in"
-	MetricBytesOut           = "vukem_tools.conversion.bytes.out"
-	MetricEngineFailures     = "vukem_tools.engine.failures"
+	MetricConversionDuration = "transylo.conversion.duration"
+	MetricConversionsEnded   = "transylo.conversion.ended"
+	MetricQueueDepth         = "transylo.queue.depth"
+	MetricBytesIn            = "transylo.conversion.bytes.in"
+	MetricBytesOut           = "transylo.conversion.bytes.out"
+	MetricEngineFailures     = "transylo.engine.failures"
 )
 
 // Attribute keys.
