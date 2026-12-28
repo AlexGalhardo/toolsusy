@@ -79,7 +79,7 @@ var statusPage = template.Must(template.New("status").Parse(`<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vukem Tools {{.Release}}</title>
+<title>Transylo {{.Release}}</title>
 <style>
   body { margin: 0; min-height: 100vh; background: #161616; color: #f4f4f5;
     font: 16px/1.5 system-ui, sans-serif; display: grid; place-items: center; }
@@ -156,7 +156,7 @@ var failurePage = template.Must(template.New("failure").Parse(`<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vukem Tools {{.Release}}</title>
+<title>Transylo {{.Release}}</title>
 <style>
   body { margin: 0; min-height: 100vh; background: #161616; color: #f4f4f5;
     font: 16px/1.5 system-ui, sans-serif; display: grid; place-items: center; }
@@ -169,7 +169,7 @@ var failurePage = template.Must(template.New("failure").Parse(`<!DOCTYPE html>
 </head>
 <body>
 <main>
-  <h1>Vukem Tools could not start</h1>
+  <h1>Transylo could not start</h1>
   <p>The app starts its own server on this computer, and that did not work:</p>
   <pre>{{.Reason}}</pre>
   {{if .DataDir}}<p>Your files and settings are in <code>{{.DataDir}}</code>. Nothing there was changed or

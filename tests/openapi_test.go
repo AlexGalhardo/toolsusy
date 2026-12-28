@@ -709,3 +709,15 @@ func asSlice(v any) []any {
 
 	return s
 }
+
+// With no APP_NAME set, as on a desktop install, the app names itself after the
+// product and not after the framework.
+func TestTheAppIsNamedAfterTheProduct(t *testing.T) {
+	t.Parallel()
+
+	app := vukemtest.New(t, bootstrap.New)
+
+	if got := obj(t, document(t, app)["info"], "info")["title"]; got != "Transylo API" {
+		t.Errorf("info.title = %v, want Transylo API", got)
+	}
+}

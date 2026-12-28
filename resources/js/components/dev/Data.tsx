@@ -8,7 +8,7 @@ import { fromBase64, toBase64, utf8 } from "../../lib/dev/crypto";
 import { Area, Button, Check, Grid, msg, Notice, Output, Pick, Stack } from "./ui";
 
 export function JsonFormat(): React.ReactElement {
-  const [text, setText] = useState('{"name":"vukem","tags":["a","b"],"nested":{"ok":true}}');
+  const [text, setText] = useState('{"name":"transylo","tags":["a","b"],"nested":{"ok":true}}');
   const [indent, setIndent] = useState<"2" | "4" | "0">("2");
   const [sort, setSort] = useState(false);
 
@@ -51,7 +51,7 @@ const formats: { value: Format; label: string }[] = [
 export function DataConvert(): React.ReactElement {
   const [from, setFrom] = useState<Format>("json");
   const [to, setTo] = useState<Format>("yaml");
-  const [text, setText] = useState('{"name":"vukem","tags":["a","b"],"nested":{"ok":true}}');
+  const [text, setText] = useState('{"name":"transylo","tags":["a","b"],"nested":{"ok":true}}');
 
   const result = useMemo(() => {
     try {
@@ -251,7 +251,7 @@ export function DiffTool(): React.ReactElement {
 export function Base64Tool(): React.ReactElement {
   const [mode, setMode] = useState<"encode" | "decode">("encode");
   const [urlSafe, setUrlSafe] = useState(false);
-  const [text, setText] = useState("Hello, vukem!");
+  const [text, setText] = useState("Hello, transylo!");
 
   const result = useMemo(() => {
     try {
