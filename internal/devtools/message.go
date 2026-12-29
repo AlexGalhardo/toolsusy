@@ -113,4 +113,12 @@ var English = map[string]string{
 	"chat_object":    "expected an object with a messages array",
 	"chat_role":      "every message needs a role",
 	"chat_arguments": "the arguments of tool call %s are not valid JSON",
+
+	"data_csv_null":        "null is written as an empty cell.",
+	"data_csv_missing_key": "A missing key is written as an empty cell.",
+	"data_csv_nested":      "Nested values are written as JSON text.",
+	"data_xml_comments":    "XML comments are not kept.",
+	"data_xml_no_types":    "XML has no numbers, booleans, null or lists: reading it back gives text.",
+	"data_yaml_comments":   "YAML comments are not kept.",
+	"data_yaml_aliases":    "YAML aliases are written out in full.",
 }

@@ -1,21 +1,32 @@
-package desktopui
+package dataconvert
 
 import (
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/AlexGalhardo/toolsusy/internal/devtools"
 )
 
-func yamlToJSON(t *testing.T, in string) DataTransformResult {
+func yamlToJSON(t *testing.T, in string) Result {
 	t.Helper()
 
-	r := TransformData(in, DataYAML, DataJSON, IndentMinified, false)
+	r := Transform(in, YAML, JSON, IndentMinified, false)
 	if !r.Valid {
 		t.Fatalf("YAML %q refused: %s", in, r.Detail)
 	}
 
 	return r
+}
+
+func warningKeys(msgs []devtools.Message) []string {
+	keys := make([]string, len(msgs))
+	for i, m := range msgs {
+		keys[i] = m.Key
+	}
+
+	return keys
 }
 
 func TestReadingYAML(t *testing.T) {
@@ -60,12 +71,12 @@ func TestAliasesAreWrittenOutAndCommentsReported(t *testing.T) {
 		t.Errorf("output = %s", r.Output)
 	}
 
-	if want := []string{yamlAliasesExpanded}; !slices.Equal(r.Warnings, want) {
-		t.Errorf("warnings = %q", r.Warnings)
+	if want := []string{WarnYAMLAliases}; !slices.Equal(warningKeys(r.Warnings), want) {
+		t.Errorf("warnings = %v", r.Warnings)
 	}
 
-	if r := yamlToJSON(t, "a: 1 # why\n"); !slices.Equal(r.Warnings, []string{yamlCommentsLost}) {
-		t.Errorf("warnings = %q", r.Warnings)
+	if r := yamlToJSON(t, "a: 1 # why\n"); !slices.Equal(warningKeys(r.Warnings), []string{WarnYAMLComments}) {
+		t.Errorf("warnings = %v", r.Warnings)
 	}
 }
 
@@ -113,17 +124,17 @@ func TestYAMLThatCannotBeReadFaithfullyIsRefused(t *testing.T) {
 		{"bad indentation", "a: b\n c: d", "mapping values"},
 		{"oversized", strings.Repeat("a", maxDataInput+1), "over"},
 	} {
-		r := TransformData(c.in, DataYAML, DataJSON, Indent2Spaces, false)
+		r := Transform(c.in, YAML, JSON, Indent2Spaces, false)
 		if r.Valid || r.Output != "" || !strings.Contains(r.Detail, c.detail) {
 			t.Errorf("%s: valid=%v detail=%q output=%.80q", c.name, r.Valid, r.Detail, r.Output)
 		}
 	}
 
-	if r := TransformData("a: 1\nb: 2\nb: 3\n", DataYAML, DataJSON, Indent2Spaces, false); r.Line != 3 {
+	if r := Transform("a: 1\nb: 2\nb: 3\n", YAML, JSON, Indent2Spaces, false); r.Line != 3 {
 		t.Errorf("repeated key reported at line %d", r.Line)
 	}
 
-	if r := TransformData("a: b\n c: d", DataYAML, DataJSON, Indent2Spaces, false); r.Line != 2 {
+	if r := Transform("a: b\n c: d", YAML, JSON, Indent2Spaces, false); r.Line != 2 {
 		t.Errorf("syntax error reported at line %d", r.Line)
 	}
 }
@@ -145,14 +156,14 @@ func TestYAMLRoundTrip(t *testing.T) {
 	doc := `{"texts":[` + strings.Join(items, ",") +
 		`],"n":[12345678901234567890,1.10,-0.0,1E3,0],"b":[true,false,null],"e":[[],{}]}`
 
-	asYAML := converted(t, doc, DataYAML).Output
+	asYAML := converted(t, doc, YAML).Output
 	if got := yamlToJSON(t, asYAML).Output; got != doc {
 		t.Errorf("round trip through:\n%s\ngot  %s\nwant %s", asYAML, got, doc)
 	}
 
 	if r := yamlToJSON(
 		t,
-		converted(t, DefaultSampleJSON, DataYAML).Output,
+		converted(t, DefaultSampleJSON, YAML).Output,
 	); !strings.Contains(
 		r.Output,
 		`"parallel":6`,

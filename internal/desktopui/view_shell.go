@@ -16,7 +16,6 @@ type navItemSpec struct {
 	label    string
 	icon     *ui.SVG
 	badge    string
-	soon     bool
 	onSelect func()
 }
 
@@ -70,8 +69,6 @@ func (a *App) shellView() {
 					a.licensesView()
 				case RouteSettings:
 					a.settingsView()
-				case RouteComingSoon:
-					a.comingSoonView()
 				default:
 					a.homeView()
 				}
@@ -396,9 +393,7 @@ func (a *App) sidebarNavItem(item navItemSpec) {
 				)
 			})
 
-			if it.soon {
-				StateTag(a.t("shell.soon"), ToneMuted, nil)
-			} else if it.badge != "" {
+			if it.badge != "" {
 				ui.Text(it.badge).Style(styleMono, s.FontSize(12), s.TextColor(colorDim))
 			}
 		})
@@ -505,48 +500,6 @@ func (a *App) pageHeader(crumb, title, subtitle string, extraActions func()) {
 						return iconMaximize
 					}).Style(s.Width(16), s.Height(16))
 				})
-		})
-	})
-}
-
-func (a *App) comingSoonView() {
-	a.pageHeader(
-		a.t("shell.coming_soon_crumb"),
-		a.ComingSoonTitle.Peek(),
-		a.t("shell.coming_soon_subtitle"),
-		func() {
-			ActionButton(a.t("shell.back_to_home"), iconChevronLeft, "secondary", func() {
-				a.OpenHome("", "home")
-			})
-		},
-	)
-
-	ui.Column().Style(
-		stylePanel,
-		s.Grow(1),
-		s.Width(s.Fill),
-		s.Padding(32),
-		s.Align(s.Center),
-		s.Justify(s.Center),
-		s.Gap(14),
-	).Children(func() {
-		StateTag(a.t("shell.coming_soon_badge"), ToneAccent, iconSparkles)
-		ui.Text(a.ComingSoonTitle).Style(s.FontSize(20), s.FontWeight(s.Bold), s.TextColor(colorText))
-		ui.Text(a.ComingSoonDetail).Style(
-			s.FontSize(14),
-			s.TextColor(colorMuted),
-			s.MaxWidth(520),
-			s.TextAlign(s.Center),
-			s.LineHeight(1.5),
-		)
-
-		ui.Row().Style(s.Gap(10), s.Padding(8, 0, 0, 0)).Children(func() {
-			ActionButton(a.t("shell.open_image_convert"), iconImage, "primary", func() {
-				a.OpenTool("image-convert")
-			})
-			ActionButton(a.t("shell.back_to_home"), iconHouse, "secondary", func() {
-				a.OpenHome("", "home")
-			})
 		})
 	})
 }

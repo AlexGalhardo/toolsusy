@@ -20,26 +20,43 @@ type Object struct {
 	values map[string]any
 }
 
+// NewObject returns an empty order-preserving JSON object.
+func NewObject() *Object {
+	return &Object{values: map[string]any{}}
+}
+
 // newObject builds an object from alternating keys and values.
 func newObject(pairs ...any) *Object {
-	o := &Object{values: map[string]any{}}
+	o := NewObject()
 
 	for i := 0; i+1 < len(pairs); i += 2 {
 		key, ok := pairs[i].(string)
 		if ok {
-			o.set(key, pairs[i+1])
+			o.Set(key, pairs[i+1])
 		}
 	}
 
 	return o
 }
 
-func (o *Object) set(key string, value any) {
+// Set stores value under key, preserving first-seen key order.
+func (o *Object) Set(key string, value any) {
 	if _, ok := o.values[key]; !ok {
 		o.keys = append(o.keys, key)
 	}
 
 	o.values[key] = value
+}
+
+func (o *Object) set(key string, value any) { o.Set(key, value) }
+
+// Len returns the number of keys in the object.
+func (o *Object) Len() int {
+	if o == nil {
+		return 0
+	}
+
+	return len(o.keys)
 }
 
 // Get returns the value of a key and whether the object has it.
@@ -305,18 +322,26 @@ func (p *parser) decode(start int) (string, error) {
 }
 
 func hasLoneSurrogate(literal string) bool {
+	_, found := LoneSurrogateOffset(literal)
+
+	return found
+}
+
+// LoneSurrogateOffset reports the byte offset of the first unpaired UTF-16
+// surrogate \uXXXX escape in s, if any.
+func LoneSurrogateOffset(s string) (int, bool) {
 	unit := func(i int) (rune, bool) {
-		if i+6 > len(literal) || literal[i] != '\\' || literal[i+1] != 'u' {
+		if i+6 > len(s) || s[i] != '\\' || s[i+1] != 'u' {
 			return 0, false
 		}
 
-		n, err := strconv.ParseUint(literal[i+2:i+6], 16, 16)
+		n, err := strconv.ParseUint(s[i+2:i+6], 16, 16)
 
 		return rune(n), err == nil
 	}
 
-	for i := 0; i+1 < len(literal); i++ {
-		if literal[i] != '\\' {
+	for i := 0; i+1 < len(s); i++ {
+		if s[i] != '\\' {
 			continue
 		}
 
@@ -335,13 +360,13 @@ func hasLoneSurrogate(literal string) bool {
 
 		low, ok := unit(i + 6)
 		if !ok || utf16.DecodeRune(r, low) == utf8.RuneError {
-			return true
+			return i, true
 		}
 
 		i += 11
 	}
 
-	return false
+	return 0, false
 }
 
 func (p *parser) array(depth int) (any, error) {

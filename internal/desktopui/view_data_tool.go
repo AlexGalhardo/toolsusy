@@ -240,7 +240,7 @@ func (a *App) dataToolView() {
 
 		ui.Column().Style(stylePanel, s.Width(s.Fill), s.Padding(10, 16), s.Gap(6), s.NoShrink(true)).Children(func() {
 			for _, warning := range res.Warnings {
-				StateTag(warning, ToneWarn, iconCircleAlert)
+				StateTag(a.devMessage(warning), ToneWarn, iconCircleAlert)
 			}
 
 			if res.Formulas > 0 {
