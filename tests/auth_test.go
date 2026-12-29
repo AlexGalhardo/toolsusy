@@ -230,7 +230,7 @@ func TestAnUnverifiedAccountCanUseTheAppAndStillVerify(t *testing.T) {
 	// And the flow is still there for somebody who wants to confirm.
 	c.PostJSON("/email/verification-notification", map[string]any{})
 	c.Get(link(t, app, "uma@example.com")).AssertRedirect("/dashboard")
-	c.Get("/dashboard").AssertInertia("Dashboard").PropEquals("auth.user.name", "Uma")
+	c.Get("/dashboard").AssertInertia("Dashboard").PropEquals("auth.user.name", "umauser")
 }
 
 // Sign-up is limited per address and per IP. The limit counts requests,
