@@ -12,24 +12,24 @@ W, H = 1920, 1240
 PROPOSALS = [
 	(
 		"cobalt",
-		"A · Cobalt + Route",
+		"A · Cobalt + Suzy",
 		"Recommended",
-		"A T whose bar is an arrow: one format going to another. Blue reads as action and never competes with "
-		"the green, amber and red of finished, warning and failed. The arrow is still readable at 16 px.",
+		"Suzy, a friendly AI agent visor wearing an open-end wrench antenna with an AI sparkle (tools + easy). "
+		"Cobalt reads as action without competing with status colours, and stays crisp down to 16 px.",
 	),
 	(
 		"lagoon",
-		"B · Lagoon + Morph",
+		"B · Lagoon + Bot",
 		"",
-		"A square half and a round half: one shape turning into another. Keeps the cyan of the web app today, "
-		"but sits close to the success green for some colour-blind people, and the mark reads like a letter D.",
+		"A symmetric agent visor with a wrench crown, headset tabs and a sparkle eye. Keeps a cyan palette, "
+		"but sits closer to success green for some colour-blind users.",
 	),
 	(
 		"orchid",
-		"C · Orchid + Turn",
+		"C · Orchid + Spark",
 		"",
-		"Two corners chasing each other: the cycle of a conversion. The most distinctive colour in this category, "
-		"but it reads as a creative or media app and leans towards the error red.",
+		"A friendly companion face with an AI sparkle antenna. Distinctive in the category, "
+		"but softens the tool cue and leans towards error red.",
 	),
 ]
 

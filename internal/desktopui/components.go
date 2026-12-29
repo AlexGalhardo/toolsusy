@@ -123,9 +123,9 @@ func BrandMark(size float32, showLabel bool) {
 			s.Justify(s.Center),
 			s.NoShrink(true),
 		).Children(func() {
-			ui.Icon(RouteLogoSVG).Style(
-				s.Width(size*0.78),
-				s.Height(size*0.78),
+			ui.Icon(SuzyLogoSVG).Style(
+				s.Width(size*0.92),
+				s.Height(size*0.92),
 				s.TextColor(colorOnAccent),
 			)
 		})
