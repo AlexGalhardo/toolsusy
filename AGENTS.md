@@ -28,6 +28,7 @@ bun run typecheck && bun run build    # Inertia assets
 bun run lint:md                       # markdownlint-cli2
 go run ./cmd/app serve                # the app; /docs is the API reference
 go run ./cmd/app migrate              # migrations
+go run ./cmd/app transcribe:model base # install a speech model; without one there is no transcription
 ```
 
 Regenerate the API clients after any change to `/api/v1` (`docs/api.md`).

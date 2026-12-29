@@ -13,6 +13,7 @@
 package catalog
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 )
@@ -52,6 +53,9 @@ type Tool struct {
 	// visitor, because "not available" without a reason reads as neglect.
 	Status Status `json:"status"`
 	Reason string `json:"reason,omitempty"`
+	// Unavailable becomes the Reason of a built tool that this server cannot
+	// run, so the visitor learns what is missing.
+	Unavailable string `json:"-"`
 	// Keywords are extra search terms a person might type instead of the
 	// title: the format they have, or the word another service uses.
 	Keywords []string `json:"keywords,omitempty"`
@@ -144,6 +148,7 @@ func Grouped(live []string) []Group {
 				// Registered nowhere, so it is not usable, whatever this file
 				// claims. Planned is the honest status.
 				t.Status = Planned
+				t.Reason = cmp.Or(t.Unavailable, t.Reason)
 			}
 
 			group.Tools = append(group.Tools, t)

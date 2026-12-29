@@ -201,6 +201,26 @@ var tools = []Tool{ //nolint:gochecknoglobals // read-only table
 		},
 	},
 	{
+		ID:      "transcr",
+		Group:   "av",
+		Label:   "Transcribe speech",
+		API:     "transcribe",
+		Ability: abilities.VideoTranscribe,
+		Prompt:  "Send the audio file, a voice note, or a video. The language is detected.",
+		Accept:  mediaTypes,
+		Min:     1,
+		Max:     1,
+		Choice: &Choice{
+			Question: "What do you want back?",
+			Options:  opts("Text", "txt", "Subtitles (SRT)", "srt", "Web captions (VTT)", "vtt"),
+		},
+		Submit: func(ctx context.Context, api API, ids []string, choice string) (apiclient.ConversionView, error) {
+			return api.ToolsTranscribe(ctx, apiclient.ToolsTranscribeBody{
+				FileID: one(ids), Options: &apiclient.TranscribeOptions{Formats: []string{choice}},
+			})
+		},
+	},
+	{
 		ID:      "vidconv",
 		Group:   "av",
 		Label:   "Convert a video",

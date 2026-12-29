@@ -191,6 +191,20 @@ var components = []Component{
 		Role: "prlimit, which applies the resource limits to every conversion engine",
 	},
 	{
+		Name: "whisper.cpp",
+		SPDX: "MIT",
+		URL:  "https://github.com/ggml-org/whisper.cpp",
+		Role: "Speech to text, on this server",
+	},
+	{
+		// The ggml files are conversions of these weights, published by the
+		// whisper.cpp project under the same MIT terms.
+		Name: "Whisper models",
+		SPDX: "MIT",
+		URL:  "https://github.com/openai/whisper",
+		Role: "The speech models whisper.cpp runs, installed by the operator",
+	},
+	{
 		Name: "LibreOffice",
 		SPDX: "MPL-2.0",
 		URL:  "https://www.libreoffice.org",

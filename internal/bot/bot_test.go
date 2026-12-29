@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -613,7 +614,7 @@ func TestEveryButtonFitsTelegramsLimitAndTheValidators(t *testing.T) {
 		walk("g:" + g)
 	}
 
-	for _, id := range []string{"imgconv", "audconv", "vidconv", "pdfcomp", "pdftxt", "pdfocr", "arcz"} {
+	for _, id := range []string{"imgconv", "audconv", "transcr", "vidconv", "pdfcomp", "pdftxt", "pdfocr", "arcz"} {
 		walk("t:" + id)
 	}
 }
@@ -653,5 +654,38 @@ func TestAnUploadTheServerRefusesIsExplained(t *testing.T) {
 
 	if errors.Is(h.up.fail, context.Canceled) {
 		t.Fatal("unreachable")
+	}
+}
+
+func TestAVoiceNoteBecomesSubtitles(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t)
+	h.up.mime = "audio/ogg"
+	h.api.status = []string{"finished"}
+	h.api.results = []apiclient.ResultFile{{
+		Name: new("voice.srt"), Mime: new("application/x-subrip"), SizeBytes: new(int64(90)),
+		URL: new(apiBase + "/files/srt?sig=1"),
+	}}
+	h.signIn()
+
+	h.press("g:av")
+	h.press("t:transcr")
+	h.sendFile("v1", []byte("opus-bytes"))
+
+	question := h.tg.find("What do you want back?")
+	if question == nil || question.buttons()["Subtitles (SRT)"] != "c:srt" {
+		t.Fatalf("the question was not asked:\n%s", h.tg.texts())
+	}
+
+	h.press("c:srt")
+
+	body, ok := h.api.body.(apiclient.ToolsTranscribeBody)
+	if !ok || body.FileID != "UP1" || body.Options == nil || !slices.Equal(body.Options.Formats, []string{"srt"}) {
+		t.Fatalf("the conversion was submitted as %+v", h.api.body)
+	}
+
+	if len(h.tg.sent) != 1 || !strings.HasPrefix(h.tg.sent[0], "document:"+apiBase+"/files/srt") {
+		t.Fatalf("the result was sent as %v", h.tg.sent)
 	}
 }

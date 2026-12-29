@@ -382,6 +382,13 @@ func (a *fakeAPI) ToolsImageConvert(
 	return a.submitted("image-convert", b)
 }
 
+func (a *fakeAPI) ToolsTranscribe(
+	_ context.Context,
+	b apiclient.ToolsTranscribeBody,
+) (apiclient.ConversionView, error) {
+	return a.submitted("transcribe", b)
+}
+
 func (a *fakeAPI) ToolsPdfMerge(_ context.Context, b apiclient.ToolsPdfMergeBody) (apiclient.ConversionView, error) {
 	return a.submitted("pdf-merge", b)
 }

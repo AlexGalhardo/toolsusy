@@ -224,6 +224,9 @@ var pages = map[string]toolPage{ //nolint:gochecknoglobals // read-only table
 	// that page does. Their fields live in resources/js/lib/forms/archive.ts.
 	"archive-create":  {component: "Tools/ToolForm"},
 	"archive-extract": {component: "Tools/ToolForm"},
+
+	// The speech models it offers come from the capability endpoint.
+	"transcribe": {component: "Tools/ToolForm"},
 }
 
 // spriteLimits is what the sprite pages need to refuse a sheet before

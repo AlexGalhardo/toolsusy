@@ -11,7 +11,7 @@ description: "An MCP server that lets an AI agent run every tool of Transylo on 
 
 ## The idea
 
-`transylo mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/) server. An agent in Claude Code, Claude Desktop, Cursor or any other MCP client sees 54 tools and can run the 37 that work on files: crop a PDF, compress a video, convert an image, pack an archive. The other 17 run in the browser on the site: they are listed so an agent knows they exist, and a call to one answers `browser_only`. See [the tools](/docs/mcp/tools).
+`transylo mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/) server. An agent in Claude Code, Claude Desktop, Cursor or any other MCP client sees 55 tools and can run the 38 that work on files: crop a PDF, compress a video, convert an image, pack an archive. The other 17 run in the browser on the site: they are listed so an agent knows they exist, and a call to one answers `browser_only`. See [the tools](/docs/mcp/tools).
 
 The server converts nothing itself. It is a thin client of the [HTTP API](/docs/api/overview), like the [CLI](/docs/reference/cli), and both read the same table of tools. For each call it checks the arguments, uploads your file to a Transylo server, waits for the conversion, and downloads the result to the path you named.
 
@@ -118,7 +118,7 @@ The agent chooses the paths, and the process can read and write anything your us
 
 ## Common mistakes
 
-- Assuming all 54 tools can be called. 17 are `browser_only`; the [tool list](/docs/mcp/tools#tools-that-run-in-the-browser-17) says which.
+- Assuming all 55 tools can be called. 17 are `browser_only`; the [tool list](/docs/mcp/tools#tools-that-run-in-the-browser-17) says which.
 - Passing an option at the top level. A tool's own options go inside `options`; the top level takes only `input` or `inputs`, `output`, `options` and `idempotency_key`.
 - Leaving out `output`. It is required, and a tool that yields several files wants a directory.
 - Giving the agent a key with more abilities than the job needs.

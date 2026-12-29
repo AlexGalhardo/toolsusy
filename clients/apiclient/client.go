@@ -827,6 +827,30 @@ type ToolList struct {
 	Data []string `json:"data,omitempty"`
 }
 
+type TranscribeOptions struct {
+	// Any of txt, srt and vtt. Empty writes all three.
+	Formats []string `json:"formats,omitempty"`
+	// The spoken language as a BCP 47 tag, such as en or pt-BR. Empty detects it.
+	Language *string `json:"language,omitempty"`
+	// One of the models of GET /api/v1/tools/transcribe/models. Empty uses the server's default. A larger model is more accurate and slower.
+	Model *string `json:"model,omitempty"`
+}
+
+type TranscriptionCapabilities struct {
+	// Whether this server can transcribe. False without the speech engine or an installed model.
+	Available *bool `json:"available,omitempty"`
+	// The model used when options.model is empty.
+	DefaultModel *string `json:"default_model,omitempty"`
+	// The files a transcription can write.
+	Formats []string `json:"formats,omitempty"`
+	// The longest recording this server transcribes, in seconds.
+	MaxSeconds *float64 `json:"max_seconds,omitempty"`
+	// The installed speech models, smallest first. Any of them may be sent as options.model.
+	Models []string `json:"models,omitempty"`
+	// The media types this server transcribes.
+	Readable []string `json:"readable,omitempty"`
+}
+
 type TypeList struct {
 	// Every MIME type an upload may have.
 	Data []string `json:"data,omitempty"`
@@ -1260,6 +1284,15 @@ type ToolsSpriteSplitBody struct {
 	IdempotencyKey *string `json:"idempotency_key,omitempty"`
 	// How to find the frames, and which metadata to write.
 	Options *SpriteSplitOptions `json:"options,omitempty"`
+}
+
+type ToolsTranscribeBody struct {
+	// The id of an upload of yours, from the resumable upload endpoint.
+	FileID string `json:"file_id"`
+	// Repeat a submission safely: the same key returns the same conversion.
+	IdempotencyKey *string `json:"idempotency_key,omitempty"`
+	// How to transcribe. Every field is optional.
+	Options *TranscribeOptions `json:"options,omitempty"`
 }
 
 type ToolsVideoClipBody struct {
@@ -1715,6 +1748,22 @@ func (c *Client) ToolsSpriteSplit(ctx context.Context, body ToolsSpriteSplitBody
 func (c *Client) ToolsSpriteSplitFormats(ctx context.Context) (SpriteCapabilities, error) {
 	var out SpriteCapabilities
 	err := c.do(ctx, "GET", "/api/v1/tools/sprite-split/formats", nil, nil, &out)
+
+	return out, err
+}
+
+// ToolsTranscribe calls POST /api/v1/tools/transcribe: Transcribe an audio or video file to TXT, SRT and VTT.
+func (c *Client) ToolsTranscribe(ctx context.Context, body ToolsTranscribeBody) (ConversionView, error) {
+	var out ConversionView
+	err := c.do(ctx, "POST", "/api/v1/tools/transcribe", nil, body, &out)
+
+	return out, err
+}
+
+// ToolsTranscribeModels calls GET /api/v1/tools/transcribe/models: List the speech models this server can transcribe with.
+func (c *Client) ToolsTranscribeModels(ctx context.Context) (TranscriptionCapabilities, error) {
+	var out TranscriptionCapabilities
+	err := c.do(ctx, "GET", "/api/v1/tools/transcribe/models", nil, nil, &out)
 
 	return out, err
 }

@@ -29,6 +29,7 @@ var engineOf = map[string]string{
 	"clamav":              "ClamAV",
 	"util-linux":          "util-linux",
 	"yt-dlp":              "yt-dlp",
+	"whisper.cpp":         "whisper.cpp",
 }
 
 // notEngines are installed but run nothing on a user's file: trust roots,
@@ -60,7 +61,7 @@ func dockerfile(t *testing.T) string {
 }
 
 // installed is every package of the apt-get install step, pinned or not, plus
-// yt-dlp, which the image copies in from its own stage.
+// yt-dlp and whisper.cpp, which the image copies in from their own stages.
 func installed(t *testing.T, text string) (packages []string, unpinned []string) {
 	t.Helper()
 
@@ -93,6 +94,10 @@ func installed(t *testing.T, text string) (packages []string, unpinned []string)
 
 	if strings.Contains(text, "ARG YTDLP_VERSION=") {
 		packages = append(packages, "yt-dlp")
+	}
+
+	if strings.Contains(text, "ARG WHISPER_VERSION=") {
+		packages = append(packages, "whisper.cpp")
 	}
 
 	return packages, unpinned
@@ -183,6 +188,16 @@ func TestEveryEngineInTheImageIsPinned(t *testing.T) {
 			args["YTDLP_VERSION"],
 			args["YTDLP_SHA256"],
 		)
+	}
+
+	if args["WHISPER_VERSION"] == "" || len(args["WHISPER_SHA256"]) != 64 {
+		t.Errorf("whisper.cpp needs an exact version and a SHA-256 (got %q, %q)",
+			args["WHISPER_VERSION"], args["WHISPER_SHA256"])
+	}
+
+	// Built for this machine, it would crash on a server with an older CPU.
+	if !strings.Contains(text, "-DGGML_NATIVE=OFF") {
+		t.Error("whisper.cpp must be built without -march=native")
 	}
 
 	if strings.Contains(text, ":latest") {

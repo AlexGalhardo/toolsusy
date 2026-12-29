@@ -50,6 +50,10 @@ var resultOnly = map[string]Kind{
 	"application/json": {"application/json", ".json", "a JSON file"},
 	"application/xml":  {"application/xml", ".xml", "an XML file"},
 	"text/css":         {"text/css", ".css", "a CSS file"},
+	// The two subtitle formats of a transcription. SubRip has no registered
+	// media type; this is the one players and browsers use.
+	"application/x-subrip": {"application/x-subrip", ".srt", "a SubRip subtitle file"},
+	"text/vtt":             {"text/vtt", ".vtt", "a WebVTT caption file"},
 	// libGDX's atlas is plain text and has no registered media type. The
 	// vendor type here is this project's own, chosen so the file keeps the
 	// `.atlas` extension libGDX's own documentation uses; it is never
