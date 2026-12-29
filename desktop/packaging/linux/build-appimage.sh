@@ -20,18 +20,19 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 	exit 1
 }
 
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
 url="https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage"
 sum="ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
 tool="${APPIMAGETOOL:-}"
 if [ -z "$tool" ]; then
-	tool="$(mktemp)"
+	tool="$work/appimagetool"
 	curl -fsSL -o "$tool" "$url"
 	echo "$sum  $tool" | sha256sum -c -
 	chmod +x "$tool"
 fi
 
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
 appdir="$work/toolsusy.AppDir"
 mkdir -p "$appdir/usr/bin" "$out"
 install -m 0755 "$desktop" "$appdir/usr/bin/toolsusy"

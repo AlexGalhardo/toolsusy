@@ -8,6 +8,7 @@
 package services
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -256,10 +257,7 @@ func (c *Conversions) build(app *vukem.App) error {
 		return err
 	}
 
-	root := app.Source.Get("WORK_DIR")
-	if root == "" {
-		root = defaultWorkRoot
-	}
+	root := WorkRoot(app)
 
 	// The file store comes before the pipeline: every tool reads its input
 	// and writes its result through it.
@@ -482,6 +480,16 @@ func probeRoot(app *vukem.App, workRoot string) string {
 
 // defaultStorageDir is where results go without a bucket (development only).
 const defaultStorageDir = "storage/app"
+
+// WorkRoot is where conversions write intermediate files. WORK_DIR wins over
+// ENGINE_WORKDIR, which wins over storage/work.
+func WorkRoot(app *vukem.App) string {
+	return cmp.Or(
+		strings.TrimSpace(app.Source.Get("WORK_DIR")),
+		strings.TrimSpace(app.Source.Get("ENGINE_WORKDIR")),
+		defaultWorkRoot,
+	)
+}
 
 // UploadRoot is where partial resumable uploads are kept.
 func UploadRoot(app *vukem.App) string {

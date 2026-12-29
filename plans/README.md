@@ -16,19 +16,19 @@ and update your row when done.
 
 | Plan | Title | Priority | Effort | Category | Depends on | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| [001](001-harden-engine-sandboxing-and-pdf-wiring.md) | Wire PDF tools to `tools.Engines`, enforce engine sandbox flags, and fix Windows `pdftotext` temp handles | P1 | S | security | Ã¢â‚¬â€ | DONE |
+| [001](001-harden-engine-sandboxing-and-pdf-wiring.md) | Wire PDF tools to `tools.Engines`, enforce engine sandbox flags, and fix Windows `pdftotext` temp handles | P1 | S | security | ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â | DONE |
 | [002](002-fix-runner-pipe-job-claiming-and-sse-stream.md) | Fix `engine.Runner` stdout pipe race, `RLIMIT_CPU` timeout ceiling, job claiming/workdir isolation, SSE completion, and storage health check | P1 | M | bug | 001 | DONE |
 | [003](003-harden-auth-apikeys-pdf-passwords-and-mcp.md) | Encrypt/scrub PDF passwords in `conversions.options` and close Auth, API key, and local MCP access-control gaps | P1 | M | security | 002 | TODO |
 | [004](004-fix-desktop-security-and-state-bugs.md) | Fix native desktop security gaps, 2FA/Save/sign-out bugs, and add missing desktop UI tests | P1 | M | security | 001 | DONE |
-| [005](005-fix-web-bundle-leak-schema-and-toolform-bugs.md) | Stop bundling test files in Vite production assets and fix critical web frontend bugs | P1 | M | bug | Ã¢â‚¬â€ | DONE |
-| [006](006-repair-site-security-tests-and-ci-gate.md) | Repair `site/` security advisories, privacy/download bugs, broken lint/tests, and gate `site.yml` in CI | P1 | M | dx | Ã¢â‚¬â€ | DONE |
-| [007](007-fix-docker-workdir-version-and-harden-ci-release.md) | Fix Docker `WORK_DIR`/`APP_VERSION`/`.dockerignore`/base digests and harden CI, release, and engine-test workflows | P1 | M | dx | 001 | TODO |
+| [005](005-fix-web-bundle-leak-schema-and-toolform-bugs.md) | Stop bundling test files in Vite production assets and fix critical web frontend bugs | P1 | M | bug | ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â | DONE |
+| [006](006-repair-site-security-tests-and-ci-gate.md) | Repair `site/` security advisories, privacy/download bugs, broken lint/tests, and gate `site.yml` in CI | P1 | M | dx | ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â | DONE |
+| [007](007-fix-docker-workdir-version-and-harden-ci-release.md) | Fix Docker `WORK_DIR`/`APP_VERSION`/`.dockerignore`/base digests and harden CI, release, and engine-test workflows | P1 | M | dx | 001 | DONE |
 | [008](008-fix-backend-edge-bugs-db-indexes-and-tests.md) | Fix Go backend edge-case bugs, add DB composite indexes & boot/diff performance wins, and close test gaps | P2 | M | perf | 001 | TODO |
 | [009](009-offload-desktop-ui-probes-and-remove-wails-dead-code.md) | Offload desktop PDF/media probing & Data tool off the UI thread and remove dead Wails code | P2 | M | perf | 004 | TODO |
 | [010](010-consolidate-web-runs-a11y-and-frontend-tests.md) | Consolidate web upload/SSE hooks, fix Sprite/Download races, align `DESIGN.md` a11y/tokens, drop unused UI deps, and add frontend tests | P2 | M | tech-debt | 005 | DONE |
 | [011](011-optimize-site-assets-search-and-fix-docs-drift.md) | Optimize `site/` landing assets, hydration & search index, align `site/` deps, and fix cross-repo documentation drift | P2 | M | docs | 006 | TODO |
 | [012](012-decompose-desktopui-state-and-extract-dataconvert.md) | Decompose `desktopui` god structs, extract `data_convert.go` into `internal/devtools`, and remove dead `RouteComingSoon` | P3 | L | tech-debt | 004, 009 | TODO |
-| [013](013-spike-desktop-mcp-loopback-and-local-devtools.md) | Spike: Zero-setup DesktopÃ¢â€ â€MCP connectivity with scoped keys & native CLI/MCP execution of the 17 offline dev tools | P3 | M | direction | 012 | TODO |
+| [013](013-spike-desktop-mcp-loopback-and-local-devtools.md) | Spike: Zero-setup DesktopÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬ÂMCP connectivity with scoped keys & native CLI/MCP execution of the 17 offline dev tools | P3 | M | direction | 012 | TODO |
 
 Status values: `TODO` | `IN PROGRESS` | `DONE` | `BLOCKED` (with one-line reason) | `REJECTED` (with one-line rationale)
 
@@ -36,7 +36,7 @@ Status values: `TODO` | `IN PROGRESS` | `DONE` | `BLOCKED` (with one-line reason
 
 - **Parallel entry tracks**: `001` (Go backend/engines), `005` (web frontend), and `006` (Astro docs site) have no prerequisites and can execute concurrently.
 - **Backend track**: `001` -> `002` (runner/jobs/SSE) -> `003` (auth, API keys, password scrubbing, local MCP). `007` (Docker/CI/engine-tests) and `008` (backend edge bugs, indexes, tests) depend on `001` so PDF wiring and sandbox flags settle before engine-tests/backend polish.
-- **Desktop track**: `001` -> `004` (desktop security & state bugs) -> `009` (UI-thread perf & dead Wails removal) -> `012` (god-struct decomposition & `data_convert.go` extraction to `internal/devtools`) -> `013` (DesktopÃ¢â€ â€MCP & local CLI/MCP devtools spike).
+- **Desktop track**: `001` -> `004` (desktop security & state bugs) -> `009` (UI-thread perf & dead Wails removal) -> `012` (god-struct decomposition & `data_convert.go` extraction to `internal/devtools`) -> `013` (DesktopÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬ÂMCP & local CLI/MCP devtools spike).
 - **Web frontend track**: `005` (bundle leak & critical bugs) -> `010` (`useToolRuns` consolidation, a11y, unused dep removal, tests).
 - **Site & docs track**: `006` (security, dead template cleanup & CI gate) -> `011` (WebP/search/hydration perf & cross-repo prose drift).
 
@@ -44,8 +44,8 @@ Status values: `TODO` | `IN PROGRESS` | `DONE` | `BLOCKED` (with one-line reason
 
 Two additional forward-looking direction items were verified during the deep audit and left as options for the maintainer to weigh before commissioning plans:
 
-- **Declarative single-source tool metadata (`DIR-03`)**: Adding `image-vectorize` (`437ed6a4`) required 23 lockstep file edits and still left stale counts, omitted `vtracer` from `scripts/engine-tests.sh`, and left `app/controllers/apiv1/pdf_test.go` at 18/24 PDF submit structs. Driving `internal/desktopui/tool_spec.go`'s file bounds and option choices directly from generated `internal/toolkit/tools.json` (plus a cross-cutting test syncing `Dockerfile` engines with `scripts/engine-tests.sh` and `.env.example`) would eliminate recurring drift. Effort: MÃ¢â‚¬â€œL; trade-off: keep custom workbenches (`ImageConvert`, `PDFMerge`, `SpriteSplit`) bespoke.
-- **Installable PWA + Android `share_target` (`DIR-04`)**: `docs/mobile-feasibility.md` explicitly recommends shipping an installable responsive PWA + Android `share_target` for self-hosted servers (covering all 56 tools including LibreOffice/Ghostscript/FFmpeg without App Store GPL/downloader restrictions or MyGo mobile beta risk) before any native Android spike. Effort: SÃ¢â‚¬â€œM; trade-off: requires a reachable self-hosted server for pipeline tools, while the 15 offline JS tools can be cached locally.
+- **Declarative single-source tool metadata (`DIR-03`)**: Adding `image-vectorize` (`437ed6a4`) required 23 lockstep file edits and still left stale counts, omitted `vtracer` from `scripts/engine-tests.sh`, and left `app/controllers/apiv1/pdf_test.go` at 18/24 PDF submit structs. Driving `internal/desktopui/tool_spec.go`'s file bounds and option choices directly from generated `internal/toolkit/tools.json` (plus a cross-cutting test syncing `Dockerfile` engines with `scripts/engine-tests.sh` and `.env.example`) would eliminate recurring drift. Effort: MÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“L; trade-off: keep custom workbenches (`ImageConvert`, `PDFMerge`, `SpriteSplit`) bespoke.
+- **Installable PWA + Android `share_target` (`DIR-04`)**: `docs/mobile-feasibility.md` explicitly recommends shipping an installable responsive PWA + Android `share_target` for self-hosted servers (covering all 56 tools including LibreOffice/Ghostscript/FFmpeg without App Store GPL/downloader restrictions or MyGo mobile beta risk) before any native Android spike. Effort: SÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“M; trade-off: requires a reachable self-hosted server for pipeline tools, while the 15 offline JS tools can be cached locally.
 
 ## Audit coverage
 

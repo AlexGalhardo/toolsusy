@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the Windows 10/11 desktop executable, the Inno Setup 6 installer and the portable zip.
-# Needs ISCC (Inno Setup 6) on PATH (preinstalled on GitHub Windows runners) and zip or 7z for the zip.
+# Builds the Windows 10/11 desktop executable, the Inno Setup 7 (x64) installer and the portable zip.
+# Needs Inno Setup 7 (ISCC.exe) installed (or on PATH) and zip, 7z, or powershell.exe for the zip.
 # usage: build-windows.sh <version X.Y.Z> <output directory>
 set -euo pipefail
 
@@ -27,19 +27,35 @@ native() {
 	if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi
 }
 
-iscc_bin="$(command -v iscc || command -v ISCC || true)"
+iscc_bin=""
+candidates=()
+if [ -n "${LOCALAPPDATA:-}" ]; then
+	if command -v cygpath >/dev/null 2>&1; then
+		candidates+=("$(cygpath -u "$LOCALAPPDATA")/Programs/Inno Setup 7/ISCC.exe")
+	else
+		candidates+=("$LOCALAPPDATA/Programs/Inno Setup 7/ISCC.exe")
+	fi
+fi
+candidates+=(
+	"/c/Program Files/Inno Setup 7/ISCC.exe"
+	"/c/Program Files (x86)/Inno Setup 7/ISCC.exe"
+)
+for candidate in "${candidates[@]}"; do
+	if [ -x "$candidate" ]; then
+		iscc_bin="$candidate"
+		break
+	fi
+done
 if [ -z "$iscc_bin" ]; then
-	for candidate in \
-		"/c/Program Files (x86)/Inno Setup 6/ISCC.exe" \
-		"/c/Program Files/Inno Setup 6/ISCC.exe"; do
-		if [ -x "$candidate" ]; then
-			iscc_bin="$candidate"
-			break
-		fi
-	done
+	iscc_bin="$(command -v iscc || command -v ISCC || true)"
 fi
 if [ -z "$iscc_bin" ]; then
-	echo "build-windows: Inno Setup 6 (iscc) not found on PATH" >&2
+	echo "build-windows: Inno Setup 7 (ISCC.exe) not found" >&2
+	exit 1
+fi
+iscc_version="$("$iscc_bin" --version 2>/dev/null | tr -d '\r' | head -n 1 || true)"
+if [[ "$iscc_version" != 7.* ]]; then
+	echo "build-windows: expected Inno Setup 7 (ISCC.exe), got '${iscc_version:-unknown}' from $iscc_bin" >&2
 	exit 1
 fi
 
@@ -73,7 +89,12 @@ zipfile="$out/toolsusy-${slug}-windows-amd64-portable.zip"
 rm -f "$zipfile"
 if command -v zip >/dev/null 2>&1; then
 	(cd "$work" && zip -q "$zipfile" toolsusy.exe)
-else
+elif command -v 7z >/dev/null 2>&1; then
 	(cd "$work" && 7z a -tzip -bso0 "$(native "$zipfile")" toolsusy.exe)
+elif command -v powershell.exe >/dev/null 2>&1; then
+	powershell.exe -NoProfile -Command "Compress-Archive -LiteralPath '$(native "$exe")' -DestinationPath '$(native "$zipfile")' -Force"
+else
+	echo "build-windows: zip, 7z, or powershell.exe is required to create the portable zip" >&2
+	exit 1
 fi
 ls -l "$out"

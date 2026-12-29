@@ -1,4 +1,4 @@
-; Windows 10/11 (x64) Inno Setup 6 installer for Toolsusy.
+; Windows 10/11 (x64) Inno Setup 7 (x64) installer for Toolsusy.
 ; Built by scripts/build-windows.sh with:
 ;   iscc /DVERSION=X.Y.Z /DEXE=<desktop exe> /DOUTDIR=<dir> /DOUTBASE=<base> installer.iss
 ; Installs per-user under %LOCALAPPDATA%\Programs\Toolsusy without UAC by default,
@@ -48,7 +48,7 @@ UninstallDisplayIcon={app}\{#AppExeName}
 UninstallDisplayName={#AppName}
 Compression=lzma2/ultra64
 SolidCompression=yes
-WizardStyle=modern
+WizardStyle=modern dynamic
 CloseApplications=yes
 RestartApplications=no
 VersionInfoVersion={#VERSION}.0
