@@ -10,10 +10,13 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/AlexGalhardo/toolsusy/internal/cpu"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
 	"github.com/AlexGalhardo/toolsusy/internal/pdf"
 )
 
@@ -529,4 +532,269 @@ func makeTransparentPNG(t *testing.T, dir, name string, width, height int) strin
 	}
 
 	return path
+}
+
+type fakePDFRunner struct {
+	handle   func(cmd engine.Command) (engine.Result, error)
+	commands []engine.Command
+}
+
+func (f *fakePDFRunner) Run(_ context.Context, cmd engine.Command) (engine.Result, error) {
+	f.commands = append(f.commands, cmd)
+
+	if f.handle == nil {
+		return engine.Result{}, nil
+	}
+
+	return f.handle(cmd)
+}
+
+func (f *fakePDFRunner) ran(name string) []engine.Command {
+	var out []engine.Command
+
+	for i := range f.commands {
+		if f.commands[i].Path == name {
+			out = append(out, f.commands[i])
+		}
+	}
+
+	return out
+}
+
+func TestFromImagesToJPEGStripsMetadataBoundsVipsEnvAndUsesSequentialAccess(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	sampleJPEG := makeTestJPEG(t, dir, 120, 80)
+
+	jpegBytes, err := os.ReadFile(sampleJPEG)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pngPath := makeTransparentPNG(t, dir, "logo.png", 120, 80)
+
+	runner := &fakePDFRunner{
+		handle: func(cmd engine.Command) (engine.Result, error) {
+			switch cmd.Path {
+			case pdf.EngineVipsHeader:
+				_, err := cmd.Stdout.Write([]byte("width: 120\nheight: 80\nvips-loader: pngload\n"))
+
+				return engine.Result{}, err
+			case pdf.EngineVips:
+				outArg := cmd.Args[2]
+				outPath, _, _ := strings.Cut(outArg, "[")
+
+				return engine.Result{}, os.WriteFile(outPath, jpegBytes, 0o600)
+			default:
+				return engine.Result{}, nil
+			}
+		},
+	}
+
+	engines, err := pdf.NewEngines(allEngines{}, runner)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out := filepath.Join(dir, "out.pdf")
+	if _, err := engines.FromImages(t.Context(), pdf.ImagesRequest{
+		Dir: dir, Inputs: []string{pngPath}, JPEG: []bool{false}, Output: out, Quality: 85,
+	}); err != nil {
+		t.Fatalf("FromImages = %v", err)
+	}
+
+	if len(runner.ran(pdf.EngineVipsHeader)) != 1 {
+		t.Fatalf("vipsheader ran %d times, want 1", len(runner.ran(pdf.EngineVipsHeader)))
+	}
+
+	vipsCalls := runner.ran(pdf.EngineVips)
+	if len(vipsCalls) != 1 {
+		t.Fatalf("vips ran %d times, want 1", len(vipsCalls))
+	}
+
+	call := vipsCalls[0]
+	if call.Args[1] != pngPath+"[access=sequential]" {
+		t.Errorf("input arg = %q, want [access=sequential] suffix", call.Args[1])
+	}
+
+	if !strings.HasSuffix(call.Args[2], "[Q=85,optimize_coding,keep=none]") {
+		t.Errorf("output arg = %q, want keep=none in save options", call.Args[2])
+	}
+
+	limit := strconv.Itoa(cpu.Limit())
+	for _, want := range []string{
+		"VIPS_CONCURRENCY=" + limit,
+		"OMP_NUM_THREADS=" + limit,
+		"MALLOC_ARENA_MAX=2",
+		"VIPS_DISC_THRESHOLD=256m",
+	} {
+		if !slices.Contains(call.Env, want) {
+			t.Errorf("missing %q in vips env %v", want, call.Env)
+		}
+	}
+}
+
+func TestFromImagesRefusesOversizedNonJPEGBeforeRunningVips(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	pngPath := makeTransparentPNG(t, dir, "huge.png", 10, 10)
+
+	runner := &fakePDFRunner{
+		handle: func(cmd engine.Command) (engine.Result, error) {
+			if cmd.Path == pdf.EngineVipsHeader {
+				_, err := cmd.Stdout.Write([]byte("width: 10000\nheight: 5000\nvips-loader: pngload\n"))
+
+				return engine.Result{}, err
+			}
+
+			return engine.Result{}, nil
+		},
+	}
+
+	engines, err := pdf.NewEngines(allEngines{}, runner)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = engines.FromImages(t.Context(), pdf.ImagesRequest{
+		Dir: dir, Inputs: []string{pngPath}, JPEG: []bool{false}, Output: filepath.Join(dir, "out.pdf"),
+	})
+
+	opt, ok := errors.AsType[*pdf.OptionError](err)
+	if !ok {
+		t.Fatalf("err = %v, want *pdf.OptionError", err)
+	}
+
+	if !strings.Contains(opt.Message(), "40 megapixel") {
+		t.Errorf("message = %q, want mention of 40 megapixel limit", opt.Message())
+	}
+
+	if len(runner.ran(pdf.EngineVips)) != 0 {
+		t.Error("vips flatten ran on an image exceeding MaxPixels")
+	}
+}
+
+func TestFromImagesSkipsVipsAndVipsHeaderForJPEGInputs(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	photo := makeTestJPEG(t, dir, 120, 80)
+
+	runner := &fakePDFRunner{}
+
+	engines, err := pdf.NewEngines(allEngines{}, runner)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out := filepath.Join(dir, "passthrough.pdf")
+	if _, err := engines.FromImages(t.Context(), pdf.ImagesRequest{
+		Dir: dir, Inputs: []string{photo}, JPEG: []bool{true}, Output: out,
+	}); err != nil {
+		t.Fatalf("FromImages = %v", err)
+	}
+
+	if len(runner.commands) != 0 {
+		t.Errorf("ran %d subprocesses for JPEG pass-through, want 0", len(runner.commands))
+	}
+}
+
+func TestOCRBoundsOpenMPThreads(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	in := filepath.Join(dir, "scan.pdf")
+	out := filepath.Join(dir, "searchable.pdf")
+
+	if err := os.WriteFile(in, []byte("%PDF-1.4\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	runner := &fakePDFRunner{
+		handle: func(engine.Command) (engine.Result, error) {
+			return engine.Result{}, os.WriteFile(out, []byte("%PDF-1.4\n"), 0o600)
+		},
+	}
+
+	engines, err := pdf.NewEngines(allEngines{}, runner)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := engines.OCR(t.Context(), pdf.OCRRequest{Dir: dir, Input: in, Output: out}); err != nil {
+		t.Fatalf("OCR = %v", err)
+	}
+
+	calls := runner.ran(pdf.EngineOCRmyPDF)
+	if len(calls) != 1 {
+		t.Fatalf("ocrmypdf ran %d times, want 1", len(calls))
+	}
+
+	if !slices.Contains(calls[0].Env, "OMP_THREAD_LIMIT=1") {
+		t.Errorf("ocrmypdf env = %v, want OMP_THREAD_LIMIT=1", calls[0].Env)
+	}
+}
+
+func TestCompareAndToMarkdownCloseTempFileBeforeRunningPDFToText(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	left := filepath.Join(dir, "left.pdf")
+	right := filepath.Join(dir, "right.pdf")
+
+	for _, p := range []string{left, right} {
+		if err := os.WriteFile(p, []byte("%PDF-1.4\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	runner := &fakePDFRunner{
+		handle: func(cmd engine.Command) (engine.Result, error) {
+			switch cmd.Path {
+			case pdf.EngineQPDF:
+				if slices.Contains(cmd.Args, "--is-encrypted") {
+					return engine.Result{ExitCode: 2}, &engine.ExitError{Code: 2}
+				}
+
+				_, err := cmd.Stdout.Write([]byte(`{"pages":[{"object":"3 0 R","pageposfrom1":1}]}`))
+
+				return engine.Result{}, err
+			case pdf.EnginePDFToText:
+				outPath := cmd.Args[len(cmd.Args)-1]
+				// Removing the temp file before writing fails on Windows if
+				// the parent process still holds an open handle to it.
+				if err := os.Remove(outPath); err != nil {
+					return engine.Result{}, err
+				}
+
+				return engine.Result{}, os.WriteFile(outPath, []byte("1 Title\n\nBody text.\f"), 0o600)
+			default:
+				return engine.Result{}, nil
+			}
+		},
+	}
+
+	engines, err := pdf.NewEngines(allEngines{}, runner)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := engines.ToMarkdown(t.Context(), pdf.MarkdownRequest{
+		Dir: dir, Input: left, Output: filepath.Join(dir, "doc.md"), SourcePages: 1,
+	}); err != nil {
+		t.Fatalf("ToMarkdown = %v", err)
+	}
+
+	if _, err := engines.Compare(t.Context(), pdf.CompareRequest{
+		Dir: dir, Left: left, Right: right, LeftName: "left.pdf", RightName: "right.pdf",
+		Output: filepath.Join(dir, "diff.md"),
+	}); err != nil {
+		t.Fatalf("Compare = %v", err)
+	}
+
+	if got := len(runner.ran(pdf.EnginePDFToText)); got != 3 {
+		t.Errorf("pdftotext ran %d times (1 markdown + 2 compare), want 3", got)
+	}
 }

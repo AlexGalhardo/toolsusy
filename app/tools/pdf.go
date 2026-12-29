@@ -92,8 +92,8 @@ const (
 // Every entry is the same generic tool with a different name, ability, bound
 // and work function; see pdfkit.go for why there is one implementation rather
 // than nineteen.
-func pdfTools(f *files.Store) []jobs.Tool {
-	deps := newPDFDeps(f)
+func pdfTools(f *files.Store, e Engines) []jobs.Tool {
+	deps := newPDFDeps(f, e)
 
 	return slices.Concat(
 		pdfStructureTools(deps),

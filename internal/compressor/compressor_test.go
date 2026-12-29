@@ -580,3 +580,67 @@ func TestTheCompressionEncoderIsBoundedInThreads(t *testing.T) {
 		t.Fatalf("-threads %s, want at most %d", args[last+i+1], ffmpeg.MaxThreads)
 	}
 }
+
+func TestEveryCompressorFFmpegCallEnforcesProtocolWhitelistAndThreadBounds(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name string
+		run  func(*testing.T, *compressor.Compressor, string, string) error
+	}{
+		{
+			name: "video",
+			run: func(t *testing.T, c *compressor.Compressor, dir, in string) error {
+				_, err := c.Video(t.Context(), compressor.Request{Dir: dir, Input: in, Output: "out.mp4"})
+				return err
+			},
+		},
+		{
+			name: "audio",
+			run: func(t *testing.T, c *compressor.Compressor, dir, in string) error {
+				_, err := c.Audio(t.Context(), compressor.Request{Dir: dir, Input: in, Output: "out.mp3"})
+				return err
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			runner := &fakeRunner{handle: writes(1024)}
+			c := newCompressor(t, runner, "")
+			dir := t.TempDir()
+			in := writeInput(t, dir, "input.dat", 1<<20)
+
+			if err := tc.run(t, c, dir, in); err != nil {
+				t.Fatalf("%s: %v", tc.name, err)
+			}
+
+			args := runner.last(t).Args
+			wl := slices.Index(args, "-protocol_whitelist")
+			if wl < 0 || wl+1 >= len(args) || args[wl+1] != "file" {
+				t.Errorf("missing -protocol_whitelist file in %v", args)
+			}
+
+			inputIdx := slices.Index(args, "-i")
+			if inputIdx < 0 {
+				t.Fatalf("missing -i in %v", args)
+			}
+
+			before := args[:inputIdx]
+			for _, flag := range []string{"-filter_threads", "-filter_complex_threads", "-threads"} {
+				i := slices.Index(before, flag)
+				if i < 0 || i+1 >= len(before) {
+					t.Errorf("missing %s before -i in %v", flag, args)
+
+					continue
+				}
+
+				if n, err := strconv.Atoi(before[i+1]); err != nil || n < 1 || n > ffmpeg.MaxThreads {
+					t.Errorf("%s %s, want 1..%d", flag, before[i+1], ffmpeg.MaxThreads)
+				}
+			}
+		})
+	}
+}

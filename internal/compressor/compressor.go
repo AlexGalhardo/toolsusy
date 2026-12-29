@@ -220,15 +220,7 @@ func (c *Compressor) ffmpegPass(ctx context.Context, in Request, encode []string
 
 	candidate := filepath.Join(in.Dir, in.Output)
 
-	args := []string{
-		"-hide_banner",
-		"-nostdin",
-		"-nostats",
-		"-loglevel", "error",
-		"-y",
-		"-progress", "pipe:1",
-		"-i", in.Input,
-	}
+	args := append(ffmpeg.Base(), "-i", in.Input, "-progress", "pipe:1")
 	args = append(args, ffmpeg.Threads()...)
 	args = append(args, encode...)
 	args = append(args, candidate)

@@ -65,7 +65,13 @@ func (e *Engines) OCR(ctx context.Context, req OCRRequest) error {
 
 	if _, err := e.run(
 		ctx,
-		command{engine: EngineOCRmyPDF, dir: req.Dir, args: args, timeout: ocrTimeout},
+		command{
+			engine:  EngineOCRmyPDF,
+			dir:     req.Dir,
+			args:    args,
+			env:     []string{"OMP_THREAD_LIMIT=1"},
+			timeout: ocrTimeout,
+		},
 	); err != nil {
 		return err
 	}

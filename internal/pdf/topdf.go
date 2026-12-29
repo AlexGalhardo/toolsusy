@@ -10,6 +10,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/AlexGalhardo/toolsusy/internal/cpu"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
 )
 
 // imageTimeout bounds converting one image to the format a PDF carries.
@@ -283,8 +287,65 @@ func (r ImagesRequest) page() (Box, error) {
 	return box, nil
 }
 
+// vipsDiscThresholdMB is when libvips starts spilling to disc rather than
+// holding an image in memory. Matches internal/image.
+const vipsDiscThresholdMB = 256
+
+// vipsEnv bounds libvips's thread pools and allocator arenas to the
+// container's CPU quota and address-space limit, matching internal/image.
+func vipsEnv() []string {
+	limit := strconv.Itoa(cpu.Limit())
+
+	return []string{
+		"VIPS_CONCURRENCY=" + limit,
+		"OMP_NUM_THREADS=" + limit,
+		"MALLOC_ARENA_MAX=2",
+		"VIPS_DISC_THRESHOLD=" + strconv.Itoa(vipsDiscThresholdMB) + "m",
+		"VIPS_WARNING=1",
+	}
+}
+
 // toJPEG converts one input image to a JPEG this package can embed.
 func (e *Engines) toJPEG(ctx context.Context, req ImagesRequest, input string, index int) (string, error) {
+	header, ok := e.registry.Path(EngineVipsHeader)
+	if !ok {
+		return "", &EngineMissingError{Engine: EngineVipsHeader}
+	}
+
+	probeCtx, cancel := context.WithTimeout(ctx, imageTimeout)
+	defer cancel()
+
+	meta, err := vipsimage.Probe(probeCtx, vipsimage.Engine{VipsHeader: header}, e.runner, req.Dir, input)
+	if err != nil {
+		if errors.Is(err, engine.ErrTimeout) {
+			return "", &TimeoutError{Engine: EngineVipsHeader}
+		}
+
+		if _, ok := errors.AsType[*engine.ExitError](err); ok || errors.Is(err, vipsimage.ErrPathHasOptionSyntax) {
+			return "", &OptionError{
+				Field:  "file_ids",
+				Reason: "Image " + strconv.Itoa(index+1) + " could not be converted. It may be damaged.",
+			}
+		}
+
+		if _, ok := errors.AsType[*vipsimage.EngineError](err); !ok {
+			return "", &OptionError{
+				Field:  "file_ids",
+				Reason: "Image " + strconv.Itoa(index+1) + " could not be converted. It may be damaged.",
+			}
+		}
+
+		return "", err
+	}
+
+	if meta.Pixels() > vipsimage.MaxPixels {
+		return "", &OptionError{
+			Field: "file_ids",
+			Reason: fmt.Sprintf("Image %d is %dx%d, which is larger than the %.0f megapixel limit.",
+				index+1, meta.Width, meta.Height, float64(vipsimage.MaxPixels)/1e6),
+		}
+	}
+
 	out := filepath.Join(req.Dir, "image-"+strconv.Itoa(index)+".jpg")
 
 	// flatten rather than jpegsave: an image with an alpha channel saved
@@ -292,13 +353,16 @@ func (e *Engines) toJPEG(ctx context.Context, req ImagesRequest, input string, i
 	// which is black. flatten takes the background explicitly, and on an
 	// image with no alpha it is a pass-through — so one command covers both
 	// and neither case needs a guess about which one this is.
-	_, err := e.run(ctx, command{
+	_, err = e.run(ctx, command{
 		engine: EngineVips,
 		args: []string{
-			"flatten", input, out + "[Q=" + strconv.Itoa(req.Quality) + ",optimize_coding]",
+			"flatten",
+			input + "[access=sequential]",
+			out + "[Q=" + strconv.Itoa(req.Quality) + ",optimize_coding,keep=none]",
 			"--background", "255",
 		},
 		dir:     req.Dir,
+		env:     vipsEnv(),
 		timeout: imageTimeout,
 	})
 	if err != nil {
