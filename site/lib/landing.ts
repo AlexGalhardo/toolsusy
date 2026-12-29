@@ -39,12 +39,12 @@ const releasesUrl = "https://github.com/AlexGalhardo/toolsusy/releases/latest";
 export const landing = {
 	title: "Toolsusy: convert, compress, transcribe and edit files on your own machine",
 	description:
-		"An open source, self-hosted file toolbox with a native desktop app and a web app: 56 PDF, image, video, audio, transcription and developer tools, plus CLI, REST API and MCP.",
+		"An open source, self-hosted file toolbox with a native desktop app and a web app: 57 PDF, image, video, audio, transcription, API client and developer tools, plus CLI, REST API and MCP.",
 	sectionsLabel: "Sections",
 	hero: {
 		id: "top",
 		nav: "Start",
-		eyebrow: "56 tools · Native desktop & self-hosted web · Open source",
+		eyebrow: "57 tools · Native desktop & self-hosted web · Open source",
 		title: "Convert, compress, transcribe and edit files on your own machine.",
 		lead: "One private toolbox for PDF, image, video, audio, archives, speech transcription and developer utilities — in a native Go desktop app, a self-hosted web app, and your AI assistant.",
 		download: { label: "Download", href: releasesUrl, external: true },
@@ -76,11 +76,11 @@ export const landing = {
 		stageTabs: [
 			{
 				id: "home",
-				label: "Home (56)",
+				label: "Home (57)",
 				image: "/screens/desktop-home.webp",
-				alt: "Toolsusy desktop Home screen listing all 56 tools with search, drag-and-drop card, and favourites",
+				alt: "Toolsusy desktop Home screen listing all 57 tools with search, drag-and-drop card, and favourites",
 				caption:
-					"Drop any file on Home to see the tools that read it, or search all 56 image, PDF, media, archive and developer tools in one place.",
+					"Drop any file on Home to see the tools that read it, or search all 57 image, PDF, media, archive, API client and developer tools in one place.",
 			},
 			{
 				id: "images",
@@ -124,11 +124,19 @@ export const landing = {
 			},
 			{
 				id: "dev",
-				label: "Developer (17)",
+				label: "Developer (18)",
 				image: "/screens/desktop-dev.webp",
-				alt: "Toolsusy Developer tools category listing JSON, JSON Schema, YAML/CSV/XML conversion, diff, hashes, passwords, UUID/ULID, Base64 and JWT tools",
+				alt: "Toolsusy Developer tools category listing API Client, JSON, JSON Schema, YAML/CSV/XML conversion, diff, hashes, passwords, UUID/ULID, Base64 and JWT tools",
 				caption:
-					"17 instant offline utilities: JSON, YAML, CSV, XML, JSON Schema, diffs, hashes, passwords, JWTs, CPF/CNPJ and LLM cost estimation.",
+					"18 instant offline utilities: API Client, JSON, YAML, CSV, XML, JSON Schema, diffs, hashes, passwords, JWTs, CPF/CNPJ and LLM cost estimation.",
+			},
+			{
+				id: "apiclient",
+				label: "API Client",
+				image: "/screens/desktop-apiclient.webp",
+				alt: "Toolsusy API Client workbench supporting REST, GraphQL, JSON-RPC, gRPC, WebSocket and SSE with collections and environments",
+				caption:
+					"Minimalist pure-Go API Client for REST, GraphQL introspection, JSON-RPC 2.0, gRPC, WebSocket and SSE with encrypted environments and cURL/Postman/OpenAPI import.",
 			},
 			{
 				id: "transcribe",
@@ -192,7 +200,7 @@ export const landing = {
 		licenceLink: { label: "Every engine and its licence", href: "/docs/self-hosting/licences/" },
 		image: screen(
 			"/screens/desktop-home.webp",
-			"Toolsusy desktop Home screen listing all 56 tools with search, drag-and-drop card, and favourites.",
+			"Toolsusy desktop Home screen listing all 57 tools with search, drag-and-drop card, and favourites.",
 		),
 	},
 	sections: [
@@ -297,9 +305,9 @@ export const landing = {
 		{
 			id: "dev",
 			nav: "Developer tools",
-			eyebrow: "Developer, Brazil & LLM · 17 tools",
+			eyebrow: "Developer, Brazil & LLM · 18 tools",
 			title: "Instant utilities that never upload a thing.",
-			text: "Run in the browser tab or natively in the desktop app. What you paste stays on your machine: nothing is sent over the network unless you run a registry lookup.",
+			text: "Run in the browser tab or natively in the desktop app. What you paste stays on your machine: nothing is sent over the network unless you run a registry lookup or an API Client call.",
 			points: [
 				"Format, validate and convert JSON, YAML, CSV and XML, and check JSON Schema.",
 				"Diff text or JSON key-by-key, compute MD5/SHA/HMAC hashes, decode JWTs and encode Base64.",
@@ -308,7 +316,24 @@ export const landing = {
 			],
 			image: screen(
 				"/screens/desktop-dev.webp",
-				"Toolsusy Developer tools category listing JSON, YAML, CSV, XML, JSON Schema, diff, hashes, passwords, UUID/ULID, Base64 and JWT utilities.",
+				"Toolsusy Developer tools category listing API Client, JSON, YAML, CSV, XML, JSON Schema, diff, hashes, passwords, UUID/ULID, Base64 and JWT utilities.",
+			),
+		},
+		{
+			id: "apiclient",
+			nav: "API Client",
+			eyebrow: "REST · GraphQL · JSON-RPC · gRPC · WS / SSE",
+			title: "Inspect APIs without Postman bloat.",
+			text: "A pure-Go 3-pane API Client workbench inside the desktop app, web app, CLI and opt-in MCP server — with encrypted environment variables and zero cloud lock-in.",
+			points: [
+				"Send REST, GraphQL (with __schema explorer), JSON-RPC 2.0, dynamic gRPC, WebSocket and SSE requests.",
+				"Organize collections and {{var}} environments with secrets sealed at rest.",
+				"Import from cURL, Postman v2.1 or OpenAPI 3.x, and run collections in CI with toolsusy collection run.",
+			],
+			links: [{ label: "API Client guide", href: "/docs/guide/api-client/" }],
+			image: screen(
+				"/screens/desktop-apiclient.webp",
+				"Toolsusy API Client workbench supporting REST, GraphQL, JSON-RPC, gRPC, WebSocket and SSE.",
 			),
 		},
 		{
