@@ -14,7 +14,7 @@ other way round:
 | Path separators, case-sensitive file names, CRLF | Use `filepath`, never concatenate paths; keep `.editorconfig` line endings |
 | Process groups and `setrlimit` | Linux only; tests for them carry a build tag and a visible skip |
 | Network namespaces for engines | Not testable on Windows; the documentation says so |
-| Pinned actions | Every third-party action is a 40-character SHA (`.claude/rules/ci.md`) |
+| Pinned actions | Every third-party action is a 40-character SHA (`.agents/rules/ci.md`) |
 | `bun audit --audit-level=high` | Run it; an advisory with no fix is ignored by GHSA id with a reason |
 | Commit lint | `echo "<message>" \| bunx commitlint` before committing |
 | Image build | `docker build` of the pinned image when the Dockerfile changed; pins checked with `apt-cache policy` |

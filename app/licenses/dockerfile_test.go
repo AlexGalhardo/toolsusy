@@ -155,7 +155,7 @@ func TestEveryEngineInTheImageIsOnTheLicencesPage(t *testing.T) {
 }
 
 // Every engine is pinned to an exact version, never latest and never the
-// distro default (.claude/rules/engines.md).
+// distro default (.agents/rules/engines.md).
 func TestEveryEngineInTheImageIsPinned(t *testing.T) {
 	t.Parallel()
 

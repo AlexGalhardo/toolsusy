@@ -1,5 +1,5 @@
 // Conventional Commits 1.0.0 (https://www.conventionalcommits.org/en/v1.0.0/).
-// Scopes mirror .claude/rules/commits.md.
+// Scopes mirror .agents/rules/commits.md.
 export default {
 	extends: ["@commitlint/config-conventional"],
 	rules: {
