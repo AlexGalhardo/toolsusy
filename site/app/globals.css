@@ -16,8 +16,8 @@
   --color-code-bg: var(--code-bg);
   /* The logo's cobalt; the same in light and dark themes. */
   --color-brand: #2450c4;
-  /* Shared page container: 1440px at the 20px desktop root (matches Vukem). */
-  --container-site: 72rem;
+  /* Shared page container: 1320px at the 20px desktop root — identical across navbar, landing, docs and API reference. */
+  --container-site: 66rem;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-face), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }

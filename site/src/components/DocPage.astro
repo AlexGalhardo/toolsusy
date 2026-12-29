@@ -17,10 +17,10 @@ const groups = getNavGroups(doc.section);
 ---
 
 <Base title={meta.title} description={meta.description} canonical={doc.href} twin={`${doc.href}.md`} section={doc.section} progress>
-	<div class="mx-auto flex max-w-site px-4 sm:px-6">
+	<div class="mx-auto flex w-full max-w-site px-4 sm:px-6">
 		<aside
 			aria-label={ui.documentation}
-			class="sticky top-(--header-h) hidden h-[calc(100dvh-var(--header-h))] w-64 shrink-0 overflow-y-auto py-8 pr-6 scroll-slim lg:block"
+			class="sticky top-(--header-h) hidden h-[calc(100dvh-var(--header-h))] w-60 shrink-0 overflow-y-auto py-8 pr-5 scroll-slim lg:block"
 		>
 			<Sidebar client:load groups={groups} pathname={doc.href} />
 		</aside>
