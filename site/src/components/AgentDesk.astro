@@ -1,0 +1,536 @@
+---
+import { withBase } from "@/lib/site";
+
+const clients = [
+	{
+		id: "claude-code",
+		name: "Claude Code",
+		code: "claude mcp add transylo -e TRANSYLO_API_KEY=your-key -- transylo mcp",
+	},
+	{
+		id: "claude-desktop",
+		name: "Claude Desktop",
+		code: '{ "mcpServers": { "transylo": { "command": "transylo", "args": ["mcp"], "env": { "TRANSYLO_API_KEY": "your-key" } } } }',
+	},
+	{
+		id: "cursor",
+		name: "Cursor",
+		code: '{ "mcpServers": { "transylo": { "command": "transylo", "args": ["mcp"], "env": { "TRANSYLO_API_KEY": "your-key" } } } }',
+	},
+	{
+		id: "gemini",
+		name: "Gemini CLI",
+		code: "gemini mcp add transylo -e TRANSYLO_API_KEY=your-key -- transylo mcp",
+	},
+];
+
+const calls = [
+	{ tool: "pdf-merge", result: "board-pack.pdf · 18 pages" },
+	{ tool: "image-vectorize", result: "brand-mark.svg · 12 KB vector" },
+	{ tool: "transcribe", result: "standup.srt + .vtt + .txt" },
+];
+---
+
+<section id="agents" class="agent" data-agent aria-labelledby="agents-title">
+	<div class="mx-auto max-w-site px-4 sm:px-6">
+		<header class="agent-head">
+			<h2 id="agents-title">Say it. Your assistant runs the tools.</h2>
+			<p>
+				Every pipeline tool speaks MCP, CLI, and OpenAPI 3.1 under the same name. Scoped API keys let Claude Code,
+				Cursor, or Gemini CLI convert, vectorize, and transcribe files straight on your machine.
+			</p>
+		</header>
+
+		<div class="agent-stage">
+			<div class="chat">
+				<p class="ask">
+					Merge these three reports into one PDF, vectorize the PNG logo to SVG, and transcribe the meeting audio.
+				</p>
+				<ol class="calls">
+					{calls.map((call, i) => (
+						<li style={`--at:${i}`}>
+							<svg
+								width="20"
+								height="20"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke-width="3"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								<circle cx="12" cy="12" r="12" />
+								<path d="M7 12.5l3.5 3.5L17 9" pathLength="1" />
+							</svg>
+							<code>{call.tool}</code>
+							<span>{call.result}</span>
+						</li>
+					))}
+				</ol>
+				<button type="button" class="again" data-agent-again>Run it again</button>
+			</div>
+
+			<div class="desk" data-tilt aria-hidden="true">
+				<div class="desk-top">
+					<div class="deal desk-pdf" style="--at:0">
+						<img src={withBase("/screens/desktop-pdf.png")} alt="" width="1366" height="840" loading="lazy" />
+						<span class="desk-tag">board-pack.pdf</span>
+					</div>
+					<div class="deal desk-svg" style="--at:1">
+						<span class="svg-ring">SVG</span>
+						<span class="svg-label">vtracer 1.1</span>
+					</div>
+					<div class="deal desk-sub" style="--at:2;--n:-1">
+						<b>.SRT</b>
+						<small>00:01:12</small>
+					</div>
+					<div class="deal desk-sub" style="--at:2;--n:0">
+						<b>.VTT</b>
+						<small>WebVTT</small>
+					</div>
+					<div class="deal desk-sub" style="--at:2;--n:1">
+						<b>.TXT</b>
+						<small>Clean</small>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="connect">
+			<div class="tabs" role="tablist" aria-label="Choose your AI assistant">
+				{clients.map((client, i) => (
+					<button
+						type="button"
+						role="tab"
+						id={`client-${client.id}`}
+						aria-controls="client-panel"
+						aria-selected={i === 0 ? "true" : "false"}
+						tabindex={i === 0 ? 0 : -1}
+						data-client
+						data-code={client.code}
+					>
+						{client.name}
+					</button>
+				))}
+			</div>
+			<div id="client-panel" class="panel" role="tabpanel" aria-labelledby="client-claude-code">
+				<code data-client-code>{clients[0]!.code}</code>
+				<button type="button" id="copy-mcp-btn" class="copy">Copy</button>
+			</div>
+			<p class="hint">
+				The Assistants screen inside the Transylo desktop app mints a scoped API key and copies this for you.{" "}
+				<a href={withBase("/docs/mcp/overview/")}>Read the MCP guide</a> ·{" "}
+				<a href={withBase("/docs/api/overview/")}>REST API</a> ·{" "}
+				<a href={withBase("/docs/agents/cli/")}>CLI</a>
+			</p>
+		</div>
+	</div>
+</section>
+
+<style>
+	.agent {
+		--ease: cubic-bezier(0.22, 1, 0.36, 1);
+		overflow: clip;
+		padding-block: 5rem;
+		background:
+			radial-gradient(60% 50% at 72% 32%, rgb(36 80 196 / 0.24), transparent 70%),
+			#060912;
+		color: #ffffff;
+	}
+	.agent h2 {
+		margin: 0;
+		max-width: 17ch;
+		font-size: clamp(1.9rem, 3.9vw, 3.2rem);
+		line-height: 1.04;
+		letter-spacing: -0.03em;
+		font-weight: 700;
+		text-wrap: balance;
+	}
+	.agent-head p:last-child {
+		margin: 0.9rem 0 0;
+		max-width: 54ch;
+		font-size: 0.95rem;
+		line-height: 1.55;
+		color: #b5bfd6;
+	}
+
+	.agent-stage {
+		display: grid;
+		gap: 2rem;
+		margin-top: 2.5rem;
+	}
+	.chat {
+		align-self: center;
+	}
+	.ask {
+		margin: 0;
+		padding: 1.1rem 1.35rem;
+		border-radius: 1.35rem 1.35rem 1.35rem 0.35rem;
+		background: #ffffff;
+		color: #0a1430;
+		font-size: 0.95rem;
+		line-height: 1.45;
+		font-weight: 600;
+		box-shadow: 0 14px 36px rgb(0 0 0 / 0.35);
+	}
+	.calls {
+		display: grid;
+		gap: 0.85rem;
+		margin: 1.4rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.calls li {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		column-gap: 0.65rem;
+		align-items: center;
+	}
+	.calls span {
+		grid-column: 2;
+		color: #9ba8c4;
+		font-size: 0.8rem;
+	}
+	.calls circle {
+		fill: #34d399;
+	}
+	.calls path {
+		stroke: #060912;
+		stroke-dasharray: 1;
+	}
+	.calls code {
+		font-family: var(--font-mono);
+		font-size: 0.88rem;
+		color: #e6eeff;
+	}
+	.again {
+		margin-top: 1.35rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: #ffffff;
+		font: inherit;
+		font-size: 0.85rem;
+		font-weight: 600;
+		text-decoration: underline;
+		text-decoration-color: #86abff;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.35em;
+		cursor: pointer;
+	}
+
+	/* Angled 3D workspace desk onto which artifacts are dealt */
+	.desk {
+		--u: min(1px, 0.25cqw);
+		container-type: inline-size;
+		perspective: 1200px;
+		min-height: 19rem;
+	}
+	.desk-top {
+		--u: min(1.05px, 0.23cqw);
+		position: relative;
+		width: calc(400 * var(--u));
+		height: calc(360 * var(--u));
+		margin: 0.5rem auto 0;
+		transform-style: preserve-3d;
+		transform: rotateX(calc(38deg + var(--my, 0) * -14deg)) rotateY(calc(var(--mx, 0) * 12deg)) rotateZ(-13deg);
+		transition: transform 700ms var(--ease);
+	}
+	.deal {
+		position: absolute;
+		transform: var(--rest);
+		box-shadow: 0 calc(18 * var(--u)) calc(32 * var(--u)) rgb(0 0 0 / 0.72);
+	}
+	.desk-pdf {
+		top: 0;
+		left: calc(-20 * var(--u));
+		width: calc(320 * var(--u));
+		border-radius: calc(14 * var(--u));
+		overflow: hidden;
+		border: 2px solid #2b3c6b;
+		background: #0d1426;
+		--rest: translateZ(8px) rotateZ(-3deg);
+	}
+	.desk-pdf img {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 16 / 10;
+		object-fit: cover;
+		object-position: top left;
+	}
+	.desk-tag {
+		position: absolute;
+		bottom: calc(10 * var(--u));
+		left: calc(10 * var(--u));
+		padding: calc(4 * var(--u)) calc(10 * var(--u));
+		border-radius: calc(8 * var(--u));
+		background: rgb(10 20 48 / 0.9);
+		border: 1px solid rgb(134 171 255 / 0.45);
+		color: #dbe8ff;
+		font-family: var(--font-mono);
+		font-size: calc(13 * var(--u));
+		font-weight: 600;
+	}
+	.desk-svg {
+		top: calc(36 * var(--u));
+		left: calc(282 * var(--u));
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: calc(6 * var(--u));
+		width: calc(142 * var(--u));
+		height: calc(142 * var(--u));
+		border-radius: 50%;
+		background:
+			radial-gradient(circle, #0d1630 0 46%, transparent 47%),
+			conic-gradient(#06b6d4, #3b82f6 30%, #8b5cf6 60%, #ec4899 85%, #06b6d4);
+		color: #ffffff;
+		--rest: translateZ(34px) rotateZ(12deg);
+	}
+	.svg-ring {
+		font-size: calc(20 * var(--u));
+		font-weight: 800;
+		letter-spacing: 0.04em;
+	}
+	.svg-label {
+		font-family: var(--font-mono);
+		font-size: calc(11 * var(--u));
+		color: #9ec0ff;
+	}
+	.desk-sub {
+		top: calc(185 * var(--u));
+		left: calc(138 * var(--u));
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: calc(6 * var(--u));
+		width: calc(116 * var(--u));
+		height: calc(140 * var(--u));
+		border-radius: calc(14 * var(--u));
+		background: linear-gradient(155deg, #162347, #0b1226);
+		border: 1.5px solid rgb(134 171 255 / 0.35);
+		color: #ffffff;
+		--rest: translate3d(
+				calc(var(--n) * 124 * var(--u)),
+				calc(var(--n) * var(--n) * 12 * var(--u)),
+				calc(60px + var(--n) * 12px)
+			)
+			rotateZ(calc(var(--n) * 7deg));
+	}
+	.desk-sub b {
+		padding: calc(4 * var(--u)) calc(10 * var(--u));
+		border-radius: 9999px;
+		background: #34d399;
+		color: #060912;
+		font-family: var(--font-mono);
+		font-size: calc(14 * var(--u));
+		font-weight: 800;
+	}
+	.desk-sub small {
+		font-family: var(--font-mono);
+		font-size: calc(12 * var(--u));
+		color: #9ba8c4;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.agent[data-run] .ask {
+			animation: agentSay 650ms var(--ease) both;
+		}
+		.agent[data-run] .calls li {
+			animation: agentSay 480ms var(--ease) calc(600ms + var(--at) * 800ms) both;
+		}
+		.agent[data-run] .calls path {
+			animation: agentTick 340ms ease-out calc(820ms + var(--at) * 800ms) both;
+		}
+		.agent[data-run] .deal {
+			animation: agentDeal 850ms var(--ease) calc(820ms + var(--at) * 800ms) both;
+		}
+		.agent[data-run] .desk-sub {
+			animation-delay: calc(820ms + var(--at) * 800ms + (var(--n) + 1) * 120ms);
+		}
+	}
+	@keyframes agentSay {
+		from {
+			opacity: 0;
+			transform: translateY(1.25rem);
+		}
+	}
+	@keyframes agentTick {
+		from {
+			stroke-dashoffset: 1;
+		}
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+	@keyframes agentDeal {
+		from {
+			opacity: 0;
+			transform: translate3d(-60%, 40%, 520px) rotateZ(-70deg);
+		}
+		35% {
+			opacity: 1;
+		}
+	}
+
+	.connect {
+		margin-top: 3rem;
+	}
+	.tabs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1.5rem;
+	}
+	.tabs button {
+		padding: 0.45rem 0;
+		border: 0;
+		border-bottom: 2.5px solid transparent;
+		background: none;
+		color: #8c98b3;
+		font: inherit;
+		font-size: 0.85rem;
+		font-weight: 600;
+		cursor: pointer;
+		transition: color 200ms, border-color 200ms;
+	}
+	.tabs button:hover {
+		color: #ffffff;
+	}
+	.tabs button[aria-selected="true"] {
+		border-color: #86abff;
+		color: #ffffff;
+	}
+	.panel {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-top: 0.65rem;
+		padding: 0.95rem 1rem 0.95rem 1.25rem;
+		border-radius: 0.85rem;
+		border: 1px solid #1e2a4a;
+		background: #0d1426;
+	}
+	.panel code {
+		min-width: 0;
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		color: #e6eeff;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		line-height: 1.55;
+	}
+	.copy {
+		flex: none;
+		min-width: 4.8rem;
+		padding: 0.55rem 0.95rem;
+		border: 0;
+		border-radius: 0.55rem;
+		background: #86abff;
+		color: #0a1430;
+		font: inherit;
+		font-size: 0.8rem;
+		font-weight: 700;
+		cursor: pointer;
+		transition: background-color 180ms, transform 180ms;
+	}
+	.copy:hover {
+		background: #a9c3ff;
+		transform: translateY(-1px);
+	}
+	.hint {
+		margin: 0.85rem 0 0;
+		font-size: 0.8rem;
+		color: #9ba8c4;
+	}
+	.hint a {
+		color: #dbe8ff;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+	}
+	.hint a:hover {
+		color: #ffffff;
+	}
+
+	@media (min-width: 60rem) {
+		.agent {
+			padding-block: 6rem;
+		}
+		.agent-stage {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+			gap: 3.5rem;
+		}
+		.desk {
+			min-height: 25rem;
+		}
+		.desk-top {
+			--u: min(1.2px, 0.21cqw);
+		}
+	}
+</style>
+
+<script>
+	const agent = document.querySelector<HTMLElement>("[data-agent]");
+	if (agent) {
+		const stage = agent.querySelector<HTMLElement>(".agent-stage");
+		const run = () => {
+			agent.removeAttribute("data-run");
+			void agent.offsetWidth;
+			agent.setAttribute("data-run", "");
+		};
+		agent.querySelector("[data-agent-again]")?.addEventListener("click", run);
+		if (stage) {
+			const observer = new IntersectionObserver(
+				([entry]) => {
+					if (!entry.isIntersecting) return;
+					run();
+					observer.disconnect();
+				},
+				{ threshold: 0.12 },
+			);
+			observer.observe(stage);
+		}
+
+		const tabs = Array.from(agent.querySelectorAll<HTMLButtonElement>("[data-client]"));
+		const code = agent.querySelector<HTMLElement>("[data-client-code]");
+		const panel = agent.querySelector<HTMLElement>("#client-panel");
+		const copy = agent.querySelector<HTMLButtonElement>("#copy-mcp-btn");
+		const select = (tab: HTMLButtonElement) => {
+			for (const item of tabs) {
+				const selected = item === tab;
+				item.setAttribute("aria-selected", String(selected));
+				item.tabIndex = selected ? 0 : -1;
+			}
+			if (code) code.textContent = tab.dataset.code ?? "";
+			panel?.setAttribute("aria-labelledby", tab.id);
+			if (copy) copy.textContent = "Copy";
+		};
+		tabs.forEach((tab, index) => {
+			tab.addEventListener("click", () => select(tab));
+			tab.addEventListener("keydown", (event) => {
+				const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+				if (!step) return;
+				event.preventDefault();
+				const next = tabs[(index + step + tabs.length) % tabs.length];
+				next.focus();
+				select(next);
+			});
+		});
+
+		copy?.addEventListener("click", async () => {
+			try {
+				await navigator.clipboard.writeText(code?.textContent ?? "");
+				copy.textContent = "Copied";
+			} catch {
+				copy.textContent = "Ctrl+C";
+			}
+			window.setTimeout(() => {
+				if (copy) copy.textContent = "Copy";
+			}, 1800);
+		});
+	}
+</script>
