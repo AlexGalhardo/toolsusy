@@ -15,6 +15,7 @@ func Telegram() []string {
 		ImageCompress,
 		PixelsSVG,
 		AudioConvert,
+		VideoTranscribe,
 		VideoConvert,
 		VideoEdit,
 		VideoDownload,

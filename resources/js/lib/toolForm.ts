@@ -2,6 +2,7 @@ import { ApiError, type Conversion } from "./conversions";
 import { archiveForms } from "./forms/archive";
 import { imageForms } from "./forms/image";
 import { pdfForms } from "./forms/pdf";
+import { transcribeForms } from "./forms/transcribe";
 
 /**
  * The client and the form description shared by every tool whose interface is
@@ -145,6 +146,9 @@ export interface ToolForm {
   /** note is a sentence shown above the form where the tool has a limit
    *  somebody should know before they convert rather than after. */
   note?: string;
+  /** loadChoices asks the server for the choices only it knows, by field
+   *  name. */
+  loadChoices?: () => Promise<Record<string, string[]>>;
 }
 
 /** forms is every tool's form, by tool name.
@@ -156,7 +160,12 @@ export interface ToolForm {
  *  A tool whose interaction is genuinely different, rather than only its
  *  fields, gets a page of its own and no entry here — the sprite tools draw a
  *  grid over the sheet, which no field list can express. */
-export const forms: Record<string, ToolForm> = { ...pdfForms, ...imageForms, ...archiveForms };
+export const forms: Record<string, ToolForm> = {
+  ...pdfForms,
+  ...imageForms,
+  ...archiveForms,
+  ...transcribeForms,
+};
 
 /** optionsFrom turns the form's values into the request body.
  *
@@ -219,6 +228,14 @@ export function optionsFrom(form: ToolForm, values: Record<string, string | bool
     // choice.
     if (field.name === "languages") {
       out[field.name] = String(value).split("+");
+
+      continue;
+    }
+
+    // The API takes a list of formats; the form offers one, and leaving it
+    // alone asks for all of them.
+    if (field.name === "formats") {
+      out[field.name] = [String(value)];
 
       continue;
     }

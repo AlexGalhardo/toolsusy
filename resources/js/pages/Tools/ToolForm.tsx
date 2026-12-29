@@ -75,6 +75,25 @@ export default function ToolForm({ tool, maxBytes, tusPath }: Props): React.Reac
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
   const [downloads, setDownloads] = useState<Record<string, ResultFile[]>>({});
+  const [choices, setChoices] = useState<Record<string, string[]>>({});
+
+  useEffect(() => {
+    let live = true;
+
+    void form
+      .loadChoices?.()
+      .then((loaded) => {
+        if (live) {
+          setChoices(loaded);
+        }
+      })
+      // The field then offers only its default, which the server applies.
+      .catch(() => undefined);
+
+    return () => {
+      live = false;
+    };
+  }, [form.loadChoices]);
 
   // The watchers are kept out of state: they are side effects, and putting
   // them in state would re-subscribe on every render.
@@ -317,7 +336,9 @@ export default function ToolForm({ tool, maxBytes, tusPath }: Props): React.Reac
         <StagedList items={staged} multiple={multiple} onRemove={unstage} />
       ) : null}
 
-      {form.fields.length > 0 ? <Options form={form} values={values} onChange={setValues} /> : null}
+      {form.fields.length > 0 ? (
+        <Options form={withChoices(form, choices)} values={values} onChange={setValues} />
+      ) : null}
 
       <div className="mt-6 flex items-center gap-3">
         <Button disabled={busy || staged.length === 0} onClick={() => void convert()}>
@@ -336,6 +357,14 @@ export default function ToolForm({ tool, maxBytes, tusPath }: Props): React.Reac
       <Results downloads={downloads} jobs={jobs} />
     </>
   );
+}
+
+/** withChoices fills in the choices the server answered with. */
+function withChoices(form: ToolForm, choices: Record<string, string[]>): ToolForm {
+  return {
+    ...form,
+    fields: form.fields.map((field) => ({ ...field, choices: choices[field.name] ?? field.choices })),
+  };
 }
 
 /** firstOptionError finds the server's message for whichever option it

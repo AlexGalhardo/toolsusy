@@ -9,7 +9,7 @@
 set -euo pipefail
 
 image="${1:-transylo:local}"
-packages=(audio compressor downloader editor engine image pdf video)
+packages=(audio compressor downloader editor engine image pdf transcribe video)
 # Inside the repository rather than mktemp: Docker Desktop on Windows cannot
 # mount a Git Bash /tmp path.
 out="$PWD/.engine-tests"

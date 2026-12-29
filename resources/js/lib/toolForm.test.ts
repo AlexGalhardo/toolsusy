@@ -28,3 +28,13 @@ test("every Office converter's picker names the types the server reads", () => {
     expect(forms[tool]!.accept).toHaveLength(3);
   }
 });
+
+test("a transcription format becomes a list, and leaving it alone asks for all", () => {
+  const form = forms["transcribe"]!;
+
+  expect(optionsFrom(form, { formats: "srt", model: "", language: "pt" })).toEqual({
+    formats: ["srt"],
+    language: "pt",
+  });
+  expect(optionsFrom(form, { formats: "" })).toEqual({});
+});

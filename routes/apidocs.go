@@ -302,6 +302,15 @@ func requestExamples() map[string]any {
 				"dither":           "sierra2_4a",
 			},
 		},
+		"tools.transcribe": map[string]any{
+			"file_id":         "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
+			"idempotency_key": "interview-4",
+			"options": map[string]any{
+				"language": "en",
+				"model":    "base",
+				"formats":  []any{"srt", "txt"},
+			},
+		},
 		"tools.audio-convert": map[string]any{
 			"file_id":         "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
 			"idempotency_key": "episode-12-mp3",
@@ -393,6 +402,15 @@ func componentExamples() map[string]any {
 		"ImageFormat":       imageFormatExample(),
 		"VideoCapabilities": videoCapabilitiesExample(),
 		"AudioCapabilities": audioCapabilitiesExample(),
+
+		"TranscriptionCapabilities": map[string]any{
+			"available":     true,
+			"models":        []any{"base", "small"},
+			"default_model": "base",
+			"formats":       toAny(tools.TranscribeFormats()),
+			"readable":      toAny(audio.MIMETypes()),
+			"max_seconds":   tools.TranscribeMaxDuration.Seconds(),
+		},
 	}
 }
 

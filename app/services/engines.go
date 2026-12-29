@@ -9,6 +9,7 @@ import (
 
 	"github.com/AlexGalhardo/transylo/internal/cpu"
 	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/transylo/internal/transcribe"
 )
 
 // engines is every external program the site can use, with the setting that
@@ -47,6 +48,8 @@ var engines = []engine.Binary{
 	{Name: "ocrmypdf", EnvVar: "OCRMYPDF_PATH", VersionArgs: []string{"--version"}},
 	// Tesseract on its own: the text of a picture. Apache-2.0.
 	{Name: "tesseract", EnvVar: "TESSERACT_PATH", VersionArgs: []string{"--version"}},
+	// whisper.cpp: speech to text, built from source in the image. MIT.
+	{Name: "whisper-cli", EnvVar: "WHISPER_PATH", VersionArgs: []string{"--version"}},
 }
 
 // Engine limits. They are deliberately generous enough for a 4K image and
@@ -94,26 +97,67 @@ func (c *Conversions) resolveEngines(app *vukem.App) error {
 
 	c.engines = registry
 
-	c.runner, err = engine.NewRunner(engine.RunnerOptions{
-		Limits: engine.Limits{
-			Timeout:      engineTimeout,
-			AddressSpace: engineAddressSpace,
-			CPU:          engineCPU,
-			FileSize:     engineFileSize,
-			Processes:    engineProcesses,
-			OpenFiles:    engineOpenFiles,
-		},
-		Production: app.Config.Env == "production",
-		// The one way to run engines with the container's network, for a host
-		// that cannot give them a namespace. It is named for what it costs.
-		InsecureAllowNetwork: app.Source.Get("ENGINE_INSECURE_ALLOW_NETWORK") == "true",
-		Log:                  app.Log,
+	runner := func(limits engine.Limits) (*engine.Runner, error) {
+		return engine.NewRunner(engine.RunnerOptions{
+			Limits:     limits,
+			Production: app.Config.Env == "production",
+			// The one way to run engines with the container's network, for a
+			// host that cannot give them a namespace. It is named for what it
+			// costs.
+			InsecureAllowNetwork: app.Source.Get("ENGINE_INSECURE_ALLOW_NETWORK") == "true",
+			Log:                  app.Log,
+		})
+	}
+
+	c.runner, err = runner(engine.Limits{
+		Timeout:      engineTimeout,
+		AddressSpace: engineAddressSpace,
+		CPU:          engineCPU,
+		FileSize:     engineFileSize,
+		Processes:    engineProcesses,
+		OpenFiles:    engineOpenFiles,
 	})
 	if err != nil {
 		return fmt.Errorf("services: engine runner: %w", err)
 	}
 
+	// A transcription outlasts every limit above, so whisper-cli has a runner
+	// of its own.
+	c.speechRunner, err = runner(transcribe.EngineLimits())
+	if err != nil {
+		return fmt.Errorf("services: speech engine runner: %w", err)
+	}
+
+	if registry.Has("whisper-cli") {
+		warnWithoutModel(ctx, app)
+	}
+
 	return nil
+}
+
+// warnWithoutModel says why transcription is off when the engine is there and
+// no model is: nothing downloads one by itself.
+func warnWithoutModel(ctx context.Context, app *vukem.App) {
+	dir := transcribe.ModelDir(app.Source.Get)
+
+	store, err := transcribe.NewStore(dir)
+	if err != nil {
+		app.Log.WarnContext(ctx, "transcription is off", "err", err)
+
+		return
+	}
+
+	installed, err := store.Installed()
+
+	switch {
+	case err != nil:
+		app.Log.WarnContext(ctx, "transcription is off, the model directory cannot be read", "dir", dir, "err", err)
+	case len(installed) == 0:
+		app.Log.WarnContext(ctx, "transcription is off, no speech model is installed: run "+
+			"`app transcribe:model base`", "dir", dir)
+	default:
+		app.Log.InfoContext(ctx, "speech models installed", "models", installed, "dir", dir)
+	}
 }
 
 // engineProbeTimeout bounds the whole boot-time version probe. An engine that

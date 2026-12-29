@@ -43,6 +43,7 @@ func All(f *files.Store, e Engines, m *Media) []jobs.Tool {
 		pdfTools(f),
 		spriteTools(f),
 		archiveTools(f),
+		transcribeTools(f, e, m),
 	)
 }
 

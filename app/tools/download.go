@@ -40,7 +40,10 @@ import (
 type Engines struct {
 	Registry *engine.Registry
 	Runner   *engine.Runner
-	Config   engine.Lookup
+	// SpeechRunner runs whisper-cli, under limits of its own: a transcription
+	// needs far more time than what Runner allows.
+	SpeechRunner *engine.Runner
+	Config       engine.Lookup
 }
 
 // available reports whether every named engine was resolved, which is what a

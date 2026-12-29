@@ -99,6 +99,14 @@ func Media(c *services.Conversions) func(r *router.Router, app *vukem.App) error
 				Tags:        []string{tagMedia},
 			}, h.AudioCapabilities)
 
+			api.Register(g, "GET /tools/transcribe/models", api.Op{
+				Name:    "tools.transcribe.models",
+				Summary: "List the speech models this server can transcribe with",
+				Description: "With the output formats, the media types accepted and the longest " +
+					"recording. available is false on a server without the speech engine or a model.",
+				Tags: []string{tagMedia},
+			}, h.TranscriptionCapabilities)
+
 			g.Group("", func(p *router.Group) {
 				// Session first, key second, and the order is load-bearing: Required stops
 				// at the first guard whose failure is not "unauthenticated", so
@@ -172,6 +180,17 @@ func Media(c *services.Conversions) func(r *router.Router, app *vukem.App) error
 					Tags:     []string{tagMedia},
 					Security: []string{SchemeBearer},
 				}, h.AudioConvert).Use(submit)
+
+				api.Register(p, "POST /tools/transcribe", api.Op{
+					Name:    "tools.transcribe",
+					Summary: "Transcribe an audio or video file to TXT, SRT and VTT",
+					Description: "Speech is recognised on this server with whisper.cpp; the file is " +
+						"not sent to anybody else. Progress advances as each five minutes of audio " +
+						"are done, and the result is one file per format asked for. A server with no " +
+						"speech model answers 503.",
+					Tags:     []string{tagMedia},
+					Security: []string{SchemeBearer},
+				}, h.Transcribe).Use(submit)
 			})
 		}).Name("api.v1.")
 

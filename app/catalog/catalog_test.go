@@ -63,3 +63,36 @@ func TestTheAudioConverterSaysItExtractsAudioFromVideo(t *testing.T) {
 		}
 	}
 }
+
+// A server without the engine or a model still lists transcription, and says
+// why it cannot be used; one that has them shows no such sentence.
+func TestAnUnavailableTranscriptionSaysWhy(t *testing.T) {
+	t.Parallel()
+
+	find := func(live []string) catalog.Tool {
+		all := catalog.All(live)
+
+		i := slices.IndexFunc(all, func(x catalog.Tool) bool { return x.Name == "transcribe" })
+		if i < 0 {
+			t.Fatal("transcribe is not in the catalogue")
+		}
+
+		return all[i]
+	}
+
+	off := find(nil)
+	if off.Status != catalog.Planned || !strings.Contains(off.Reason, "model") {
+		t.Errorf("without the engine: status %q, reason %q", off.Status, off.Reason)
+	}
+
+	on := find([]string{"transcribe"})
+	if on.Status != catalog.Live || on.Reason != "" {
+		t.Errorf("with the engine: status %q, reason %q", on.Status, on.Reason)
+	}
+
+	for _, mime := range audio.MIMETypes() {
+		if !slices.Contains(on.In, audioNames[mime]) {
+			t.Errorf("transcribe reads %s and the catalogue does not list %s", mime, audioNames[mime])
+		}
+	}
+}

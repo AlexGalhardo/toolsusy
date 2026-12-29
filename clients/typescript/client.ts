@@ -443,6 +443,21 @@ export type ToolList = {
   data?: string[];
 };
 
+export type TranscribeOptions = {
+  formats?: string[];
+  language?: string;
+  model?: string;
+};
+
+export type TranscriptionCapabilities = {
+  available?: boolean;
+  default_model?: string;
+  formats?: string[];
+  max_seconds?: number;
+  models?: string[];
+  readable?: string[];
+};
+
 export type TypeList = {
   data?: string[];
 };
@@ -823,6 +838,16 @@ export type ToolsSpriteSplitBody = {
 export type ToolsSpriteSplitResponse = ConversionView;
 
 export type ToolsSpriteSplitFormatsResponse = SpriteCapabilities;
+
+export type ToolsTranscribeBody = {
+  file_id: string;
+  idempotency_key?: string;
+  options?: TranscribeOptions;
+};
+
+export type ToolsTranscribeResponse = ConversionView;
+
+export type ToolsTranscribeModelsResponse = TranscriptionCapabilities;
 
 export type ToolsVideoClipBody = {
   file_id: string;
@@ -1276,6 +1301,16 @@ export interface Client {
   toolsSpriteSplitFormats(): Promise<ToolsSpriteSplitFormatsResponse>;
 
   /**
+   * POST /api/v1/tools/transcribe: Transcribe an audio or video file to TXT, SRT and VTT
+   */
+  toolsTranscribe(args: { body: ToolsTranscribeBody }): Promise<ToolsTranscribeResponse>;
+
+  /**
+   * GET /api/v1/tools/transcribe/models: List the speech models this server can transcribe with
+   */
+  toolsTranscribeModels(): Promise<ToolsTranscribeModelsResponse>;
+
+  /**
    * POST /api/v1/tools/video-clip: Cut, crop or split a video
    */
   toolsVideoClip(args: { body: ToolsVideoClipBody }): Promise<ToolsVideoClipResponse>;
@@ -1387,6 +1422,8 @@ export function createClient(options: ClientOptions = {}): Client {
     toolsSpriteBuild: (args) => request<ToolsSpriteBuildResponse>("POST", "/api/v1/tools/sprite-build", args),
     toolsSpriteSplit: (args) => request<ToolsSpriteSplitResponse>("POST", "/api/v1/tools/sprite-split", args),
     toolsSpriteSplitFormats: () => request<ToolsSpriteSplitFormatsResponse>("GET", "/api/v1/tools/sprite-split/formats"),
+    toolsTranscribe: (args) => request<ToolsTranscribeResponse>("POST", "/api/v1/tools/transcribe", args),
+    toolsTranscribeModels: () => request<ToolsTranscribeModelsResponse>("GET", "/api/v1/tools/transcribe/models"),
     toolsVideoClip: (args) => request<ToolsVideoClipResponse>("POST", "/api/v1/tools/video-clip", args),
     toolsVideoCompress: (args) => request<ToolsVideoCompressResponse>("POST", "/api/v1/tools/video-compress", args),
     toolsVideoConvert: (args) => request<ToolsVideoConvertResponse>("POST", "/api/v1/tools/video-convert", args),
