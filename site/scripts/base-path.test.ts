@@ -19,8 +19,11 @@ function htmlFiles(dir: string): string[] {
 
 /** Builds the site for one SITE_URL into a scratch folder and returns the HTML files found there. */
 function build(siteUrl: string): { dir: string; pages: string[] } {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vukem-base-path-"));
-	execFileSync(process.execPath, [astroBin, "build", "--outDir", dir], {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "toolsusy-base-path-"));
+	// Isolate Astro's intermediate cache between builds with different base paths.
+	fs.rmSync(path.join(siteDir, ".astro"), { recursive: true, force: true });
+	fs.rmSync(path.join(siteDir, "node_modules", ".astro"), { recursive: true, force: true });
+	execFileSync(process.execPath, [astroBin, "build", "--outDir", dir, "--force"], {
 		cwd: siteDir,
 		env: { ...process.env, SITE_URL: siteUrl },
 		stdio: "pipe",
@@ -34,22 +37,22 @@ function problems(dir: string, pages: string[], base: string): string[] {
 	);
 }
 
-// The production site is on a custom domain (base "/"); a project-site address keeps the base-path code honest.
+// The production site is on GitHub Pages (base "/toolsusy"); testing both project and root bases keeps base-path handling honest.
 test("under a base path, every root-relative href and src starts with it (SDD-010 section 14 check 15)", () => {
-	const { dir, pages } = build("https://example.org/vukem-video");
+	const { dir, pages } = build("https://example.org/toolsusy");
 	try {
 		assert.ok(pages.length > 50, `only ${pages.length} pages were built`);
-		assert.deepEqual(problems(dir, pages, "/vukem-video"), []);
+		assert.deepEqual(problems(dir, pages, "/toolsusy"), []);
 	} finally {
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
 });
 
 test("on a custom domain the base is the root and no page carries the project base path", () => {
-	const { dir, pages } = build("https://video.vukem.dev");
+	const { dir, pages } = build("https://toolsusy.dev");
 	try {
 		assert.ok(pages.length > 50, `only ${pages.length} pages were built`);
-		const leaks = pages.filter((f) => /\b(?:href|src)\s*=\s*"\/vukem-video[/"]/.test(fs.readFileSync(f, "utf8")));
+		const leaks = pages.filter((f) => /\b(?:href|src)\s*=\s*"\/toolsusy[/"]/.test(fs.readFileSync(f, "utf8")));
 		assert.deepEqual(leaks, []);
 		assert.deepEqual(problems(dir, pages, ""), []);
 	} finally {

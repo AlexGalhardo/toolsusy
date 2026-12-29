@@ -68,13 +68,51 @@ The agent chooses the paths, and the process can read and write anything your us
 **The call** (`tools/call`)
 
 ```json
-{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pdf-repair","arguments":{"input":"in.pdf","output":"out.pdf"}}}
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "pdf-repair",
+    "arguments": {
+      "input": "in.pdf",
+      "output": "out.pdf"
+    }
+  }
+}
 ```
 
 **The result** (`result`)
 
 ```json
-{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"{\"tool\":\"pdf-repair\",\"conversion_id\":\"01JQ8Z5X0K7M3N9P2R4T6V8W0Y\",\"status\":\"finished\",\"outputs\":[{\"path\":\"out.pdf\",\"name\":\"out.pdf\",\"size_bytes\":1234}],\"bytes_in\":1500,\"bytes_out\":1234,\"expires_at\":\"2026-01-02T15:09:05Z\"}"}],"structuredContent":{"tool":"pdf-repair","conversion_id":"01JQ8Z5X0K7M3N9P2R4T6V8W0Y","status":"finished","outputs":[{"path":"out.pdf","name":"out.pdf","size_bytes":1234}],"bytes_in":1500,"bytes_out":1234,"expires_at":"2026-01-02T15:09:05Z"},"isError":false}}
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"tool\":\"pdf-repair\",\"conversion_id\":\"01JQ8Z5X0K7M3N9P2R4T6V8W0Y\",\"status\":\"finished\",\"outputs\":[{\"path\":\"out.pdf\",\"name\":\"out.pdf\",\"size_bytes\":1234}],\"bytes_in\":1500,\"bytes_out\":1234,\"expires_at\":\"2026-01-02T15:09:05Z\"}"
+      }
+    ],
+    "structuredContent": {
+      "tool": "pdf-repair",
+      "conversion_id": "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
+      "status": "finished",
+      "outputs": [
+        {
+          "path": "out.pdf",
+          "name": "out.pdf",
+          "size_bytes": 1234
+        }
+      ],
+      "bytes_in": 1500,
+      "bytes_out": 1234,
+      "expires_at": "2026-01-02T15:09:05Z"
+    },
+    "isError": false
+  }
+}
 ```
 
 The values are illustrative: the names and the output path come from your call, the sizes and the id from the run. The member names are exact.

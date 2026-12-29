@@ -78,13 +78,58 @@ The agent chooses the paths, and the process can read and write anything your us
 **The call** (`tools/call`)
 
 ```json
-{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"video-download","arguments":{"output":"out.mp4","options":{"clip_seconds":60,"clips":false,"compress":false,"kind":"video","quality":"best","url":"https://example.com/video"}}}}
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "video-download",
+    "arguments": {
+      "output": "out.mp4",
+      "options": {
+        "clip_seconds": 60,
+        "clips": false,
+        "compress": false,
+        "kind": "video",
+        "quality": "best",
+        "url": "https://example.com/video"
+      }
+    }
+  }
+}
 ```
 
 **The result** (`result`)
 
 ```json
-{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"{\"tool\":\"video-download\",\"conversion_id\":\"01JQ8Z5X0K7M3N9P2R4T6V8W0Y\",\"status\":\"finished\",\"outputs\":[{\"path\":\"out.mp4\",\"name\":\"out.mp4\",\"size_bytes\":1234}],\"bytes_in\":1500,\"bytes_out\":1234,\"expires_at\":\"2026-01-02T15:09:05Z\"}"}],"structuredContent":{"tool":"video-download","conversion_id":"01JQ8Z5X0K7M3N9P2R4T6V8W0Y","status":"finished","outputs":[{"path":"out.mp4","name":"out.mp4","size_bytes":1234}],"bytes_in":1500,"bytes_out":1234,"expires_at":"2026-01-02T15:09:05Z"},"isError":false}}
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"tool\":\"video-download\",\"conversion_id\":\"01JQ8Z5X0K7M3N9P2R4T6V8W0Y\",\"status\":\"finished\",\"outputs\":[{\"path\":\"out.mp4\",\"name\":\"out.mp4\",\"size_bytes\":1234}],\"bytes_in\":1500,\"bytes_out\":1234,\"expires_at\":\"2026-01-02T15:09:05Z\"}"
+      }
+    ],
+    "structuredContent": {
+      "tool": "video-download",
+      "conversion_id": "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
+      "status": "finished",
+      "outputs": [
+        {
+          "path": "out.mp4",
+          "name": "out.mp4",
+          "size_bytes": 1234
+        }
+      ],
+      "bytes_in": 1500,
+      "bytes_out": 1234,
+      "expires_at": "2026-01-02T15:09:05Z"
+    },
+    "isError": false
+  }
+}
 ```
 
 The values are illustrative: the names and the output path come from your call, the sizes and the id from the run. The member names are exact.

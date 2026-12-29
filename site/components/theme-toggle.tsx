@@ -27,7 +27,12 @@ export function ThemeToggle() {
 	const [theme, setThemeState] = useState<Theme | undefined>(undefined);
 
 	useEffect(() => {
-		const stored = localStorage.getItem(STORAGE_KEY);
+		let stored: string | null = null;
+		try {
+			stored = localStorage.getItem(STORAGE_KEY);
+		} catch {
+			// Storage can be blocked; fall back to dark.
+		}
 		const initial: Theme = stored === "light" || stored === "dark" || stored === "system" ? stored : "dark";
 		setThemeState(initial);
 		applyTheme(initial);
@@ -42,7 +47,11 @@ export function ThemeToggle() {
 	}, [theme]);
 
 	const setTheme = (value: Theme) => {
-		localStorage.setItem(STORAGE_KEY, value);
+		try {
+			localStorage.setItem(STORAGE_KEY, value);
+		} catch {
+			// Storage can be blocked; still apply for the current page view.
+		}
 		applyTheme(value);
 		setThemeState(value);
 	};

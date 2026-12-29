@@ -26,22 +26,35 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      actions: write
-      pages: write
     env:
       SITE_URL: https://alexgalhardo.github.io/toolsusy
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.5.0
-      - name: Install and build
+      - name: Install dependencies
+        working-directory: site
+        run: bun install --frozen-lockfile
+      - name: Lint, typecheck, audit, and test
         working-directory: site
         run: |
-          bun install --frozen-lockfile
+          bun run lint
+          bun run typecheck
+          bun audit --audit-level=high
+          bun run check:mdx
+          bun run reference:check
+          bun run test:scripts
+          bun run test:site
+          bun run check:last-updated
+      - name: Build and verify output
+        working-directory: site
+        run: |
           bun run build
+          bun run check:built
           test -f dist/index.html
           test -f dist/docs/index.html
           test -f dist/docs/mcp/index.html

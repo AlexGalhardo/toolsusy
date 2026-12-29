@@ -39,7 +39,9 @@ function Item({ item, active, onNavigate }: { item: NavItem; active: boolean; on
 function useBrowserPath(): string {
 	const [path, setPath] = useState("");
 	useEffect(() => {
-		const pathname = window.location.pathname.slice(site.base.length) || "/";
+		const raw = window.location.pathname;
+		const stripped = site.base && raw.startsWith(site.base) ? raw.slice(site.base.length) : raw;
+		const pathname = stripped || "/";
 		setPath(pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname);
 	}, []);
 	return path;
@@ -102,7 +104,9 @@ export function Sidebar({
 	function toggle(key: string, next: boolean): void {
 		const keys = next ? [...new Set([...open, key])] : open.filter((k) => k !== key);
 		setOpen(keys);
-		writeStored(keys);
+		const known = new Set(groups.map(keyOf));
+		const others = readStored().filter((k) => !known.has(k));
+		writeStored([...new Set([...others, ...keys])]);
 	}
 
 	return (

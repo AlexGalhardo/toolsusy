@@ -57,7 +57,6 @@ const firstTab = copy.hero.stageTabs[0]!;
 					{copy.hero.osDownloads.map((os) => (
 						<a
 							href={os.href}
-							download
 							data-os-download={os.id}
 							rel="noopener noreferrer"
 							aria-label={`Download Toolsusy for ${os.label} (${os.meta})`}
@@ -121,18 +120,25 @@ const firstTab = copy.hero.stageTabs[0]!;
 
 				<div id="stage-panel" role="tabpanel" aria-labelledby={`stage-tab-${firstTab.id}`} class="stage-perspective" data-tilt>
 					<figure class="stage-frame stage-rise">
-						<img
-							id="stage-image"
-							src={withBase(firstTab.image)}
-							alt={firstTab.alt}
-							width={1366}
-							height={840}
-							loading="eager"
-							fetchpriority="high"
-							decoding="async"
+						<button
+							type="button"
+							id="stage-zoom-trigger"
 							data-zoomable
-							class="stage-img"
-						/>
+							aria-label={`Enlarge screenshot: ${firstTab.alt}`}
+							class="stage-zoom-btn"
+						>
+							<img
+								id="stage-image"
+								src={withBase(firstTab.image)}
+								alt={firstTab.alt}
+								width={1366}
+								height={840}
+								loading="eager"
+								fetchpriority="high"
+								decoding="async"
+								class="stage-img"
+							/>
+						</button>
 					</figure>
 					<p id="stage-caption" class="mx-auto mt-3.5 max-w-[44rem] text-center text-xs leading-relaxed text-muted">
 						{firstTab.caption}
@@ -173,16 +179,22 @@ const firstTab = copy.hero.stageTabs[0]!;
 				</div>
 				<div class="shot-3d-wrap" data-tilt>
 					<figure class="landing-shot stage-frame">
-						<img
-							src={withBase(s.image.src)}
-							alt={s.image.alt}
-							width={s.image.width}
-							height={s.image.height}
-							loading="lazy"
-							decoding="async"
+						<button
+							type="button"
 							data-zoomable
-							class="stage-img"
-						/>
+							aria-label={`Enlarge screenshot: ${s.image.alt}`}
+							class="stage-zoom-btn"
+						>
+							<img
+								src={withBase(s.image.src)}
+								alt={s.image.alt}
+								width={s.image.width}
+								height={s.image.height}
+								loading="lazy"
+								decoding="async"
+								class="stage-img"
+							/>
+						</button>
 					</figure>
 				</div>
 			</div>
@@ -201,7 +213,6 @@ const firstTab = copy.hero.stageTabs[0]!;
 				{copy.hero.osDownloads.map((os) => (
 					<a
 						href={os.href}
-						download
 						data-os-download={os.id}
 						rel="noopener noreferrer"
 						aria-label={`Download Toolsusy for ${os.label} (${os.meta})`}
@@ -236,36 +247,10 @@ const firstTab = copy.hero.stageTabs[0]!;
 </div>
 
 <script>
-	// Keep the 3 direct binary download links pointed at the latest published release assets.
-	const osLinks = [...document.querySelectorAll<HTMLAnchorElement>("a[data-os-download]")];
-	if (osLinks.length > 0) {
-		fetch("https://api.github.com/repos/AlexGalhardo/toolsusy/releases/latest", {
-			headers: { Accept: "application/vnd.github+json" },
-		})
-			.then((res) => (res.ok ? res.json() : null))
-			.then((release: { assets?: Array<{ name?: string; browser_download_url?: string }> } | null) => {
-				const assets = release?.assets ?? [];
-				const matchers: Record<string, (name: string) => boolean> = {
-					windows: (n) => n.endsWith("-windows-amd64-setup.exe"),
-					macos: (n) => n.endsWith(".dmg"),
-					linux: (n) => n.endsWith(".AppImage"),
-				};
-				for (const link of osLinks) {
-					const os = link.dataset.osDownload ?? "";
-					const match = matchers[os];
-					if (!match) continue;
-					const asset = assets.find((a) => typeof a.name === "string" && match(a.name));
-					if (asset?.browser_download_url) link.href = asset.browser_download_url;
-				}
-			})
-			.catch(() => {
-				// Static release download URLs stay active when offline or rate-limited.
-			});
-	}
-
 	// Interactive hero stage tabs
 	const stageTabs = [...document.querySelectorAll<HTMLButtonElement>("[data-stage-tab]")];
 	const stageImage = document.getElementById("stage-image") as HTMLImageElement | null;
+	const stageZoomTrigger = document.getElementById("stage-zoom-trigger");
 	const stageCaption = document.getElementById("stage-caption");
 	const stagePanel = document.getElementById("stage-panel");
 
@@ -280,6 +265,9 @@ const firstTab = copy.hero.stageTabs[0]!;
 					stageImage.style.opacity = "1";
 				});
 			}
+			if (stageZoomTrigger && tab.dataset.alt) {
+				stageZoomTrigger.setAttribute("aria-label", `Enlarge screenshot: ${tab.dataset.alt}`);
+			}
 			if (stageCaption && tab.dataset.caption) stageCaption.textContent = tab.dataset.caption;
 			if (stagePanel) stagePanel.setAttribute("aria-labelledby", tab.id);
 		});
@@ -290,7 +278,8 @@ const firstTab = copy.hero.stageTabs[0]!;
 	const lightboxImg = document.getElementById("stage-lightbox-img") as HTMLImageElement | null;
 	const lightboxCaption = document.getElementById("stage-lightbox-caption");
 	const lightboxZoom = document.getElementById("stage-lightbox-zoom");
-	const lightboxClose = document.getElementById("stage-lightbox-close");
+	const lightboxClose = document.getElementById("stage-lightbox-close") as HTMLButtonElement | null;
+	let lastTrigger: HTMLElement | null = null;
 
 	const closeLightbox = () => {
 		if (!lightbox || !lightboxImg) return;
@@ -298,6 +287,8 @@ const firstTab = copy.hero.stageTabs[0]!;
 		lightboxImg.dataset.zoomed = "false";
 		if (lightboxZoom) lightboxZoom.textContent = "Zoom 2x";
 		document.body.style.overflow = "";
+		lastTrigger?.focus();
+		lastTrigger = null;
 	};
 
 	const toggleZoom = () => {
@@ -308,8 +299,11 @@ const firstTab = copy.hero.stageTabs[0]!;
 	};
 
 	if (lightbox && lightboxImg) {
-		for (const img of document.querySelectorAll<HTMLImageElement>("img[data-zoomable]")) {
-			img.addEventListener("click", () => {
+		for (const trigger of document.querySelectorAll<HTMLButtonElement>("button[data-zoomable]")) {
+			trigger.addEventListener("click", () => {
+				const img = trigger.querySelector("img");
+				if (!img) return;
+				lastTrigger = trigger;
 				lightboxImg.src = img.src;
 				lightboxImg.alt = img.alt;
 				lightboxImg.dataset.zoomed = "false";
@@ -317,6 +311,7 @@ const firstTab = copy.hero.stageTabs[0]!;
 				if (lightboxZoom) lightboxZoom.textContent = "Zoom 2x";
 				lightbox.dataset.open = "true";
 				document.body.style.overflow = "hidden";
+				lightboxClose?.focus();
 			});
 		}
 		lightboxImg.addEventListener("click", (e) => {
@@ -502,6 +497,18 @@ const firstTab = copy.hero.stageTabs[0]!;
 	.stage-frame:hover::after {
 		opacity: 1;
 		transform: scale(1);
+	}
+	.stage-zoom-btn {
+		display: block;
+		width: 100%;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		cursor: zoom-in;
+	}
+	.stage-zoom-btn:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: -2px;
 	}
 	.stage-img {
 		display: block;
