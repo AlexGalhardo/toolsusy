@@ -160,19 +160,22 @@ func (a *App) devError(err error) string {
 		return a.devMessage(refused.Message)
 	}
 
-	for target, key := range map[error]string{
-		errDevTooLarge:          "dev.file_too_large",
-		errDevNotText:           "dev.file_not_text",
-		errDevNotFile:           "dev.not_a_file",
-		fs.ErrNotExist:          "dev.file_unreadable",
-		fs.ErrPermission:        "dev.file_unreadable",
-		brlookup.ErrNotFound:    "lookup.not_found",
-		brlookup.ErrUnreachable: "lookup.unreachable",
-		brlookup.ErrFailed:      "lookup.failed",
-		brlookup.ErrInvalid:     "lookup.invalid",
+	for _, item := range []struct {
+		target error
+		key    string
+	}{
+		{errDevTooLarge, "dev.file_too_large"},
+		{errDevNotText, "dev.file_not_text"},
+		{errDevNotFile, "dev.not_a_file"},
+		{fs.ErrNotExist, "dev.file_unreadable"},
+		{fs.ErrPermission, "dev.file_unreadable"},
+		{brlookup.ErrNotFound, "lookup.not_found"},
+		{brlookup.ErrUnreachable, "lookup.unreachable"},
+		{brlookup.ErrFailed, "lookup.failed"},
+		{brlookup.ErrInvalid, "lookup.invalid"},
 	} {
-		if errors.Is(err, target) {
-			return a.t(key)
+		if errors.Is(err, item.target) {
+			return a.t(item.key)
 		}
 	}
 

@@ -55,10 +55,16 @@ type Client struct {
 	cnpjBase string
 }
 
-// New returns a client using h. A nil h gets one with a timeout.
+// New returns a client using h. A nil h gets one with a timeout and redirects
+// refused so an upstream 3xx cannot redirect to an unexpected host.
 func New(h *http.Client) *Client {
 	if h == nil {
-		h = &http.Client{Timeout: timeout}
+		h = &http.Client{
+			Timeout: timeout,
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		}
 	}
 
 	return &Client{http: h, cepBase: viaCEPBase, cnpjBase: brasilAPIURL}
@@ -75,11 +81,11 @@ func (c *Client) CEP(ctx context.Context, cep string) (json.RawMessage, error) {
 		return nil, err
 	}
 
-	// ViaCEP answers 200 with {"erro": true} for a CEP that does not exist.
+	// ViaCEP answers 200 with {"erro": true} (or "true") for a missing CEP.
 	var probe struct {
 		Erro any `json:"erro"`
 	}
-	if json.Unmarshal(body, &probe) == nil && probe.Erro != nil {
+	if json.Unmarshal(body, &probe) == nil && (probe.Erro == true || probe.Erro == "true") {
 		return nil, ErrNotFound
 	}
 
@@ -119,8 +125,10 @@ func (c *Client) get(ctx context.Context, url string) (json.RawMessage, error) {
 		return nil, fmt.Errorf("%w: read the body: %w", ErrUnreachable, err)
 	}
 
+	trimmed := bytes.TrimSpace(body)
+
 	switch {
-	case resp.StatusCode == http.StatusOK && json.Valid(body):
+	case resp.StatusCode == http.StatusOK && len(trimmed) > 0 && trimmed[0] == '{' && json.Valid(trimmed):
 		return body, nil
 	case resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusBadRequest:
 		return nil, ErrNotFound
@@ -140,7 +148,11 @@ func record(body []byte) (map[string]any, error) {
 	dec.UseNumber()
 
 	var out map[string]any
-	if err := dec.Decode(&out); err != nil {
+	if err := dec.Decode(&out); err != nil || out == nil {
+		if err == nil {
+			return nil, ErrFailed
+		}
+
 		return nil, fmt.Errorf("%w: %w", ErrFailed, err)
 	}
 
@@ -216,10 +228,7 @@ func CNPJFields(body []byte) ([]Field, error) {
 		cnpj = devtools.CNPJFormat(cnpj)
 	}
 
-	city := text(r, "municipio")
-	if city != "" {
-		city += "/" + text(r, "uf")
-	}
+	city := joined("/", text(r, "municipio"), text(r, "uf"))
 
 	return present([]Field{
 		{"cnpj", cnpj},

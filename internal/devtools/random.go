@@ -187,7 +187,7 @@ const crockford = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 func NewULID(now time.Time) string {
 	var out [26]byte
 
-	ms := now.UnixMilli()
+	ms := max(now.UnixMilli(), 0)
 	for i := 9; i >= 0; i-- {
 		out[i] = crockford[ms%32]
 		ms /= 32

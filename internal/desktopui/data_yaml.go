@@ -95,8 +95,10 @@ func parseYAML(input string, out *limited) (any, error) {
 			return nil, yamlSyntax(err)
 		}
 
-		// A closing "---" leaves an empty document behind.
-		if len(next.Content) != 1 || next.Content[0].Kind != yaml.ScalarNode || next.Content[0].Value != "" {
+		// A closing "---" leaves an empty null document behind; an explicit
+		// empty string (e.g. `""`) is a second document and is refused.
+		if len(next.Content) != 1 || next.Content[0].Kind != yaml.ScalarNode ||
+			next.Content[0].Value != "" || next.Content[0].Style != 0 || next.Content[0].Tag != "!!null" {
 			return nil, yamlAt(&next, "Only one document can be converted.")
 		}
 	}
