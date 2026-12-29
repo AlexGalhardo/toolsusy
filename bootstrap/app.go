@@ -56,6 +56,8 @@ func NewWithConversions(conversions *services.Conversions, opts ...vukem.Option)
 		vukem.WithViews(resources.Views()),
 		vukem.WithVite(resources.Public()),
 		vukem.WithInertia(inertia.Config{}),
+		vukem.WithOpenAPI(routes.OpenAPIInfo()),
+		vukem.WithOpenAPIHook(routes.EnrichOpenAPI),
 	}
 
 	local, isLocal, err := localOption(os.LookupEnv)

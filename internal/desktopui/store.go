@@ -124,6 +124,7 @@ type Backend struct {
 	onFocus atomic.Pointer[func()]
 
 	secrets      SecretStore
+	remembers    *auth.RememberStore
 	now          func() time.Time
 	loginClient  ratelimit.Limiter
 	loginAccount ratelimit.Limiter
@@ -239,6 +240,9 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (_ *Backend, err erro
 	if b.now == nil {
 		b.now = time.Now
 	}
+
+	b.remembers = auth.NewRememberStore(acc.DB)
+	b.remembers.Now = b.now
 
 	// The names and budgets of routes.Auth.
 	b.loginClient = limiters("login", 5, time.Minute)
@@ -384,6 +388,8 @@ func (b *Backend) Prefs() Prefs {
 }
 
 func (b *Backend) userKeyLocked() string { return strconv.FormatInt(b.user, 10) }
+
+func (b *Backend) placeholder(n int) string { return b.accounts.DB.Dialect().Placeholder(n) }
 
 // changeOwn applies change to the signed-in account's preferences and saves.
 func (b *Backend) changeOwn(change func(*userPrefs)) error {

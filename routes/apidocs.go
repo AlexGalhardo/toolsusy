@@ -3,6 +3,7 @@ package routes
 import (
 	"maps"
 	"net/http"
+	"strings"
 
 	"github.com/AlexGalhardo/vukem"
 	"github.com/AlexGalhardo/vukem/apidocs"
@@ -86,32 +87,29 @@ func APIDocs(r *router.Router, app *vukem.App) error {
 	return nil
 }
 
-// OpenAPIDocument builds the OpenAPI 3.1 document for the JSON API.
-//
-// It is openapi.Build plus what the generator cannot derive from the routes:
-// the X-API-Key security scheme and one example per request and response.
-func OpenAPIDocument(app *vukem.App) (*openapi.Document, error) {
-	// Routes() needs the router built: group prefixes and names are resolved
-	// there, exactly as App.OpenAPI does it.
-	if _, err := app.Router.Handler(); err != nil {
-		return nil, err
-	}
-
-	doc, err := openapi.Build(app.Router.Routes(), openapi.Info{
-		Title:       app.Config.Name + " API",
-		Version:     app.Config.APIVersion,
+// OpenAPIInfo is the base metadata passed to vukem.WithOpenAPI at boot.
+func OpenAPIInfo() openapi.Info {
+	return openapi.Info{
 		Description: apiDescription,
-		Servers:     []string{app.Config.URL},
 		PathPrefix:  APIPrefix,
-	})
-	if err != nil {
-		return nil, err
+	}
+}
+
+// EnrichOpenAPI is the vukem.WithOpenAPIHook post-processor shared across
+// /openapi.json, export and codegen:client.
+func EnrichOpenAPI(doc *openapi.Document) {
+	if doc.Info.Title != "" && !strings.HasSuffix(doc.Info.Title, " API") {
+		doc.Info.Title += " API"
 	}
 
 	describeSecurity(doc)
 	describeExamples(doc)
+}
 
-	return doc, nil
+// OpenAPIDocument builds the OpenAPI 3.1 document for the JSON API through
+// app.OpenAPI, which applies OpenAPIInfo and EnrichOpenAPI.
+func OpenAPIDocument(app *vukem.App) (*openapi.Document, error) {
+	return app.OpenAPI()
 }
 
 // describeSecurity documents the X-API-Key alternative.

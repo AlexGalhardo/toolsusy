@@ -2,19 +2,16 @@ package desktopui
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
-	"crypto/subtle"
-	"database/sql"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
+	"github.com/AlexGalhardo/vukem/auth"
 	"github.com/AlexGalhardo/vukem/errs"
 	"github.com/AlexGalhardo/vukem/orm"
 	"github.com/AlexGalhardo/vukem/ratelimit"
@@ -90,46 +87,21 @@ func (b *Backend) rememberKey() string {
 	return "remember-" + hex.EncodeToString(sum[:8])
 }
 
-// rememberHash binds a secret to the account's session version, which a
-// password change or reset bumps. The prefix keeps the row from working as the
-// web app's remember-me cookie.
-func rememberHash(secret string, version int64) string {
-	sum := sha256.Sum256([]byte("transylo-desktop|" + secret + "|v" + strconv.FormatInt(version, 10)))
-
-	return hex.EncodeToString(sum[:])
-}
-
-func (b *Backend) placeholder(n int) string { return b.accounts.DB.Dialect().Placeholder(n) }
-
-// remember stores a new single-use token for u. It goes in the framework's
-// remember_tokens table, which its password reset and revocation already empty.
+// remember stores a new single-use token for u through vukem's RememberStore,
+// which binds it to the account's session version and clears it on password
+// reset and revocation.
 func (b *Backend) remember(ctx context.Context, u models.User) error {
 	if b.secrets == nil {
 		return errors.New("desktopui: no credential store to remember the sign-in in")
 	}
 
-	id, secret := rand.Text(), rand.Text()
-
-	if _, err := b.accounts.DB.ExecContext(ctx,
-		"INSERT INTO remember_tokens (id, user_id, hash, expires_at) VALUES ("+
-			b.placeholder(1)+", "+b.placeholder(2)+", "+b.placeholder(3)+", "+b.placeholder(4)+")",
-		id, u.AuthID(), rememberHash(secret, u.SessionVersion), b.now().Add(rememberFor).UTC(),
-	); err != nil {
+	raw, err := b.remembers.Issue(ctx, u, rememberFor)
+	if err != nil {
 		return fmt.Errorf("desktopui: store the remember token: %w", err)
 	}
 
-	if err := b.secrets.Set(b.rememberKey(), []byte(id+"."+secret)); err != nil {
-		return errors.Join(fmt.Errorf("desktopui: keep the remember token: %w", err), b.revokeToken(ctx, id))
-	}
-
-	return nil
-}
-
-// revokeToken deletes one remember token and reports a failed delete.
-func (b *Backend) revokeToken(ctx context.Context, id string) error {
-	_, err := b.accounts.DB.ExecContext(ctx, "DELETE FROM remember_tokens WHERE id = "+b.placeholder(1), id)
-	if err != nil {
-		return fmt.Errorf("desktopui: revoke the remember token: %w", err)
+	if err := b.secrets.Set(b.rememberKey(), []byte(raw)); err != nil {
+		return errors.Join(fmt.Errorf("desktopui: keep the remember token: %w", err), b.remembers.Revoke(ctx, raw))
 	}
 
 	return nil
@@ -146,9 +118,7 @@ func (b *Backend) ForgetSignIn(ctx context.Context) error {
 		return nil //nolint:nilerr // nilerr: nothing readable is remembered, so there is nothing to revoke
 	}
 
-	id, _, _ := strings.Cut(string(raw), ".")
-
-	return errors.Join(b.revokeToken(ctx, id), b.secrets.Delete(b.rememberKey()))
+	return errors.Join(b.remembers.Revoke(ctx, string(raw)), b.secrets.Delete(b.rememberKey()))
 }
 
 // RestoredUser signs the remembered account back in. The token works once: a
@@ -165,38 +135,28 @@ func (b *Backend) RestoredUser(ctx context.Context) (models.User, bool, error) {
 		return models.User{}, false, nil
 	}
 
-	id, secret, _ := strings.Cut(string(raw), ".")
+	var user models.User
 
-	var (
-		userID, stored string
-		expires        time.Time
-	)
+	_, err = b.remembers.RedeemWithVersion(ctx, string(raw), func(ctx context.Context, userID string) (int64, error) {
+		u, qerr := orm.QueryOf[models.User](b.accounts.DB).Where("id", userID).First(ctx)
+		if qerr != nil {
+			return 0, qerr
+		}
 
-	err = b.accounts.DB.QueryRowContext(ctx,
-		"SELECT user_id, hash, expires_at FROM remember_tokens WHERE id = "+b.placeholder(1), id,
-	).Scan(&userID, &stored, &expires)
-	if errors.Is(err, sql.ErrNoRows) {
+		user = u
+
+		return u.SessionVersion, nil
+	})
+	if errors.Is(err, auth.ErrInvalidToken) {
 		return models.User{}, false, b.secrets.Delete(b.rememberKey())
 	}
 
 	if err != nil {
-		return models.User{}, false, fmt.Errorf("desktopui: read the remember token: %w", err)
-	}
-
-	user, err := orm.QueryOf[models.User](b.accounts.DB).Where("id", userID).First(ctx)
-	if err != nil && !errors.Is(err, orm.ErrNotFound) {
 		return models.User{}, false, fmt.Errorf("desktopui: restore the remembered user: %w", err)
 	}
 
-	valid := err == nil && expires.After(b.now()) &&
-		subtle.ConstantTimeCompare([]byte(stored), []byte(rememberHash(secret, user.SessionVersion))) == 1
-
-	if err := b.ForgetSignIn(ctx); err != nil {
+	if err := b.secrets.Delete(b.rememberKey()); err != nil {
 		return models.User{}, false, err
-	}
-
-	if !valid {
-		return models.User{}, false, nil
 	}
 
 	if err := b.remember(ctx, user); err != nil {
