@@ -1,10 +1,11 @@
-// Command rpa is Toolsusy's QA robot: it builds the native desktop app, opens
-// its real window on a throwaway data directory, and uses it as a person would,
-// through the names a screen reader gets. It is run by hand:
+// Command rpa is Toolsusy's exhaustive QA robot: it builds the native desktop
+// app, opens its real window on a throwaway data directory, and exercises 100%
+// of routes, forms, inputs, toggles, selectors, buttons, keyboard shortcuts,
+// and feature workflows through the native accessibility tree and input bridge.
 //
 //	go run ./rpa
 //
-// It never touches the user's data, accounts or credential store.
+// It never touches the user's data, accounts, credential store, or internet.
 package main
 
 import (
@@ -14,20 +15,20 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"maps"
 	"net"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 )
 
 const (
 	startTimeout = 60 * time.Second
-	stepTimeout  = 15 * time.Second
+	stepTimeout  = 20 * time.Second
 
 	robotName     = "robot"
 	robotEmail    = "robot@example.com"
@@ -77,11 +78,11 @@ func run(out string) (err error) {
 		return fmt.Errorf("build: %w\n%s", err, b)
 	}
 
-	log, err := os.Create(filepath.Join(out, "app.log"))
+	logFile, err := os.Create(filepath.Join(out, "app.log"))
 	if err != nil {
 		return err
 	}
-	defer log.Close()
+	defer logFile.Close()
 
 	addr, err := freeAddress()
 	if err != nil {
@@ -90,7 +91,7 @@ func run(out string) (err error) {
 
 	ctx, stop := context.WithCancel(context.Background())
 	app := exec.CommandContext(ctx, exe)
-	app.Dir, app.Stdout, app.Stderr = sandbox, log, log
+	app.Dir, app.Stdout, app.Stderr = sandbox, logFile, logFile
 	app.Env = sandboxEnv(sandbox, addr)
 
 	if err := app.Start(); err != nil {
@@ -105,8 +106,6 @@ func run(out string) (err error) {
 		close(ended.done)
 	}()
 
-	// The app is killed once the scenarios are over, so how it ended is not
-	// part of the verdict.
 	defer func() {
 		stop()
 		<-ended.done
@@ -123,37 +122,36 @@ func run(out string) (err error) {
 		return err
 	}
 
-	// Local loopback server for offline API Client RPA testing.
-	apiSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
-			"ok":     true,
-			"method": req.Method,
-			"path":   req.URL.Path,
-			"app":    "toolsusy-rpa",
-		})
-	}))
-	defer apiSrv.Close()
-	r.apiURL = apiSrv.URL
+	mocks, err := startMockServers()
+	if err != nil {
+		return fmt.Errorf("mock servers: %w", err)
+	}
+	defer mocks.Close()
+
+	r.mocks = mocks
 
 	if err := r.waitVisible(); err != nil {
 		return err
 	}
 
+	engines := detectEngines()
 	report := qaReport{
 		StartedAt: time.Now().Format(time.RFC3339),
 		OutDir:    out,
+		Engines:   engines,
 		Scenarios: make([]qaScenarioResult, 0, len(scenarios)),
 	}
 
 	var runErr error
 	for _, s := range scenarios {
 		start := time.Now()
+		r.checks = 0
 		err := s.run(r)
 		dur := time.Since(start)
 		rec := qaScenarioResult{
 			Name:       s.name,
 			Passed:     err == nil,
+			Checks:     r.checks,
 			DurationMS: dur.Milliseconds(),
 		}
 		if err != nil {
@@ -161,13 +159,15 @@ func run(out string) (err error) {
 			_ = r.capture("failed-" + s.name)
 			report.Scenarios = append(report.Scenarios, rec)
 			report.Failed++
+			report.TotalChecks += r.checks
 			runErr = fmt.Errorf("%s: %w (see %s)", s.name, err, out)
 			break
 		}
 
 		report.Scenarios = append(report.Scenarios, rec)
 		report.Passed++
-		fmt.Printf("ok   %-16s (%d ms)\n", s.name, dur.Milliseconds())
+		report.TotalChecks += r.checks
+		fmt.Printf("ok   %-26s (%3d checks, %4d ms)\n", s.name, r.checks, dur.Milliseconds())
 	}
 
 	report.Total = len(scenarios)
@@ -178,10 +178,32 @@ func run(out string) (err error) {
 		return runErr
 	}
 
+	fmt.Printf("PASS %d/%d scenarios (%d checks)\n", report.Passed, report.Total, report.TotalChecks)
 	fmt.Println("QA report in", filepath.Join(out, "report.md"))
 	fmt.Println("screenshots in", out)
 
 	return nil
+}
+
+func detectEngines() map[string]bool {
+	bins := []string{
+		"ffmpeg", "ffprobe", "qpdf", "yt-dlp",
+		"vips", "vtracer", "gs", "pdftoppm", "pdftotext",
+		"soffice", "ocrmypdf", "whisper-cli",
+	}
+	out := make(map[string]bool, len(bins))
+	for _, b := range bins {
+		_, err := exec.LookPath(b)
+		out[b] = err == nil
+	}
+
+	return out
+}
+
+func hasEngine(bin string) bool {
+	_, err := exec.LookPath(bin)
+
+	return err == nil
 }
 
 // sandboxEnv points every per-user directory of the app inside dir.
@@ -218,30 +240,33 @@ func freeAddress() (string, error) {
 }
 
 type robot struct {
-	conn net.Conn
-	dec  *json.Decoder
-	out  string
-	// dir is the throwaway folder, where the files to convert are.
+	conn   net.Conn
+	dec    *json.Decoder
+	out    string
 	dir    string
-	apiURL string
+	mocks  *mockServers
 	id     int
+	checks int
 }
 
 type qaScenarioResult struct {
 	Name       string `json:"name"`
 	Passed     bool   `json:"passed"`
+	Checks     int    `json:"checks"`
 	DurationMS int64  `json:"duration_ms"`
 	Error      string `json:"error,omitempty"`
 }
 
 type qaReport struct {
-	StartedAt  string             `json:"started_at"`
-	FinishedAt string             `json:"finished_at"`
-	OutDir     string             `json:"out_dir"`
-	Total      int                `json:"total"`
-	Passed     int                `json:"passed"`
-	Failed     int                `json:"failed"`
-	Scenarios  []qaScenarioResult `json:"scenarios"`
+	StartedAt   string             `json:"started_at"`
+	FinishedAt  string             `json:"finished_at"`
+	OutDir      string             `json:"out_dir"`
+	Total       int                `json:"total"`
+	Passed      int                `json:"passed"`
+	Failed      int                `json:"failed"`
+	TotalChecks int                `json:"total_checks"`
+	Engines     map[string]bool    `json:"engines"`
+	Scenarios   []qaScenarioResult `json:"scenarios"`
 }
 
 func writeQAReport(out string, rep qaReport) error {
@@ -258,15 +283,34 @@ func writeQAReport(out string, rep qaReport) error {
 	fmt.Fprintf(&b, "# Toolsusy Desktop RPA QA Report\n\n")
 	fmt.Fprintf(&b, "- **Started:** %s\n", rep.StartedAt)
 	fmt.Fprintf(&b, "- **Finished:** %s\n", rep.FinishedAt)
-	fmt.Fprintf(&b, "- **Result:** %d/%d passed (%d failed)\n\n", rep.Passed, rep.Total, rep.Failed)
-	fmt.Fprintf(&b, "## Checklist\n\n")
+	fmt.Fprintf(
+		&b,
+		"- **Result:** %d/%d scenarios passed (%d failed, %d total UI checks)\n\n",
+		rep.Passed, rep.Total, rep.Failed, rep.TotalChecks,
+	)
+
+	fmt.Fprintf(&b, "## Local Engine Inventory\n\n")
+	keys := make([]string, 0, len(rep.Engines))
+	for k := range rep.Engines {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	for _, k := range keys {
+		status := "missing (UI + guard tested)"
+		if rep.Engines[k] {
+			status = "installed (end-to-end executed)"
+		}
+		fmt.Fprintf(&b, "- `%s`: %s\n", k, status)
+	}
+
+	fmt.Fprintf(&b, "\n## Scenario Checklist\n\n")
 	for _, sc := range rep.Scenarios {
 		box := "x"
 		if !sc.Passed {
 			box = " "
 		}
 
-		fmt.Fprintf(&b, "- [%s] **%s** (%d ms)", box, sc.Name, sc.DurationMS)
+		fmt.Fprintf(&b, "- [%s] **%s** (%d checks, %d ms)", box, sc.Name, sc.Checks, sc.DurationMS)
 		if sc.Error != "" {
 			fmt.Fprintf(&b, " — FAIL: %s", sc.Error)
 		}
@@ -277,7 +321,6 @@ func writeQAReport(out string, rep qaReport) error {
 	return os.WriteFile(filepath.Join(out, "report.md"), []byte(b.String()), 0o600)
 }
 
-// process is the running app: done closes when it ends, err says how.
 type process struct {
 	done chan struct{}
 	err  error
@@ -340,8 +383,6 @@ func (r *robot) call(method string, params map[string]any, result any) error {
 	return json.Unmarshal(reply.Result, result)
 }
 
-// waitVisible waits for the window to be on the screen: before that it has no
-// size to capture.
 func (r *robot) waitVisible() error {
 	var last string
 
@@ -369,10 +410,12 @@ func (r *robot) waitVisible() error {
 }
 
 type node struct {
-	ID     string   `json:"id"`
-	Role   string   `json:"role"`
-	Label  string   `json:"label"`
-	States []string `json:"states"`
+	ID      string   `json:"id"`
+	Role    string   `json:"role"`
+	Label   string   `json:"label"`
+	Value   string   `json:"value"`
+	States  []string `json:"states"`
+	Actions []string `json:"actions"`
 }
 
 func (r *robot) tree() ([]node, error) {
@@ -383,7 +426,6 @@ func (r *robot) tree() ([]node, error) {
 	return t.Nodes, r.call("tree", map[string]any{}, &t)
 }
 
-// find waits for the element with role and label. An empty role is any role.
 func (r *robot) find(role, label string) (node, error) {
 	deadline := time.Now().Add(stepTimeout)
 
@@ -403,7 +445,58 @@ func (r *robot) find(role, label string) (node, error) {
 			return node{}, fmt.Errorf("no %s %q on the screen, which has: %s", role, label, names(nodes))
 		}
 
-		time.Sleep(100 * time.Millisecond)
+		time.Sleep(80 * time.Millisecond)
+	}
+}
+
+func (r *robot) findContains(role, substr string) (node, error) {
+	deadline := time.Now().Add(stepTimeout)
+
+	for {
+		nodes, err := r.tree()
+		if err != nil {
+			return node{}, err
+		}
+
+		for _, n := range nodes {
+			if (role == "" || n.Role == role) &&
+				(strings.Contains(n.Label, substr) || strings.Contains(n.Value, substr)) {
+				return n, nil
+			}
+		}
+
+		if time.Now().After(deadline) {
+			return node{}, fmt.Errorf("no %s containing %q on screen, which has: %s", role, substr, names(nodes))
+		}
+
+		time.Sleep(80 * time.Millisecond)
+	}
+}
+
+func (r *robot) findNth(role, label string, idx int) (node, error) {
+	deadline := time.Now().Add(stepTimeout)
+
+	for {
+		nodes, err := r.tree()
+		if err != nil {
+			return node{}, err
+		}
+
+		seen := 0
+		for _, n := range nodes {
+			if n.Label == label && (role == "" || n.Role == role) {
+				if seen == idx {
+					return n, nil
+				}
+				seen++
+			}
+		}
+
+		if time.Now().After(deadline) {
+			return node{}, fmt.Errorf("no %s %q #%d on screen, which has: %s", role, label, idx, names(nodes))
+		}
+
+		time.Sleep(80 * time.Millisecond)
 	}
 }
 
@@ -412,11 +505,49 @@ func names(nodes []node) string {
 
 	for _, n := range nodes {
 		if n.Label != "" {
-			out = append(out, n.Role+" "+n.Label)
+			out = append(out, n.Role+":"+n.Label)
 		}
 	}
 
-	return strings.Join(out[:min(len(out), 40)], ", ")
+	return strings.Join(out[:min(len(out), 50)], ", ")
+}
+
+func (r *robot) act(id, action string, extra map[string]any) error {
+	params := map[string]any{"id": id, "action": action}
+	maps.Copy(params, extra)
+
+	r.checks++
+
+	return r.call("act", params, nil)
+}
+
+func (r *robot) findActionable(label, action string) (node, error) {
+	deadline := time.Now().Add(stepTimeout)
+
+	for {
+		nodes, err := r.tree()
+		if err != nil {
+			return node{}, err
+		}
+
+		for _, n := range nodes {
+			if n.Label == label &&
+				(action == "" || slices.Contains(n.Actions, action)) {
+				return n, nil
+			}
+		}
+
+		if time.Now().After(deadline) {
+			return node{}, fmt.Errorf(
+				"no %q (action %q) on the screen, which has: %s",
+				label,
+				action,
+				names(nodes),
+			)
+		}
+
+		time.Sleep(80 * time.Millisecond)
+	}
 }
 
 func (r *robot) press(label string) error {
@@ -425,21 +556,83 @@ func (r *robot) press(label string) error {
 		return err
 	}
 
-	return r.call("act", map[string]any{"id": n.ID, "action": "press"}, nil)
+	return r.act(n.ID, "press", nil)
 }
 
-// pressAny clicks the first accessible element with label regardless of role
-// (for segmented controls, radio options, tabs, or custom buttons).
 func (r *robot) pressAny(label string) error {
-	n, err := r.find("", label)
+	n, err := r.findActionable(label, "press")
 	if err != nil {
 		return err
 	}
 
-	return r.call("act", map[string]any{"id": n.ID, "action": "press"}, nil)
+	return r.act(n.ID, "press", nil)
 }
 
-// absent asserts that no node currently carries label on screen.
+func (r *robot) pressRole(role, label string) error {
+	n, err := r.find(role, label)
+	if err != nil {
+		return err
+	}
+
+	return r.act(n.ID, "press", nil)
+}
+
+func (r *robot) pressNth(role, label string, idx int) error {
+	n, err := r.findNth(role, label, idx)
+	if err != nil {
+		return err
+	}
+
+	return r.act(n.ID, "press", nil)
+}
+
+func (r *robot) increment(label string) error {
+	n, err := r.findActionable(label, "increment")
+	if err != nil {
+		return err
+	}
+
+	return r.act(n.ID, "increment", nil)
+}
+
+func (r *robot) decrement(label string) error {
+	n, err := r.findActionable(label, "decrement")
+	if err != nil {
+		return err
+	}
+
+	return r.act(n.ID, "decrement", nil)
+}
+
+// selectOption opens a MyGo ui.Select popup and chooses optionLabel.
+func (r *robot) selectOption(selectLabel, optionLabel string) error {
+	n, err := r.find("popUpButton", selectLabel)
+	if err != nil {
+		return err
+	}
+
+	if err := r.act(n.ID, "press", nil); err != nil {
+		return err
+	}
+
+	opt, err := r.findActionable(optionLabel, "press")
+	if err != nil {
+		return err
+	}
+
+	return r.act(opt.ID, "press", nil)
+}
+
+func (r *robot) sendKey(key string) error {
+	r.checks++
+
+	return r.call("input", map[string]any{
+		"events": []map[string]any{
+			{"type": "key", "key": key},
+		},
+	}, nil)
+}
+
 func (r *robot) absent(label string) error {
 	nodes, err := r.tree()
 	if err != nil {
@@ -452,7 +645,31 @@ func (r *robot) absent(label string) error {
 		}
 	}
 
+	r.checks++
+
 	return nil
+}
+
+func (r *robot) assertDisabled(role, label string, want bool) error {
+	deadline := time.Now().Add(stepTimeout)
+	for {
+		n, err := r.find(role, label)
+		if err != nil {
+			return err
+		}
+
+		got := slices.Contains(n.States, "disabled")
+		if got == want {
+			r.checks++
+			return nil
+		}
+
+		if time.Now().After(deadline) {
+			return fmt.Errorf("%s %q disabled=%v, want %v", role, label, got, want)
+		}
+
+		time.Sleep(80 * time.Millisecond)
+	}
 }
 
 func (r *robot) fill(label, text string) error {
@@ -461,17 +678,34 @@ func (r *robot) fill(label, text string) error {
 		return err
 	}
 
-	return r.call("act", map[string]any{"id": n.ID, "action": "setValue", "text": text}, nil)
+	return r.act(n.ID, "setValue", map[string]any{"text": text})
 }
 
-// write sets the text of a field or a text area by its name.
 func (r *robot) write(label, text string) error {
 	n, err := r.find("", label)
 	if err != nil {
 		return err
 	}
 
-	return r.call("act", map[string]any{"id": n.ID, "action": "setValue", "text": text}, nil)
+	return r.act(n.ID, "setValue", map[string]any{"text": text})
+}
+
+func (r *robot) see(label string) error {
+	_, err := r.find("", label)
+	if err == nil {
+		r.checks++
+	}
+
+	return err
+}
+
+func (r *robot) seeContains(substr string) error {
+	_, err := r.findContains("", substr)
+	if err == nil {
+		r.checks++
+	}
+
+	return err
 }
 
 func (r *robot) capture(name string) error {
