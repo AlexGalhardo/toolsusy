@@ -222,12 +222,13 @@ func (v *validator) walk(schema, value any, path string, depth, nesting int, iss
 		matched := false
 
 		for i, t := range types {
-			names[i], ok = t.(string)
-			if !ok {
+			str, isStr := t.(string)
+			if isStr {
+				names[i] = str
+				matched = matched || str == actual || (str == "number" && actual == "integer")
+			} else {
 				names[i] = canonical(t)
 			}
-
-			matched = matched || names[i] == actual || (names[i] == "number" && actual == "integer")
 		}
 
 		if !matched {

@@ -370,8 +370,8 @@ type base64Input struct {
 	mode    int
 	urlSafe bool
 	text    string
-	// file numbers the attached file, zero for none.
-	file int
+	// file is the immutable attached file, nil for none.
+	file *base64File
 }
 
 type base64Result struct {
@@ -389,7 +389,7 @@ type base64Screen struct {
 	mode    *ui.Signal[int]
 	urlSafe *ui.Signal[bool]
 	text    *ui.Signal[string]
-	file    *ui.Signal[base64File]
+	file    *ui.Signal[*base64File]
 	task    *devTask[base64Input, base64Result]
 }
 
@@ -398,7 +398,7 @@ func newBase64Screen() base64Screen {
 		mode:    ui.NewSignal(0),
 		urlSafe: ui.NewSignal(false),
 		text:    ui.NewSignal("Hello, transylo!"),
-		file:    ui.NewSignalFunc(base64File{}, nil),
+		file:    ui.NewSignal[*base64File](nil),
 		task:    newDevTask[base64Input, base64Result](),
 	}
 }
@@ -414,7 +414,7 @@ func (a *App) encodeFile(path string) {
 		a.mu.Unlock()
 
 		v.mode.Set(0)
-		v.file.Set(base64File{id: id, name: name, data: data})
+		v.file.Set(&base64File{id: id, name: name, data: data})
 
 		return nil
 	})
@@ -424,7 +424,7 @@ func (a *App) base64View() {
 	v := a.dev.base64
 
 	follow(a, v.task, func() base64Input {
-		return base64Input{mode: v.mode.Get(), urlSafe: v.urlSafe.Get(), text: v.text.Get(), file: v.file.Get().id}
+		return base64Input{mode: v.mode.Get(), urlSafe: v.urlSafe.Get(), text: v.text.Get(), file: v.file.Get()}
 	}, func() func(context.Context, base64Input) base64Result {
 		return func(_ context.Context, in base64Input) base64Result {
 			if in.mode == 1 {
@@ -437,8 +437,8 @@ func (a *App) base64View() {
 				return base64Result{out: out, err: err}
 			}
 
-			if in.file != 0 {
-				return base64Result{}
+			if in.file != nil {
+				return base64Result{out: devtools.EncodeBase64(in.file.data, in.urlSafe)}
 			}
 
 			if err := devtools.CheckSize(in.text); err != nil {
@@ -450,10 +450,6 @@ func (a *App) base64View() {
 	}())
 
 	output := func() string {
-		if f := v.file.Get(); f.id != 0 && v.mode.Get() == 0 {
-			return devtools.EncodeBase64(f.data, v.urlSafe.Get())
-		}
-
 		return v.task.result.Get().out
 	}
 
@@ -467,13 +463,13 @@ func (a *App) base64View() {
 		})
 		ActionButton(a.t("base64.use_result"), iconArrowUp, "quiet", func() {
 			result := output()
-			v.file.Set(base64File{})
+			v.file.Set(nil)
 			v.text.Set(result)
 		})
 		a.devNoticeText(a.t("base64.file"))
 	})
 
-	ui.DynamicOn(func() bool { return v.mode.Get() == 0 && v.file.Get().id != 0 }, func(attached bool) {
+	ui.DynamicOn(func() bool { return v.mode.Get() == 0 && v.file.Get() != nil }, func(attached bool) {
 		if !attached {
 			a.devInput(a.t("base64.input"), v.text, 140)
 
@@ -482,9 +478,12 @@ func (a *App) base64View() {
 
 		devBar(func() {
 			f := v.file.Peek()
+			if f == nil {
+				return
+			}
 			ui.Text(f.name+" · "+FormatBytes(int64(len(f.data)))).
 				Style(s.Grow(1), s.FontSize(13), s.TextColor(colorText), s.SingleLine(true))
-			ActionButton(a.t("base64.remove_file"), iconX, "quiet", func() { v.file.Set(base64File{}) })
+			ActionButton(a.t("base64.remove_file"), iconX, "quiet", func() { v.file.Set(nil) })
 		})
 	})
 

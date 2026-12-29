@@ -109,6 +109,10 @@ func Cost(p Price, inputTokens, outputTokens, calls float64) float64 {
 
 // FormatUSD writes dollars with two to four decimals and thousands separators.
 func FormatUSD(v float64) string {
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return "$0.00"
+	}
+
 	s := strconv.FormatFloat(math.Abs(v), 'f', 4, 64)
 	whole, frac, _ := strings.Cut(s, ".")
 
@@ -117,7 +121,7 @@ func FormatUSD(v float64) string {
 	}
 
 	sign := ""
-	if v < 0 {
+	if v < 0 && (whole != "0" || strings.Trim(frac, "0") != "") {
 		sign = "-"
 	}
 

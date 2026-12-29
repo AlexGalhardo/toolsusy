@@ -114,11 +114,8 @@ func (a *App) sidebarView() {
 			onSelect: func() { a.OpenHome(catalog.GroupDeveloper, "dev") },
 		},
 		{
-			key: "transcribe", label: a.t("shell.nav_transcribe"), icon: iconCaptions, soon: true,
-			onSelect: func() {
-				a.OpenComingSoon("transcribe", a.t("shell.nav_transcribe"),
-					a.t("shell.transcribe_soon_detail"), "transcribe")
-			},
+			key: "transcribe", label: a.t("shell.nav_transcribe"), icon: iconCaptions,
+			onSelect: func() { a.OpenTool("transcribe") },
 		},
 	}
 

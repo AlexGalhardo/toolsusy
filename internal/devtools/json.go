@@ -520,6 +520,10 @@ func (w writer) write(value any, level int) {
 		w.b.WriteByte('[')
 
 		for i, item := range v {
+			if w.b.Len() > MaxOutput {
+				return
+			}
+
 			if i > 0 {
 				w.b.WriteByte(',')
 			}
@@ -537,6 +541,10 @@ func (w writer) write(value any, level int) {
 		w.b.WriteByte('{')
 
 		for i, key := range v.keys {
+			if w.b.Len() > MaxOutput {
+				return
+			}
+
 			if i > 0 {
 				w.b.WriteByte(',')
 			}

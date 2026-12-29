@@ -85,7 +85,7 @@ func (a *App) historyView() {
 						ui.SearchField(a.HistorySearch).
 							Placeholder(a.t("history.search_placeholder")).
 							Label(a.t("history.search_label")).
-							Style(s.Width(240), s.Padding(6, 10), s.Radius(7))
+							Style(s.Width(240), s.Radius(7))
 
 						ActionButton(a.t("history.clear_history"), iconTrash, "quiet", a.ClearHistory).
 							Disabled(func() bool { return len(a.RecentRuns.Get()) == 0 })
