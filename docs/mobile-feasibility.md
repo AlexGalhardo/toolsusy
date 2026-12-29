@@ -46,7 +46,7 @@ Statements are marked as **Fact** (checked in source code or on a linked page), 
 
 ## Which current tools can run on a phone
 
-"Local" means on the device with no server. All 54 tools work from a phone when it is a client of a Toolsusy server, subject to upload size and network.
+"Local" means on the device with no server. All 56 tools work from a phone when it is a client of a Toolsusy server, subject to upload size and network.
 
 | Tools | Local on Android | Local on iOS | What it takes | Basis |
 | --- | --- | --- | --- | --- |
@@ -55,6 +55,8 @@ Statements are marked as **Fact** (checked in source code or on a linked page), 
 | `pixels-to-svg`, `sprite-split`, `sprite-build` | Likely | Likely | Pure Go; decoding very large images needs memory limits | Fact: the packages cross-compile; not run |
 | `archive-create`, `archive-extract` | Likely | Likely | Go standard library | Fact: cross-compiles; not run |
 | `image-convert`, `image-compress` | With a rewrite | With a rewrite | Platform codecs or Go libraries instead of libvips; fewer formats | Inference |
+| `image-vectorize` | With a rewrite | With a rewrite | `vtracer` subprocess (Rust/MIT); compiling as a static library or WASM is **not verified** | Fact and inference |
+| `transcribe` | With a rewrite | With a rewrite | `whisper.cpp` subprocess today; native library bindings exist (MIT), bounded by device RAM (`base`/`small`) | Fact and inference |
 | `images-to-pdf` | Likely | Likely | Go code or [pdfcpu](https://github.com/pdfcpu/pdfcpu) | Inference; verify which parts call engines |
 | PDF merge, split, extract, remove, organise, rotate, crop, watermark, page numbers, protect, unlock | With a rewrite | With a rewrite | Replace the qpdf subprocess with pdfcpu (pure Go, Apache-2.0) | Inference; behaviour differs from qpdf |
 | `pdf-sign`, `pdf-forms`, `pdf-repair` | Uncertain | Uncertain | They depend on qpdf today (`internal/pdf/sign.go`); equivalence with another library is **not verified** | Fact and inference |

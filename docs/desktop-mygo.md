@@ -54,9 +54,11 @@ Engineering verification notes for Toolsusy's native Go desktop UI built on
   manual secret copy, 8 one-time recovery codes, regenerate and disable).
 - `internal/desktopui/updater.go`: GitHub Releases latest-version checker and
   external release opener (`mygo.Shell.OpenExternal`).
-- `internal/desktopui/assistants.go`: `toolsusy` CLI detection, one-click
-  scoped API key minting, and tabbed MCP snippets (Claude Desktop, Claude Code,
-  Cursor, Gemini CLI).
+- `internal/desktopui/assistants.go`: `toolsusy` CLI detection, one-click API
+  key minting (grants all tool abilities, revocable from Settings/Account), and
+  tabbed MCP snippets (Claude Desktop, Claude Code, Cursor, Gemini CLI)
+  targeting a running Toolsusy HTTP server (`TOOLSUSY_URL`, default
+  `http://localhost:3000`).
 - `internal/desktopui/transcribe_models.go`: Live `whisper.cpp` speech model
   downloader with SHA-256 verification, throttled progress and cancellation.
 - `internal/desktopui/catalog.go`: Real tool index from `app/catalog` (56 tools,
@@ -170,5 +172,5 @@ The lookups and the Home drop are left to the UI tests.
    screen says which one is missing. Installing one takes effect on restart.
 4. **Accessibility names**: a control without a label is invisible to the QA
    robot and to a screen reader, so every button and field is given one.
-5. **Update pinning**: Per `STATUS.md`, `v1.0.0-beta.17` is the sole permitted
-   pre-release dependency and will be upgraded once MyGo `v1.0.0` ships.
+5. **Update pinning**: `v1.0.0-beta.17` is the sole permitted pre-release
+   dependency and will be upgraded once MyGo `v1.0.0` ships.

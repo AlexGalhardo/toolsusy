@@ -14,12 +14,13 @@ Everything is an environment variable. The server reads them from the process en
 
 ## Desktop app
 
+The native MyGo desktop app (`cmd/desktop`) runs locally on SQLite with no WebView and no HTTP port.
+
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `TOOLSUSY_URL` | none | Show this server instead of starting one. |
-| `TOOLSUSY_TOOL` | none | Open a tool page instead of the home page. |
+| `TOOLSUSY_TOOL` | none | Open a specific tool screen instead of Home on startup. |
 
-The desktop app, the CLI and the MCP server still read the earlier `VUKEM_TOOLS_` names when the `TOOLSUSY_` ones are unset.
+The desktop app, the CLI and the MCP server still read the earlier `TRANSYLO_` and `VUKEM_TOOLS_` names when the `TOOLSUSY_` ones are unset.
 
 ## Server
 
@@ -62,8 +63,13 @@ The server finds each engine on `PATH`, or at the path you give. It logs the ver
 | `QPDF_PATH` | qpdf |
 | `PDFTOTEXT_PATH`, `PDFTOPPM_PATH` | Poppler tools |
 | `GHOSTSCRIPT_PATH` | Ghostscript |
+| `SOFFICE_PATH` | LibreOffice (`soffice`) |
+| `OCRMYPDF_PATH` | OCRmyPDF |
+| `TESSERACT_PATH` | Tesseract OCR |
 | `VIPS_PATH`, `VIPSHEADER_PATH` | libvips |
+| `VTRACER_PATH` | vtracer |
 | `FFMPEG_PATH`, `FFPROBE_PATH` | ffmpeg |
+| `WHISPER_PATH` | whisper.cpp (`whisper-cli`) |
 | `YTDLP_PATH` | yt-dlp |
 
 `ENGINE_INSECURE_ALLOW_NETWORK=true` runs the engines with the container's network instead of an empty one. Leave it unset unless a firewall outside the container gives the same guarantee.

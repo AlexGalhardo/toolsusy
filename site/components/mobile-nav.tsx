@@ -4,13 +4,13 @@ import { useState } from "react";
 import { Link } from "@/components/link";
 import { Dialog } from "@base-ui/react/dialog";
 import { Menu, X } from "lucide-react";
-import { Sidebar } from "@/components/sidebar";
-import type { NavGroup } from "@/lib/content";
+import { Sidebar, useNavGroups } from "@/components/sidebar";
 import { ui as t } from "@/lib/ui-text";
 
 /** Drawer with the sidebar for small screens. */
-export function MobileNav({ groups }: { groups: NavGroup[] }) {
+export function MobileNav() {
 	const [open, setOpen] = useState(false);
+	const groups = useNavGroups();
 
 	return (
 		<Dialog.Root open={open} onOpenChange={setOpen}>

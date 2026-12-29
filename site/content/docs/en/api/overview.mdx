@@ -145,7 +145,7 @@ A key carries exactly the abilities you asked for. There is no default and no wi
 | `pdf:compress` | `pdf-compress`, `pdf-repair` |
 | `pdf:security` | `pdf-protect`, `pdf-unlock`, `pdf-compare`, `pdf-sign` |
 | `pdf:edit` | `pdf-forms`, `pdf-watermark`, `pdf-page-numbers` |
-| `image:convert` | `image-convert` |
+| `image:convert` | `image-convert`, `image-vectorize` |
 | `image:compress` | `image-compress` |
 | `pixels:svg` | `pixels-to-svg` |
 | `video:convert` | `video-convert`, `video-to-gif` |
@@ -154,7 +154,8 @@ A key carries exactly the abilities you asked for. There is no default and no wi
 | `audio:convert` | `audio-convert` |
 | `sprite:sheet` | `sprite-split`, `sprite-build` |
 | `archive:files` | `archive-create`, `archive-extract` |
-| `image:edit`, `video:transcribe` | Nothing yet: the server accepts them, but no route in this release requires them |
+| `video:transcribe` | `transcribe` (`POST /api/v1/tools/transcribe`) |
+| `image:edit` | Reserved: the server accepts this ability, though no route in this release requires it |
 
 Reading and cancelling your own conversions, uploading, and reading your account need a valid key but no ability. A key without the ability for a tool gets a `403` when it submits to that tool. Each operation page names the ability it needs.
 

@@ -21,19 +21,21 @@ The site is served under the base path of its address. `SITE_URL` (default `http
 
 | Command | What it checks |
 | --- | --- |
-| `npm run lint` | ESLint |
-| `npm run check:mdx` | every page compiles, its components exist, its `/docs/` links resolve |
-| `npm run build` then `npm run check:built` | only static files; no resource from another origin; every root-relative link carries the base path |
-| `npm run test:scripts`, `npm run test:site` | the script tests |
-| `npm run check:last-updated` | every docs page has a "Last updated" date at least as new as its last commit |
+| `bun run lint` | ESLint |
+| `bun run typecheck` | TypeScript (`tsc --noEmit`) |
+| `bun run check:mdx` | every page compiles, its components exist, its `/docs/` links resolve |
+| `bun run reference` / `bun run reference:check` | regenerates or verifies the API and MCP reference pages from `generated/openapi.json` and `internal/toolkit/tools.json` |
+| `bun run build` then `bun run check:built` | only static files; no resource from another origin; every root-relative link carries the base path |
+| `bun run test:scripts`, `bun run test:site` | the script tests |
+| `bun run check:last-updated` | every docs page has a "Last updated" date at least as new as its last commit |
 
 ## Add a docs page
 
-1. Create `content/docs/<dir>/<slug>.mdx` with `title` and `description` front matter.
+1. Create `content/docs/en/<dir>/<slug>.mdx` with `title` and `description` front matter.
 2. List the slug in `content/navigation.ts`.
-3. Run `npm run check:mdx`.
-4. After the commit, run `npm run last-updated` (needs the full git history) and commit `content/last-updated.json`. Never edit it by hand.
+3. Run `bun run check:mdx`.
+4. After the commit, run `bun run last-updated` (needs the full git history) and commit `content/last-updated.json`. Never edit it by hand.
 
 ## Status
 
-The site is in English only: there is no language switcher and no translation check. The old `/pt-br/...` addresses redirect to the English pages (`redirects` in `astro.config.mjs`). Pages under `content/docs/en` are written by hand for this toolbox. `bun run reference` refuses to run: that generator belongs to the video-editor shell this site was copied from.
+The site is in English only: there is no language switcher and no translation check. The old `/pt-br/...` addresses redirect to the English pages (`redirects` in `astro.config.mjs`). Hand-written pages live under `content/docs/en/`, while the API and MCP reference pages under `content/generated/` are generated from `generated/openapi.json` and `internal/toolkit/tools.json` via `bun run reference` (and verified in CI with `bun run reference:check`). `site/package.json` pins `typescript` at `6.0.3` because `typescript-eslint@8.72.1` does not yet support TypeScript 7.x.

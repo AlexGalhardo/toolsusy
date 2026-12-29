@@ -8,7 +8,7 @@ Toolsusy has three parts, and you can install them separately:
 | Part | What it is | Install it when |
 | --- | --- | --- |
 | The server and web app | The conversion server with its web interface. | You want to convert files in a browser, or to give agents something to call. |
-| The desktop app | A window that starts the server for you on your machine. | You want the simplest setup on one computer. |
+| The desktop app | A native Go desktop application (MyGo, no WebView) with local SQLite. | You want the simplest setup on one computer. |
 | The command-line program | `toolsusy`, a client of the server for the terminal and for AI agents. | You want the CLI or the MCP server. |
 
 Every file is on the [GitHub releases page](https://github.com/AlexGalhardo/toolsusy/releases). Release 0.11.0 was published as Transylo (`transylo-*`) and releases up to 0.10.0 were published as Vukem Tools (`vukem-tools-*`). The files are not signed: [verify the checksum](/docs/self-hosting/desktop-downloads#verify-a-download) first.
@@ -21,7 +21,7 @@ Download the file for your system from a release. The version is in the file nam
 - `toolsusy-1-2-3-linux-amd64.AppImage` on Linux
 - `toolsusy-1-2-3-darwin-arm64.dmg` on macOS
 
-The app starts the server inside its own process, in local mode: one process, a SQLite database, no Postgres and no Docker. It stores everything in your user configuration directory. Create an account the first time you open it. See [Desktop app](/docs/guide/desktop) and [Desktop downloads](/docs/self-hosting/desktop-downloads).
+The desktop app (`cmd/desktop`) is a native Go application built with MyGo — no WebView and no HTTP port. It runs the conversion pipeline, worker and local SQLite database directly in-process, with no Postgres and no Docker. It stores everything in your user configuration directory. Create an account the first time you open it. See [Desktop app](/docs/guide/desktop) and [Desktop downloads](/docs/self-hosting/desktop-downloads).
 
 ## Docker Compose
 
@@ -65,7 +65,7 @@ export TOOLSUSY_URL="http://localhost:3000"
 export TOOLSUSY_API_KEY="vk_..."
 ```
 
-The desktop app picks a free port each time it starts, so to use the CLI or an agent, run the server on a fixed port instead: Docker Compose, or from source. See [CLI reference](/docs/reference/cli) and [MCP overview](/docs/mcp/overview).
+The native desktop app does not open an HTTP port, so to use the CLI or an MCP agent, run the HTTP server on a fixed port instead: Docker Compose, or from source (`APP_MODE=local go run ./cmd/app serve`). See [CLI reference](/docs/reference/cli) and [MCP overview](/docs/mcp/overview).
 
 ## Next step
 

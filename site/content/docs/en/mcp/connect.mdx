@@ -5,7 +5,7 @@ description: "Add toolsusy mcp to Claude Code, Claude Desktop or Cursor, or reac
 
 Every client starts the same program: the command `toolsusy` with the argument `mcp`, and two environment variables. There is no URL to paste and no port to open.
 
-Before you connect, [install the command-line program](/docs/installation#the-command-line-program), start a server, and [create an API key](/docs/api/overview#read-or-create-the-credential). In the native desktop app, open **Assistants** in the sidebar to mint a scoped API key in one click and copy ready-to-paste snippets for Claude Desktop, Claude Code, Cursor or Gemini CLI. If `toolsusy` is not on your `PATH`, use its full path as the command in the snippets below.
+Before you connect, [install the command-line program](/docs/installation#the-command-line-program), start a Toolsusy HTTP server (`TOOLSUSY_URL`, default `http://localhost:3000`), and [create an API key](/docs/api/overview#read-or-create-the-credential). In the native desktop app, open **Agents** in the sidebar to mint an API key in one click (granting all tool abilities, revocable from Settings or Account) and copy ready-to-paste snippets for Claude Desktop, Claude Code, Cursor or Gemini CLI; `toolsusy mcp` still talks to a running HTTP server rather than reading the desktop SQLite database directly. If `toolsusy` is not on your `PATH`, use its full path as the command in the snippets below.
 
 ## Claude Code
 

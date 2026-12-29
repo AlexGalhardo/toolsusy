@@ -15,6 +15,21 @@ export type SearchEntry = {
 
 const MAX_TEXT = 700;
 
+/** Repetitive boilerplate headings on generated API/MCP reference pages that add noise without search value. */
+const GENERATED_BOILERPLATE_HEADINGS = new Set([
+	"Authentication",
+	"Responses",
+	"200 OK",
+	"201 Created",
+	"401 Unauthorized",
+	"422 Unprocessable Content",
+	"Any other status",
+	"Errors",
+	"Safety",
+	"Output",
+	"Next steps",
+]);
+
 /** Cuts a text to MAX_TEXT characters at a word boundary, so a URL is never left half written in the index. */
 function clip(text: string): string {
 	if (text.length <= MAX_TEXT) return text;
@@ -36,7 +51,9 @@ export function buildSearchIndex(): SearchEntry[] {
 		const flush = () => {
 			const text = clip(markdownToPlain(buf.join("\n")));
 			if (heading) {
-				entries.push({ title: doc.title, heading, href: `${doc.href}#${id}`, category: doc.category, text });
+				if (doc.kind !== "generated" || !GENERATED_BOILERPLATE_HEADINGS.has(heading)) {
+					entries.push({ title: doc.title, heading, href: `${doc.href}#${id}`, category: doc.category, text });
+				}
 			} else {
 				entries.push({
 					title: doc.title,

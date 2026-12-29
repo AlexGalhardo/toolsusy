@@ -20,7 +20,7 @@ While you work, run one package, for example `go test -race -count=1 ./internal/
 
 ## Rules that matter
 
-- Code, comments, docs and the interface are English. There is no translation layer.
+- All code, comments, docs, API, web UI and commits are in English. The native desktop UI includes built-in translations for English, Portuguese (Brazil) and Spanish (`internal/desktopui/i18n*.go`).
 - Test first. A task is done when its tests pass and you can show the command and its result.
 - Stream files. Do not buffer a whole file in memory.
 - Every conversion engine runs as a subprocess, with a timeout, a process-group kill and resource limits. No cgo.

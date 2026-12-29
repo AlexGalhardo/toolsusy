@@ -77,7 +77,7 @@ export const landing = {
 			{
 				id: "home",
 				label: "Home (56)",
-				image: "/screens/desktop-home.png",
+				image: "/screens/desktop-home.webp",
 				alt: "Toolsusy desktop Home screen listing all 56 tools with search, drag-and-drop card, and favourites",
 				caption:
 					"Drop any file on Home to see the tools that read it, or search all 56 image, PDF, media, archive and developer tools in one place.",
@@ -85,7 +85,7 @@ export const landing = {
 			{
 				id: "images",
 				label: "Images",
-				image: "/screens/desktop-images.png",
+				image: "/screens/desktop-images.webp",
 				alt: "Toolsusy Images category showing pixel art to SVG, image conversion, compression, colour vectorization with vtracer, and sprite sheet tools",
 				caption:
 					"Convert, compress, OCR, trace pixel art to SVG, vectorize colour photos with vtracer, and split or build sprite sheets.",
@@ -93,7 +93,7 @@ export const landing = {
 			{
 				id: "media",
 				label: "Video & Audio",
-				image: "/screens/desktop-media.png",
+				image: "/screens/desktop-media.webp",
 				alt: "Toolsusy Video and audio category listing video conversion, GIF, audio conversion, local speech transcription, downloader, clip and compress tools",
 				caption:
 					"Convert and compress video or audio, cut clips, make GIFs, download media, and transcribe speech locally.",
@@ -101,7 +101,7 @@ export const landing = {
 			{
 				id: "pdf",
 				label: "PDF (24)",
-				image: "/screens/desktop-pdf.png",
+				image: "/screens/desktop-pdf.webp",
 				alt: "Toolsusy PDF tools category listing all 24 local PDF tools",
 				caption:
 					"24 PDF tools — merge, split, rotate, crop, compress, OCR, protect, unlock, fill forms, sign, and Office-to-PDF — running locally.",
@@ -109,7 +109,7 @@ export const landing = {
 			{
 				id: "archives",
 				label: "Archives",
-				image: "/screens/desktop-archives.png",
+				image: "/screens/desktop-archives.webp",
 				alt: "Toolsusy Archives category showing archive creation and safe extraction for ZIP, TAR, 7z and RAR 5",
 				caption:
 					"Pack ZIP, TAR, TAR.GZ and GZ archives and safely extract ZIP, TAR, 7z and RAR 5 under strict size and memory limits.",
@@ -117,7 +117,7 @@ export const landing = {
 			{
 				id: "download",
 				label: "Downloader",
-				image: "/screens/desktop-download.png",
+				image: "/screens/desktop-download.webp",
 				alt: "Toolsusy Download media screen for YouTube, Instagram, X and TikTok",
 				caption:
 					"Download video or audio from YouTube, Instagram, X and TikTok directly to your local folder with yt-dlp.",
@@ -125,7 +125,7 @@ export const landing = {
 			{
 				id: "dev",
 				label: "Developer (17)",
-				image: "/screens/desktop-dev.png",
+				image: "/screens/desktop-dev.webp",
 				alt: "Toolsusy Developer tools category listing JSON, JSON Schema, YAML/CSV/XML conversion, diff, hashes, passwords, UUID/ULID, Base64 and JWT tools",
 				caption:
 					"17 instant offline utilities: JSON, YAML, CSV, XML, JSON Schema, diffs, hashes, passwords, JWTs, CPF/CNPJ and LLM cost estimation.",
@@ -133,7 +133,7 @@ export const landing = {
 			{
 				id: "transcribe",
 				label: "Transcription",
-				image: "/screens/desktop-transcribe.png",
+				image: "/screens/desktop-transcribe.webp",
 				alt: "Toolsusy Transcription screen with local whisper.cpp speech model downloads and TXT/SRT/VTT output",
 				caption:
 					"Transcribe audio and video locally with whisper.cpp to TXT, SRT and VTT subtitles, with SHA-256 verified model downloads.",
@@ -141,7 +141,7 @@ export const landing = {
 			{
 				id: "history",
 				label: "Queue & History",
-				image: "/screens/desktop-history.png",
+				image: "/screens/desktop-history.webp",
 				alt: "Toolsusy Queue and history screen tracking completed conversions locally",
 				caption:
 					"Every batch runs in the background within your CPU core budget and stays searchable in local SQLite history.",
@@ -149,7 +149,7 @@ export const landing = {
 			{
 				id: "learn",
 				label: "Learn",
-				image: "/screens/desktop-learn.png",
+				image: "/screens/desktop-learn.webp",
 				alt: "Toolsusy Learn screen explaining formats, engines and offline privacy",
 				caption:
 					"Built-in plain-language guides explaining formats, codecs, lossless vs lossy compression and local privacy.",
@@ -157,15 +157,15 @@ export const landing = {
 			{
 				id: "assistants",
 				label: "Agents",
-				image: "/screens/desktop-assistants.png",
-				alt: "Toolsusy Agents screen generating scoped API keys and ready-to-paste MCP configs",
+				image: "/screens/desktop-assistants.webp",
+				alt: "Toolsusy Agents screen generating API keys and ready-to-paste MCP configs",
 				caption:
-					"Mint a scoped API key in one click and copy ready-to-paste MCP configs for Claude Desktop, Claude Code, Cursor or Gemini CLI.",
+					"Mint an API key in one click and copy ready-to-paste MCP configs for Claude Desktop, Claude Code, Cursor or Gemini CLI.",
 			},
 			{
 				id: "changelog",
 				label: "Changelog",
-				image: "/screens/desktop-changelog.png",
+				image: "/screens/desktop-changelog.webp",
 				alt: "Toolsusy Changelog screen showing recent releases and improvements inside the desktop app",
 				caption:
 					"Inspect release notes and newly shipped tools straight inside the app without opening a browser.",
@@ -173,7 +173,7 @@ export const landing = {
 			{
 				id: "licenses",
 				label: "Licenses",
-				image: "/screens/desktop-licenses.png",
+				image: "/screens/desktop-licenses.webp",
 				alt: "Toolsusy Open-source licenses and credits screen listing all engines, libraries and fonts",
 				caption:
 					"Every open-source engine, library and typeface Toolsusy relies on — with exact SPDX licences and direct project credits.",
@@ -181,7 +181,7 @@ export const landing = {
 			{
 				id: "settings",
 				label: "Settings & 2FA",
-				image: "/screens/desktop-settings.png",
+				image: "/screens/desktop-settings.webp",
 				alt: "Toolsusy Settings screen with theme, language, CPU core budget, release updates, and two-factor authentication",
 				caption:
 					"Pick Light or Dark mode, choose English, Portuguese or Spanish, bound CPU cores, enable 2FA, and check GitHub releases.",
@@ -191,7 +191,7 @@ export const landing = {
 			"The code is MIT. Not for commercial use: several conversion engines are GPL or AGPL.",
 		licenceLink: { label: "Every engine and its licence", href: "/docs/self-hosting/licences/" },
 		image: screen(
-			"/screens/desktop-home.png",
+			"/screens/desktop-home.webp",
 			"Toolsusy desktop Home screen listing all 56 tools with search, drag-and-drop card, and favourites.",
 		),
 	},
@@ -210,7 +210,7 @@ export const landing = {
 			],
 			links: [{ label: "PDF crop guide", href: "/docs/guide/pdf-crop/" }],
 			image: screen(
-				"/screens/desktop-pdf.png",
+				"/screens/desktop-pdf.webp",
 				"Toolsusy PDF tools category listing all 24 local PDF tools.",
 			),
 		},
@@ -226,7 +226,7 @@ export const landing = {
 				"Split a sprite sheet into frames and an atlas, or pack frames into one sheet.",
 			],
 			image: screen(
-				"/screens/desktop-images.png",
+				"/screens/desktop-images.webp",
 				"Toolsusy Images category listing conversion, compression, pixel art to SVG, vtracer colour vectorization and sprite sheet tools.",
 			),
 		},
@@ -242,7 +242,7 @@ export const landing = {
 				"Trim, crop or split a recording into clips, or compress large recordings cleanly.",
 			],
 			image: screen(
-				"/screens/desktop-media.png",
+				"/screens/desktop-media.webp",
 				"Toolsusy Video and audio category listing video conversion, GIF, audio conversion, transcription, downloader, clip and compress tools.",
 			),
 		},
@@ -258,7 +258,7 @@ export const landing = {
 				"Auto-detect spoken language or specify any BCP-47 tag such as en, pt-BR or es.",
 			],
 			image: screen(
-				"/screens/desktop-transcribe.png",
+				"/screens/desktop-transcribe.webp",
 				"Toolsusy Transcription screen with downloadable whisper.cpp speech models and TXT, SRT and VTT options.",
 			),
 		},
@@ -274,7 +274,7 @@ export const landing = {
 				"Works identically from the desktop app, web app, CLI and MCP server.",
 			],
 			image: screen(
-				"/screens/desktop-download.png",
+				"/screens/desktop-download.webp",
 				"Toolsusy Download media screen saving videos and audio from YouTube, Instagram, X and TikTok.",
 			),
 		},
@@ -290,7 +290,7 @@ export const landing = {
 				"Rejects zip-slip paths and runaway memory allocations before writing a byte.",
 			],
 			image: screen(
-				"/screens/desktop-archives.png",
+				"/screens/desktop-archives.webp",
 				"Toolsusy Archives category showing Create an archive and Extract an archive tools.",
 			),
 		},
@@ -307,7 +307,7 @@ export const landing = {
 				"Count tokens, clean LLM output, convert OpenAI/Anthropic chat logs and estimate LLM cost.",
 			],
 			image: screen(
-				"/screens/desktop-dev.png",
+				"/screens/desktop-dev.webp",
 				"Toolsusy Developer tools category listing JSON, YAML, CSV, XML, JSON Schema, diff, hashes, passwords, UUID/ULID, Base64 and JWT utilities.",
 			),
 		},
@@ -323,7 +323,7 @@ export const landing = {
 				"Everything stays stored in your local SQLite database.",
 			],
 			image: screen(
-				"/screens/desktop-history.png",
+				"/screens/desktop-history.webp",
 				"Toolsusy Queue and history screen tracking completed and failed conversions locally.",
 			),
 		},
@@ -339,7 +339,7 @@ export const landing = {
 				"Read full release history anytime from the built-in Changelog screen.",
 			],
 			image: screen(
-				"/screens/desktop-learn.png",
+				"/screens/desktop-learn.webp",
 				"Toolsusy Learn screen with plain-language format and privacy guides.",
 			),
 		},
@@ -355,7 +355,7 @@ export const landing = {
 			],
 			links: [{ label: "Full changelog", href: "/changelog/" }],
 			image: screen(
-				"/screens/desktop-changelog.png",
+				"/screens/desktop-changelog.webp",
 				"Toolsusy Changelog screen displaying release history inside the desktop app.",
 			),
 		},
@@ -363,8 +363,8 @@ export const landing = {
 			id: "assistants-screen",
 			nav: "In-app agents",
 			eyebrow: "MCP setup inside the app",
-			title: "Generate a scoped API key and connect your AI agent in seconds.",
-			text: "The Agents screen detects your local toolsusy CLI binary, mints a scoped API key, and fills ready-to-paste snippets for Claude Desktop, Claude Code, Cursor and Gemini CLI.",
+			title: "Generate an API key and connect your AI agent in seconds.",
+			text: "The Agents screen detects your local toolsusy CLI binary, mints an API key, and fills ready-to-paste snippets for Claude Desktop, Claude Code, Cursor and Gemini CLI.",
 			points: [
 				"One-click API key generation — shown once, never written to preferences.",
 				"Tabbed configs tailored for Claude Desktop, Claude Code, Cursor and Gemini CLI.",
@@ -375,8 +375,8 @@ export const landing = {
 				{ label: "REST API", href: "/docs/api/overview/" },
 			],
 			image: screen(
-				"/screens/desktop-assistants.png",
-				"Toolsusy Agents screen generating scoped API keys and MCP configurations for Claude, Cursor and Gemini CLI.",
+				"/screens/desktop-assistants.webp",
+				"Toolsusy Agents screen generating API keys and MCP configurations for Claude, Cursor and Gemini CLI.",
 			),
 		},
 		{
@@ -391,7 +391,7 @@ export const landing = {
 			],
 			links: [{ label: "Licences guide", href: "/docs/self-hosting/licences/" }],
 			image: screen(
-				"/screens/desktop-licenses.png",
+				"/screens/desktop-licenses.webp",
 				"Toolsusy Open-source licenses and credits screen listing all engines, libraries and fonts.",
 			),
 		},
@@ -412,7 +412,7 @@ export const landing = {
 				{ label: "Licences", href: "/docs/self-hosting/licences/" },
 			],
 			image: screen(
-				"/screens/desktop-settings.png",
+				"/screens/desktop-settings.webp",
 				"Toolsusy Settings screen with theme, language, CPU core budget, release updates, and two-factor authentication.",
 			),
 		},
