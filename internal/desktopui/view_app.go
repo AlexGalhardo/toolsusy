@@ -14,11 +14,17 @@ func (a *App) View() {
 	c := ui.Current()
 	a.bindUIContext(c)
 
+	if a.CheckUpdatesAtStart.Peek() && !a.backend.disableUpdateCheck &&
+		a.updateCheckedOnce.CompareAndSwap(false, true) {
+		a.CheckForUpdates()
+	}
+
 	ui.OnCleanup(func() {
 		a.CancelBatch()
 		a.CancelPDFMerge()
 		a.CancelVideoCompress()
 		a.cancelTools()
+		a.speechModels.cancelActive()
 		a.bindUIContext(nil)
 	})
 

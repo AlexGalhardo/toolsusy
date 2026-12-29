@@ -217,39 +217,33 @@ func (a *App) loadTwoFactorState() {
 		return
 	}
 
-	post := a.sessionPost()
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
 
-	a.run(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
+	st, err := a.backend.TwoFactorState(ctx)
+	if err != nil {
+		return
+	}
 
-		st, err := a.backend.TwoFactorState(ctx)
-		if err != nil {
-			return
+	var qr *ui.SVG
+	if st.Setup != nil {
+		if raw, qerr := totp.QR(st.Setup.URI, 180); qerr == nil {
+			qr, _ = ui.ParseSVG([]byte(raw))
 		}
+	}
 
-		var qr *ui.SVG
-		if st.Setup != nil {
-			if raw, qerr := totp.QR(st.Setup.URI, 180); qerr == nil {
-				qr, _ = ui.ParseSVG([]byte(raw))
-			}
-		}
-
-		post(func() {
-			a.twoFA.enabled.Set(st.Enabled)
-			a.twoFA.codesLeft.Set(st.RecoveryCodesLeft)
-			if st.Setup != nil {
-				a.twoFA.setupSecret.Set(st.Setup.Secret)
-				a.twoFA.setupURI.Set(st.Setup.URI)
-				a.twoFA.setupQR.Set(qr)
-				a.twoFA.action.Set("confirm")
-			} else {
-				a.twoFA.setupSecret.Set("")
-				a.twoFA.setupURI.Set("")
-				a.twoFA.setupQR.Set(nil)
-			}
-		})
-	})
+	a.twoFA.enabled.Set(st.Enabled)
+	a.twoFA.codesLeft.Set(st.RecoveryCodesLeft)
+	if st.Setup != nil {
+		a.twoFA.setupSecret.Set(st.Setup.Secret)
+		a.twoFA.setupURI.Set(st.Setup.URI)
+		a.twoFA.setupQR.Set(qr)
+		a.twoFA.action.Set("confirm")
+	} else {
+		a.twoFA.setupSecret.Set("")
+		a.twoFA.setupURI.Set("")
+		a.twoFA.setupQR.Set(nil)
+	}
 }
 
 // SubmitTwoFactor finishes the second sign-in step off the UI thread.

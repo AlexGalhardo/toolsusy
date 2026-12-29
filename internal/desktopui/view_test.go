@@ -49,6 +49,14 @@ func (h *fakeHost) OpenFolder(path string) error {
 	return nil
 }
 
+func (h *fakeHost) OpenURL(url string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	h.openedDirs = append(h.openedDirs, url)
+	return nil
+}
+
 func (h *fakeHost) ToggleFullScreen() bool      { h.fullScreen = !h.fullScreen; return h.fullScreen }
 func (h *fakeHost) IsFullScreen() bool          { return h.fullScreen }
 func (h *fakeHost) SetWindowTitle(title string) { h.title = title }

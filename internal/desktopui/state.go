@@ -34,6 +34,7 @@ type Host interface {
 	PickDirectory(initial string) (string, error)
 	SaveFile(defaultName string) (string, error)
 	OpenFolder(path string) error
+	OpenURL(url string) error
 	ToggleFullScreen() bool
 	IsFullScreen() bool
 	SetWindowTitle(title string)
@@ -64,6 +65,9 @@ func (*NoopHost) SaveFile(string) (string, error) { return "", nil }
 
 // OpenFolder does nothing.
 func (*NoopHost) OpenFolder(string) error { return nil }
+
+// OpenURL does nothing.
+func (*NoopHost) OpenURL(string) error { return nil }
 
 // ToggleFullScreen flips the remembered state.
 func (h *NoopHost) ToggleFullScreen() bool { h.fullScreen = !h.fullScreen; return h.fullScreen }
@@ -174,7 +178,9 @@ type App struct {
 	AuthError        *ui.Signal[string]
 	AuthBusy         *ui.Signal[bool]
 
-	twoFA *twoFactorState
+	twoFA        *twoFactorState
+	updates      *updateState
+	speechModels *speechModelsState
 
 	// Navigation & Home signals
 	ActiveRoute      *ui.Signal[Route]
@@ -257,9 +263,13 @@ type App struct {
 	VideoDetail     *ui.Signal[string]
 
 	// Learn, Assistants & Changelog signals
-	LearnArticleIdx  *ui.Signal[int]
-	AssistantsCopied *ui.Signal[string]
-	ChangelogEntries []ChangelogRelease
+	LearnArticleIdx   *ui.Signal[int]
+	AssistantsClient  *ui.Signal[int]
+	AssistantsKey     *ui.Signal[string]
+	AssistantsBusy    *ui.Signal[bool]
+	AssistantsCLIPath *ui.Signal[string]
+	AssistantsCopied  *ui.Signal[string]
+	ChangelogEntries  []ChangelogRelease
 
 	TotalCores int
 	MaxCores   int
@@ -277,7 +287,8 @@ type App struct {
 
 	// session changes on every sign-in and sign-out; work started under an
 	// earlier one may no longer touch the screen or the account's data.
-	session atomic.Uint64
+	session           atomic.Uint64
+	updateCheckedOnce atomic.Bool
 	// background counts the goroutines Close waits for.
 	background sync.WaitGroup
 }
@@ -374,6 +385,8 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		AuthError:        ui.NewSignal(""),
 		AuthBusy:         ui.NewSignal(false),
 		twoFA:            newTwoFactorState(),
+		updates:          newUpdateState(),
+		speechModels:     newSpeechModelsState(),
 
 		ActiveRoute:      ui.NewSignal(Route("")),
 		ActiveNav:        ui.NewSignal(""),
@@ -440,9 +453,13 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		VideoSummary:    ui.NewSignal(""),
 		VideoDetail:     ui.NewSignal(""),
 
-		LearnArticleIdx:  ui.NewSignal(0),
-		AssistantsCopied: ui.NewSignal(""),
-		ChangelogEntries: LoadChangelog(),
+		LearnArticleIdx:   ui.NewSignal(0),
+		AssistantsClient:  ui.NewSignal(0),
+		AssistantsKey:     ui.NewSignal(""),
+		AssistantsBusy:    ui.NewSignal(false),
+		AssistantsCLIPath: ui.NewSignal(""),
+		AssistantsCopied:  ui.NewSignal(""),
+		ChangelogEntries:  LoadChangelog(),
 
 		TotalCores:      totalCores,
 		MaxCores:        maxCores,
@@ -452,6 +469,12 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 	}
 
 	a.resetAccountState(defaultFormat)
+	if cliPath, ok := DetectMCPBinary(); ok {
+		a.AssistantsCLIPath.Set(cliPath)
+	}
+	if signedIn {
+		a.loadTwoFactorState()
+	}
 
 	return a, nil
 }
@@ -545,6 +568,9 @@ func (a *App) resetAccountState(format string) {
 	a.VideoDetail.Set("")
 
 	a.LearnArticleIdx.Set(0)
+	a.AssistantsClient.Set(0)
+	a.AssistantsKey.Set("")
+	a.AssistantsBusy.Set(false)
 	a.AssistantsCopied.Set("")
 
 	a.Favorites.Set(prefs.Favorites)
@@ -563,6 +589,7 @@ func (a *App) endSession() {
 	a.CancelVideoCompress()
 	a.cancelTools()
 	a.dev.cancel()
+	a.speechModels.cancelActive()
 	a.session.Add(1)
 }
 
@@ -842,6 +869,9 @@ func (a *App) OpenTool(slug string) {
 
 	switch {
 	case a.bench(entry.Name) != nil:
+		if entry.Name == tools.NameTranscribe {
+			a.RefreshSpeechModels()
+		}
 		a.ActiveRoute.Set(RouteTool)
 	case devScreens[entry.Name] != nil:
 		a.ActiveRoute.Set(RouteDev)
