@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"time"
 
 	"github.com/AlexGalhardo/vukem/database"
 
@@ -72,11 +73,14 @@ func Inputs(
 }
 
 // AttachInputs is the jobs.Submission.Attach that binds the uploads to the
-// conversion in its own transaction, in order.
+// conversion in its own transaction, in order, and extends their expiry to
+// cover minLifetime so a queued conversion's input is never swept before its
+// worker opens it.
 func AttachInputs(
 	store *files.Store,
 	userID string,
 	inputs []models.File,
+	minLifetime time.Duration,
 ) func(context.Context, database.Executor, string) error {
 	return func(ctx context.Context, ex database.Executor, conversionID string) error {
 		for i := range inputs {
@@ -87,6 +91,10 @@ func AttachInputs(
 
 			if !attached {
 				return ErrInputAlreadyUsed
+			}
+
+			if err := store.ExtendTx(ctx, ex, inputs[i].ID, minLifetime); err != nil {
+				return err
 			}
 		}
 

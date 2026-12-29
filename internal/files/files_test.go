@@ -798,3 +798,31 @@ func TestNoCapMeansNoLimit(t *testing.T) {
 		t.Errorf("a store with no cap refused: %v", err)
 	}
 }
+
+func TestExtendTxKeepsAttachedUploadAlivePastUploadTTL(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+	f := r.put(t, files.Incoming{Name: "talk.wav"}, "RIFF")
+	convID := ulid.NewGenerator().New()
+
+	attached, err := r.store.Attach(t.Context(), owner, f.ID, convID)
+	if err != nil || !attached {
+		t.Fatalf("Attach = %v, %v", attached, err)
+	}
+
+	if err := r.store.ExtendTx(t.Context(), r.db, f.ID, 3*time.Hour); err != nil {
+		t.Fatalf("ExtendTx: %v", err)
+	}
+
+	r.clock.Advance(fileTTL + time.Hour)
+
+	deleted, err := r.store.Sweep(t.Context(), 0)
+	if err != nil {
+		t.Fatalf("Sweep: %v", err)
+	}
+
+	if deleted != 0 {
+		t.Fatalf("Sweep deleted %d extended input(s), want 0", deleted)
+	}
+}

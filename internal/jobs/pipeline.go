@@ -36,6 +36,11 @@ type Work struct {
 	// rather than swallow it. The context given to Run is also cancelled, so
 	// a tool that forgets still has its subprocess killed.
 	Report func(Step) error
+	// KeepAlive updates liveness and checks cancellation without recording a
+	// new progress event. Long-running tools call it periodically between
+	// progress steps so the reaper does not treat them as stuck and the event
+	// trail is not flooded.
+	KeepAlive func() error
 }
 
 // OptionsValidator is implemented by a tool that has options.
@@ -433,6 +438,7 @@ func (p *Pipeline) execute(ctx context.Context, c models.Conversion, tool Tool) 
 		Options:      c.Options.V,
 		Dir:          dir,
 		Report:       p.reporter(ctx, c.ID, stopRun),
+		KeepAlive:    p.keepAlive(ctx, c.ID, stopRun),
 	})
 
 	// A tool that measured its own cost keeps its figure; one that did not is
@@ -453,6 +459,26 @@ func (p *Pipeline) execute(ctx context.Context, c models.Conversion, tool Tool) 
 func (p *Pipeline) reporter(ctx context.Context, id string, stopRun context.CancelFunc) func(Step) error {
 	return func(step Step) error {
 		alive, err := p.store.Advance(ctx, id, step)
+		if err != nil {
+			return err
+		}
+
+		if !alive {
+			stopRun()
+
+			return Fail(CancelledByUser, context.Canceled, "the owner cancelled the conversion")
+		}
+
+		return nil
+	}
+}
+
+// keepAlive returns the KeepAlive function a tool is given: it refreshes
+// updated_at without adding an event row and cancels runCtx if the owner
+// cancelled the conversion.
+func (p *Pipeline) keepAlive(ctx context.Context, id string, stopRun context.CancelFunc) func() error {
+	return func() error {
+		alive, err := p.store.Touch(ctx, id)
 		if err != nil {
 			return err
 		}

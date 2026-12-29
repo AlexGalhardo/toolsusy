@@ -1498,8 +1498,10 @@
 				"formats": {
 					"description": "Any of txt, srt and vtt. Empty writes all three.",
 					"items": {
+						"maxLength": 8,
 						"type": "string"
 					},
+					"maxItems": 3,
 					"type": "array"
 				},
 				"language": {

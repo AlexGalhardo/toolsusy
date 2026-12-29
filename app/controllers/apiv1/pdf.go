@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/AlexGalhardo/vukem/errs"
 	"github.com/AlexGalhardo/vukem/web"
@@ -136,7 +137,7 @@ func submitMany[O optionsNormaliser[O]](
 		Options:        encoded,
 		IdempotencyKey: key,
 		BytesIn:        bytesIn,
-		Attach:         services.AttachInputs(h.files, userID, inputs),
+		Attach:         services.AttachInputs(h.files, userID, inputs, registered.Timeout()+30*time.Minute),
 	})
 	if err != nil {
 		if errors.Is(err, services.ErrInputAlreadyUsed) {

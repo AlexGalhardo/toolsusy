@@ -213,7 +213,7 @@ func (h *Conversions) submit(c *web.Ctx, in submission) (ConversionView, error) 
 		Options:        in.Options,
 		IdempotencyKey: in.IdempotencyKey,
 		BytesIn:        bytesIn,
-		Attach:         services.AttachInputs(h.files, userID, inputs),
+		Attach:         services.AttachInputs(h.files, userID, inputs, tool.Timeout()+30*time.Minute),
 	})
 	if err != nil {
 		if errors.Is(err, services.ErrInputAlreadyUsed) {

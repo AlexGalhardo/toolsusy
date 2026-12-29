@@ -79,6 +79,7 @@ export default function ToolForm({ tool, maxBytes, tusPath }: Props): React.Reac
 
   useEffect(() => {
     let live = true;
+    setChoices({});
 
     void form
       .loadChoices?.()

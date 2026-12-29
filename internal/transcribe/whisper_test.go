@@ -261,7 +261,7 @@ func TestCheckLanguageAcceptsWhatTheEngineTakes(t *testing.T) {
 		}
 	}
 
-	for _, tag := range []string{"auto", "xx", "en pt", "english"} {
+	for _, tag := range []string{"auto", "xx", "en pt", "english", "en-invalid!", "en--US", "en-123456789"} {
 		if err := transcribe.CheckLanguage(tag); !errors.Is(err, transcribe.ErrUnsupportedLanguage) {
 			t.Errorf("CheckLanguage(%q) = %v", tag, err)
 		}

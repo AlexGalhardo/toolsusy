@@ -360,6 +360,35 @@ func (s *Store) AttachTx(
 	return n > 0, nil
 }
 
+// ExtendTx extends a file's expiry so it stays alive at least minLifetime from
+// now. It never shortens an existing longer expiry.
+func (s *Store) ExtendTx(
+	ctx context.Context,
+	ex database.Executor,
+	fileID string,
+	minLifetime time.Duration,
+) error {
+	if minLifetime <= 0 {
+		return nil
+	}
+
+	if !ulid.Valid(fileID) {
+		return ErrNotFound
+	}
+
+	until := s.now().UTC().Add(minLifetime)
+
+	_, err := orm.QueryOf[models.File](ex).
+		Where("id", fileID).
+		Where("expires_at", "<", until).
+		Update(ctx, orm.Set{"expires_at": until})
+	if err != nil {
+		return fmt.Errorf("files: extend %s: %w", fileID, err)
+	}
+
+	return nil
+}
+
 // Unattached returns the caller's input files that no conversion has claimed
 // yet, newest first.
 //
