@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/AlexGalhardo/vukem/auth"
 	"github.com/AlexGalhardo/vukem/inertia"
 	"github.com/AlexGalhardo/vukem/ratelimit"
 	"github.com/AlexGalhardo/vukem/web"
@@ -107,10 +106,15 @@ func loginEmail(r *http.Request) (email string, ok bool) {
 	return strings.ToLower(strings.TrimSpace(email)), true
 }
 
-// ShowLogin renders the login page.
-func (*Handlers) ShowLogin(c *web.Ctx) error { return inertia.Render(c, "Auth/Login", nil) }
+// ShowLogin renders the login page. Coming back to it abandons a pending
+// second step.
+func (*Handlers) ShowLogin(c *web.Ctx) error {
+	forgetPending(c)
 
-// Login signs the user in and goes to the page they wanted.
+	return inertia.Render(c, "Auth/Login", nil)
+}
+
+// Login checks the password; SignIn goes on from there.
 func (h *Handlers) Login(c *web.Ctx) error {
 	in, err := web.Parse(c, requests.LoginSchema)
 	if err != nil {
@@ -118,13 +122,12 @@ func (h *Handlers) Login(c *web.Ctx) error {
 	}
 
 	creds := map[string]string{"email": strings.ToLower(in.Email), "password": in.Password}
-	if _, err := h.a.Web.Attempt(c, creds, auth.Remember(in.Remember)); err != nil {
+	u, err := h.a.Web.Validate(c, creds)
+	if err != nil {
 		return err
 	}
 
-	target, _ := c.Session().Pull(auth.IntendedKey).(string)
-
-	return c.Redirect(web.SafeRedirect(c.Request(), target, "/dashboard"))
+	return h.SignIn(c, u, in.Remember)
 }
 
 // ShowRegister renders the registration page.
@@ -148,11 +151,12 @@ func (h *Handlers) Register(c *web.Ctx) error {
 	// sign-up signs in. An existing address was refused with an error above.
 	if h.a.Local && created {
 		creds := map[string]string{"email": strings.ToLower(strings.TrimSpace(in.Email)), "password": in.Password}
-		if _, err := h.a.Web.Attempt(c, creds); err != nil {
+		u, err := h.a.Web.Validate(c, creds)
+		if err != nil {
 			return err
 		}
 
-		return c.Redirect("/dashboard")
+		return h.SignIn(c, u, false)
 	}
 
 	return c.Redirect("/register/check-email")

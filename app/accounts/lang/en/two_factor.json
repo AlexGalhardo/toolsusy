@@ -1,0 +1,18 @@
+{
+  "auth": {
+    "two_factor": {
+      "enabled": "Two-factor authentication is on. Every other session has been signed out.",
+      "disabled": "Two-factor authentication is off. Every other session has been signed out.",
+      "regenerated": "New backup codes created. The old ones no longer work.",
+      "already_enabled": "Two-factor authentication is already on.",
+      "not_enabled": "Two-factor authentication is not set up. Start again.",
+      "unverified": "Verify your email address before turning on two-factor authentication.",
+      "invalid_code": "That code is not valid or was already used.",
+      "code_required": "Enter the code from your authenticator app or a backup code.",
+      "wrong_password": "That is not your current password.",
+      "throttled": "Too many attempts. Wait 15 minutes and try again.",
+      "throttled_subject": "Too many wrong sign-in codes on your account",
+      "login_expired": "Your sign-in expired. Sign in again."
+    }
+  }
+}

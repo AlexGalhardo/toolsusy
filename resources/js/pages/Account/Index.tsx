@@ -1,4 +1,4 @@
-import { Head, useForm, usePage } from "@inertiajs/react";
+import { Head, Link, useForm, usePage } from "@inertiajs/react";
 import { useEffect, useState } from "react";
 
 import PasswordField from "../../components/PasswordField";
@@ -36,6 +36,7 @@ interface Props {
 	// Absent in a process that did not build the conversion pipeline, so the
 	// section is omitted rather than shown wrong.
 	usage?: Usage;
+	two_factor?: boolean;
 }
 
 /**
@@ -51,6 +52,7 @@ export default function AccountIndex({
 	keys,
 	abilities,
 	usage,
+	two_factor: twoFactor,
 }: Props): React.ReactElement {
 	const page = usePage<SharedProps>();
 	// The key is flashed, so it lives on the page object next to the props, not
@@ -77,6 +79,7 @@ export default function AccountIndex({
             one, so the form would ask for a current password that does not
             exist. */}
 				{page.props.passwordAuth !== false && <PasswordSection />}
+				<TwoFactorSection enabled={twoFactor === true} />
 				<KeysSection keys={keys} abilities={abilities} />
 				{usage && <UsageSection usage={usage} />}
 			</div>
@@ -303,6 +306,23 @@ function PasswordSection(): React.ReactElement {
 					{form.processing ? "Changing…" : "Change password"}
 				</button>
 			</form>
+		</Section>
+	);
+}
+
+function TwoFactorSection({ enabled }: { enabled: boolean }): React.ReactElement {
+	return (
+		<Section
+			title="Two-factor authentication"
+			description={
+				enabled
+					? "On: signing in asks for a code from your authenticator app."
+					: "Off: a code from an authenticator app can protect your account if your password leaks."
+			}
+		>
+			<Link href="/account/two-factor" className="text-sm font-medium text-signal hover:underline">
+				{enabled ? "Manage two-factor authentication" : "Set up two-factor authentication"}
+			</Link>
 		</Section>
 	);
 }

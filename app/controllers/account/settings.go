@@ -83,10 +83,16 @@ func (s *Settings) Show(c *web.Ctx) error {
 		return err
 	}
 
+	twoFactor, err := s.h.a.TwoFactorEnabled(c.Context(), u.ID)
+	if err != nil {
+		return err
+	}
+
 	props := inertia.Props{
-		"profile":   profileOf(u),
-		"keys":      keys,
-		"abilities": abilities.All(),
+		"two_factor": twoFactor,
+		"profile":    profileOf(u),
+		"keys":       keys,
+		"abilities":  abilities.All(),
 	}
 
 	// Omitted rather than wrong when the pipeline was not built here.

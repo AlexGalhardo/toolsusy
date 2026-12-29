@@ -1,0 +1,11 @@
+{{/* layout: none */}}
+<!doctype html>
+<html lang="en">
+<body>
+	<p>Hello {{.User.Name}},</p>
+	<p>Somebody signed in with your password and then entered too many wrong two-factor codes. The second step is locked for 15 minutes and nobody got in.</p>
+	<p>If it was not you, your password is known to someone else. Change it now:</p>
+	<p><a href="{{.ResetLink}}">Reset password</a></p>
+	<p>Two-factor authentication stays on when you reset the password.</p>
+</body>
+</html>

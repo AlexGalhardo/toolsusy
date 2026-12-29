@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 
 	"github.com/AlexGalhardo/vukem"
@@ -105,25 +104,35 @@ func Auth(r *router.Router, app *vukem.App) error {
 
 	r.Get("/dashboard", h.Dashboard).Name("dashboard").Use(required)
 
+	twoFactor(r, h, acc, limiters)
+
 	return nil
 }
 
-// PasswordAuthEnabled reports whether this deployment offers email and
-// password sign-in. PASSWORD_AUTH=off turns it off, leaving the social
-// providers as the only way in.
+// twoFactor registers the second step of a sign-in and the two-factor settings.
+// Not behind PasswordAuthEnabled: social sign-in takes the second step too.
 //
-// It defaults to **on**, so a fresh checkout and the test suite behave the
-// way the scaffold does. A deployment without a verified sending domain sets
-// it off, because password reset and email confirmation both need mail that
-// reaches an address the project does not own.
-func PasswordAuthEnabled(app *vukem.App) bool {
-	switch strings.ToLower(strings.TrimSpace(app.Source.Get("PASSWORD_AUTH"))) {
-	case "off", "false", "0", "no":
-		return false
-	default:
-		return true
-	}
+// The limits here are per IP. app/accounts counts attempts per account, so the
+// desktop app gets the same budget.
+func twoFactor(r *router.Router, h *account.Handlers, acc *accounts.Accounts, limiters ratelimit.Factory) {
+	guest := auth.Guest(acc.Web)
+	required := auth.Required(acc.Web)
+	challenge := ratelimit.Middleware(limiters("two-factor.challenge", 20, time.Minute), ratelimit.ByIP)
+	settings := ratelimit.Middleware(limiters("two-factor.settings", 20, time.Minute), ratelimit.ByIP)
+
+	r.Get("/two-factor-challenge", h.ShowChallenge).Name("two-factor.login").Use(guest)
+	r.Post("/two-factor-challenge", h.Challenge).Use(guest, challenge)
+
+	r.Get("/account/two-factor", h.TwoFactor).Name("two-factor.show").Use(required)
+	r.Post("/account/two-factor", h.BeginTwoFactor).Name("two-factor.enable").Use(required, settings)
+	r.Post("/account/two-factor/confirm", h.ConfirmTwoFactor).Name("two-factor.confirm").Use(required, settings)
+	r.Post("/account/two-factor/recovery-codes", h.RegenerateRecoveryCodes).
+		Name("two-factor.recovery-codes").Use(required, settings)
+	r.Post("/account/two-factor/disable", h.DisableTwoFactor).Name("two-factor.disable").Use(required, settings)
 }
+
+// PasswordAuthEnabled is accounts.PasswordAuthEnabled, for the route files.
+func PasswordAuthEnabled(app *vukem.App) bool { return accounts.PasswordAuthEnabled(app) }
 
 // shareAuth shares the signed-in user (or null) with every page as
 // auth.user; it is loaded only when a page is rendered.

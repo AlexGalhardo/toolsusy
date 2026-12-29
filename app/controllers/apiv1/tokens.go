@@ -106,6 +106,11 @@ func (h *Tokens) Issue(c *web.Ctx, in IssueInput) (TokenIssued, error) {
 		return out, errs.NewKey(http.StatusForbidden, "auth.unverified", "Your email address is not verified.", nil)
 	}
 
+	// The password is the first factor only: a key would skip the second.
+	if err := h.a.CheckTwoFactor(c.Context(), u.ID, in.Code, in.RecoveryCode); err != nil {
+		return out, err
+	}
+
 	plain, tok, err := h.a.Tokens.Create(c.Context(), u.AuthID(), in.DeviceName, in.Abilities, h.TTL)
 	if err != nil {
 		return out, err
