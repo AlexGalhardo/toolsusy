@@ -6,23 +6,19 @@ Contexto para continuar em outra sessão ou com outro agente. **Atualizado em 20
 
 O **vukem v0.50.0 está publicado**. O foco agora é terminar o **Transylo** (`C:/dev/tools/transylo`, branch `feat/transylo`, PR [#63](https://github.com/AlexGalhardo/transylo/pull/63)) e atualizá-lo para a v0.50.0.
 
-## ATENÇÃO: há trabalho sem commit e sem push
+## Onde está o trabalho
 
-- **12 commits locais** (`95edad6` a `43bc1d6`) ainda **não foram enviados**.
-- Há mais ~95 arquivos alterados **sem commit**: 2FA, transcrição, macOS e as ferramentas do navegador no desktop. Não use `git stash`, `reset --hard`, `checkout -- .` nem force push.
-- `43bc1d6` levou parte do trabalho do desktop em andamento e **não compila sozinho**: precisa de `internal/devtools/`, que ainda não foi commitado.
-- O hook de commit roda `golangci-lint fmt`, `go vet` e `bun run check` na árvore toda. Linhas do corpo do commit: no máximo 100 caracteres.
-- Push do Transylo: o dono já autorizou `--no-verify` **só no push e só em branches** (nunca na `main`): `git push --no-verify origin feat/transylo`.
+Tudo está commitado e enviado para `feat/transylo` (PR #63); nada ficou só no computador. Os commits passaram pelos hooks de commit e de push do repositório.
 
-### Commits a fazer, nesta ordem
+**Falta revisar com calma:**
 
-1. **2FA** (revisado; testes verdes com o patch de segurança já aplicado):
-   - `feat(auth)`: `database/migrations/{20261228120000_create_two_factor_tables.go,registry.go}`, `app/models/two_factor.go`, `app/accounts/{twofactor.go,twofactor_test.go,accounts.go,lang/en/two_factor.json}`, `app/mail/two_factor.go`, `resources/views/mail/two_factor_throttled.html`, `app/requests/two_factor.go`, `app/controllers/account/{two_factor_login.go,two_factor_settings.go,account.go,settings.go}`, `app/controllers/sitemap.go`, `app/controllers/apiv1/tokens.go`, `routes/{auth.go,social.go,routes_test.go}`, `tests/{two_factor_test.go,two_factor_keys_test.go,migrations_test.go}`, `docs/two-factor.md`
-   - `feat(ui)`: `resources/js/pages/Auth/TwoFactorChallenge.tsx`, `resources/js/pages/Account/{TwoFactor.tsx,twoFactor.test.tsx,Index.tsx}`, `resources/js/components/{CodeField.tsx,BackupCodes.tsx}`
-   - **Nunca separe `tokens.go` do 2FA:** sem ele, `POST /api/v1/tokens` emite chave só com a senha e contorna o segundo passo.
-2. **Transcrição** (testes verdes; falta ler o diff com calma): `Dockerfile`, `app/licenses/*`, `app/services/{engines,conversions}.go`, `app/tools/{transcribe,tools,download}.go`, `bootstrap/{commands,transcribe,transcribe_test}.go`, `.env.example`, `AGENTS.md`, `scripts/engine-tests.sh`, `app/catalog/*`, `app/controllers/{pages.go,apiv1/transcribe.go}`, `routes/{api_media,apidocs}.go`, `internal/detect/results.go`, `clients/*`, `internal/toolkit/tools.json`, `internal/{cli,mcp}/*_test.go`, `tests/transcribe_test.go`, `resources/js/lib/forms/transcribe.ts`, `resources/js/lib/toolForm*.ts`, `resources/js/pages/Tools/ToolForm.tsx`, `app/abilities/telegram.go`, `internal/bot/*`, e as contagens em `site/content/docs/en/`
-3. **macOS** (`docs`/`build`): `desktop/packaging/macos/build-dmg.sh`, `site/content/docs/en/self-hosting/desktop-downloads.mdx`, `site/content/docs/en/troubleshooting/desktop-window.mdx`
-4. **Desktop**: `internal/devtools/`, `internal/desktopui/*`, `rpa/`, `app/controllers/lookup.go`, `docs/desktop-mygo.md`, `bootstrap/local_test.go`, `internal/envvar/envvar_test.go`. **O agente foi interrompido no meio:** revise, rode lint, `go test ./internal/devtools/... ./internal/desktopui/...` e `go run ./rpa` antes de commitar.
+- `f481e56` (transcrição): testes verdes e transcrição real feita no Docker, mas o diff não foi lido por inteiro.
+- `ee7af4f` (ferramentas do navegador e YAML no desktop): **o agente foi interrompido antes do relatório final.** Build, lint e testes passam; falta rodar `go run ./rpa`, olhar as telas e comparar os resultados com a versão web.
+- `43bc1d6` não compila sozinho, só junto com `ee7af4f`.
+
+**Regras de commit:** o hook roda `golangci-lint fmt`, `go vet` e `bun run check` na árvore toda; linhas do corpo com no máximo 100 caracteres. Não use `git stash`, `reset --hard`, `checkout -- .` nem force push.
+
+Este arquivo existe em `C:/dev/tools/STATUS.md` e na raiz do Transylo: **remova o da raiz do Transylo antes do merge do #63**.
 
 ## PRs abertos
 
@@ -49,7 +45,7 @@ Todos falham em "Docker image builds" pela mesma causa: a versão do LibreOffice
 
 ## Próximos passos no Transylo
 
-1. Fazer os commits acima e o push.
+1. Fazer as revisões listadas em "Onde está o trabalho".
 2. **Atualizar para o vukem v0.50.0** (core; `drivers/otel`, `postgres` e `s3` depois das tags dos módulos). Já testado contra a branch: web, API, bot e `tests/` passaram; o desktop não foi testado. Migrar `internal/desktopui/session.go` para `auth.RememberStore` (`Issue`, `RedeemWithVersion`, `Revoke`) e as rotas para `vukem.WithOpenAPIHook`.
 3. Aplicar os bumps do Dependabot.
 4. Tela de 2FA no desktop, usando a API de `app/accounts` descrita em `docs/two-factor.md`. Hoje o desktop recusa, com mensagem clara, contas com 2FA.
