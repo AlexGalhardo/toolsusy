@@ -56,7 +56,7 @@ Engineering verification notes for Transylo's native Go desktop UI built on
 
 ## Tool screens
 
-Every pipeline tool of `app/catalog` has a screen; `TestEveryCatalogToolOpensAScreen`
+Every tool of `app/catalog` has a screen; `TestEveryCatalogToolOpensAScreen`
 fails when one does not.
 
 - `tool_spec.go` names, per tool, the engines it runs, how many files it takes,
@@ -74,10 +74,6 @@ fails when one does not.
 A tool whose engine is missing still opens, names the program to install and
 keeps Start disabled.
 
-Browser tools (`Client: true`) open a screen that says they are not in the
-desktop app yet, and carry a "Web only" tag on Home. Only JSON formatting and
-data conversion have native screens.
-
 Two rules of the generic screen are security rules:
 
 - A result is opened in its default application only when its extension cannot
@@ -88,12 +84,58 @@ Two rules of the generic screen are security rules:
 Titles and summaries come from the catalogue, and validation and engine errors
 from the tools, so both stay in English in every language.
 
+## Developer, Brazil and LLM tools
+
+The catalogue's browser tools (`Client: true`) are native screens. JSON
+formatting and data conversion are the data tool; the other 15 are
+`view_dev*.go`, over `internal/devtools`.
+
+- `internal/devtools` is the logic of `resources/js/lib/dev` in Go, without UI,
+  with the TypeScript test cases ported. Text inputs stop at 2 MB; hashing
+  streams a file of any size. Passwords and identifiers come from `crypto/rand`.
+  A JWT is decoded and never verified. What a tool finds or refuses is a
+  `Message` with a key, translated as `devmsg.<key>`;
+  `TestEveryDeveloperMessageIsTranslated` keeps the two in step.
+- Work on text runs off the UI thread (`devTask`): one computation at a time per
+  screen, and a change cancels it and runs the newest input.
+- `internal/devtools/lookup` asks ViaCEP and BrasilAPI. The web proxy
+  (`app/controllers/lookup.go`) uses the same client. The desktop app sends a
+  number only when the person presses "Look up".
+- What was typed or looked up is dropped at sign-out and records no history.
+- A result is drawn up to 16 KB; Copy and Save take all of it.
+
+Differences from the web pages:
+
+- A `$ref` resolves against the schema's root, also inside `anyOf`, `oneOf` and
+  `not`, where the web validator overflows the stack or fails to resolve it.
+- A schema `pattern` that RE2 cannot compile (lookarounds, backreferences)
+  counts as a failure that says it was not checked.
+- A file of any size can be hashed; the web page stops at 256 MB.
+- Base64 also encodes a file of up to 2 MB.
+- Half a surrogate pair in JSON is refused, and keys that look like numbers
+  keep the document's order.
+
+## Home drop
+
+Home takes any file and lists the tools that read it (`home_drop.go`): by magic
+bytes for the pipeline tools, and by content for the text tools. CSV and YAML
+have no signature, so their extension tells them from other text. A tool whose
+engine is missing is matched by the formats of its catalogue entry.
+
+## Reading YAML
+
+The data tool reads one YAML document with `go.yaml.in/yaml/v3`
+(`data_yaml.go`). Aliases are written out, bounded in size and depth. Merge
+keys, tags, several documents, repeated keys, `.inf`, `.nan`, leading zeros and
+digit separators are refused rather than converted into something else.
+
 ## QA robot
 
 `go run ./rpa` drives the real window through sign-up, theme, settings, sign-in,
-an image tool, PDF merge and rotate, the data tool, a browser-only tool and the
-history. See `rpa/README.md`. It needs `qpdf` for the PDF runs; without it the
-scenario only checks that the screen says so.
+an image tool, PDF merge and rotate, the data tool, the hash, diff, password,
+CPF and LLM cost screens and the history. See `rpa/README.md`. It needs `qpdf`
+for the PDF runs; without it the scenario only checks that the screen says so.
+The lookups and the Home drop are left to the UI tests.
 
 ## Limitations & workarounds observed in `v1.0.0-beta.17`
 

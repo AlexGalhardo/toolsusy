@@ -85,6 +85,7 @@ var messagesES = map[string]string{
 	"auth.err_bad_credentials":         "Correo o contraseña no válidos.",
 	"auth.err_account_exists":          "Ya existe una cuenta con ese correo. Inicia sesión en su lugar.",
 	"auth.err_throttled":               "Demasiados intentos. Vuelve a intentarlo en %d segundos.",
+	"auth.err_two_factor":              "Esta cuenta usa autenticación en dos pasos, que la aplicación de escritorio todavía no pide. Inicia sesión en la versión web.",
 	"auth.err_sign_out_cleanup":        "Se cerró la sesión, pero no se pudo eliminar el acceso guardado: %s",
 
 	// Shell & sidebar
@@ -756,6 +757,7 @@ var messagesES = map[string]string{
 	"dev.file_too_large":                 "El archivo supera el límite de 2 MB de esta herramienta.",
 	"dev.file_not_text":                  "El archivo no es texto en UTF-8.",
 	"dev.not_a_file":                     "Esa ruta no es un archivo normal.",
+	"dev.file_unreadable":                "No se pudo abrir el archivo.",
 	"dev.in_field":                       "%s: %s",
 	"dev.line_column":                    "Línea %d, columna %d: %s",
 	"dev.subtitle.json-schema":           "Comprueba un documento JSON con un JSON Schema, o una definición de herramienta de LLM con la forma que esperan los agentes.",

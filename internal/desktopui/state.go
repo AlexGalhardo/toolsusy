@@ -724,6 +724,8 @@ func (a *App) authMessage(err error) string {
 		return a.t("auth.err_bad_credentials")
 	case errors.Is(err, ErrAccountExists):
 		return a.t("auth.err_account_exists")
+	case errors.Is(err, ErrTwoFactorUnsupported):
+		return a.t("auth.err_two_factor")
 	}
 
 	if throttled, ok := errors.AsType[*ThrottledError](err); ok {
@@ -768,12 +770,15 @@ func (a *App) OpenHome(categoryGroup, navKey string) {
 	a.ActiveNav.Set(navKey)
 	a.SelectedCategory.Set(categoryGroup)
 	a.dev.drop.Set(homeDrop{})
+	a.dev.notice.Set(devNotice{})
 }
 
 // OpenTool opens a catalog tool by slug: its own screen, the generic one for a
 // tool the pipeline runs, or the developer screen of a tool that needs no
 // pipeline.
 func (a *App) OpenTool(slug string) {
+	a.dev.notice.Set(devNotice{})
+
 	switch slug {
 	case "image-convert":
 		a.ActiveRoute.Set(RouteImageConvert)

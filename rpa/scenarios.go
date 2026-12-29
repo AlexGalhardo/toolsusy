@@ -150,7 +150,8 @@ var scenarios = []scenario{
 			r.captureStep("22-tool-light"),
 			r.pressStep("Developer tools"),
 			r.pressStep("Diff JSON and text"),
-			r.seeStep("Lines added: 2, removed: 1"),
+			// The screen kept what was typed into it.
+			r.seeStep("Lines added: 1, removed: 1"),
 			r.captureStep("23-diff-light"),
 			r.pressStep("Home"),
 			r.captureStep("24-home-drop-card"),

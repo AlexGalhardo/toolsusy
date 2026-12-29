@@ -85,6 +85,7 @@ var messagesPTBR = map[string]string{
 	"auth.err_bad_credentials":         "E-mail ou senha inválidos.",
 	"auth.err_account_exists":          "Já existe uma conta com esse e-mail. Entre em vez de criar outra.",
 	"auth.err_throttled":               "Muitas tentativas. Tente novamente em %d segundos.",
+	"auth.err_two_factor":              "Esta conta usa autenticação em duas etapas, que o app de desktop ainda não pede. Entre pela versão web.",
 	"auth.err_sign_out_cleanup":        "Você saiu, mas não foi possível remover o acesso salvo: %s",
 
 	// Shell & sidebar
@@ -756,6 +757,7 @@ var messagesPTBR = map[string]string{
 	"dev.file_too_large":                 "O arquivo passa do limite de 2 MB desta ferramenta.",
 	"dev.file_not_text":                  "O arquivo não é texto em UTF-8.",
 	"dev.not_a_file":                     "Esse caminho não é um arquivo comum.",
+	"dev.file_unreadable":                "Não foi possível abrir o arquivo.",
 	"dev.in_field":                       "%s: %s",
 	"dev.line_column":                    "Linha %d, coluna %d: %s",
 	"dev.subtitle.json-schema":           "Confere um documento JSON contra um JSON Schema, ou uma definição de ferramenta de LLM contra o formato que os agentes esperam.",

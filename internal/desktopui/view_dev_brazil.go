@@ -228,7 +228,7 @@ func (a *App) cnpjView() {
 
 // --- fake people ---
 
-type peopleInput struct{ count, format, seed int }
+type peopleInput struct{ count, seed int }
 
 type peopleScreen struct {
 	count        *ui.Signal[float64]

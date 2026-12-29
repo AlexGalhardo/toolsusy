@@ -36,6 +36,9 @@ var (
 	ErrAccountExists = errors.New("desktopui: an account with that email exists")
 	// ErrSignedOut is a change to account data with nobody signed in.
 	ErrSignedOut = errors.New("desktopui: nobody is signed in")
+	// ErrTwoFactorUnsupported is a right password on an account that also
+	// needs a code, which this app has no screen for yet.
+	ErrTwoFactorUnsupported = errors.New("desktopui: this account uses two-factor authentication")
 )
 
 // ThrottledError is a sign-in refused because of too many attempts.
@@ -264,6 +267,15 @@ func (b *Backend) SignIn(ctx context.Context, email, password string, remember b
 
 	if err != nil {
 		return models.User{}, fmt.Errorf("desktopui: sign in: %w", err)
+	}
+
+	on, err := b.accounts.TwoFactorEnabled(ctx, user.ID)
+	if err != nil {
+		return models.User{}, fmt.Errorf("desktopui: sign in: %w", err)
+	}
+
+	if on {
+		return models.User{}, ErrTwoFactorUnsupported
 	}
 
 	return user, b.startSession(ctx, user, remember)

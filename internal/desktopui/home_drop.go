@@ -177,7 +177,8 @@ func fileLimit(name string) int {
 func (a *App) suggestions(drop homeDrop) []ToolEntry {
 	var out, generic []ToolEntry
 
-	for _, entry := range a.catalog {
+	for i := range a.catalog {
+		entry := a.catalog[i]
 		if len(drop.kinds) == 0 || len(drop.kinds) > fileLimit(entry.Name) ||
 			slices.ContainsFunc(drop.kinds, func(d droppedKind) bool { return !a.reads(entry, d) }) {
 			continue
@@ -257,7 +258,7 @@ func (a *App) openDropped(name string) {
 	case toolVideoCompress:
 		a.AddMediaPaths(paths)
 	case "json-format", "data-convert":
-		a.loadDevFile(name, path, func(_ string, data []byte) error {
+		a.loadDevFile(dataToolNotice, path, func(_ string, data []byte) error {
 			a.DataFrom.Set(string(first.format))
 
 			if name == "json-format" || first.format != DataJSON {
@@ -304,6 +305,9 @@ func (a *App) openDropped(name string) {
 	}
 }
 
+// dataToolNotice names the data tool's input for a message about it.
+const dataToolNotice = "data-tool"
+
 // homeSuggestions lists the tools that read what was dropped.
 func (a *App) homeSuggestions() {
 	ui.Column().Style(stylePanel, s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(14), s.Gap(10)).
@@ -338,8 +342,8 @@ func (a *App) homeSuggestions() {
 				ui.Text(a.t("home.readers", len(tools))).Style(s.FontSize(12), s.TextColor(colorMuted))
 				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
 					ui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
-						for _, tool := range tools {
-							a.suggestionRow(tool)
+						for i := range tools {
+							a.suggestionRow(tools[i])
 						}
 					})
 				})

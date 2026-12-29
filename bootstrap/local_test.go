@@ -193,13 +193,27 @@ func TestDataDirKeepsUsingAnEarlierInstall(t *testing.T) {
 		legacyDir       bool // the earlier directory exists, even when empty
 		want            string
 	}{
-		"a fresh machine":               {want: "transylo"},
-		"an earlier install":            {legacy: []string{keyFile, "vukem-tools.db"}, legacyDir: true, want: "vukem-tools"},
-		"an earlier install, key only":  {legacy: []string{keyFile}, legacyDir: true, want: "vukem-tools"},
-		"an earlier database, no key":   {legacy: []string{"vukem-tools.db"}, legacyDir: true, want: "vukem-tools"},
-		"an empty earlier directory":    {legacyDir: true, want: "transylo"},
-		"both have data":                {current: []string{keyFile}, legacy: []string{keyFile}, legacyDir: true, want: "transylo"},
-		"an empty new beside real data": {current: []string{}, legacy: []string{keyFile}, legacyDir: true, want: "vukem-tools"},
+		"a fresh machine": {want: "transylo"},
+		"an earlier install": {
+			legacy:    []string{keyFile, "vukem-tools.db"},
+			legacyDir: true,
+			want:      "vukem-tools",
+		},
+		"an earlier install, key only": {legacy: []string{keyFile}, legacyDir: true, want: "vukem-tools"},
+		"an earlier database, no key":  {legacy: []string{"vukem-tools.db"}, legacyDir: true, want: "vukem-tools"},
+		"an empty earlier directory":   {legacyDir: true, want: "transylo"},
+		"both have data": {
+			current:   []string{keyFile},
+			legacy:    []string{keyFile},
+			legacyDir: true,
+			want:      "transylo",
+		},
+		"an empty new beside real data": {
+			current:   []string{},
+			legacy:    []string{keyFile},
+			legacyDir: true,
+			want:      "vukem-tools",
+		},
 	}
 
 	for name, tc := range cases {
