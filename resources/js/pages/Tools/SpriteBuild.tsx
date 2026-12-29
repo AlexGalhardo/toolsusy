@@ -1,5 +1,5 @@
 import { Head } from "@inertiajs/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 
 import DropZone from "../../components/DropZone";
 import Icon from "../../components/Icon";
@@ -31,6 +31,7 @@ export default function SpriteBuild({ tool, maxBytes, tusPath, layouts, limits }
   const run = useSpriteRun(tool.name, tusPath);
 
   const [caps, setCaps] = useState<Capabilities>();
+  const [capsError, setCapsError] = useState<string>();
   const [file, setFile] = useState<File>();
   const [frames, setFrames] = useState<number>();
 
@@ -45,7 +46,24 @@ export default function SpriteBuild({ tool, maxBytes, tusPath, layouts, limits }
   const [frameMS, setFrameMS] = useState(100);
 
   useEffect(() => {
-    void capabilities().then(setCaps).catch(() => undefined);
+    let live = true;
+
+    void capabilities()
+      .then((data) => {
+        if (live) {
+          setCaps(data);
+          setCapsError(undefined);
+        }
+      })
+      .catch((err: unknown) => {
+        if (live) {
+          setCapsError(err instanceof Error ? err.message : "The metadata formats could not be read.");
+        }
+      });
+
+    return () => {
+      live = false;
+    };
   }, []);
 
   const maxFormats = limits.maxFormats ?? 4;
@@ -142,57 +160,81 @@ export default function SpriteBuild({ tool, maxBytes, tusPath, layouts, limits }
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <div className="space-y-5">
               <Field label="Layout">
-                <select className={control} value={layout} onChange={(e) => setLayout(e.target.value)}>
-                  {layouts.map((l) => (
-                    <option key={l} value={l}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-                <Help>
-                  {layout === "grid"
-                    ? "Every frame gets an identical cell, sized to the largest. Looser than compact, and the one Godot 4 and Unity import with no metadata file at all."
-                    : "Packs frames of differing sizes tightly, bottom-left. Needs a metadata file, because nothing about the result is uniform."}
-                </Help>
+                {(id) => (
+                  <>
+                    <select id={id} className={control} value={layout} onChange={(e) => setLayout(e.target.value)}>
+                      {layouts.map((l) => (
+                        <option key={l} value={l}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                    <Help>
+                      {layout === "grid"
+                        ? "Every frame gets an identical cell, sized to the largest. Looser than compact, and the one Godot 4 and Unity import with no metadata file at all."
+                        : "Packs frames of differing sizes tightly, bottom-left. Needs a metadata file, because nothing about the result is uniform."}
+                    </Help>
+                  </>
+                )}
               </Field>
 
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Margin">
-                  <Number value={margin} min={0} max={limits.maxGutter ?? 256} onChange={setMargin} />
-                  <Help>Transparent gutter at the sheet&rsquo;s edges.</Help>
+                  {(id) => (
+                    <>
+                      <Number id={id} value={margin} min={0} max={limits.maxGutter ?? 256} onChange={setMargin} />
+                      <Help>Transparent gutter at the sheet&rsquo;s edges.</Help>
+                    </>
+                  )}
                 </Field>
                 <Field label="Padding">
-                  <Number value={padding} min={0} max={limits.maxGutter ?? 256} onChange={setPadding} />
-                  <Help>Between frames. Stops a neighbour bleeding in when the GPU samples wide.</Help>
+                  {(id) => (
+                    <>
+                      <Number id={id} value={padding} min={0} max={limits.maxGutter ?? 256} onChange={setPadding} />
+                      <Help>Between frames. Stops a neighbour bleeding in when the GPU samples wide.</Help>
+                    </>
+                  )}
                 </Field>
               </div>
 
               <Field label="Extrude">
-                <Number value={extrude} min={0} max={limits.maxExtrude ?? 8} onChange={setExtrude} />
-                <Help>
-                  Repeats each frame&rsquo;s own edge pixels into the padding. Padding alone leaves
-                  transparent black, which shows as a dark halo on a tileset at non-integer zoom; this is
-                  the fix for that.
-                </Help>
-                {extrudeWithoutPadding ? (
-                  <p role="alert" className="mt-1 text-xs text-bad">
-                    Extruding repeats edge pixels into the padding, so it needs a padding to repeat them
-                    into.
-                  </p>
-                ) : null}
+                {(id) => (
+                  <>
+                    <Number id={id} value={extrude} min={0} max={limits.maxExtrude ?? 8} onChange={setExtrude} />
+                    <Help>
+                      Repeats each frame&rsquo;s own edge pixels into the padding. Padding alone leaves
+                      transparent black, which shows as a dark halo on a tileset at non-integer zoom; this is
+                      the fix for that.
+                    </Help>
+                    {extrudeWithoutPadding ? (
+                      <p role="alert" className="mt-1 text-xs text-bad">
+                        Extruding repeats edge pixels into the padding, so it needs a padding to repeat them
+                        into.
+                      </p>
+                    ) : null}
+                  </>
+                )}
               </Field>
 
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Largest sheet">
-                  <Number value={maxSize} min={16} max={limits.maxSheetSize ? 8192 : 8192} onChange={setMaxSize} />
-                  <Help>4096 is what every GPU handles as one texture.</Help>
+                  {(id) => (
+                    <>
+                      <Number id={id} value={maxSize} min={16} max={limits.maxSheetSize ?? 8192} onChange={setMaxSize} />
+                      <Help>4096 is what every GPU handles as one texture.</Help>
+                    </>
+                  )}
                 </Field>
                 <Field label="Power of two">
-                  <label className="flex min-h-11 items-center gap-2 text-sm">
-                    <input type="checkbox" checked={pot} onChange={(e) => setPOT(e.target.checked)} />
-                    Round the sheet up
-                  </label>
-                  <Help>Some older pipelines need it; most do not.</Help>
+                  {(id) => (
+                    <>
+                      <label className="flex min-h-11 items-center gap-2 text-sm">
+                        <input id={id} type="checkbox" checked={pot} onChange={(e) => setPOT(e.target.checked)} />
+                        Round the sheet up
+                      </label>
+                      <Help>Some older pipelines need it; most do not.</Help>
+                    </>
+                  )}
                 </Field>
               </div>
             </div>
@@ -202,6 +244,13 @@ export default function SpriteBuild({ tool, maxBytes, tusPath, layouts, limits }
               <p className="mt-1 text-sm text-ink-faint">
                 At most {maxFormats} at once, each one a download of its own.
               </p>
+
+              {capsError ? (
+                <p role="alert" className="mt-3 flex items-start gap-1.5 text-sm text-bad">
+                  <Icon name="alert" className="mt-0.5 size-3.5 shrink-0" />
+                  <span>{capsError}</span>
+                </p>
+              ) : null}
 
               <div className="mt-3 space-y-2">
                 {(caps?.formats ?? []).map((format) => {
@@ -262,7 +311,7 @@ export default function SpriteBuild({ tool, maxBytes, tusPath, layouts, limits }
 
                   {aseprite ? (
                     <Field label="Frame duration (ms)">
-                      <Number value={frameMS} min={1} max={60000} onChange={setFrameMS} />
+                      {(id) => <Number id={id} value={frameMS} min={1} max={60000} onChange={setFrameMS} />}
                     </Field>
                   ) : null}
                 </div>
@@ -319,11 +368,21 @@ export default function SpriteBuild({ tool, maxBytes, tusPath, layouts, limits }
 const control =
   "min-h-11 w-full rounded-field border border-edge bg-surface px-3 focus:border-signal focus:outline-none";
 
-function Field({ label, children }: { label: string; children: React.ReactNode }): React.ReactElement {
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: (id: string) => React.ReactNode;
+}): React.ReactElement {
+  const id = useId();
+
   return (
     <div>
-      <label className="label block">{label}</label>
-      <div className="mt-1">{children}</div>
+      <label htmlFor={id} className="label block">
+        {label}
+      </label>
+      <div className="mt-1">{children(id)}</div>
     </div>
   );
 }
@@ -334,11 +393,13 @@ function Help({ children }: { children: React.ReactNode }): React.ReactElement {
 
 /** Number is a bounded integer input that never reports NaN. */
 function Number({
+  id,
   value,
   min,
   max,
   onChange,
 }: {
+  id: string;
   value: number;
   min: number;
   max: number;
@@ -346,6 +407,7 @@ function Number({
 }): React.ReactElement {
   return (
     <input
+      id={id}
       type="number"
       inputMode="numeric"
       className={control}

@@ -115,29 +115,46 @@ export default function VideoDownload({
   const [url, setUrl] = useState("");
   const [media, setMedia] = useState<Media | null>(null);
   const [probing, setProbing] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [conversion, setConversion] = useState<Conversion | null>(null);
   const [files, setFiles] = useState<ResultFile[]>([]);
   const [phase, setPhase] = useState("");
 
-  // The watcher is a side effect, not state: holding it in state would
-  // re-subscribe on every render.
+  // The watcher and probe abort controller are side effects, not state: holding
+  // them in state would re-subscribe on every render.
+  const mounted = useRef(true);
+  const probeController = useRef<AbortController | null>(null);
   const stopWatching = useRef<(() => void) | null>(null);
+  const submittingRef = useRef(false);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true;
+
+    return () => {
+      mounted.current = false;
+      probeController.current?.abort();
+      probeController.current = null;
       stopWatching.current?.();
       stopWatching.current = null;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const collect = useCallback(async (id: string) => {
     try {
       const body = await results(id);
+
+      if (!mounted.current) {
+        return;
+      }
+
       setFiles(body.data);
     } catch (err) {
+      if (!mounted.current) {
+        return;
+      }
+
       // The conversion did finish, so this is worth saying but not worth
       // discarding the row for: the links can be asked for again.
       setError(err instanceof ApiError ? err.message : "The result links could not be read.");
@@ -148,7 +165,7 @@ export default function VideoDownload({
     async (id: string) => {
       const latest = await show(id).catch(() => null);
 
-      if (latest === null) {
+      if (latest === null || !mounted.current) {
         return;
       }
 
@@ -168,6 +185,13 @@ export default function VideoDownload({
       return;
     }
 
+    probeController.current?.abort();
+    const controller = new AbortController();
+    probeController.current = controller;
+
+    stopWatching.current?.();
+    stopWatching.current = null;
+
     setProbing(true);
     setError(null);
     setMedia(null);
@@ -175,20 +199,42 @@ export default function VideoDownload({
     setFiles([]);
 
     try {
-      setMedia(await probe(trimmed));
+      const probed = await probe(trimmed, controller.signal);
+
+      if (!mounted.current || probeController.current !== controller) {
+        return;
+      }
+
+      setMedia(probed);
     } catch (err) {
+      if (!mounted.current || probeController.current !== controller) {
+        return;
+      }
+
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+
       // The server's own sentence, and for a 422 the one attached to the
       // field — that is the message naming the four platforms.
       setError(
         err instanceof ApiError ? (err.first("url") ?? err.message) : "That URL could not be read.",
       );
     } finally {
-      setProbing(false);
+      if (mounted.current && probeController.current === controller) {
+        setProbing(false);
+      }
     }
   }, [url]);
 
   const onChoose = useCallback(
     async (choice: Choice) => {
+      if (submittingRef.current) {
+        return;
+      }
+
+      submittingRef.current = true;
+      setSubmitting(true);
       setError(null);
       setFiles([]);
 
@@ -197,12 +243,26 @@ export default function VideoDownload({
       try {
         started = await submitVideoDownload({ url: url.trim(), ...choice.options });
       } catch (err) {
+        if (!mounted.current) {
+          return;
+        }
+
         setError(
           err instanceof ApiError
             ? (err.first("options.url") ?? err.message)
             : "That download could not be started.",
         );
 
+        return;
+      } finally {
+        submittingRef.current = false;
+
+        if (mounted.current) {
+          setSubmitting(false);
+        }
+      }
+
+      if (!mounted.current) {
         return;
       }
 
@@ -213,6 +273,10 @@ export default function VideoDownload({
       stopWatching.current = watch(
         started.id,
         (event) => {
+          if (!mounted.current) {
+            return;
+          }
+
           setPhase(event.phase);
           setConversion((current) =>
             current === null
@@ -226,13 +290,17 @@ export default function VideoDownload({
         },
         // A stream that gives up is not a failed conversion: ask the server
         // what happened rather than guessing from the connection.
-        () => void settle(started.id),
+        () => {
+          if (mounted.current) {
+            void settle(started.id);
+          }
+        },
       );
     },
     [settle, url],
   );
 
-  const running = conversion !== null && !final(conversion.status);
+  const running = submitting || (conversion !== null && !final(conversion.status));
   const thumbnail = media !== null ? safeHttpsUrl(media.thumbnail) : null;
 
   return (

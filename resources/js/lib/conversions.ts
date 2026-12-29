@@ -89,7 +89,7 @@ export class ApiError extends Error {
  * therefore passes on its own, and the token fallback exists only for
  * browsers that send neither header.
  */
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
     ...init,
     credentials: "same-origin",
@@ -537,10 +537,11 @@ export interface DownloadOptions {
  *  A POST rather than a GET even though it changes nothing: a URL in a query
  *  string ends up in every log between here and the server, and the URL is the
  *  one part of this request that is the user's own business. */
-export function probe(url: string): Promise<Media> {
+export function probe(url: string, signal?: AbortSignal): Promise<Media> {
   return request("/api/v1/tools/video-download/metadata", {
     method: "POST",
     body: JSON.stringify({ url }),
+    signal,
   });
 }
 

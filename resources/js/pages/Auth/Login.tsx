@@ -75,13 +75,13 @@ export default function Login() {
 				<p className="mt-6 flex gap-4 text-sm">
 					<Link
 						href="/forgot-password"
-						className="text-indigo-600 hover:underline dark:text-indigo-400"
+						className="text-signal hover:underline"
 					>
 						Forgot your password?
 					</Link>
 					<Link
 						href="/register"
-						className="text-indigo-600 hover:underline dark:text-indigo-400"
+						className="text-signal hover:underline"
 					>
 						Create an account
 					</Link>

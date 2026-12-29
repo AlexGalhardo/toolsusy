@@ -1,4 +1,4 @@
-import { ApiError, type Conversion } from "./conversions";
+import { request, type Conversion } from "./conversions";
 import { archiveForms } from "./forms/archive";
 import { imageForms } from "./forms/image";
 import { pdfForms } from "./forms/pdf";
@@ -26,38 +26,6 @@ export interface ResultFile {
   size_bytes: number;
   url: string;
   expires_at: string;
-}
-
-/** request is the JSON fetch every call here goes through.
- *
- *  It is a local copy rather than an import because conversions.ts keeps its
- *  own `request` unexported. The duplication is four lines and the alternative
- *  is editing a module three other domains are also adding to; see the
- *  framework feedback note about it. */
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    credentials: "same-origin",
-    headers: {
-      Accept: "application/json",
-      ...(init.body ? { "Content-Type": "application/json" } : {}),
-      ...init.headers,
-    },
-  });
-
-  const body = (await response.json().catch(() => null)) as
-    | { detail?: string; title?: string; errors?: Record<string, string[]> }
-    | null;
-
-  if (!response.ok) {
-    throw new ApiError(
-      body?.detail ?? body?.title ?? "That did not work.",
-      response.status,
-      body?.errors ?? {},
-    );
-  }
-
-  return body as T;
 }
 
 /** results reads the signed links to a finished conversion's output.

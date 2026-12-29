@@ -1,5 +1,5 @@
 import { Head } from "@inertiajs/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import DropZone from "../../components/DropZone";
 import Icon from "../../components/Icon";
@@ -33,9 +33,13 @@ export default function SpriteSplit({ tool, maxBytes, tusPath, modes, limits }: 
   const run = useSpriteRun(tool.name, tusPath);
 
   const [caps, setCaps] = useState<Capabilities>();
+  const [capsError, setCapsError] = useState<string>();
   const [file, setFile] = useState<File>();
   const [sheet, setSheet] = useState<{ width: number; height: number; url: string }>();
   const [sheetError, setSheetError] = useState<string>();
+
+  const mounted = useRef(true);
+  const sheetSeq = useRef(0);
 
   const [mode, setMode] = useState(modes[0] ?? "grid");
   const [by, setBy] = useState<"size" | "counts">("size");
@@ -50,7 +54,32 @@ export default function SpriteSplit({ tool, maxBytes, tusPath, modes, limits }: 
   const [frameMS, setFrameMS] = useState(100);
 
   useEffect(() => {
-    void capabilities().then(setCaps).catch(() => undefined);
+    mounted.current = true;
+
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+
+    void capabilities()
+      .then((data) => {
+        if (live) {
+          setCaps(data);
+          setCapsError(undefined);
+        }
+      })
+      .catch((err: unknown) => {
+        if (live) {
+          setCapsError(err instanceof Error ? err.message : "The metadata formats could not be read.");
+        }
+      });
+
+    return () => {
+      live = false;
+    };
   }, []);
 
   // The object URL is this component's to release: left alone it keeps the
@@ -155,6 +184,8 @@ export default function SpriteSplit({ tool, maxBytes, tusPath, modes, limits }: 
               return;
             }
 
+            const seq = ++sheetSeq.current;
+
             setFile(next);
             setSheetError(undefined);
             setSheet(undefined);
@@ -162,8 +193,22 @@ export default function SpriteSplit({ tool, maxBytes, tusPath, modes, limits }: 
             // The dimensions land before the picture does, so the frame count
             // is readable while a large sheet is still decoding.
             void sheetSize(next)
-              .then(setSheet)
-              .catch((err: Error) => setSheetError(err.message));
+              .then((loaded) => {
+                if (!mounted.current || sheetSeq.current !== seq) {
+                  URL.revokeObjectURL(loaded.url);
+
+                  return;
+                }
+
+                setSheet(loaded);
+              })
+              .catch((err: Error) => {
+                if (!mounted.current || sheetSeq.current !== seq) {
+                  return;
+                }
+
+                setSheetError(err.message);
+              });
           }}
         />
       </div>
@@ -181,18 +226,22 @@ export default function SpriteSplit({ tool, maxBytes, tusPath, modes, limits }: 
 
             <div className="space-y-5">
               <Field label="How to find the frames">
-                <select className={control} value={mode} onChange={(e) => setMode(e.target.value)}>
-                  {modes.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-                <Help>
-                  {mode === "grid"
-                    ? "Exact, and what the overwhelming majority of sheets are: you know your own cell size."
-                    : "Finds each frame's bounding box from the sheet's own content, for a sheet whose frames are not a uniform grid."}
-                </Help>
+                {(id) => (
+                  <>
+                    <select id={id} className={control} value={mode} onChange={(e) => setMode(e.target.value)}>
+                      {modes.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                    <Help>
+                      {mode === "grid"
+                        ? "Exact, and what the overwhelming majority of sheets are: you know your own cell size."
+                        : "Finds each frame's bounding box from the sheet's own content, for a sheet whose frames are not a uniform grid."}
+                    </Help>
+                  </>
+                )}
               </Field>
 
               {mode === "grid" ? (
@@ -209,13 +258,18 @@ export default function SpriteSplit({ tool, maxBytes, tusPath, modes, limits }: 
               )}
 
               <Field label="Frame name prefix">
-                <input
-                  className={control}
-                  value={prefix}
-                  placeholder="frame"
-                  onChange={(e) => setPrefix(e.target.value)}
-                />
-                <Help>The nth frame is this plus a zero-padded index, so they sort in order everywhere.</Help>
+                {(id) => (
+                  <>
+                    <input
+                      id={id}
+                      className={control}
+                      value={prefix}
+                      placeholder="frame"
+                      onChange={(e) => setPrefix(e.target.value)}
+                    />
+                    <Help>The nth frame is this plus a zero-padded index, so they sort in order everywhere.</Help>
+                  </>
+                )}
               </Field>
 
               <label className="flex items-start gap-2 text-sm">
@@ -223,7 +277,18 @@ export default function SpriteSplit({ tool, maxBytes, tusPath, modes, limits }: 
                   type="checkbox"
                   className="mt-1"
                   checked={trim}
-                  onChange={(e) => setTrim(e.target.checked)}
+                  onChange={(e) => {
+                    const nextTrim = e.target.checked;
+                    setTrim(nextTrim);
+
+                    if (nextTrim) {
+                      const incompatible = new Set(
+                        (caps?.formats ?? []).filter((f) => !f.trim).map((f) => f.name),
+                      );
+                      incompatible.add("css");
+                      setFormats((current) => current.filter((name) => !incompatible.has(name)));
+                    }
+                  }}
                 />
                 <span>
                   <span className="font-medium">Trim each frame</span>
@@ -239,6 +304,7 @@ export default function SpriteSplit({ tool, maxBytes, tusPath, modes, limits }: 
 
           <Formats
             caps={caps}
+            capsError={capsError}
             chosen={formats}
             setChosen={setFormats}
             trim={trim}
@@ -292,7 +358,7 @@ function Preview({
   mode: string;
 }): React.ReactElement {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [drawn, setDrawn] = useState(false);
+  const [image, setImage] = useState<HTMLImageElement | null>(null);
 
   // The longest side of the canvas. Big enough to judge whether the lines sit
   // on the frames, small enough to redraw on a keystroke.
@@ -301,10 +367,29 @@ function Preview({
   const width = Math.max(1, Math.round(sheet.width * scale));
   const height = Math.max(1, Math.round(sheet.height * scale));
 
+  // Decode the sheet once per URL so keystrokes only repaint the canvas and
+  // never race competing async decodes.
+  useEffect(() => {
+    let cancelled = false;
+    setImage(null);
+
+    const img = new Image();
+    img.onload = () => {
+      if (!cancelled) {
+        setImage(img);
+      }
+    };
+    img.src = sheet.url;
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sheet.url]);
+
   useEffect(() => {
     const element = canvas.current;
 
-    if (!element) {
+    if (!element || !image) {
       return;
     }
 
@@ -314,34 +399,27 @@ function Preview({
       return;
     }
 
-    const img = new Image();
+    context.clearRect(0, 0, width, height);
+    // Nearest-neighbour, because this is pixel art: smoothing a sprite
+    // sheet preview makes it impossible to see where a frame ends.
+    context.imageSmoothingEnabled = false;
+    context.drawImage(image, 0, 0, width, height);
 
-    img.onload = () => {
-      context.clearRect(0, 0, width, height);
-      // Nearest-neighbour, because this is pixel art: smoothing a sprite
-      // sheet preview makes it impossible to see where a frame ends.
-      context.imageSmoothingEnabled = false;
-      context.drawImage(img, 0, 0, width, height);
-      setDrawn(true);
+    if (mode !== "grid" || !resolved?.ok) {
+      return;
+    }
 
-      if (mode !== "grid" || !resolved?.ok) {
-        return;
-      }
+    context.lineWidth = 1;
 
-      context.lineWidth = 1;
-
-      for (const rect of gridRects(resolved, grid)) {
-        // Two strokes, light over dark, so the lines are visible on a sheet
-        // of any colour without a tint over the artwork.
-        context.strokeStyle = "rgba(0,0,0,0.55)";
-        context.strokeRect(rect.x * scale + 0.5, rect.y * scale + 0.5, rect.w * scale, rect.h * scale);
-        context.strokeStyle = "rgba(255,255,255,0.55)";
-        context.strokeRect(rect.x * scale - 0.5, rect.y * scale - 0.5, rect.w * scale, rect.h * scale);
-      }
-    };
-
-    img.src = sheet.url;
-  }, [grid, height, mode, resolved, scale, sheet.url, width]);
+    for (const rect of gridRects(resolved, grid)) {
+      // Two strokes, light over dark, so the lines are visible on a sheet
+      // of any colour without a tint over the artwork.
+      context.strokeStyle = "rgba(0,0,0,0.55)";
+      context.strokeRect(rect.x * scale + 0.5, rect.y * scale + 0.5, rect.w * scale, rect.h * scale);
+      context.strokeStyle = "rgba(255,255,255,0.55)";
+      context.strokeRect(rect.x * scale - 0.5, rect.y * scale - 0.5, rect.w * scale, rect.h * scale);
+    }
+  }, [grid, height, image, mode, resolved, scale, width]);
 
   return (
     <div>
@@ -375,7 +453,7 @@ function Preview({
           aria-label={`The sheet, ${sheet.width} by ${sheet.height} pixels, with the grid drawn over it`}
           role="img"
         />
-        {!drawn ? <p className="mt-2 text-center text-xs text-ink-faint">Drawing the sheet&hellip;</p> : null}
+        {!image ? <p className="mt-2 text-center text-xs text-ink-faint">Drawing the sheet&hellip;</p> : null}
       </div>
     </div>
   );
@@ -400,41 +478,61 @@ function GridControls({
   return (
     <>
       <Field label="Describe the grid by">
-        <select className={control} value={by} onChange={(e) => setBy(e.target.value as "size" | "counts")}>
-          <option value="size">cell size</option>
-          <option value="counts">column and row counts</option>
-        </select>
-        <Help>Two ways of saying one thing, so only one is sent.</Help>
+        {(id) => (
+          <>
+            <select id={id} className={control} value={by} onChange={(e) => setBy(e.target.value as "size" | "counts")}>
+              <option value="size">cell size</option>
+              <option value="counts">column and row counts</option>
+            </select>
+            <Help>Two ways of saying one thing, so only one is sent.</Help>
+          </>
+        )}
       </Field>
 
       {by === "size" ? (
         <div className="grid grid-cols-2 gap-3">
           <Field label="Cell width">
-            <Number value={grid.cellW} min={1} max={8192} onChange={(v) => setGrid({ ...grid, cellW: v })} />
+            {(id) => (
+              <Number id={id} value={grid.cellW} min={1} max={8192} onChange={(v) => setGrid({ ...grid, cellW: v })} />
+            )}
           </Field>
           <Field label="Cell height">
-            <Number value={grid.cellH} min={1} max={8192} onChange={(v) => setGrid({ ...grid, cellH: v })} />
+            {(id) => (
+              <Number id={id} value={grid.cellH} min={1} max={8192} onChange={(v) => setGrid({ ...grid, cellH: v })} />
+            )}
           </Field>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3">
           <Field label="Columns">
-            <Number value={grid.cols} min={1} max={2048} onChange={(v) => setGrid({ ...grid, cols: v })} />
+            {(id) => (
+              <Number id={id} value={grid.cols} min={1} max={2048} onChange={(v) => setGrid({ ...grid, cols: v })} />
+            )}
           </Field>
           <Field label="Rows">
-            <Number value={grid.rows} min={1} max={2048} onChange={(v) => setGrid({ ...grid, rows: v })} />
+            {(id) => (
+              <Number id={id} value={grid.rows} min={1} max={2048} onChange={(v) => setGrid({ ...grid, rows: v })} />
+            )}
           </Field>
         </div>
       )}
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Margin">
-          <Number value={grid.margin} min={0} max={gutter} onChange={(v) => setGrid({ ...grid, margin: v })} />
-          <Help>Outside the cells, at every edge.</Help>
+          {(id) => (
+            <>
+              <Number id={id} value={grid.margin} min={0} max={gutter} onChange={(v) => setGrid({ ...grid, margin: v })} />
+              <Help>Outside the cells, at every edge.</Help>
+            </>
+          )}
         </Field>
         <Field label="Spacing">
-          <Number value={grid.spacing} min={0} max={gutter} onChange={(v) => setGrid({ ...grid, spacing: v })} />
-          <Help>Between cells only, never after the last one.</Help>
+          {(id) => (
+            <>
+              <Number id={id} value={grid.spacing} min={0} max={gutter} onChange={(v) => setGrid({ ...grid, spacing: v })} />
+              <Help>Between cells only, never after the last one.</Help>
+            </>
+          )}
         </Field>
       </div>
     </>
@@ -460,47 +558,60 @@ function AutoControls({
   return (
     <>
       <Field label="Background colour">
-        <div className="flex gap-2">
-          <input
-            type="color"
-            className="h-11 w-14 shrink-0 cursor-pointer rounded-field border border-edge bg-surface p-1"
-            value={background || "#ff00ff"}
-            onChange={(e) => setBackground(e.target.value)}
-            aria-label="Pick the background colour"
-          />
-          <input
-            className={control}
-            value={background}
-            placeholder="transparency"
-            onChange={(e) => setBackground(e.target.value)}
-          />
-          {background ? (
-            <button
-              type="button"
-              className="min-h-11 shrink-0 rounded-field px-2 text-sm text-ink-faint hover:text-ink"
-              onClick={() => setBackground("")}
-            >
-              Clear
-            </button>
-          ) : null}
-        </div>
-        <Help>
-          Leave it empty for transparency, which is what almost every sheet uses. A fully opaque sheet
-          with no colour named is refused rather than guessed at &mdash; frames that are subtly wrong are
-          worse than frames that were never produced.
-        </Help>
+        {(id) => (
+          <>
+            <div className="flex gap-2">
+              <input
+                type="color"
+                className="h-11 w-14 shrink-0 cursor-pointer rounded-field border border-edge bg-surface p-1"
+                value={background || "#ff00ff"}
+                onChange={(e) => setBackground(e.target.value)}
+                aria-label="Pick the background colour"
+              />
+              <input
+                id={id}
+                className={control}
+                value={background}
+                placeholder="transparency"
+                onChange={(e) => setBackground(e.target.value)}
+              />
+              {background ? (
+                <button
+                  type="button"
+                  className="min-h-11 shrink-0 rounded-field px-2 text-sm text-ink-faint hover:text-ink"
+                  onClick={() => setBackground("")}
+                >
+                  Clear
+                </button>
+              ) : null}
+            </div>
+            <Help>
+              Leave it empty for transparency, which is what almost every sheet uses. A fully opaque sheet
+              with no colour named is refused rather than guessed at &mdash; frames that are subtly wrong are
+              worse than frames that were never produced.
+            </Help>
+          </>
+        )}
       </Field>
 
       {background ? (
         <Field label="Colour tolerance">
-          <Number value={tolerance} min={0} max={255} onChange={setTolerance} />
-          <Help>How far a pixel may be from that colour and still count as background.</Help>
+          {(id) => (
+            <>
+              <Number id={id} value={tolerance} min={0} max={255} onChange={setTolerance} />
+              <Help>How far a pixel may be from that colour and still count as background.</Help>
+            </>
+          )}
         </Field>
       ) : null}
 
       <Field label="Smallest frame">
-        <Number value={minFrame} min={0} max={1000000} onChange={setMinFrame} />
-        <Help>Drop anything smaller than this many pixels as noise. The count dropped is reported.</Help>
+        {(id) => (
+          <>
+            <Number id={id} value={minFrame} min={0} max={1000000} onChange={setMinFrame} />
+            <Help>Drop anything smaller than this many pixels as noise. The count dropped is reported.</Help>
+          </>
+        )}
       </Field>
     </>
   );
@@ -510,6 +621,7 @@ function AutoControls({
  *  each one. */
 function Formats({
   caps,
+  capsError,
   chosen,
   setChosen,
   trim,
@@ -520,6 +632,7 @@ function Formats({
   maxFormats,
 }: {
   caps: Capabilities | undefined;
+  capsError: string | undefined;
   chosen: string[];
   setChosen: (v: string[]) => void;
   trim: boolean;
@@ -540,6 +653,13 @@ function Formats({
         download of its own &mdash; and all of them are inside the frames archive too.
       </p>
 
+      {capsError ? (
+        <p role="alert" className="mt-3 flex items-start gap-1.5 text-sm text-bad">
+          <Icon name="alert" className="mt-0.5 size-3.5 shrink-0" />
+          <span>{capsError}</span>
+        </p>
+      ) : null}
+
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {formats.map((format) => {
           const picked = chosen.includes(format.name);
@@ -556,7 +676,7 @@ function Formats({
                 type="checkbox"
                 className="mt-1"
                 checked={picked}
-                disabled={refused || (!picked && chosen.length >= maxFormats)}
+                disabled={(refused && !picked) || (!picked && chosen.length >= maxFormats)}
                 onChange={(e) =>
                   setChosen(
                     e.target.checked
@@ -604,7 +724,7 @@ function Formats({
 
           {aseprite ? (
             <Field label="Frame duration (ms)">
-              <Number value={frameMS} min={1} max={60000} onChange={setFrameMS} />
+              {(id) => <Number id={id} value={frameMS} min={1} max={60000} onChange={setFrameMS} />}
             </Field>
           ) : null}
         </div>
@@ -616,12 +736,22 @@ function Formats({
 const control =
   "min-h-11 w-full rounded-field border border-edge bg-surface px-3 focus:border-signal focus:outline-none";
 
-/** Field is a label and its control. */
-function Field({ label, children }: { label: string; children: React.ReactNode }): React.ReactElement {
+/** Field is a label associated with its control via htmlFor. */
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: (id: string) => React.ReactNode;
+}): React.ReactElement {
+  const id = useId();
+
   return (
     <div>
-      <label className="label block">{label}</label>
-      <div className="mt-1">{children}</div>
+      <label htmlFor={id} className="label block">
+        {label}
+      </label>
+      <div className="mt-1">{children(id)}</div>
     </div>
   );
 }
@@ -633,11 +763,13 @@ function Help({ children }: { children: React.ReactNode }): React.ReactElement {
 
 /** Number is a bounded integer input that never reports NaN. */
 function Number_({
+  id,
   value,
   min,
   max,
   onChange,
 }: {
+  id: string;
   value: number;
   min: number;
   max: number;
@@ -645,6 +777,7 @@ function Number_({
 }): React.ReactElement {
   return (
     <input
+      id={id}
       type="number"
       inputMode="numeric"
       className={control}

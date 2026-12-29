@@ -13,7 +13,7 @@ export default function Dashboard() {
         <p className="mt-2">Your email is verified.</p>
       ) : (
         <p className="mt-2">
-          <Link href="/email/verify" className="text-indigo-600 hover:underline dark:text-indigo-400">
+          <Link href="/email/verify" className="text-signal hover:underline">
             Verify your email
           </Link>
         </p>

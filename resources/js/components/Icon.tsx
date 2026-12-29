@@ -57,6 +57,12 @@ const paths = {
    *  than `external`, which is an arrow leaving the page and reads as "opens
    *  in a new tab" — the wrong promise on the control that ends a session. */
   signout: "M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10.5 15.5 14 12l-3.5-3.5M14 12H4",
+  /** An eye, and an eye crossed out, for revealing a password field. */
+  eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  eyeOff:
+    "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM4 20 20 4",
+  /** An open ring, paired with `check` in checklists such as PasswordStrength. */
+  circle: "M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z",
 } as const;
 
 /** Name is an icon in the set. */

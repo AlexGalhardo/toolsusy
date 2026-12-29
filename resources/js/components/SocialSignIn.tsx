@@ -48,10 +48,10 @@ export default function SocialSignIn({ action }: { action: string }) {
       {/* The divider separates this from the password form. With password
           sign-in off there is nothing to separate it from. */}
       {passwordAuth !== false && (
-        <div className="my-6 flex items-center gap-3 text-sm text-zinc-500">
-          <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+        <div className="my-6 flex items-center gap-3 text-sm text-ink-faint">
+          <span className="h-px flex-1 bg-edge" />
           <span>or</span>
-          <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+          <span className="h-px flex-1 bg-edge" />
         </div>
       )}
       <div className="space-y-2">
@@ -59,7 +59,7 @@ export default function SocialSignIn({ action }: { action: string }) {
           <a
             key={name}
             href={`/auth/${name}/redirect`}
-            className="flex w-full items-center justify-center gap-2 rounded-md border border-zinc-300 px-4 py-2 font-medium hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:border-zinc-700 dark:hover:bg-zinc-900"
+            className="flex w-full items-center justify-center gap-2 rounded-field border border-edge bg-raised px-4 py-2 font-medium text-ink transition-colors duration-100 hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
           >
             {marks[name].icon}
             <span>

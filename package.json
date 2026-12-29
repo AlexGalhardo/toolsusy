@@ -21,9 +21,7 @@
     "check": "bun run typecheck && bun run test && bun run lint:md"
   },
   "dependencies": {
-    "@base-ui/react": "1.10.0",
     "@inertiajs/react": "3.12.0",
-    "@radix-ui/react-slot": "1.5.6",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "react": "19.3.1",

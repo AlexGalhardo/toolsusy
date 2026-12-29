@@ -12,7 +12,7 @@ export default function CheckEmail() {
       <p className="mb-4 text-ink-soft">
         This page says the same thing either way on purpose, so it never reveals whether an address is registered.
       </p>
-      <Link href="/login" className="text-indigo-600 hover:underline dark:text-indigo-400">
+      <Link href="/login" className="text-signal hover:underline">
         Go to the login page
       </Link>
     </>

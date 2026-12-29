@@ -43,8 +43,11 @@ export default function CommandPalette({
 }): React.ReactElement | null {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  const dialog = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  const wasOpen = useRef(false);
+  const returnFocus = useRef<HTMLElement | null>(null);
   const listId = useId();
 
   const entries = useMemo<Entry[]>(
@@ -73,10 +76,24 @@ export default function CommandPalette({
 
   useEffect(() => {
     if (open) {
+      if (!wasOpen.current) {
+        returnFocus.current =
+          document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      }
+
+      wasOpen.current = true;
       setQuery("");
       setActive(0);
       // After the dialog is in the DOM.
       requestAnimationFrame(() => input.current?.focus());
+    } else if (wasOpen.current) {
+      wasOpen.current = false;
+      const target = returnFocus.current;
+      returnFocus.current = null;
+
+      if (target?.isConnected) {
+        target.focus();
+      }
     }
   }, [open]);
 
@@ -108,6 +125,38 @@ export default function CommandPalette({
     } else if (event.key === "Escape") {
       event.preventDefault();
       onClose();
+    } else if (event.key === "Tab") {
+      const container = dialog.current;
+
+      if (!container) {
+        return;
+      }
+
+      const focusable = Array.from(
+        container.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+
+      if (focusable.length === 0) {
+        event.preventDefault();
+
+        return;
+      }
+
+      const first = focusable[0]!;
+      const last = focusable[focusable.length - 1]!;
+      const current = document.activeElement;
+
+      if (event.shiftKey) {
+        if (current === first || !container.contains(current)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (current === last || !container.contains(current)) {
+        event.preventDefault();
+        first.focus();
+      }
     }
   };
 
@@ -115,6 +164,7 @@ export default function CommandPalette({
     <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]" onKeyDown={onKey}>
       <div aria-hidden="true" className="absolute inset-0 bg-ink/40" onClick={onClose} />
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-label="Search tools"
