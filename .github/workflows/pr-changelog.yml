@@ -1,0 +1,61 @@
+name: PR Changelog Description
+
+# Keeps every same-repository pull request description in sync with the project's
+# Keep a Changelog format (cliff.toml), with every microcommit linked.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sync-description:
+    name: Sync PR changelog description
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - name: Generate changelog block and update PR description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          changelog="$(bun scripts/pr-changelog.mjs "${BASE_SHA}..${HEAD_SHA}" "${PR_TITLE}")"
+          current="$(gh pr view "$PR_NUMBER" --json body --jq '.body // ""')"
+          start_mark="<!-- pr-changelog:start -->"
+          end_mark="<!-- pr-changelog:end -->"
+          block="$(printf '%s\n%s\n%s' "$start_mark" "$changelog" "$end_mark")"
+          if grep -Fq "$start_mark" <<<"$current" && grep -Fq "$end_mark" <<<"$current"; then
+            updated="$(START="$start_mark" END="$end_mark" BLOCK="$block" bun -e '
+              const body = await Bun.stdin.text();
+              const s = process.env.START;
+              const e = process.env.END;
+              const i = body.indexOf(s);
+              const j = body.indexOf(e);
+              process.stdout.write(body.slice(0, i) + process.env.BLOCK + body.slice(j + e.length));
+            ' <<<"$current")"
+          elif [ -z "$current" ]; then
+            updated="$block"
+          else
+            updated="$(printf '%s\n\n%s\n' "$current" "$block")"
+          fi
+          gh pr edit "$PR_NUMBER" --body "$updated"

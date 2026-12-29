@@ -11,4 +11,7 @@
   a single push, so `release.yml` never runs for them. For a tag already pushed without a release,
   publish it with `gh release create vX.Y.Z --verify-tag --notes-file <section>`, or re-run
   `release.yml` with `workflow_dispatch`.
+- Pull request descriptions follow the exact same Keep a Changelog format with every microcommit
+  linked (`<!-- pr-changelog:start --> ... <!-- pr-changelog:end -->`), maintained automatically by
+  `.github/workflows/pr-changelog.yml` and `scripts/pr-changelog.mjs`.
 - Never move a pushed tag.
