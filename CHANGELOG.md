@@ -5,6 +5,61 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-29
+
+### Added
+
+- **infra:** Keep the data of an install made before the rename ([c633b29](https://github.com/AlexGalhardo/transylo/commit/c633b290ad16eb51eb20ddb13cff419245079469))
+- **BREAKING:** **api:** Rename the command line to transylo and read TRANSYLO_ variables ([54bf6d8](https://github.com/AlexGalhardo/transylo/commit/54bf6d8295ddc8696bcca1fbbbb92bf9604c56a7))
+- **ui:** Call the product Transylo in the app, the api and the written files ([679dbb5](https://github.com/AlexGalhardo/transylo/commit/679dbb5b1079bd23d262f384678c59c09fd1aa89))
+- **ui:** Build native MyGo desktop UI first slice ([023ed55](https://github.com/AlexGalhardo/transylo/commit/023ed5547509c4772bf1d637f1e24f95f2fd00d3))
+- **ui:** Launch native MyGo desktop window from cmd/desktop ([c61dc81](https://github.com/AlexGalhardo/transylo/commit/c61dc81427f3c8a7a4d3f3581feff9c5b64d6329))
+- **ui:** Add pdf merge, video compress, data tool, history, learn and settings screens ([8d38f7d](https://github.com/AlexGalhardo/transylo/commit/8d38f7df7aae7f30fb3caa738f2b102f68467a5b))
+- **audio:** Add the provider contract and the TXT, SRT and VTT writers of transcription ([cd9953d](https://github.com/AlexGalhardo/transylo/commit/cd9953d1acbb5a9e82172d27ae022006ea222b81))
+- **ui:** Translate the native desktop UI into English, Portuguese and Spanish ([29a17c5](https://github.com/AlexGalhardo/transylo/commit/29a17c5a30b0aa6bb8a3b392dcf8b70811087c9e))
+- **ui:** Embed changelog and font loader and count PDF pages accurately ([56aefec](https://github.com/AlexGalhardo/transylo/commit/56aefece4c54ec0586a30bf05f0082b13cea1c96))
+- **audio:** Accept m4a, aiff, amr and wma recordings ([7aa4daa](https://github.com/AlexGalhardo/transylo/commit/7aa4daa8442a2fd8c75f4ed455642b81a391c137))
+- **video:** Convert an animated gif to video ([539b596](https://github.com/AlexGalhardo/transylo/commit/539b5968d78ecadaf63c57e69f124e61bf8be4db))
+- **image:** Rasterize svg through a sanitising rewrite ([110adc1](https://github.com/AlexGalhardo/transylo/commit/110adc10b472f0f15885101a3b744c98bbf919eb))
+- **pdf:** Read the text of a picture with tesseract ([fa5220b](https://github.com/AlexGalhardo/transylo/commit/fa5220b5cac9005a443cdb5c7fe4cac746913a3a))
+- **archive:** Extract 7z and RAR 5 archives ([0923d9d](https://github.com/AlexGalhardo/transylo/commit/0923d9dcb36cf402f68e161f1312760427740935))
+- **audio:** Add the local whisper.cpp transcription engine ([5cdc295](https://github.com/AlexGalhardo/transylo/commit/5cdc295109ee4784a8ea0f349076f4263d51fa26))
+- **ui:** Give every pipeline tool a screen in the native desktop app ([1855174](https://github.com/AlexGalhardo/transylo/commit/1855174a3042f34c9aefcb5aed80c0f02e452e31))
+- **ui:** Bring the browser tools and YAML input to the native desktop app ([88ec901](https://github.com/AlexGalhardo/transylo/commit/88ec901f0b4931a6a537d5db5c03e927921e218c))
+- **auth:** Add two-factor sign-in with recovery codes ([8ee59b9](https://github.com/AlexGalhardo/transylo/commit/8ee59b9c7e34681ed69f7556ae5f8dd344cad2c3))
+- **audio:** Transcribe audio and video in the web app, the API and the bot ([d5a6ca4](https://github.com/AlexGalhardo/transylo/commit/d5a6ca4c2d47821bb7dc2f64071d2d491dd2c517))
+- **auth:** Add two-factor sign-in and settings to native desktop app ([5b874d9](https://github.com/AlexGalhardo/transylo/commit/5b874d9d07bba3b1440a08f9e210f25b3558f3b7))
+- **ui:** Add OFL fonts, update check, MCP key setup, and speech model downloads ([c93caeb](https://github.com/AlexGalhardo/transylo/commit/c93caeb8f66881429c81773ec8f4eda525f3d337))
+- **image:** Add colour image vectorization with vtracer 1.1.0 ([437ed6a](https://github.com/AlexGalhardo/transylo/commit/437ed6a473a9e3fd11287bd0087a074e458649e6))
+- **ui:** Switch shipped desktop app from Wails to native MyGo ([53967e0](https://github.com/AlexGalhardo/transylo/commit/53967e0c3bab5adf187e5181be0e932d0c0b8188))
+- **ui:** Upgrade Transylo landing page with 2D/3D effects and Vukem width ([00a4a72](https://github.com/AlexGalhardo/transylo/commit/00a4a72361407724fcdd6ea64b5e86824e69ac18))
+- **ui:** Pin desktop sidebar footer links and capture all 13 RPA screens ([c68a09d](https://github.com/AlexGalhardo/transylo/commit/c68a09d6c6de5c76fcdb2948c07b5e629df14bb0))
+- **ui:** Add 1-click whisper installer, Licenses screen, Agents label, and v0.11.0 ([24f1cd5](https://github.com/AlexGalhardo/transylo/commit/24f1cd5597be034d3d74a66130351ff37a8a9704))
+
+### Changed
+
+- **BREAKING:** **repo:** Rename the go module to github.com/AlexGalhardo/transylo ([3188b7d](https://github.com/AlexGalhardo/transylo/commit/3188b7da0d5195968051af6291a4eeb10d33d709))
+- **BREAKING:** **telemetry:** Publish the metrics under the transylo prefix ([22d93b8](https://github.com/AlexGalhardo/transylo/commit/22d93b89cdfd443ca00bcd47458b35b3236fc2e9))
+- **repo:** Rename the temporary file prefixes and comments to transylo ([6a85f56](https://github.com/AlexGalhardo/transylo/commit/6a85f568287ff1ab7a90fd851fd732f905294171))
+- **ui:** Run the native tools through the conversion pipeline ([ca0c26c](https://github.com/AlexGalhardo/transylo/commit/ca0c26cab6ddf40e8319e3f290dccdda5b755687))
+
+### Fixed
+
+- **ui:** Atomically reserve unique output files to prevent TOCTOU overwrites ([cca2b2d](https://github.com/AlexGalhardo/transylo/commit/cca2b2d17ed8f81509c866d2074dd64b76fbb31b))
+- **ui:** Ship every tool again from cmd/desktop and move the native app aside ([fb6cabb](https://github.com/AlexGalhardo/transylo/commit/fb6cabb1255b1c52c9b2a2b3f2125407ac3ba037))
+- **ui:** Hold the instance lock in the native desktop app ([5a29f03](https://github.com/AlexGalhardo/transylo/commit/5a29f03cbe494f57d8a648d1142331d7f207eb85))
+- **auth:** Replace the forgeable remembered sign-in and isolate each desktop account ([81d240a](https://github.com/AlexGalhardo/transylo/commit/81d240a0ab9a4a9aeff9785c8808043637f739a8))
+- **ui:** Refuse data conversions the desktop tool cannot do faithfully ([4e6824f](https://github.com/AlexGalhardo/transylo/commit/4e6824f40f496e37619cd71afbea7d87b43869b9))
+- **ui:** Use every core by default in the native desktop app ([ffda46a](https://github.com/AlexGalhardo/transylo/commit/ffda46ac7eebfc72e543684f7f685fef0da9fd2e))
+- **deps:** Update golang.org/x/net and add the 7z, RAR and YAML libraries ([5421f6a](https://github.com/AlexGalhardo/transylo/commit/5421f6a27a2fd736bfe411b82e8f8e2c2e1fccd9))
+- **ui:** Refuse conversions the web data tool cannot do faithfully ([5593506](https://github.com/AlexGalhardo/transylo/commit/5593506f66026afd362dba48ceec76415e59be2f))
+- **infra:** Take over the lock of a dead process at once on Windows ([f2b3944](https://github.com/AlexGalhardo/transylo/commit/f2b3944bdaa263a18ee7736475afad856a4f18e9))
+- **audio:** Keep transcription alive cleanly and isolate temp files ([0e0c7ef](https://github.com/AlexGalhardo/transylo/commit/0e0c7ef79c95e1cc51aa43de862e6f4f4631de13))
+- **ui:** Harden desktop dev tools, lookup client, and navigation ([e0d389a](https://github.com/AlexGalhardo/transylo/commit/e0d389ae8ed06ce569d6a08058f9d43d467f5ef0))
+- **repo:** Resolve golangci-lint findings and exclude site build outputs ([e851d9e](https://github.com/AlexGalhardo/transylo/commit/e851d9e08bbdf7d2a47b42d405fc03defe04b9c8))
+- **ui:** Use common.online key and engine.Runner for macOS whisper install ([41948be](https://github.com/AlexGalhardo/transylo/commit/41948bedebd3bde8425e342565f465eeff37d766))
+- **auth:** Advance clock between concurrent 2FA replay races to avoid throttle flake ([66296dd](https://github.com/AlexGalhardo/transylo/commit/66296dd612e8db88864aac0d10c39ecbdc3f841f))
+
 ## [0.10.0] - 2026-11-22
 
 ### Added
@@ -270,6 +325,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - OpenAPI document and Scalar API reference ([8e3918b](https://github.com/AlexGalhardo/vukem-tools/commit/8e3918b5b33675e837ddd3e7969ba0c9110a208f))
 
+[0.11.0]: https://github.com/AlexGalhardo/transylo/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/AlexGalhardo/vukem-tools/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/AlexGalhardo/vukem-tools/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/AlexGalhardo/vukem-tools/compare/v0.7.0...v0.8.0
