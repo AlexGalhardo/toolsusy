@@ -10,9 +10,10 @@ import (
 )
 
 // The installers and release workflows build this command, so what it opens is
-// what people get. It must stay the web pages in a window, which reach every
-// tool, until the native app in ./cmd/transylo-desktop does the same.
-func TestTheShippedDesktopAppStillServesEveryTool(t *testing.T) {
+// what people get. Now that the native MyGo desktop UI has full parity with
+// the catalogue (all 56 tools, 2FA, updates, MCP setup and speech models),
+// cmd/desktop ships internal/desktopui directly without Wails or a WebView.
+func TestTheShippedDesktopAppRunsNativeDesktopUI(t *testing.T) {
 	t.Parallel()
 
 	files, err := filepath.Glob("*.go")
@@ -39,15 +40,15 @@ func TestTheShippedDesktopAppStillServesEveryTool(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"github.com/wailsapp/wails/v3/pkg/application",
-		"github.com/AlexGalhardo/transylo/internal/desktop",
+		"github.com/egoist/mygo",
+		"github.com/AlexGalhardo/transylo/internal/desktopui",
 	} {
 		if !slices.Contains(imports, want) {
 			t.Errorf("cmd/desktop no longer imports %s", want)
 		}
 	}
 
-	if slices.Contains(imports, "github.com/AlexGalhardo/transylo/internal/desktopui") {
-		t.Error("cmd/desktop opens the native UI, which does not have every catalogue tool yet")
+	if slices.Contains(imports, "github.com/wailsapp/wails/v3/pkg/application") {
+		t.Error("cmd/desktop still imports Wails after switching to native desktopui")
 	}
 }

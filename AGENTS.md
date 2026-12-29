@@ -3,7 +3,7 @@
 Transylo: an open-source file conversion toolbox, a desktop app and a web app, both in active
 development. Module `github.com/AlexGalhardo/transylo`. Backend entirely on the
 [vukem](https://alexgalhardo.github.io/vukem/docs/introduction) framework; frontend Inertia v3 + React with Base UI
-and Tailwind CSS v4; the desktop app is a Wails shell around the same pages.
+and Tailwind CSS v4; the desktop app is a native Go UI built with MyGo (`internal/desktopui`).
 
 ## Start here
 

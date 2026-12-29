@@ -28,7 +28,9 @@ native() {
 }
 
 exe="$work/transylo.exe"
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath 	-ldflags "-s -w -H windowsgui -X main.version=${version}" 	-o "$(native "$exe")" ./cmd/desktop
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -tags mygo_nowebview,mygo_noinspector -trimpath \
+	-ldflags "-s -w -H windowsgui -X main.version=${version}" \
+	-o "$(native "$exe")" ./cmd/desktop
 
 setup="$out/transylo-${slug}-windows-amd64-setup.exe"
 echo "build-windows: exe   = $exe -> $(native "$exe")"
