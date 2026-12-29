@@ -440,16 +440,19 @@ func (a *App) StartVideoCompress(retryOnly bool) {
 			}
 
 			runs, err := a.backend.RecordRun(RecentRun{
-				ID:        fmt.Sprintf("vid-%d", time.Now().UnixNano()),
-				Name:      runName,
-				Tool:      a.t("video.history_tool"),
-				ToolName:  "video-compress",
-				RouteSrc:  srcTag,
-				RouteDst:  dstTag,
-				Detail:    a.VideoDetail.Peek(),
-				OutputDir: outputDir,
-				Success:   failCount == 0 && !cancelled,
-				At:        time.Now(),
+				ID:         fmt.Sprintf("vid-%d", time.Now().UnixNano()),
+				Name:       runName,
+				Tool:       a.t("video.history_tool"),
+				ToolName:   "video-compress",
+				RouteSrc:   srcTag,
+				RouteDst:   dstTag,
+				Detail:     a.VideoDetail.Peek(),
+				OutputDir:  outputDir,
+				Success:    failCount == 0 && !cancelled,
+				At:         time.Now(),
+				DurationMS: elapsed.Milliseconds(),
+				BytesIn:    totalIn,
+				BytesOut:   totalOut,
 			})
 			if err == nil {
 				a.RecentRuns.Set(runs)

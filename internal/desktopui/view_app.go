@@ -30,6 +30,8 @@ func (a *App) View() {
 		a.speechModels.cancelActive()
 		a.whisperInstall.cancelActive()
 		a.updates.cancelActive()
+		a.errReport.cancelActive()
+		a.apiClientState.cancelActive()
 		a.bindUIContext(nil)
 	})
 

@@ -27,6 +27,7 @@ import (
 	"github.com/AlexGalhardo/toolsusy/app/services"
 	"github.com/AlexGalhardo/toolsusy/bootstrap"
 	"github.com/AlexGalhardo/toolsusy/internal/desktop"
+	"github.com/AlexGalhardo/toolsusy/internal/errorreport"
 	"github.com/AlexGalhardo/toolsusy/internal/files"
 	"github.com/AlexGalhardo/toolsusy/internal/jobs"
 )
@@ -55,6 +56,16 @@ type BackendOptions struct {
 	UpdateHTTP *http.Client
 	// DisableAutoUpdateCheck skips the startup network check (also skipped when FastHash is true).
 	DisableAutoUpdateCheck bool
+	// Reporter is an optional errorreport.Reporter injected by the host entry
+	// point or test. When nil in non-test runs (FastHash == false and
+	// DisableErrorReports == false), OpenBackend lazily constructs one in DataDir.
+	Reporter *errorreport.Reporter
+	// DisableErrorReports disables lazy Reporter creation in OpenBackend.
+	DisableErrorReports bool
+	// ActorKind and ActorLabel override the default history actor attribution
+	// (defaults to "human" / "Desktop", or "rpa" / "RPA" in RPA builds).
+	ActorKind  string
+	ActorLabel string
 }
 
 // Backend owns Toolsusy's real local SQLite database, vukem auth/accounts
@@ -77,6 +88,9 @@ type Backend struct {
 	updateEndpoint     string
 	updateHTTP         *http.Client
 	disableUpdateCheck bool
+	reporter           *errorreport.Reporter
+	actorKind          string
+	actorLabel         string
 
 	mu    sync.RWMutex
 	prefs Prefs
@@ -194,6 +208,7 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (_ *Backend, err erro
 	b.secrets, b.now = opts.Secrets, opts.Now
 	b.updateEndpoint, b.updateHTTP = opts.UpdateEndpoint, opts.UpdateHTTP
 	b.disableUpdateCheck = opts.DisableAutoUpdateCheck || opts.FastHash
+	b.actorKind, b.actorLabel = normalizeActor(opts.ActorKind, opts.ActorLabel)
 	if b.now == nil {
 		b.now = time.Now
 	}
@@ -206,9 +221,30 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (_ *Backend, err erro
 	b.loginAccount = limiters("login.account", 20, 10*time.Minute)
 	b.prefs, b.users = b.loadPrefs()
 
+	if opts.Reporter != nil {
+		b.reporter = opts.Reporter
+	} else if !opts.FastHash && !opts.DisableErrorReports && dataDir != "" {
+		enabled := b.prefs.ErrorReports
+		if rep, repErr := errorreport.New(errorreport.Config{
+			DataDir:    dataDir,
+			AppVersion: version,
+			Enabled:    &enabled,
+		}); repErr == nil {
+			b.reporter = rep
+		}
+	}
+	if b.reporter != nil && b.prefs.ErrorReportsPrefSet {
+		_ = b.reporter.SetEnabled(b.prefs.ErrorReports)
+	}
+
 	if _, err := acc.DB.ExecContext(ctx, historyTable); err != nil {
 		_ = app.Shutdown(context.WithoutCancel(ctx))
 		return nil, fmt.Errorf("desktopui: create the history table: %w", err)
+	}
+
+	if err := b.migrateHistoryTable(ctx); err != nil {
+		_ = app.Shutdown(context.WithoutCancel(ctx))
+		return nil, err
 	}
 
 	b.work, err = startPipeline(b, app, conversions, stubbed)
@@ -246,6 +282,15 @@ func (b *Backend) focus() {
 
 // DataDir returns the active local data directory.
 func (b *Backend) DataDir() string { return b.dataDir }
+
+// Reporter returns the optional errorreport.Reporter attached to this Backend.
+func (b *Backend) Reporter() *errorreport.Reporter { return b.reporter }
+
+// DefaultActor returns the default history actor kind and label for runs
+// started in this desktop instance.
+func (b *Backend) DefaultActor() (string, string) {
+	return normalizeActor(b.actorKind, b.actorLabel)
+}
 
 // Version returns the release label displayed in the UI footer.
 func (b *Backend) Version() string { return b.version }

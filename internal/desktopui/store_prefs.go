@@ -32,6 +32,8 @@ type Prefs struct {
 	CoreBudget          int       `json:"core_budget,omitempty"`
 	CheckUpdatesAtStart bool      `json:"check_updates_at_start"`
 	UpdatesPrefSet      bool      `json:"updates_pref_set,omitempty"`
+	ErrorReports        bool      `json:"error_reports"`
+	ErrorReportsPrefSet bool      `json:"error_reports_pref_set,omitempty"`
 	Favorites           []string  `json:"-"`
 	OutputDir           string    `json:"-"`
 }
@@ -168,6 +170,19 @@ func (b *Backend) SetCheckUpdatesAtStart(on bool) error {
 	return err
 }
 
+// SetErrorReports persists whether local error reporting is enabled.
+// Any optional GitHub token is stored exclusively in errorreport.TokenStore,
+// never in Prefs.
+func (b *Backend) SetErrorReports(on bool) error {
+	b.mu.Lock()
+	b.prefs.ErrorReports = on
+	b.prefs.ErrorReportsPrefSet = true
+	err := b.savePrefsLocked()
+	b.mu.Unlock()
+
+	return err
+}
+
 // ToggleFavorite adds or removes toolName from favorites and persists it.
 func (b *Backend) ToggleFavorite(toolName string) ([]string, error) {
 	var favorites []string
@@ -198,10 +213,11 @@ func (b *Backend) SetOutputDir(dir string) error {
 func (b *Backend) loadPrefs() (Prefs, map[string]userPrefs) {
 	defCores, _ := DefaultCoreBudget()
 	p := Prefs{
-		Dark:       true,
-		ThemeMode:  ThemeDark,
-		Language:   "English",
-		CoreBudget: defCores,
+		Dark:         true,
+		ThemeMode:    ThemeDark,
+		Language:     "English",
+		CoreBudget:   defCores,
+		ErrorReports: true,
 	}
 	users := map[string]userPrefs{}
 
@@ -239,6 +255,11 @@ func (b *Backend) loadPrefs() (Prefs, map[string]userPrefs) {
 	if loaded.UpdatesPrefSet {
 		p.CheckUpdatesAtStart = loaded.CheckUpdatesAtStart
 		p.UpdatesPrefSet = true
+	}
+
+	if loaded.ErrorReportsPrefSet {
+		p.ErrorReports = loaded.ErrorReports
+		p.ErrorReportsPrefSet = true
 	}
 
 	if loaded.Users != nil {

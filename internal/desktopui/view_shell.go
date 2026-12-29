@@ -49,6 +49,8 @@ func (a *App) shellView() {
 					a.toolView(current.tool)
 				case RouteDev:
 					a.devView(current.tool)
+				case RouteAPIClient:
+					a.apiClientView()
 				case RouteImageConvert:
 					a.imageConvertView()
 				case RouteDataTool:
@@ -115,6 +117,10 @@ func (a *App) sidebarView() {
 		{
 			key: "transcribe", label: a.t("shell.nav_transcribe"), icon: iconCaptions,
 			onSelect: func() { a.OpenTool("transcribe") },
+		},
+		{
+			key: "api-client", label: a.t("shell.nav_api_client"), icon: iconSend,
+			onSelect: a.OpenAPIClient,
 		},
 	}
 

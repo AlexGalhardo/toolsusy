@@ -20,6 +20,8 @@ type memorySecrets struct {
 
 func secretStore() desktopui.SecretStore { return &memorySecrets{vals: map[string][]byte{}} }
 
+func defaultActor() (string, string) { return desktopui.ActorRPA, "RPA" }
+
 func (m *memorySecrets) Get(key string) ([]byte, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
