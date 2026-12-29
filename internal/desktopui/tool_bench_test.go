@@ -118,6 +118,10 @@ func TestEveryCatalogToolOpensAScreen(t *testing.T) {
 			if route != RouteDataTool {
 				t.Errorf("%s: route %q, want the data tool", e.Name, route)
 			}
+		case e.Name == "api-client":
+			if route != RouteAPIClient {
+				t.Errorf("%s: route %q, want %q", e.Name, route, RouteAPIClient)
+			}
 		case e.Client:
 			if route != RouteDev || f.app.ActiveTool.Peek() != e.Name || devScreens[e.Name] == nil {
 				t.Errorf("%s: route %q of %q, want its developer screen", e.Name, route, f.app.ActiveTool.Peek())

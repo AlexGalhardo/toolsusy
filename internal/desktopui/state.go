@@ -16,6 +16,7 @@ import (
 	"github.com/AlexGalhardo/toolsusy/app/models"
 	"github.com/AlexGalhardo/toolsusy/app/tools"
 	brlookup "github.com/AlexGalhardo/toolsusy/internal/devtools/lookup"
+	"github.com/AlexGalhardo/toolsusy/internal/errorreport"
 	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
 )
 
@@ -90,6 +91,7 @@ const (
 	RouteTool Route = "tool"
 	// RouteDev is the screen of the developer tool in ActiveTool.
 	RouteDev        Route = "dev-tool"
+	RouteAPIClient  Route = "api-client"
 	RouteHistory    Route = "history"
 	RouteLearn      Route = "learn"
 	RouteAssistants Route = "assistants"
@@ -145,6 +147,7 @@ type App struct {
 	Language            *ui.Signal[string]
 	CoreBudgetSig       *ui.Signal[float64]
 	CheckUpdatesAtStart *ui.Signal[bool]
+	ErrorReports        *ui.Signal[bool]
 	Rail                *ui.Signal[bool]
 	FullScreen          *ui.Signal[bool]
 	OutputDir           *ui.Signal[string]
@@ -169,6 +172,8 @@ type App struct {
 	updates        *updateState
 	speechModels   *speechModelsState
 	whisperInstall *whisperInstallState
+	errReport      *errorReportState
+	reporter       *errorreport.Reporter
 
 	// Navigation & Home signals
 	ActiveRoute      *ui.Signal[Route]
@@ -193,10 +198,13 @@ type App struct {
 	*dataState
 	*pdfState
 	*videoState
+	*apiClientState
 
 	// History filter signals
-	HistoryFilter *ui.Signal[int]
-	HistorySearch *ui.Signal[string]
+	HistoryFilter      *ui.Signal[int]
+	HistoryActorFilter *ui.Signal[int]
+	HistorySearch      *ui.Signal[string]
+	HistoryNotice      *ui.Signal[string]
 
 	// Learn, Assistants & Changelog signals
 	LearnArticleIdx   *ui.Signal[int]
@@ -302,6 +310,7 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		Language:            ui.NewSignal(lang),
 		CoreBudgetSig:       ui.NewSignal(float64(maxCores)),
 		CheckUpdatesAtStart: ui.NewSignal(prefs.CheckUpdatesAtStart),
+		ErrorReports:        ui.NewSignal(prefs.ErrorReports),
 		Rail:                ui.NewSignal(false),
 		FullScreen:          ui.NewSignal(host.IsFullScreen()),
 		OutputDir:           ui.NewSignal(""),
@@ -324,6 +333,8 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		updates:          newUpdateState(),
 		speechModels:     newSpeechModelsState(),
 		whisperInstall:   newWhisperInstallState(),
+		errReport:        newErrorReportState(),
+		reporter:         backend.Reporter(),
 
 		ActiveRoute:      ui.NewSignal(Route("")),
 		ActiveNav:        ui.NewSignal(""),
@@ -336,13 +347,16 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		ActiveTool:   ui.NewSignal(""),
 		RunningTools: ui.NewSignalFunc([]string(nil), slices.Equal),
 
-		imageState: newImageState(),
-		dataState:  newDataState(),
-		pdfState:   newPDFState(),
-		videoState: newVideoState(),
+		imageState:     newImageState(),
+		dataState:      newDataState(),
+		pdfState:       newPDFState(),
+		videoState:     newVideoState(),
+		apiClientState: newAPIClientState(),
 
-		HistoryFilter: ui.NewSignal(0),
-		HistorySearch: ui.NewSignal(""),
+		HistoryFilter:      ui.NewSignal(0),
+		HistoryActorFilter: ui.NewSignal(0),
+		HistorySearch:      ui.NewSignal(""),
+		HistoryNotice:      ui.NewSignal(""),
 
 		LearnArticleIdx:   ui.NewSignal(0),
 		AssistantsClient:  ui.NewSignal(0),
@@ -362,11 +376,13 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 	}
 
 	a.resetAccountState(defaultFormat)
+	a.RefreshErrorReports()
 	if cliPath, ok := DetectMCPBinary(); ok {
 		a.AssistantsCLIPath.Set(cliPath)
 	}
 	if signedIn {
 		a.loadTwoFactorState()
+		a.loadAPIClientStore()
 	}
 
 	return a, nil
@@ -390,6 +406,7 @@ func (a *App) resetAccountState(format string) {
 	a.speechModels.reset()
 	a.whisperInstall.reset()
 	a.updates.reset()
+	a.errReport.reset()
 
 	a.ActiveRoute.Set(RouteHome)
 	a.ActiveNav.Set("home")
@@ -413,10 +430,13 @@ func (a *App) resetAccountState(format string) {
 
 	a.imageState.reset(format)
 	a.HistoryFilter.Set(0)
+	a.HistoryActorFilter.Set(0)
 	a.HistorySearch.Set("")
+	a.HistoryNotice.Set("")
 	a.dataState.reset()
 	a.pdfState.reset()
 	a.videoState.reset()
+	a.apiClientState.reset()
 
 	a.LearnArticleIdx.Set(0)
 	a.AssistantsClient.Set(0)
@@ -436,6 +456,8 @@ func (a *App) resetAccountState(format string) {
 	a.ThemeMode.Set(prefs.ThemeMode)
 	a.Dark.Set(prefs.Dark)
 	a.Language.Set(prefs.Language)
+	a.ErrorReports.Set(prefs.ErrorReports)
+	a.RefreshErrorReports()
 }
 
 // endSession stops the account's running work and forgets what it left on the
@@ -449,6 +471,8 @@ func (a *App) endSession() {
 	a.speechModels.cancelActive()
 	a.whisperInstall.cancelActive()
 	a.updates.cancelActive()
+	a.errReport.cancelActive()
+	a.apiClientState.cancelActive()
 	a.session.Add(1)
 }
 
@@ -626,6 +650,7 @@ func (a *App) SubmitAuth() {
 			a.UserEmail.Set(user.Email)
 			a.SignedIn.Set(true)
 			a.loadTwoFactorState()
+			a.loadAPIClientStore()
 		})
 	})
 }
@@ -721,6 +746,9 @@ func (a *App) OpenTool(slug string) {
 		a.ActiveRoute.Set(RouteDataTool)
 		a.ActiveNav.Set("dev")
 		return
+	case "api-client":
+		a.OpenAPIClient()
+		return
 	}
 
 	entry, ok := a.FindTool(slug)
@@ -745,10 +773,27 @@ func (a *App) OpenTool(slug string) {
 	}
 }
 
+// OpenAPIClient opens the native API Client workbench screen.
+func (a *App) OpenAPIClient() {
+	a.ActiveRoute.Set(RouteAPIClient)
+	a.ActiveNav.Set("api-client")
+}
+
+// OpenSafeURL opens raw in the OS browser only when it passes IsSafeHTTPURL.
+func (a *App) OpenSafeURL(raw string) bool {
+	if !IsSafeHTTPURL(raw) {
+		return false
+	}
+	trimmed := strings.TrimSpace(raw)
+	go func() { _ = a.host.OpenURL(trimmed) }()
+	return true
+}
+
 // OpenHistory opens the Queue & history screen.
 func (a *App) OpenHistory() {
 	a.ActiveRoute.Set(RouteHistory)
 	a.ActiveNav.Set("history")
+	a.HistoryNotice.Set("")
 }
 
 // OpenLearn opens the offline Learn guides screen.
@@ -780,6 +825,7 @@ func (a *App) OpenSettings() {
 	a.ActiveRoute.Set(RouteSettings)
 	a.ActiveNav.Set("settings")
 	a.loadTwoFactorState()
+	a.RefreshErrorReports()
 }
 
 // FindTool looks up a ToolEntry by slug.

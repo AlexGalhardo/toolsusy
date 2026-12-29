@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"time"
@@ -23,6 +24,7 @@ import (
 	"github.com/AlexGalhardo/toolsusy/internal/desktop"
 	"github.com/AlexGalhardo/toolsusy/internal/desktopui"
 	"github.com/AlexGalhardo/toolsusy/internal/envvar"
+	"github.com/AlexGalhardo/toolsusy/internal/errorreport"
 )
 
 // version is the release, set with -X main.version at build time.
@@ -35,7 +37,7 @@ func main() {
 	os.Exit(run())
 }
 
-func run() int {
+func run() (exitCode int) {
 	// A desktop install runs locally, not as a hosted production container.
 	if os.Getenv("APP_ENV") != "testing" {
 		_ = os.Setenv("APP_ENV", "local")
@@ -46,11 +48,44 @@ func run() int {
 		return fatalStartup(err)
 	}
 
+	releaseLabel := desktop.ReleaseLabel(version)
+
+	// Top-level panic recovery persists a sanitized crash dump to DataDir so
+	// the next startup consumes it into the local Error reports ledger.
+	defer func() {
+		if rec := recover(); rec != nil {
+			stack := debug.Stack()
+			_ = errorreport.WritePendingCrash(dataDir, errorreport.PendingCrash{
+				Area:       "desktop",
+				Target:     "main",
+				Recovered:  fmt.Sprintf("%v", rec),
+				Stack:      string(stack),
+				AppVersion: releaseLabel,
+			})
+			fmt.Fprintf(os.Stderr, "toolsusy desktop panic: %v\n%s\n", rec, stack)
+			exitCode = 2
+		}
+	}()
+
 	bootCtx, cancelBoot := context.WithTimeout(context.Background(), 60*time.Second)
+	var reporter *errorreport.Reporter
+	if rep, repErr := errorreport.New(errorreport.Config{
+		DataDir:    dataDir,
+		AppVersion: releaseLabel,
+	}); repErr == nil {
+		reporter = rep
+		errorreport.Install(reporter)
+		_, _, _ = reporter.ConsumePendingCrash(bootCtx)
+	}
+
+	actorKind, actorLabel := defaultActor()
 	backend, err := desktopui.OpenBackend(bootCtx, desktopui.BackendOptions{
-		DataDir: dataDir,
-		Version: desktop.ReleaseLabel(version),
-		Secrets: secretStore(),
+		DataDir:    dataDir,
+		Version:    releaseLabel,
+		Secrets:    secretStore(),
+		Reporter:   reporter,
+		ActorKind:  actorKind,
+		ActorLabel: actorLabel,
 	})
 	cancelBoot()
 	if running, ok := errors.AsType[*desktop.RunningError](err); ok {

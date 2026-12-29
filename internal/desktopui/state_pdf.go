@@ -457,17 +457,24 @@ func (a *App) StartPDFMerge() {
 			if res.Pages > 0 {
 				detail = a.t("pdf.history_detail_pages", res.Pages, FormatBytes(res.BytesOut), res.Elapsed.Seconds())
 			}
+			var totalIn int64
+			for _, inf := range infos {
+				totalIn += inf.SizeBytes
+			}
 			runs, rErr := a.backend.RecordRun(RecentRun{
-				ID:        fmt.Sprintf("pdf-%d", time.Now().UnixNano()),
-				Name:      res.OutputName,
-				Tool:      a.t("pdf.title"),
-				ToolName:  "pdf-merge",
-				RouteSrc:  "PDF",
-				RouteDst:  "PDF",
-				Detail:    detail,
-				OutputDir: outDir,
-				Success:   true,
-				At:        time.Now(),
+				ID:         fmt.Sprintf("pdf-%d", time.Now().UnixNano()),
+				Name:       res.OutputName,
+				Tool:       a.t("pdf.title"),
+				ToolName:   "pdf-merge",
+				RouteSrc:   "PDF",
+				RouteDst:   "PDF",
+				Detail:     detail,
+				OutputDir:  outDir,
+				Success:    true,
+				At:         time.Now(),
+				DurationMS: res.Elapsed.Milliseconds(),
+				BytesIn:    totalIn,
+				BytesOut:   res.BytesOut,
 			})
 			if rErr == nil {
 				a.RecentRuns.Set(runs)

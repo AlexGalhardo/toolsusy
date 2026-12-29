@@ -509,16 +509,19 @@ func (a *App) StartBatch(retryOnly bool) {
 				runName = toRun[0].Name
 			}
 			runs, err := a.backend.RecordRun(RecentRun{
-				ID:        fmt.Sprintf("run-%d", time.Now().UnixNano()),
-				Name:      runName,
-				Tool:      a.t("image.history_tool", targetLabel),
-				ToolName:  "image-convert",
-				RouteSrc:  firstImageTag(toRun),
-				RouteDst:  strings.ToUpper(targetLabel),
-				Detail:    a.BatchDetail.Peek(),
-				OutputDir: outputDir,
-				Success:   failCount == 0 && !cancelled,
-				At:        time.Now(),
+				ID:         fmt.Sprintf("run-%d", time.Now().UnixNano()),
+				Name:       runName,
+				Tool:       a.t("image.history_tool", targetLabel),
+				ToolName:   "image-convert",
+				RouteSrc:   firstImageTag(toRun),
+				RouteDst:   strings.ToUpper(targetLabel),
+				Detail:     a.BatchDetail.Peek(),
+				OutputDir:  outputDir,
+				Success:    failCount == 0 && !cancelled,
+				At:         time.Now(),
+				DurationMS: elapsed.Milliseconds(),
+				BytesIn:    totalIn,
+				BytesOut:   totalOut,
 			})
 			if err == nil {
 				a.RecentRuns.Set(runs)

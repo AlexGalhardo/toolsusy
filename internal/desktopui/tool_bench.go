@@ -336,6 +336,19 @@ func (a *App) toolOptions(b *toolBench, list []benchFile) (json.RawMessage, erro
 	return raw, nil
 }
 
+// optionString extracts a trimmed top-level string field from a JSON options blob.
+func optionString(raw json.RawMessage, key string) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return ""
+	}
+	v, _ := m[key].(string)
+	return strings.TrimSpace(v)
+}
+
 func hasPDFAndCertificate(list []benchFile) bool {
 	has := func(mime string) bool {
 		return slices.ContainsFunc(list, func(f benchFile) bool { return f.MIME == mime })
@@ -387,7 +400,9 @@ func (a *App) RunTool(name string) {
 	a.RunningTools.Set(append(slices.Clone(a.RunningTools.Peek()), name))
 
 	post := a.sessionPost()
-	record := a.runRecord(b, list, outputDir)
+	startedAt := time.Now()
+	sourceURL := optionString(options, "url")
+	record := a.runRecord(b, list, outputDir, sourceURL, startedAt)
 	secret := slices.ContainsFunc(b.form.fields, func(f optionField) bool { return f.kind == fieldSecret })
 
 	a.run(func() {
@@ -430,10 +445,21 @@ func (a *App) RunTool(name string) {
 
 // runRecord captures what the history says about this run while its inputs are
 // still the ones on screen.
-func (a *App) runRecord(b *toolBench, list []benchFile, outputDir string) func([]savedFile, string) {
+func (a *App) runRecord(
+	b *toolBench,
+	list []benchFile,
+	outputDir string,
+	sourceURL string,
+	startedAt time.Time,
+) func([]savedFile, string) {
 	entry, _ := a.FindTool(b.name)
 	runName := entry.Title
 	source := entry.RouteSrc
+
+	var totalIn int64
+	for _, f := range list {
+		totalIn += f.Size
+	}
 
 	switch {
 	case len(list) == 1:
@@ -445,6 +471,10 @@ func (a *App) runRecord(b *toolBench, list []benchFile, outputDir string) func([
 	return func(saved []savedFile, failure string) {
 		detail := failure
 		target := entry.RouteDst
+		var totalOut int64
+		for _, sf := range saved {
+			totalOut += sf.Bytes
+		}
 
 		if failure == "" {
 			detail = a.resultSummary(saved)
@@ -455,16 +485,20 @@ func (a *App) runRecord(b *toolBench, list []benchFile, outputDir string) func([
 		}
 
 		runs, err := a.backend.RecordRun(RecentRun{
-			ID:        fmt.Sprintf("run-%d", time.Now().UnixNano()),
-			Name:      runName,
-			Tool:      entry.Title,
-			ToolName:  b.name,
-			RouteSrc:  source,
-			RouteDst:  target,
-			Detail:    detail,
-			OutputDir: outputDir,
-			Success:   failure == "",
-			At:        time.Now(),
+			ID:         fmt.Sprintf("run-%d", time.Now().UnixNano()),
+			Name:       runName,
+			Tool:       entry.Title,
+			ToolName:   b.name,
+			RouteSrc:   source,
+			RouteDst:   target,
+			Detail:     detail,
+			OutputDir:  outputDir,
+			Success:    failure == "",
+			At:         time.Now(),
+			SourceURL:  strings.TrimSpace(sourceURL),
+			DurationMS: time.Since(startedAt).Milliseconds(),
+			BytesIn:    totalIn,
+			BytesOut:   totalOut,
 		})
 		if err == nil {
 			a.RecentRuns.Set(runs)

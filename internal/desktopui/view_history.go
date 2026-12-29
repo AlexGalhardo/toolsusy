@@ -71,21 +71,42 @@ func (a *App) historyView() {
 		})
 	})
 
-	// Filter + Search + Clear history bar & persistent runs table.
+	// Filter + Actor Filter + Search + Clear history bar & persistent runs table.
 	ui.Column().
 		Style(stylePanel, s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(14), s.Gap(12)).
 		Children(func() {
 			ui.Row().
-				Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center), s.Gap(12), s.Wrap(true)).
+				Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center), s.Gap(10), s.Wrap(true)).
 				Children(func() {
-					ui.Segmented(a.HistoryFilter, a.t("history.filter_all"), a.t("history.filter_finished"), a.t("history.filter_failed")).
-						Label(a.t("history.filter_label"))
+					ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
+						ui.Segmented(
+							a.HistoryFilter,
+							a.t("history.filter_all"),
+							a.t("history.filter_finished"),
+							a.t("history.filter_failed"),
+						).Label(a.t("history.filter_label"))
+
+						ui.Segmented(
+							a.HistoryActorFilter,
+							a.t("history.actor_all"),
+							a.t("history.actor_human"),
+							a.t("history.actor_agent"),
+							a.t("history.actor_rpa"),
+							a.t("history.actor_cli"),
+						).Label(a.t("history.actor_filter_label"))
+					})
 
 					ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+						ui.Show(func() bool { return a.HistoryNotice.Get() != "" }, func() {
+							ui.Dynamic(func() {
+								StateTag(a.HistoryNotice.Get(), ToneOk, iconCircleCheck)
+							})
+						})
+
 						ui.SearchField(a.HistorySearch).
 							Placeholder(a.t("history.search_placeholder")).
 							Label(a.t("history.search_label")).
-							Style(s.Width(240), s.Radius(7))
+							Style(s.Width(220), s.Radius(7))
 
 						ActionButton(a.t("history.clear_history"), iconTrash, "quiet", a.ClearHistory).
 							Disabled(func() bool { return len(a.RecentRuns.Get()) == 0 })
@@ -96,6 +117,7 @@ func (a *App) historyView() {
 				ui.Dynamic(func() {
 					runs := a.RecentRuns.Get()
 					filter := a.HistoryFilter.Get()
+					actorFilter := a.HistoryActorFilter.Get()
 					query := strings.ToLower(strings.TrimSpace(a.HistorySearch.Get()))
 
 					var shown []RecentRun
@@ -107,9 +129,14 @@ func (a *App) historyView() {
 						if filter == 2 && r.Success {
 							continue
 						}
+						if !matchesActorFilter(r.ActorKind, actorFilter) {
+							continue
+						}
 						if query != "" {
 							hay := strings.ToLower(
-								r.Name + " " + r.Tool + " " + r.Detail + " " + r.RouteSrc + " " + r.RouteDst,
+								r.Name + " " + r.Tool + " " + r.Detail + " " +
+									r.RouteSrc + " " + r.RouteDst + " " +
+									r.ActorKind + " " + r.ActorLabel + " " + r.SourceURL,
 							)
 							if !strings.Contains(hay, query) {
 								continue
@@ -140,52 +167,7 @@ func (a *App) historyView() {
 
 					ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
 						for i := range shown {
-							run := shown[i]
-							r := run
-							ui.Row().Style(
-								s.Width(s.Fill),
-								s.Padding(10, 12),
-								s.Radius(8),
-								s.Background(colorBg),
-								s.BorderWidth(1),
-								s.BorderColor(colorLine),
-								s.Align(s.Center),
-								s.Justify(s.SpaceBetween),
-								s.Gap(12),
-							).Children(func() {
-								ui.Row().Style(s.Gap(10), s.Align(s.Center), s.MinWidth(0), s.Grow(1)).Children(func() {
-									if r.Success {
-										StateTag(a.t("common.done"), ToneOk, iconCircleCheck)
-									} else {
-										StateTag(a.t("common.failed"), ToneDanger, iconCircleAlert)
-									}
-									ui.Column().Style(s.MinWidth(0), s.Grow(1), s.Gap(2)).Children(func() {
-										ui.Text(r.Name).
-											Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText), s.SingleLine(true))
-										ui.Text(r.Tool+" · "+r.Detail).
-											Style(s.FontSize(12), s.TextColor(colorMuted), s.SingleLine(true))
-									})
-								})
-
-								ui.Row().Style(s.Gap(10), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-									if r.RouteSrc != "" || r.RouteDst != "" {
-										RouteBadge(r.RouteSrc, r.RouteDst, true)
-									}
-									ui.Text(a.relativeAge(r.At)).
-										Style(s.FontSize(12), s.TextColor(colorDim), s.NoWrap(true))
-									if r.OutputDir != "" {
-										ui.Button("").
-											Label(a.t("history.open_folder_for", r.Name)).
-											Style(styleIconBtn).
-											OnClick(func() {
-												go func() { _ = a.host.OpenFolder(r.OutputDir) }()
-											}).
-											Children(func() {
-												ui.Icon(iconFolderOpen).Style(s.Width(15), s.Height(15))
-											})
-									}
-								})
-							})
+							a.historyRunRow(shown[i])
 						}
 
 						ui.Text(a.t("history.showing_count", len(shown), len(runs))).Style(
@@ -197,6 +179,160 @@ func (a *App) historyView() {
 				})
 			})
 		})
+}
+
+func (a *App) historyRunRow(r RecentRun) {
+	actorKind, actorLabel := normalizeActor(r.ActorKind, r.ActorLabel)
+	safeURL := IsSafeHTTPURL(r.SourceURL)
+
+	ui.Row().Style(
+		s.Width(s.Fill),
+		s.Padding(10, 12),
+		s.Radius(8),
+		s.Background(colorBg),
+		s.BorderWidth(1),
+		s.BorderColor(colorLine),
+		s.Align(s.Center),
+		s.Justify(s.SpaceBetween),
+		s.Gap(12),
+	).Children(func() {
+		ui.Row().Style(s.Gap(10), s.Align(s.Center), s.MinWidth(0), s.Grow(1)).Children(func() {
+			if r.Success {
+				StateTag(a.t("common.done"), ToneOk, iconCircleCheck)
+			} else {
+				StateTag(a.t("common.failed"), ToneDanger, iconCircleAlert)
+			}
+
+			a.actorBadge(actorKind, actorLabel)
+
+			ui.Column().Style(s.MinWidth(0), s.Grow(1), s.Gap(2)).Children(func() {
+				ui.Text(r.Name).
+					Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText), s.SingleLine(true))
+
+				meta := r.Tool
+				if r.Detail != "" {
+					meta += " · " + r.Detail
+				}
+				if dur := formatHistoryDuration(r.DurationMS); dur != "" && !strings.Contains(meta, dur) {
+					meta += " · " + dur
+				}
+				if delta := formatHistorySizeDelta(
+					r.BytesIn,
+					r.BytesOut,
+				); delta != "" &&
+					!strings.Contains(meta, delta) {
+					meta += " · " + delta
+				}
+				ui.Text(meta).Style(s.FontSize(12), s.TextColor(colorMuted), s.SingleLine(true))
+			})
+		})
+
+		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+			if r.RouteSrc != "" || r.RouteDst != "" {
+				RouteBadge(r.RouteSrc, r.RouteDst, true)
+			}
+
+			if !r.At.IsZero() {
+				ui.Column().Style(s.Align(s.End), s.Gap(1), s.NoShrink(true)).Children(func() {
+					ui.Text(r.At.Local().Format("2006-01-02 15:04:05")).
+						Style(styleMono, s.FontSize(11), s.TextColor(colorText), s.NoWrap(true))
+					ui.Text(a.relativeAge(r.At)).
+						Style(s.FontSize(11), s.TextColor(colorDim), s.NoWrap(true))
+				})
+			}
+
+			if safeURL {
+				linkURL := strings.TrimSpace(r.SourceURL)
+				ActionButton(a.t("history.copy_link"), iconLink, "quiet", func() {
+					if c := a.currentUIContext(); c != nil {
+						c.WriteClipboard(linkURL)
+					}
+					a.HistoryNotice.Set(a.t("history.link_copied"))
+				})
+				ActionButton(a.t("history.open_site"), iconExternalLink, "quiet", func() {
+					a.OpenSafeURL(linkURL)
+				})
+			}
+
+			if r.OutputDir != "" {
+				ui.Button("").
+					Label(a.t("history.open_folder_for", r.Name)).
+					Style(styleIconBtn).
+					OnClick(func() {
+						go func() { _ = a.host.OpenFolder(r.OutputDir) }()
+					}).
+					Children(func() {
+						ui.Icon(iconFolderOpen).Style(s.Width(15), s.Height(15))
+					})
+			}
+		})
+	})
+}
+
+func (a *App) actorBadge(kind, label string) {
+	switch kind {
+	case ActorAgent:
+		txt := a.t("history.actor_agent")
+		if label != "" && !strings.EqualFold(label, "Agent") {
+			txt = label
+		}
+		StateTag(txt, ToneAccent, iconBot)
+	case ActorRPA:
+		StateTag(a.t("history.actor_rpa"), ToneWarn, iconCPU)
+	case ActorCLI:
+		StateTag(a.t("history.actor_cli"), ToneMuted, iconTerminal)
+	case ActorBot:
+		StateTag(a.t("history.actor_bot"), ToneAccent, iconBot)
+	default:
+		StateTag(a.t("history.actor_human"), ToneMuted, iconUser)
+	}
+}
+
+func matchesActorFilter(kind string, filterIdx int) bool {
+	if filterIdx == 0 {
+		return true
+	}
+	norm, _ := normalizeActor(kind, "")
+	switch filterIdx {
+	case 1:
+		return norm == ActorHuman
+	case 2:
+		return norm == ActorAgent || norm == ActorBot
+	case 3:
+		return norm == ActorRPA
+	case 4:
+		return norm == ActorCLI
+	default:
+		return true
+	}
+}
+
+func formatHistoryDuration(ms int64) string {
+	if ms <= 0 {
+		return ""
+	}
+	if ms < 1000 {
+		return fmt.Sprintf("%d ms", ms)
+	}
+	return fmt.Sprintf("%.1f s", float64(ms)/1000.0)
+}
+
+func formatHistorySizeDelta(inBytes, outBytes int64) string {
+	switch {
+	case inBytes > 0 && outBytes > 0:
+		pct := int((outBytes - inBytes) * 100 / inBytes)
+		sign := ""
+		if pct > 0 {
+			sign = "+"
+		}
+		return fmt.Sprintf("%s -> %s (%s%d%%)", FormatBytes(inBytes), FormatBytes(outBytes), sign, pct)
+	case outBytes > 0:
+		return FormatBytes(outBytes)
+	case inBytes > 0:
+		return FormatBytes(inBytes)
+	default:
+		return ""
+	}
 }
 
 func (a *App) runningJobRow(name, src, dst string, progressFn func() float64, onCancel func()) {
