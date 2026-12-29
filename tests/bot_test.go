@@ -118,7 +118,7 @@ func toolOf(operationID string) string {
 func TestEveryRouteTheBotCallsExistsInTheRouteTable(t *testing.T) {
 	t.Parallel()
 
-	app := vukemtest.New(t, bootstrap.New)
+	app := vukemtest.New(t, bootstrap.New, vukemtest.Options{Env: sandbox(t)})
 	operations := apiOperations(t, app)
 
 	for _, name := range botOperations(t) {
@@ -207,7 +207,7 @@ func allDeclaredTools(t *testing.T) map[string]jobs.Tool {
 func TestTheBotsKeyHasNoAbilityItDoesNotUse(t *testing.T) {
 	t.Parallel()
 
-	app := vukemtest.New(t, bootstrap.New)
+	app := vukemtest.New(t, bootstrap.New, vukemtest.Options{Env: sandbox(t)})
 
 	conversions := services.NewConversions()
 	if err := conversions.Resolve(app.App); err != nil {
@@ -293,7 +293,7 @@ func TestTheBotsKeyNeverHoldsAnAbilityThatHandlesSecrets(t *testing.T) {
 		}
 	}
 
-	app := vukemtest.New(t, bootstrap.New)
+	app := vukemtest.New(t, bootstrap.New, vukemtest.Options{Env: sandbox(t)})
 
 	conversions := services.NewConversions()
 	if err := conversions.Resolve(app.App); err != nil {
