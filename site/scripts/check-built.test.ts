@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { basePathProblems, foreignOriginProblems, pageProblems, searchProblems, twinProblems } from "./check-built.ts";
 
-const own = "video.vukem.dev";
+const own = "alexgalhardo.github.io";
 
 test("a script, stylesheet, font or image from another origin is refused", () => {
 	const html = [
@@ -22,12 +22,12 @@ test("a script, stylesheet, font or image from another origin is refused", () =>
 
 test("own files, inert links and the SVG namespace are accepted", () => {
 	const html =
-		'<script src="/vukem-video/_astro/a.js"></script><a href="https://github.com/AlexGalhardo/vukem-video">repo</a><svg xmlns="http://www.w3.org/2000/svg"></svg>';
+		'<script src="/toolsusy/_astro/a.js"></script><a href="https://github.com/AlexGalhardo/toolsusy">repo</a><svg xmlns="http://www.w3.org/2000/svg"></svg>';
 	assert.deepEqual(foreignOriginProblems("index.html", html, own), []);
 });
 
 test("the example hosts of the self-hosting pages are text, other example hosts are not", () => {
-	const ok = "<p>https://video.example.com/up and http://localhost:7878 and https://caddyserver.com</p>";
+	const ok = "<p>https://example.com/video and http://localhost:3000 and https://caddyserver.com</p>";
 	assert.deepEqual(foreignOriginProblems("index.html", ok, own), []);
 	assert.deepEqual(foreignOriginProblems("index.html", "<p>https://other.example.com/x</p>", own), [
 		"index.html: refers to other.example.com",
@@ -45,8 +45,8 @@ test("a remote @import or url() in CSS is refused", () => {
 
 test("a root-relative link without the base path is refused", () => {
 	assert.deepEqual(
-		basePathProblems("a.html", '<a href="/vukem-video/docs/">x</a><img src="/icon.svg">', "/vukem-video"),
-		["a.html: /icon.svg does not start with /vukem-video"],
+		basePathProblems("a.html", '<a href="/toolsusy/docs/">x</a><img src="/icon.svg">', "/toolsusy"),
+		["a.html: /icon.svg does not start with /toolsusy"],
 	);
 	assert.deepEqual(basePathProblems("a.html", '<a href="/docs/">x</a>', ""), []);
 });
@@ -124,21 +124,20 @@ test("a wrong canonical, an hreflang alternate, a pt-br sitemap line and a missi
 	assert.ok(pageProblems(good.files, readWith(page({ lang: "pt-BR", canonical: "docs/a" })), SITE).some((p) => p.includes("lang is not en")));
 });
 
-test("the search index finds the editing tools page for trim and the keyframes page for keyframes", () => {
+test("the search index finds the PDF crop guide and the device links schema page", () => {
 	const index = [
-		{ title: "Trim, split and move clips", href: "/docs/guide/editing-tools", text: "Cut a clip." },
-		{ title: "Trim, split and move clips", heading: "Trim a clip", href: "/docs/guide/editing-tools#trim-a-clip", text: "item.trim" },
-		{ title: "Animate with keyframes", href: "/docs/guide/keyframes", text: "Animate a value." },
-		{ title: "Exporting", href: "/docs/guide/exporting", text: "Trim the range, then keyframes are rendered." },
+		{ title: "PDF crop", href: "/docs/guide/pdf-crop", text: "Trim PDF margins." },
+		{ title: "Schemas", heading: "LinkStarted", href: "/docs/api/schemas#linkstarted", text: "device_code for device links." },
+		{ title: "API overview", href: "/docs/api/overview", text: "Overview of pdf crop and device links." },
 	];
 	assert.deepEqual(searchProblems(() => JSON.stringify(index)), []);
 });
 
 test("a query whose first result is on another page, or an unreadable index, is refused", () => {
-	const index = [{ title: "Exporting", href: "/docs/guide/exporting", text: "trim split and move clips keyframes" }];
+	const index = [{ title: "API overview", href: "/docs/api/overview", text: "pdf crop device links" }];
 	assert.deepEqual(searchProblems(() => JSON.stringify(index)), [
-		'search "trim split and move clips": the first result is /docs/guide/exporting, want /docs/guide/editing-tools',
-		'search "keyframes": the first result is /docs/guide/exporting, want /docs/guide/keyframes',
+		'search "pdf crop": the first result is /docs/api/overview, want /docs/guide/pdf-crop',
+		'search "device links": the first result is /docs/api/overview, want /docs/api/schemas',
 	]);
 	assert.deepEqual(searchProblems(() => "not json"), ["search-index.json is missing or is not JSON"]);
 });

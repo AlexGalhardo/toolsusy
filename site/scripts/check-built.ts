@@ -4,11 +4,10 @@
 //      origin, and no other host appears in the built files except the inert ones listed below (D-015, D-016);
 //   3. every root-relative href and src starts with the base path (SDD-010 section 12.4);
 //   4. every docs page has a clean Markdown twin and llms.txt lists them, and what it lists exists;
-//   5. the search index answers `pdf crop` with the crop guide and `device links` with the API endpoints page.
+//   5. the search index answers `pdf crop` with the crop guide and `device links` with the API schemas page.
 // Node strips the types (no build step).
 import fs from "node:fs";
 import path from "node:path";
-import { sourceRegistry } from "../lib/glossary-data.ts";
 import { search } from "../lib/search-rank.ts";
 
 const outDir = path.join(import.meta.dirname, "..", "dist");
@@ -21,7 +20,7 @@ const INERT_HOSTS = new Set([
 	"base-ui.com",
 	"semver.org",
 	"modelcontextprotocol.io",
-	// Official documentation of the agents that the Prompts pages cite; text, never loaded.
+	// Official documentation of the agents and tools that the docs cite; text, never loaded.
 	"code.claude.com",
 	"learn.chatgpt.com",
 	"opencode.ai",
@@ -30,17 +29,16 @@ const INERT_HOSTS = new Set([
 	"keepachangelog.com",
 	"github.com",
 	"alexgalhardo.github.io",
-	"app.tools.vukem.dev",
 	"ghcr.io",
 	"127.0.0.1",
 	"localhost",
-	// Example names of the self-hosting pages (a domain you would own); text, never loaded.
-	"video.example.com",
-	"collector.example.com",
+	"bun.com",
+	"jqlang.org",
+	"tus.io",
+	"www.rfc-editor.org",
+	"example.com",
 	"www.conventionalcommits.org",
 	"caddyserver.com",
-	"opentimelineio.org",
-	"taskfile.dev",
 	// The OIDC issuer that the cosign commands of the verification page pin; it is text, never loaded.
 	"token.actions.githubusercontent.com",
 ]);
@@ -65,16 +63,10 @@ export function hostsIn(text: string): string[] {
 }
 
 /** Problems of the "no external origin" property for one built file. */
-// The glossary cites authorities by link (text, never loaded): the hosts of its source registry and Wikipedia.
-const CITED_HOSTS = new Set([
-	"en.wikipedia.org",
-	...Object.values(sourceRegistry()).map((s) => new URL(s.url).hostname),
-]);
-
 export function foreignOriginProblems(file: string, text: string, ownHost: string): string[] {
 	const problems: string[] = [];
 	for (const host of hostsIn(text)) {
-		if (host !== ownHost && !INERT_HOSTS.has(host) && !CITED_HOSTS.has(host)) problems.push(`${file}: refers to ${host}`);
+		if (host !== ownHost && !INERT_HOSTS.has(host)) problems.push(`${file}: refers to ${host}`);
 	}
 	if (file.endsWith(".html")) {
 		for (const m of text.matchAll(LOADING)) {
@@ -195,7 +187,7 @@ function walk(dir: string): string[] {
 /** The queries that must find a page: the first result of each is on that page (SDD-010 section 14 check 8). The index holds paths without the base path. */
 export const SEARCH_EXPECTATIONS: { query: string; page: string }[] = [
 	{ query: "pdf crop", page: "/docs/guide/pdf-crop" },
-	{ query: "device links", page: "/docs/api/endpoints" },
+	{ query: "device links", page: "/docs/api/schemas" },
 ];
 
 type IndexEntry = { title: string; heading?: string; href: string; text: string };

@@ -609,14 +609,16 @@ const contents = [
 		};
 		toggle.addEventListener("click", () => setOpen(!unbox.hasAttribute("data-open")));
 
-		const observer = new IntersectionObserver(
-			([entry]) => {
-				if (!entry.isIntersecting) return;
-				setOpen(true);
-				observer.disconnect();
-			},
-			{ threshold: 0.12 },
-		);
-		observer.observe(unbox);
+		if (typeof IntersectionObserver !== "undefined") {
+			const observer = new IntersectionObserver(
+				([entry]) => {
+					if (!entry.isIntersecting) return;
+					setOpen(true);
+					observer.disconnect();
+				},
+				{ threshold: 0.12 },
+			);
+			observer.observe(unbox);
+		}
 	}
 </script>

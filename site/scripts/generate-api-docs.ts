@@ -138,7 +138,7 @@ function esc(text: string): string {
 }
 const code = (s: string): string => `\`${s.replace(/\\/g, "\\\\").replace(/\|/g, "\\|")}\``;
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-const slug = (s: string): string => new GithubSlugger().slug(s);
+export const slug = (s: string): string => new GithubSlugger().slug(s);
 
 function table(head: string[], rows: string[][]): string {
 	const line = (c: string[]): string => `| ${c.join(" | ")} |`;
@@ -155,7 +155,7 @@ function fence(lang: string, text: string, title?: string): string {
 type Extras = { badge?: string; wide?: boolean };
 
 /** The examples of the OpenAPI document name a real site and a placeholder host: a docs page names neither. */
-const neutral = (text: string): string =>
+export const neutral = (text: string): string =>
 	text
 		.replace(/https:\/\/www\.youtube\.com\/watch\?v=[\w-]+/g, "https://example.com/video")
 		.replace(/https:\/\/i\.ytimg\.com[^"\s]*/g, "https://example.com/thumbnail.jpg")
@@ -167,7 +167,7 @@ function page(title: string, description: string, body: string, extras: Extras =
 	return `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(description)}\n${extra}---\n\n${GENERATED}\n\n${neutral(body.trim())}\n`;
 }
 
-const json = (value: unknown): string => JSON.stringify(value, null, 2);
+export const json = (value: unknown): string => JSON.stringify(value, null, 2);
 
 // ---------------------------------------------------------------- schemas
 
@@ -220,11 +220,11 @@ function constraints(s: Schema): string {
 }
 
 /** The description of a property or parameter: its sentence, then its constraints. */
-function describe(s: Schema | undefined, text?: string): string {
+export function describe(s: Schema | undefined, text?: string): string {
 	const r = resolve(s);
 	const sentence = text ?? r.description ?? "";
 	const note = constraints(r);
-	const said = sentence.trim().replace(/.$/, "");
+	const said = sentence.trim().replace(/\.$/, "");
 	return [said ? esc(cap(said)) : "", note].filter(Boolean).join(said && note ? ". " : "");
 }
 
@@ -240,7 +240,7 @@ function propertyTable(schema: Schema | undefined): string {
 const hasProperties = (schema: Schema | undefined): boolean => Object.keys(resolve(schema).properties ?? {}).length > 0;
 
 /** A sample value of a schema: its first example, its default, its first enum value, else a placeholder of its type. */
-function exampleOf(schema: Schema | undefined, depth = 0): unknown {
+export function exampleOf(schema: Schema | undefined, depth = 0): unknown {
 	if (!schema) return null;
 	if (schema.examples?.length) return schema.examples[0];
 	const s = resolve(schema);
@@ -630,7 +630,7 @@ function optionRows(schema: Schema | undefined, prefix: string, depth = 3): Opti
 
 const RESULT_ID = "01JQ8Z5X0K7M3N9P2R4T6V8W0Y";
 
-function toolPage(t: Tool): string {
+export function toolPage(t: Tool): string {
 	const options = exampleOptions(t);
 	const ext = extOf(t, options);
 	const dirOut = t.name in DIRECTORY_OUTPUT;
@@ -640,7 +640,7 @@ function toolPage(t: Tool): string {
 	else if (t.files) call.inputs = ["a", "b"].slice(0, Math.max(2, t.files.min)).map((n) => `${n}.${ext.input}`);
 	call.output = outPath;
 	if (options) call.options = options;
-	const rpc = (params: unknown): string => JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params });
+	const rpc = (params: unknown): string => json({ jsonrpc: "2.0", id: 1, method: "tools/call", params });
 
 	const structured: Record<string, unknown> = {
 		tool: t.name,
@@ -726,7 +726,7 @@ function toolPage(t: Tool): string {
 		"**The call** (`tools/call`)",
 		fence("json", rpc({ name: t.name, arguments: call })),
 		"**The result** (`result`)",
-		fence("json", JSON.stringify(result)),
+		fence("json", json(result)),
 		"The values are illustrative: the names and the output path come from your call, the sizes and the id from the run. The member names are exact.",
 		"## Next steps",
 		"- [Connect a client](/docs/mcp/connect)\n- [The MCP tools](/docs/mcp/tools)\n- [The API operation behind it](/docs/api/" + `tools.${t.name})`,
@@ -787,72 +787,76 @@ const nav = {
 
 // ---------------------------------------------------------------- run
 
-const missing = tools.filter((t) => t.kind === "pipeline" && !ABILITY[t.name]).map((t) => t.name);
-if (missing.length) {
-	console.error(`ABILITY has no entry for: ${missing.join(", ")}`);
-	process.exit(1);
-}
-const unknownGroup = tools.filter((t) => t.kind === "pipeline" && !mcpGroups.some((g) => g.group === t.group));
-if (unknownGroup.length) {
-	console.error(`no MCP group for: ${unknownGroup.map((t) => t.name).join(", ")}`);
-	process.exit(1);
-}
-
-const pages = new Map([...apiPages(), ...mcpPages()]);
-const files = new Map<string, string>([...[...pages].map(([k, v]): [string, string] => [path.join(generatedDir, `${k}.mdx`), v]), [navFile, `${json(nav)}\n`]]);
-
-/** The generated pages on disk that no source produces any more. */
-function stale(): string[] {
-	const found: string[] = [];
-	for (const dir of ["api", "mcp"]) {
-		const walk = (d: string): void => {
-			if (!fs.existsSync(d)) return;
-			for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-				const p = path.join(d, e.name);
-				if (e.isDirectory()) walk(p);
-				else if (!files.has(p)) found.push(p);
-			}
-		};
-		walk(path.join(generatedDir, dir));
-	}
-	return found;
-}
-
-const args = new Set(process.argv.slice(2));
-const rel = (p: string): string => path.relative(siteDir, p).split(path.sep).join("/");
-
-if (args.has("--check")) {
-	const differs = [...files].filter(([p, text]) => !fs.existsSync(p) || fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n") !== text).map(([p]) => rel(p));
-	const extra = stale().map(rel);
-	if (differs.length || extra.length) {
-		console.error(`stale generated files: ${[...differs, ...extra].join(", ")}. Run: node scripts/generate-api-docs.ts`);
+function main(): void {
+	const missing = tools.filter((t) => t.kind === "pipeline" && !ABILITY[t.name]).map((t) => t.name);
+	if (missing.length) {
+		console.error(`ABILITY has no entry for: ${missing.join(", ")}`);
 		process.exit(1);
 	}
-	console.log(`${files.size} generated files are up to date`);
-} else {
-	for (const p of stale()) fs.rmSync(p);
-	for (const [p, text] of files) {
-		fs.mkdirSync(path.dirname(p), { recursive: true });
-		fs.writeFileSync(p, text);
-	}
-	console.log(`wrote ${files.size} files`);
-}
-
-if (args.has("--coverage")) {
-	const read = (key: string): string => pages.get(key) ?? "";
-	const missingRoutes = routes.filter((r) => !read(`api/${r.slug}`).includes(`<ApiRoute method="${r.method}" path="${r.path}" />`));
-	const index = read("mcp/tools");
-	const pipeline = tools.filter((t) => t.kind === "pipeline");
-	const missingTools = tools.filter((t) => !index.includes(`\`${t.name}\``));
-	const incomplete = pipeline.filter((t) => {
-		const p = read(`mcp/tools/${t.name}`);
-		return !p.includes("## Input") || !p.includes(`"name":"${t.name}"`) || !p.includes("**The call**");
-	});
-	console.log(`API operations with their own page: ${routes.length - missingRoutes.length} of ${routes.length} (${routes.length - 1} in openapi.json + 1 event stream)`);
-	console.log(`MCP tools listed: ${tools.length - missingTools.length} of ${tools.length}`);
-	console.log(`MCP pipeline tools with arguments and an example: ${pipeline.length - incomplete.length} of ${pipeline.length}`);
-	if (missingRoutes.length || missingTools.length || incomplete.length) {
-		console.error("missing:", [...missingRoutes.map((r) => r.slug), ...missingTools.map((t) => t.name), ...incomplete.map((t) => t.name)].join(", "));
+	const unknownGroup = tools.filter((t) => t.kind === "pipeline" && !mcpGroups.some((g) => g.group === t.group));
+	if (unknownGroup.length) {
+		console.error(`no MCP group for: ${unknownGroup.map((t) => t.name).join(", ")}`);
 		process.exit(1);
 	}
+
+	const pages = new Map([...apiPages(), ...mcpPages()]);
+	const files = new Map<string, string>([...[...pages].map(([k, v]): [string, string] => [path.join(generatedDir, `${k}.mdx`), v]), [navFile, `${json(nav)}\n`]]);
+
+	/** The generated pages on disk that no source produces any more. */
+	function stale(): string[] {
+		const found: string[] = [];
+		for (const dir of ["api", "mcp"]) {
+			const walk = (d: string): void => {
+				if (!fs.existsSync(d)) return;
+				for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+					const p = path.join(d, e.name);
+					if (e.isDirectory()) walk(p);
+					else if (!files.has(p)) found.push(p);
+				}
+			};
+			walk(path.join(generatedDir, dir));
+		}
+		return found;
+	}
+
+	const args = new Set(process.argv.slice(2));
+	const rel = (p: string): string => path.relative(siteDir, p).split(path.sep).join("/");
+
+	if (args.has("--check")) {
+		const differs = [...files].filter(([p, text]) => !fs.existsSync(p) || fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n") !== text).map(([p]) => rel(p));
+		const extra = stale().map(rel);
+		if (differs.length || extra.length) {
+			console.error(`stale generated files: ${[...differs, ...extra].join(", ")}. Run: node scripts/generate-api-docs.ts`);
+			process.exit(1);
+		}
+		console.log(`${files.size} generated files are up to date`);
+	} else {
+		for (const p of stale()) fs.rmSync(p);
+		for (const [p, text] of files) {
+			fs.mkdirSync(path.dirname(p), { recursive: true });
+			fs.writeFileSync(p, text);
+		}
+		console.log(`wrote ${files.size} files`);
+	}
+
+	if (args.has("--coverage")) {
+		const read = (key: string): string => pages.get(key) ?? "";
+		const missingRoutes = routes.filter((r) => !read(`api/${r.slug}`).includes(`<ApiRoute method="${r.method}" path="${r.path}" />`));
+		const index = read("mcp/tools");
+		const pipeline = tools.filter((t) => t.kind === "pipeline");
+		const missingTools = tools.filter((t) => !index.includes(`\`${t.name}\``));
+		const incomplete = pipeline.filter((t) => {
+			const p = read(`mcp/tools/${t.name}`);
+			return !p.includes("## Input") || !p.includes(`"name": "${t.name}"`) || !p.includes("**The call**");
+		});
+		console.log(`API operations with their own page: ${routes.length - missingRoutes.length} of ${routes.length} (${routes.length - 1} in openapi.json + 1 event stream)`);
+		console.log(`MCP tools listed: ${tools.length - missingTools.length} of ${tools.length}`);
+		console.log(`MCP pipeline tools with arguments and an example: ${pipeline.length - incomplete.length} of ${pipeline.length}`);
+		if (missingRoutes.length || missingTools.length || incomplete.length) {
+			console.error("missing:", [...missingRoutes.map((r) => r.slug), ...missingTools.map((t) => t.name), ...incomplete.map((t) => t.name)].join(", "));
+			process.exit(1);
+		}
+	}
 }
+
+if (import.meta.main) main();

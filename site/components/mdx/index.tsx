@@ -7,7 +7,7 @@ import { Quote } from "@/components/mdx/quote";
 import { ApiRoute, RefAside, RefMain, RefSplit } from "@/components/mdx/reference";
 import { Step, Steps } from "@/components/mdx/steps";
 import { CodeGroup, Tab, Tabs } from "@/components/mdx/tabs";
-import { Term } from "@/components/mdx/term";
+import { withBase } from "@/lib/site";
 
 type HeadingProps = React.ComponentPropsWithoutRef<"h2">;
 
@@ -51,8 +51,9 @@ function A({ href = "", children, ...rest }: React.ComponentPropsWithoutRef<"a">
 
 // Plain <img>: the demo GIFs are remote and animated, which next/image would
 // not optimize anyway.
-function Img({ alt = "", ...rest }: React.ComponentPropsWithoutRef<"img">) {
-	return <img alt={alt} loading="lazy" decoding="async" {...rest} />;
+function Img({ alt = "", src, ...rest }: React.ComponentPropsWithoutRef<"img">) {
+	const resolved = typeof src === "string" && src.startsWith("/") ? withBase(src) : src;
+	return <img alt={alt} src={resolved} loading="lazy" decoding="async" {...rest} />;
 }
 
 function Table(props: React.ComponentPropsWithoutRef<"table">) {
@@ -84,5 +85,4 @@ export const mdxComponents: MDXComponents = {
 	Steps,
 	Tab,
 	Tabs,
-	Term,
 };

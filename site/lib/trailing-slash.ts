@@ -4,7 +4,7 @@
  * to files (`/icon.svg`, `/llms.txt`) are returned as they are. Only the extensions the site publishes
  * count as a file: a page named after a dotted operation (`/docs/api/bitmaps.get`) is a page.
  */
-const FILE = /\.(?:md|txt|xml|json|svg|png|ico|webmanifest|css|js|woff2?|html)$/i;
+const FILE = /\.(?:md|txt|xml|json|svg|png|webp|jpe?g|gif|avif|pdf|ico|webmanifest|css|js|woff2?|html)$/i;
 
 export function withTrailingSlash(href: string): string {
 	if (!href.startsWith("/") || href.startsWith("//")) return href;

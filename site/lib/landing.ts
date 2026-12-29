@@ -1,5 +1,4 @@
 /** Copy of the landing page (English only). Every claim here is backed by the catalogue or the code. */
-import rootPkg from "../../package.json";
 
 export type Link = { label: string; href: string; external?: boolean };
 
@@ -37,11 +36,6 @@ export type Section = {
 const screen = (src: string, alt: string) => ({ src, alt, width: 1366, height: 840 });
 const releasesUrl = "https://github.com/AlexGalhardo/toolsusy/releases/latest";
 
-const releaseVersion = rootPkg.version ?? "0.10.0";
-const releaseTag = `v${releaseVersion}`;
-const releaseSlug = releaseVersion.replaceAll(".", "-");
-const releaseDownloadBase = `https://github.com/AlexGalhardo/toolsusy/releases/download/${releaseTag}`;
-
 export const landing = {
 	title: "Toolsusy: convert, compress, transcribe and edit files on your own machine",
 	description:
@@ -60,21 +54,21 @@ export const landing = {
 				id: "windows",
 				label: "Windows",
 				meta: ".exe",
-				href: `${releaseDownloadBase}/toolsusy-${releaseSlug}-windows-amd64-setup.exe`,
+				href: releasesUrl,
 				external: true,
 			},
 			{
 				id: "macos",
 				label: "macOS",
 				meta: ".dmg",
-				href: `${releaseDownloadBase}/toolsusy-${releaseSlug}-darwin-arm64.dmg`,
+				href: releasesUrl,
 				external: true,
 			},
 			{
 				id: "linux",
 				label: "Linux",
 				meta: ".AppImage",
-				href: `${releaseDownloadBase}/toolsusy-${releaseSlug}-linux-amd64.AppImage`,
+				href: releasesUrl,
 				external: true,
 			},
 		] satisfies OSDownload[],
@@ -367,7 +361,7 @@ export const landing = {
 		},
 		{
 			id: "assistants-screen",
-			nav: "Agents",
+			nav: "In-app agents",
 			eyebrow: "MCP setup inside the app",
 			title: "Generate a scoped API key and connect your AI agent in seconds.",
 			text: "The Agents screen detects your local toolsusy CLI binary, mints a scoped API key, and fills ready-to-paste snippets for Claude Desktop, Claude Code, Cursor and Gemini CLI.",

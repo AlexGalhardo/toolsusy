@@ -13,18 +13,17 @@
     "build": "astro build",
     "preview": "astro preview",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "last-updated": "node scripts/last-updated.ts",
     "check:mdx": "node scripts/check-mdx.ts",
     "check:last-updated": "node scripts/check-last-updated.ts",
-    "check:command-mentions": "node scripts/check-command-mentions.ts",
-    "check:ffmpeg-pin": "node scripts/check-ffmpeg-pin.ts",
-    "reference": "node scripts/generate-reference.ts",
-    "reference:check": "node scripts/generate-reference.ts && git diff --exit-code -- generated content/generated",
+    "reference": "node scripts/generate-api-docs.ts --coverage",
+    "reference:check": "node scripts/generate-api-docs.ts --check --coverage",
     "check:built": "node scripts/check-built.ts",
     "test:base-path": "node --test scripts/base-path.test.ts",
     "check:links-live": "node scripts/check-links-live.ts",
     "test:scripts": "node --test scripts/check-last-updated.test.ts scripts/committed-dates.test.ts scripts/trailing-slash.test.ts scripts/check-links-live.test.ts",
-    "test:site": "node --test scripts/link-anchors.test.ts scripts/markdown-twin.test.ts scripts/generate-reference.test.ts scripts/api-reference.test.ts scripts/mcp-reference.test.ts scripts/check-doc-claims.test.ts scripts/accessibility-page.test.ts scripts/latest-release.test.ts scripts/glossary.test.ts scripts/shortcuts-reference.test.ts scripts/base-path.test.ts scripts/check-built.test.ts scripts/require-bun.test.ts"
+    "test:site": "node --test scripts/link-anchors.test.ts scripts/markdown-twin.test.ts scripts/api-reference.test.ts scripts/generate-api-docs.test.ts scripts/latest-release.test.ts scripts/base-path.test.ts scripts/check-built.test.ts scripts/require-bun.test.ts"
   },
   "dependencies": {
     "@astrojs/react": "7.1.4",
@@ -56,6 +55,8 @@
     "typescript-eslint": "8.72.1"
   },
   "overrides": {
+    "cross-spawn": "7.1.1",
+    "domutils": "4.1.2",
     "minimatch": "11.0.8"
   }
 }
