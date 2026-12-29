@@ -190,9 +190,9 @@ export const landing = {
 				id: "settings",
 				label: "Settings & 2FA",
 				image: "/screens/desktop-settings.webp",
-				alt: "Toolsusy Settings screen with theme, language, CPU core budget, release updates, and two-factor authentication",
+				alt: "Toolsusy Settings screen with theme, interface zoom (80%/100%/120%), language, CPU core budget, error reports, release updates, and two-factor authentication",
 				caption:
-					"Pick Light or Dark mode, choose English, Portuguese or Spanish, bound CPU cores, enable 2FA, and check GitHub releases.",
+					"Pick Light or Dark mode, adjust native interface zoom (80%, 100%, 120%), toggle fullscreen with F11, choose English, Portuguese or Spanish, bound CPU cores, manage sanitized error reports, enable 2FA, and check GitHub releases.",
 			},
 		] satisfies StageTab[],
 		licence:
@@ -424,10 +424,10 @@ export const landing = {
 			id: "self-host",
 			nav: "Settings & 2FA",
 			eyebrow: "Native desktop · Docker · 2FA · MIT code",
-			title: "Theme, language, CPU budget, updates and two-factor auth.",
-			text: "The native Go desktop app runs locally on SQLite with no WebView, optional two-factor authentication, and automatic release checks. For teams, deploy the Docker image with Postgres and ClamAV.",
+			title: "Theme, zoom, language, CPU budget, error reports and 2FA.",
+			text: "The native Go desktop app runs locally on SQLite with no WebView, native 80%/100%/120% zoom, F11 fullscreen, sanitized error reports, optional two-factor authentication, and automatic release checks. For teams, deploy the Docker image with Postgres and ClamAV.",
 			points: [
-				"Switch Light or Dark theme and English, Portuguese or Spanish instantaneously.",
+				"Switch Light or Dark theme, scale the interface (80%, 100%, 120%), toggle fullscreen with F11, and pick English, Portuguese or Spanish.",
 				"Enrol TOTP two-factor authentication with a native SVG QR code and 8 recovery codes.",
 				"Bound CPU cores for parallel batches and check GitHub Releases for updates.",
 				"Not for commercial use: FFmpeg, Ghostscript and Poppler are GPL or AGPL, listed on /licenses.",
