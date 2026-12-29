@@ -210,10 +210,12 @@ func (a *App) createAccountForm() {
 
 	ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
 		ui.Text(a.t("auth.have_account")).Style(s.FontSize(12), s.TextColor(colorDim))
-		ui.Button(a.t("auth.sign_in_instead")).Style(styleQuietBtn, s.TextColor(colorAccent), s.FontSize(12)).OnClick(func() {
-			a.AuthError.Set("")
-			a.AuthMode.Set(AuthSignIn)
-		})
+		ui.Button(a.t("auth.sign_in_instead")).
+			Style(styleQuietBtn, s.TextColor(colorAccent), s.FontSize(12)).
+			OnClick(func() {
+				a.AuthError.Set("")
+				a.AuthMode.Set(AuthSignIn)
+			})
 	})
 }
 
@@ -243,10 +245,12 @@ func (a *App) signInForm() {
 
 	ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
 		ui.Text(a.t("auth.need_account")).Style(s.FontSize(12), s.TextColor(colorDim))
-		ui.Button(a.t("auth.create_submit")).Style(styleQuietBtn, s.TextColor(colorAccent), s.FontSize(12)).OnClick(func() {
-			a.AuthError.Set("")
-			a.AuthMode.Set(AuthCreateAccount)
-		})
+		ui.Button(a.t("auth.create_submit")).
+			Style(styleQuietBtn, s.TextColor(colorAccent), s.FontSize(12)).
+			OnClick(func() {
+				a.AuthError.Set("")
+				a.AuthMode.Set(AuthCreateAccount)
+			})
 	})
 }
 

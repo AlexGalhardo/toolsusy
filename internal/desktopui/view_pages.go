@@ -29,12 +29,30 @@ func (a *App) localizedLearnArticles() []learnArticle {
 			ctaLabel: a.t("learn.art1_cta"),
 			ctaTool:  "image-convert",
 			table: [][]string{
-				{a.t("learn.tbl_format"), a.t("learn.tbl_compression"), a.t("learn.tbl_transparency"), a.t("learn.tbl_animation"), a.t("learn.tbl_best_for")},
-				{"PNG", a.t("learn.tbl_lossless"), a.t("learn.tbl_yes"), a.t("learn.tbl_apng_yes"), a.t("learn.tbl_png_best")},
+				{
+					a.t("learn.tbl_format"),
+					a.t("learn.tbl_compression"),
+					a.t("learn.tbl_transparency"),
+					a.t("learn.tbl_animation"),
+					a.t("learn.tbl_best_for"),
+				},
+				{
+					"PNG",
+					a.t("learn.tbl_lossless"),
+					a.t("learn.tbl_yes"),
+					a.t("learn.tbl_apng_yes"),
+					a.t("learn.tbl_png_best"),
+				},
 				{"JPEG", a.t("learn.tbl_lossy"), a.t("learn.tbl_no"), a.t("learn.tbl_no"), a.t("learn.tbl_jpeg_best")},
 				{"WebP", a.t("learn.tbl_both"), a.t("learn.tbl_yes"), a.t("learn.tbl_yes"), a.t("learn.tbl_webp_best")},
 				{"AVIF", a.t("learn.tbl_both"), a.t("learn.tbl_yes"), a.t("learn.tbl_yes"), a.t("learn.tbl_avif_best")},
-				{"GIF", a.t("learn.tbl_gif_comp"), a.t("learn.tbl_1bit"), a.t("learn.tbl_yes"), a.t("learn.tbl_gif_best")},
+				{
+					"GIF",
+					a.t("learn.tbl_gif_comp"),
+					a.t("learn.tbl_1bit"),
+					a.t("learn.tbl_yes"),
+					a.t("learn.tbl_gif_best"),
+				},
 			},
 		},
 		{
@@ -88,40 +106,44 @@ func (a *App) learnView() {
 
 	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(16), s.Align(s.Stretch)).Children(func() {
 		// Left article index
-		ui.Column().Style(stylePanel, s.Width(280), s.NoShrink(true), s.Height(s.Fill), s.Padding(12), s.Gap(4)).Children(func() {
-			ui.Text(a.t("learn.guides_heading")).Style(s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(colorDim), s.Padding(4, 8, 6, 8))
-			for i, art := range articles {
-				idx := i
-				ar := art
-				ui.ButtonBase().Label(ar.title).Style(
-					s.Width(s.Fill),
-					s.Padding(8, 10),
-					s.Radius(7),
-					s.Hover(s.Background(colorRaised)),
-					s.Dynamic(func() s.Attr {
-						if a.LearnArticleIdx.Get() == idx {
-							return s.Of(s.Background(colorAccentSoft), s.Hover(s.Background(colorAccentSoft)))
-						}
-						return s.Attr{}
-					}),
-				).OnClick(func() {
-					a.LearnArticleIdx.Set(idx)
-				}).Children(func() {
-					ui.Column().Style(s.Gap(2)).Children(func() {
-						ui.Text(ar.title).Style(
-							s.FontSize(13),
-							s.Dynamic(func() s.Attr {
-								if a.LearnArticleIdx.Get() == idx {
-									return s.Of(s.TextColor(colorText), s.FontWeight(s.Semibold))
-								}
-								return s.TextColor(colorMuted)
-							}),
-						)
-						ui.Text(ar.group).Style(s.FontSize(11), s.TextColor(colorDim))
+		ui.Column().
+			Style(stylePanel, s.Width(280), s.NoShrink(true), s.Height(s.Fill), s.Padding(12), s.Gap(4)).
+			Children(func() {
+				ui.Text(a.t("learn.guides_heading")).
+					Style(s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(colorDim), s.Padding(4, 8, 6, 8))
+				for i := range articles {
+					art := articles[i]
+					idx := i
+					ar := art
+					ui.ButtonBase().Label(ar.title).Style(
+						s.Width(s.Fill),
+						s.Padding(8, 10),
+						s.Radius(7),
+						s.Hover(s.Background(colorRaised)),
+						s.Dynamic(func() s.Attr {
+							if a.LearnArticleIdx.Get() == idx {
+								return s.Of(s.Background(colorAccentSoft), s.Hover(s.Background(colorAccentSoft)))
+							}
+							return s.Attr{}
+						}),
+					).OnClick(func() {
+						a.LearnArticleIdx.Set(idx)
+					}).Children(func() {
+						ui.Column().Style(s.Gap(2)).Children(func() {
+							ui.Text(ar.title).Style(
+								s.FontSize(13),
+								s.Dynamic(func() s.Attr {
+									if a.LearnArticleIdx.Get() == idx {
+										return s.Of(s.TextColor(colorText), s.FontWeight(s.Semibold))
+									}
+									return s.TextColor(colorMuted)
+								}),
+							)
+							ui.Text(ar.group).Style(s.FontSize(11), s.TextColor(colorDim))
+						})
 					})
-				})
-			}
-		})
+				}
+			})
 
 		// Right article reader
 		ui.Column().Style(stylePanel, s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Padding(24)).Children(func() {
@@ -164,11 +186,17 @@ func (a *App) learnView() {
 											} else {
 												st = s.Of(st, s.Grow(1))
 											}
-											if isHeader {
+											switch {
+											case isHeader:
 												st = s.Of(st, s.FontWeight(s.Semibold), s.TextColor(colorDim))
-											} else if c == 0 {
-												st = s.Of(st, styleMono, s.FontWeight(s.Semibold), s.TextColor(colorText))
-											} else {
+											case c == 0:
+												st = s.Of(
+													st,
+													styleMono,
+													s.FontWeight(s.Semibold),
+													s.TextColor(colorText),
+												)
+											default:
 												st = s.Of(st, s.TextColor(colorMuted))
 											}
 											ui.Text(cell).Style(st)
@@ -179,7 +207,8 @@ func (a *App) learnView() {
 						}
 
 						ui.Column().Style(s.Gap(6)).Children(func() {
-							ui.Text(a.t("learn.when_in_doubt")).Style(s.FontSize(16), s.FontWeight(s.Bold), s.TextColor(colorText))
+							ui.Text(a.t("learn.when_in_doubt")).
+								Style(s.FontSize(16), s.FontWeight(s.Bold), s.TextColor(colorText))
 							ui.Text(art.tip).Style(s.FontSize(14), s.LineHeight(1.55), s.TextColor(colorMuted))
 						})
 
@@ -195,7 +224,8 @@ func (a *App) learnView() {
 						).Children(func() {
 							ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
 								ui.Icon(iconSparkles).Style(s.Width(18), s.Height(18), s.TextColor(colorAccent))
-								ui.Text(a.t("learn.try_cta")).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(colorText))
+								ui.Text(a.t("learn.try_cta")).
+									Style(s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(colorText))
 							})
 							ActionButton(art.ctaLabel, iconArrowRight, "primary", func() {
 								a.OpenTool(art.ctaTool)
@@ -261,7 +291,9 @@ func (a *App) assistantsView() {
 							a.AssistantsCopied.Set(a.t("assistants.config_copied"))
 						})
 					})
-					ui.Text(mcpConfigSnippet).Selectable().Style(styleMono, s.FontSize(12), s.TextColor(colorText), s.LineHeight(1.5))
+					ui.Text(mcpConfigSnippet).
+						Selectable().
+						Style(styleMono, s.FontSize(12), s.TextColor(colorText), s.LineHeight(1.5))
 				})
 
 				ui.Show(func() bool { return a.AssistantsCopied.Get() != "" }, func() {
@@ -275,15 +307,19 @@ func (a *App) assistantsView() {
 			ui.Column().Style(s.Width(360), s.MinWidth(300), s.Gap(16)).Children(func() {
 				ui.Column().Style(stylePanel, s.Width(s.Fill), s.Padding(16), s.Gap(10)).Children(func() {
 					ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
-						ui.Text(a.t("assistants.server_heading")).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(colorText))
+						ui.Text(a.t("assistants.server_heading")).
+							Style(s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(colorText))
 						StateTag(a.t("assistants.server_ready"), ToneOk, iconCircleCheck)
 					})
-					ui.Text(a.t("assistants.server_transport")).Style(s.FontSize(12), s.TextColor(colorMuted), s.LineHeight(1.45))
-					ui.Text(a.t("assistants.server_local_note")).Style(s.FontSize(12), s.TextColor(colorDim), s.LineHeight(1.45))
+					ui.Text(a.t("assistants.server_transport")).
+						Style(s.FontSize(12), s.TextColor(colorMuted), s.LineHeight(1.45))
+					ui.Text(a.t("assistants.server_local_note")).
+						Style(s.FontSize(12), s.TextColor(colorDim), s.LineHeight(1.45))
 				})
 
 				ui.Column().Style(stylePanel, s.Width(s.Fill), s.Padding(16), s.Gap(10)).Children(func() {
-					ui.Text(a.t("assistants.asks_heading")).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(colorText))
+					ui.Text(a.t("assistants.asks_heading")).
+						Style(s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(colorText))
 					for i, prompt := range exampleAsks {
 						p := prompt
 						ui.Row().Style(
@@ -298,15 +334,20 @@ func (a *App) assistantsView() {
 							s.Gap(8),
 						).Children(func() {
 							ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Grow(1), s.MinWidth(0)).Children(func() {
-								ui.Icon(iconMsgSquare).Style(s.Width(14), s.Height(14), s.TextColor(colorDim), s.NoShrink(true))
+								ui.Icon(iconMsgSquare).
+									Style(s.Width(14), s.Height(14), s.TextColor(colorDim), s.NoShrink(true))
 								ui.Text(p).Style(s.FontSize(12), s.TextColor(colorMuted))
 							})
-							ui.Button("").Label(a.t("assistants.copy_example", i+1)).Style(styleIconBtn).OnClick(func() {
-								ui.Current().WriteClipboard(p)
-								a.AssistantsCopied.Set(a.t("assistants.example_copied"))
-							}).Children(func() {
-								ui.Icon(iconCopy).Style(s.Width(14), s.Height(14))
-							})
+							ui.Button("").
+								Label(a.t("assistants.copy_example", i+1)).
+								Style(styleIconBtn).
+								OnClick(func() {
+									ui.Current().WriteClipboard(p)
+									a.AssistantsCopied.Set(a.t("assistants.example_copied"))
+								}).
+								Children(func() {
+									ui.Icon(iconCopy).Style(s.Width(14), s.Height(14))
+								})
 						})
 					}
 				})
@@ -357,7 +398,8 @@ func (a *App) changelogView() {
 					ui.Column().Style(stylePanel, s.Width(s.Fill), s.Padding(18), s.Gap(12)).Children(func() {
 						ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
 							ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
-								ui.Text(r.Version).Style(styleMono, s.FontSize(17), s.FontWeight(s.Bold), s.TextColor(colorText))
+								ui.Text(r.Version).
+									Style(styleMono, s.FontSize(17), s.FontWeight(s.Bold), s.TextColor(colorText))
 								if r.Date != "" {
 									ui.Text(r.Date).Style(s.FontSize(12), s.TextColor(colorDim))
 								}
@@ -402,7 +444,8 @@ func (a *App) changelogView() {
 					BrandMark(36, false)
 					ui.Column().Style(s.Gap(2)).Children(func() {
 						ui.Text("Transylo").Style(s.FontSize(17), s.FontWeight(s.Bold), s.TextColor(colorText))
-						ui.Text(a.t("changelog.about_license", a.Version())).Style(s.FontSize(12), s.TextColor(colorMuted))
+						ui.Text(a.t("changelog.about_license", a.Version())).
+							Style(s.FontSize(12), s.TextColor(colorMuted))
 					})
 				})
 

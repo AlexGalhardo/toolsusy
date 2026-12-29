@@ -149,6 +149,12 @@ linters:
           - forcetypeassert
           - gosec
           - noctx
+      # Portuguese and Spanish words read as misspelled English, and labels such
+      # as "Password" next to a string read as credentials.
+      - path: internal/desktopui/i18n(_\w+)?\.go
+        linters:
+          - gosec
+          - misspell
       # Starter stubs are filled in by app developers.
       - path: internal/cli/starter/
         text: unused-parameter

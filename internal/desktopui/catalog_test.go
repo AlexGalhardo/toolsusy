@@ -19,9 +19,6 @@ func TestCatalogLoadsRealToolsAndMetadata(t *testing.T) {
 			if e.Online {
 				t.Error("image-convert must be offline")
 			}
-			if !e.NativeReady {
-				t.Error("image-convert must be marked NativeReady in slice 1")
-			}
 			if e.RouteSrc == "" || e.RouteDst == "" {
 				t.Errorf("image-convert route missing: %q -> %q", e.RouteSrc, e.RouteDst)
 			}

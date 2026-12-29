@@ -23,7 +23,7 @@ func closeBackend(t *testing.T, b *Backend) {
 // One database, one process: neither a second native app nor the web-view app
 // may run migrations or jobs beside an open one.
 func TestTheNativeBackendHoldsTheInstanceLock(t *testing.T) {
-	dir := t.TempDir()
+	dir := dataDirFor(t)
 	opts := BackendOptions{DataDir: dir, FastHash: true}
 
 	first, err := OpenBackend(t.Context(), opts)
@@ -66,7 +66,7 @@ func TestTheNativeBackendHoldsTheInstanceLock(t *testing.T) {
 }
 
 func TestTheNativeBackendRefusesADirectoryTheWebViewAppServes(t *testing.T) {
-	dir := t.TempDir()
+	dir := dataDirFor(t)
 
 	web, err := desktop.StartLocal(t.Context(), dir)
 	if err != nil {
@@ -82,7 +82,13 @@ func TestTheNativeBackendRefusesADirectoryTheWebViewAppServes(t *testing.T) {
 		}
 	})
 
-	if _, err := OpenBackend(t.Context(), BackendOptions{DataDir: dir, FastHash: true}); !errors.As(err, new(*desktop.RunningError)) {
+	if _, err := OpenBackend(
+		t.Context(),
+		BackendOptions{DataDir: dir, FastHash: true},
+	); !errors.As(
+		err,
+		new(*desktop.RunningError),
+	) {
 		t.Errorf("err = %v, want *desktop.RunningError", err)
 	}
 }

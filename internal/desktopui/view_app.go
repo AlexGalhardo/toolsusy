@@ -18,6 +18,7 @@ func (a *App) View() {
 		a.CancelBatch()
 		a.CancelPDFMerge()
 		a.CancelVideoCompress()
+		a.cancelTools()
 		a.bindUIContext(nil)
 	})
 

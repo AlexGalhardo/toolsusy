@@ -57,7 +57,12 @@ type ImageConverter interface {
 	Available() bool
 	WritableFormats() []vipsimage.Format
 	ProbeFile(ctx context.Context, path string) (ImageFileInfo, error)
-	ConvertFile(ctx context.Context, input ImageFileInfo, opts tools.ImageConvertOptions, outputDir string) (ConvertOutcome, error)
+	ConvertFile(
+		ctx context.Context,
+		input ImageFileInfo,
+		opts tools.ImageConvertOptions,
+		outputDir string,
+	) (ConvertOutcome, error)
 }
 
 // streamFile copies src to dst with io.Copy (never buffering whole files in RAM).
@@ -98,7 +103,7 @@ func createUniqueFile(dir, inputName, ext string) (*os.File, string, error) {
 
 	tryCreate := func(name string) (*os.File, string, error) {
 		candidate := filepath.Join(dir, name)
-		f, err := os.OpenFile(candidate, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+		f, err := os.OpenFile(candidate, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 		return f, candidate, err
 	}
 

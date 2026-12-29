@@ -81,7 +81,9 @@ func TestI18nCatalogComplete(t *testing.T) {
 			if key == "" {
 				key = m[2]
 			}
-			if key == "" {
+			// A literal ending in a dot is the start of a name built at run
+			// time; TestEveryDeveloperMessageIsTranslated covers those.
+			if key == "" || strings.HasSuffix(key, ".") {
 				continue
 			}
 			if _, ok := messagesEN[key]; !ok {
@@ -200,7 +202,7 @@ func TestParseLocaleAndTranslateFallback(t *testing.T) {
 
 func TestI18nReactiveLanguageSwitchAndPersistence(t *testing.T) {
 	ctx := context.Background()
-	dataDir := t.TempDir()
+	dataDir := dataDirFor(t)
 
 	secrets := newMemorySecrets()
 

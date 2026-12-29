@@ -2,8 +2,12 @@
 
 Builds the native desktop app, opens its real window and uses it as a person
 would: creates an account, changes the theme, opens the settings, signs out and
-signs in again. It finds each control by the name a screen reader gets, so a
-control without a name fails the run.
+signs in again, then converts an image, merges and rotates PDFs, validates data,
+uses the hash, diff, password, CPF and LLM cost screens and reads the history. It finds each control by the
+name a screen reader gets, so a control without a name fails the run.
+
+The files it converts are written by `fixtures.go`. The PDF runs need `qpdf`;
+without it they only check that the screen says the engine is missing.
 
 ```sh
 go run ./rpa

@@ -32,7 +32,12 @@ func TestTransformDataJSONFormatValidateAndSort(t *testing.T) {
 		t.Fatal("expected trailing-comma JSON to fail validation")
 	}
 	if errRes.Line != 3 || errRes.Column != 9 {
-		t.Errorf("expected error at line 3 col 9 (trailing comma), got line=%d col=%d (%s)", errRes.Line, errRes.Column, errRes.Summary)
+		t.Errorf(
+			"expected error at line 3 col 9 (trailing comma), got line=%d col=%d (%s)",
+			errRes.Line,
+			errRes.Column,
+			errRes.Summary,
+		)
 	}
 }
 
@@ -42,11 +47,9 @@ func TestTransformDataJSONYAMLCsvXMLRoundTrips(t *testing.T) {
 	if !asYAML.Valid || !strings.Contains(asYAML.Output, "tool: image-convert") {
 		t.Fatalf("JSON->YAML failed: %+v", asYAML)
 	}
-	// Reading YAML waits for an approved library: a hand-written reader
-	// converted some documents wrongly without saying so.
 	backJSON := TransformData(asYAML.Output, DataYAML, DataJSON, Indent2Spaces, true)
-	if backJSON.Valid || backJSON.Output != "" || !strings.Contains(backJSON.Detail, "not available") {
-		t.Fatalf("YAML input must be refused: %+v", backJSON)
+	if !backJSON.Valid || !strings.Contains(backJSON.Output, `"tool": "image-convert"`) {
+		t.Fatalf("YAML->JSON failed: %+v", backJSON)
 	}
 
 	// CSV -> JSON -> CSV
@@ -77,12 +80,12 @@ func TestTransformDataJSONYAMLCsvXMLRoundTrips(t *testing.T) {
 	}
 }
 
-func converted(t *testing.T, input string, from, to DataFormat) DataTransformResult {
+func converted(t *testing.T, input string, to DataFormat) DataTransformResult {
 	t.Helper()
 
-	r := TransformData(input, from, to, Indent2Spaces, false)
+	r := TransformData(input, DataJSON, to, Indent2Spaces, false)
 	if !r.Valid {
-		t.Fatalf("%s to %s of %q: %s (%s)", from, to, input, r.Summary, r.Detail)
+		t.Fatalf("JSON to %s of %q: %s (%s)", to, input, r.Summary, r.Detail)
 	}
 
 	return r
@@ -110,14 +113,14 @@ func TestNumbersKeepEveryDigit(t *testing.T) {
 		}
 	}
 
-	yaml := converted(t, doc, DataJSON, DataYAML).Output
+	yaml := converted(t, doc, DataYAML).Output
 	for _, want := range []string{"id: 12345678901234567890\n", "price: 1.10\n", "zero: -0.0\n"} {
 		if !strings.Contains(yaml, want) {
 			t.Errorf("YAML lacks %q:\n%s", want, yaml)
 		}
 	}
 
-	csv := converted(t, `[{"id":12345678901234567890,"price":1.10,"zero":-0.0}]`, DataJSON, DataCSV)
+	csv := converted(t, `[{"id":12345678901234567890,"price":1.10,"zero":-0.0}]`, DataCSV)
 	if csv.Output != "id,price,zero\n12345678901234567890,1.10,-0.0" || csv.Formulas != 0 {
 		t.Errorf("CSV = %q, formulas %d", csv.Output, csv.Formulas)
 	}
@@ -142,8 +145,6 @@ func TestDataThatCannotBeConvertedFaithfullyIsRefused(t *testing.T) {
 		{"repeated key", `{"a":1,"a":2}`, DataJSON, DataYAML, "twice"},
 		{"half a surrogate", `{"a":"\ud800"}`, DataJSON, DataYAML, "surrogate"},
 		{"invalid UTF-8", "{\"a\":\"\xff\"}", DataJSON, DataYAML, "UTF-8"},
-		{"YAML anchors", "a: &x 1\nb: *x", DataYAML, DataJSON, "not available"},
-		{"YAML block scalar", "a: |\n  text", DataYAML, DataJSON, "not available"},
 		{"ragged CSV row", "a,b\n1,2,3", DataCSV, DataJSON, "3 values"},
 		{"repeated CSV column", "a,a\n1,2", DataCSV, DataJSON, "twice"},
 		{"unclosed CSV quote", "a,b\n\"1,2", DataCSV, DataJSON, "never closed"},
@@ -211,12 +212,12 @@ func TestTheOutputIsBounded(t *testing.T) {
 func TestCSVKeepsQuotesBreaksAndEmptyCells(t *testing.T) {
 	const doc = `[{"a":"x,y","b":"say \"hi\"","c":"line\r\nbreak"},{"a":" padded ","b":"","c":"z"}]`
 
-	csv := converted(t, doc, DataJSON, DataCSV).Output
+	csv := converted(t, doc, DataCSV).Output
 	if got := minified(t, csv, DataCSV); got != doc {
 		t.Errorf("round trip = %s", got)
 	}
 
-	one := converted(t, `[{"a":""},{"a":"x"},{"a":""}]`, DataJSON, DataCSV).Output
+	one := converted(t, `[{"a":""},{"a":"x"},{"a":""}]`, DataCSV).Output
 	if got := minified(t, one, DataCSV); got != `[{"a":""},{"a":"x"},{"a":""}]` {
 		t.Errorf("one column = %s from %q", got, one)
 	}
@@ -225,7 +226,7 @@ func TestCSVKeepsQuotesBreaksAndEmptyCells(t *testing.T) {
 		t.Errorf("BOM and trailing blank line = %s", got)
 	}
 
-	r := converted(t, `[{"a":null},{"b":{"c":1}}]`, DataJSON, DataCSV)
+	r := converted(t, `[{"a":null},{"b":{"c":1}}]`, DataCSV)
 	if len(r.Warnings) != 3 {
 		t.Errorf("warnings = %q", r.Warnings)
 	}
@@ -234,7 +235,7 @@ func TestCSVKeepsQuotesBreaksAndEmptyCells(t *testing.T) {
 func TestSpreadsheetFormulasAreReportedAndPrefixedOnlyOnRequest(t *testing.T) {
 	const doc = `[{"=h":"=1+1","plus":"+SUM(A1)","minus":"-2+3","at":"@x","tab":"\tx","num":"-5","dec":"+3.5"}]`
 
-	plain := converted(t, doc, DataJSON, DataCSV)
+	plain := converted(t, doc, DataCSV)
 	if plain.Formulas != 6 || strings.Contains(plain.Output, "'") {
 		t.Errorf("formulas = %d, output %q", plain.Formulas, plain.Output)
 	}
@@ -251,16 +252,25 @@ func TestXMLKeepsAttributesTextPrefixesAndWhitespace(t *testing.T) {
 	const doc = `{"a:root":{"@xmlns:a":"urn:x","@id":"7 \"q\"\n","item":[{"@k":"a","#text":"one"},"two"],` +
 		`"other":"x & <y>","space":"  keep\r\n  ","empty":""}}`
 
-	xml := converted(t, doc, DataJSON, DataXML).Output
+	xml := converted(t, doc, DataXML).Output
 	if got := minified(t, xml, DataXML); got != doc {
 		t.Errorf("round trip:\n%s\nfrom\n%s", got, xml)
 	}
 
-	if got := minified(t, `<?xml version="1.0"?><a><!-- c --><b><![CDATA[<x>]]></b></a>`, DataXML); got != `{"a":{"b":"<x>"}}` {
+	if got := minified(
+		t,
+		`<?xml version="1.0"?><a><!-- c --><b><![CDATA[<x>]]></b></a>`,
+		DataXML,
+	); got != `{"a":{"b":"<x>"}}` {
 		t.Errorf("got %s", got)
 	}
 
-	if r := converted(t, `{"a":{"n":1,"list":[]}}`, DataJSON, DataXML); len(r.Warnings) != 1 || !strings.Contains(r.Output, "<list/>") {
+	if r := converted(
+		t,
+		`{"a":{"n":1,"list":[]}}`,
+		DataXML,
+	); len(r.Warnings) != 1 ||
+		!strings.Contains(r.Output, "<list/>") {
 		t.Errorf("warnings = %q, output %q", r.Warnings, r.Output)
 	}
 }
@@ -268,7 +278,7 @@ func TestXMLKeepsAttributesTextPrefixesAndWhitespace(t *testing.T) {
 func TestYAMLQuotesWhatAReaderWouldTakeForSomethingElse(t *testing.T) {
 	got := converted(t,
 		`{"yes":"no","d":"2026-10-18","v":"1.0","t":"a: b # c","k k":["true",null,"x",{}],"c":"\u0085"}`,
-		DataJSON, DataYAML).Output
+		DataYAML).Output
 	want := `"yes": "no"
 d: "2026-10-18"
 v: "1.0"

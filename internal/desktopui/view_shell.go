@@ -3,6 +3,7 @@ package desktopui
 import (
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -35,8 +36,20 @@ func (a *App) shellView() {
 			s.Padding(20, 24),
 			s.Gap(14),
 		).Children(func() {
-			ui.DynamicOn(a.ActiveRoute.Get, func(route Route) {
-				switch route {
+			// The tool is part of the key: two generic screens share a route.
+			type screen struct {
+				route Route
+				tool  string
+			}
+
+			ui.DynamicOn(func() screen {
+				return screen{route: a.ActiveRoute.Get(), tool: a.ActiveTool.Get()}
+			}, func(current screen) {
+				switch current.route {
+				case RouteTool:
+					a.toolView(current.tool)
+				case RouteDev:
+					a.devView(current.tool)
 				case RouteImageConvert:
 					a.imageConvertView()
 				case RouteDataTool:
@@ -92,8 +105,12 @@ func (a *App) sidebarView() {
 			onSelect: func() { a.OpenTool("video-download") },
 		},
 		{
-			key: "dev", label: a.t("shell.nav_dev"), icon: iconCodeXML,
-			badge:    strconv.Itoa(CountToolsInGroups(a.catalog, catalog.GroupDeveloper, catalog.GroupBrazil, catalog.GroupLLM)),
+			key:   "dev",
+			label: a.t("shell.nav_dev"),
+			icon:  iconCodeXML,
+			badge: strconv.Itoa(
+				CountToolsInGroups(a.catalog, catalog.GroupDeveloper, catalog.GroupBrazil, catalog.GroupLLM),
+			),
 			onSelect: func() { a.OpenHome(catalog.GroupDeveloper, "dev") },
 		},
 		{
@@ -145,9 +162,14 @@ func (a *App) fullSidebarContent(toolNav, appNav []navItemSpec) {
 		s.Align(s.Center),
 	).Children(func() {
 		BrandMark(28, true)
-		ui.Button("").Label(a.t("shell.collapse_sidebar")).Tooltip(a.t("shell.collapse_sidebar")).Style(styleIconBtn).OnClick(a.ToggleCompactRail).Children(func() {
-			ui.Icon(iconPanelClose).Style(s.Width(16), s.Height(16))
-		})
+		ui.Button("").
+			Label(a.t("shell.collapse_sidebar")).
+			Tooltip(a.t("shell.collapse_sidebar")).
+			Style(styleIconBtn).
+			OnClick(a.ToggleCompactRail).
+			Children(func() {
+				ui.Icon(iconPanelClose).Style(s.Width(16), s.Height(16))
+			})
 	})
 
 	// Quick search button matching design/v1/shell.py.
@@ -250,7 +272,7 @@ func (a *App) fullSidebarContent(toolNav, appNav []navItemSpec) {
 						if n == "" {
 							return "U"
 						}
-						return strings.ToUpper(string([]rune(n)[0]))
+						return initial(n)
 					}).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
 				})
 
@@ -265,50 +287,67 @@ func (a *App) fullSidebarContent(toolNav, appNav []navItemSpec) {
 				})
 			})
 
-			ui.Button("").Label(a.t("shell.sign_out")).Tooltip(a.t("shell.sign_out")).Style(styleIconBtn).OnClick(a.SignOut).Children(func() {
-				ui.Icon(iconLogOut).Style(s.Width(16), s.Height(16))
-			})
+			ui.Button("").
+				Label(a.t("shell.sign_out")).
+				Tooltip(a.t("shell.sign_out")).
+				Style(styleIconBtn).
+				OnClick(a.SignOut).
+				Children(func() {
+					ui.Icon(iconLogOut).Style(s.Width(16), s.Height(16))
+				})
 		})
 	})
 }
 
 func (a *App) compactSidebarContent(toolNav, appNav []navItemSpec) {
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Padding(16, 8), s.Gap(8)).Children(func() {
-		BrandMark(30, false)
+	ui.Column().
+		Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Padding(16, 8), s.Gap(8)).
+		Children(func() {
+			BrandMark(30, false)
 
-		ui.Button("").Label(a.t("shell.expand_sidebar")).Tooltip(a.t("shell.expand_sidebar")).Style(styleIconBtn).OnClick(a.ToggleCompactRail).Children(func() {
-			ui.Icon(iconPanelOpen).Style(s.Width(18), s.Height(18))
-		})
+			ui.Button("").
+				Label(a.t("shell.expand_sidebar")).
+				Tooltip(a.t("shell.expand_sidebar")).
+				Style(styleIconBtn).
+				OnClick(a.ToggleCompactRail).
+				Children(func() {
+					ui.Icon(iconPanelOpen).Style(s.Width(18), s.Height(18))
+				})
 
-		ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
-			ui.Column().Style(s.Align(s.Center), s.Gap(4)).Children(func() {
-				a.compactNavItem(navItemSpec{
-					key: "home", label: a.t("shell.home"), icon: iconHouse,
-					onSelect: func() { a.OpenHome("", "home") },
+			ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
+				ui.Column().Style(s.Align(s.Center), s.Gap(4)).Children(func() {
+					a.compactNavItem(navItemSpec{
+						key: "home", label: a.t("shell.home"), icon: iconHouse,
+						onSelect: func() { a.OpenHome("", "home") },
+					})
+					for _, item := range toolNav {
+						a.compactNavItem(item)
+					}
+					ui.Box().Style(s.Width(36), s.Padding(6, 0)).Children(func() {
+						ui.Divider().Style(s.Background(colorLine))
+					})
+					for _, item := range appNav {
+						a.compactNavItem(item)
+					}
 				})
-				for _, item := range toolNav {
-					a.compactNavItem(item)
-				}
-				ui.Box().Style(s.Width(36), s.Padding(6, 0)).Children(func() {
-					ui.Divider().Style(s.Background(colorLine))
-				})
-				for _, item := range appNav {
-					a.compactNavItem(item)
-				}
 			})
-		})
 
-		ui.Button("").Label(a.t("auth.toggle_theme")).Tooltip(a.t("shell.theme_switch_tooltip")).Style(styleIconBtnBordered).OnClick(a.ToggleTheme).Children(func() {
-			ui.Icon(func() *ui.SVG {
-				if a.Dark.Get() {
-					return iconSun
-				}
-				return iconMoon
-			}).Style(s.Width(18), s.Height(18))
-		})
+			ui.Button("").
+				Label(a.t("auth.toggle_theme")).
+				Tooltip(a.t("shell.theme_switch_tooltip")).
+				Style(styleIconBtnBordered).
+				OnClick(a.ToggleTheme).
+				Children(func() {
+					ui.Icon(func() *ui.SVG {
+						if a.Dark.Get() {
+							return iconSun
+						}
+						return iconMoon
+					}).Style(s.Width(18), s.Height(18))
+				})
 
-		ui.Text(a.Version()).Style(styleMono, s.FontSize(11), s.TextColor(colorDim), s.SingleLine(true))
-	})
+			ui.Text(a.Version()).Style(styleMono, s.FontSize(11), s.TextColor(colorDim), s.SingleLine(true))
+		})
 }
 
 func (a *App) sidebarNavItem(item navItemSpec) {
@@ -446,14 +485,19 @@ func (a *App) pageHeader(crumb, title, subtitle string, extraActions func()) {
 			if extraActions != nil {
 				extraActions()
 			}
-			ui.Button("").Label(a.t("shell.toggle_fullscreen")).Tooltip(a.t("shell.toggle_fullscreen_tooltip")).Style(styleIconBtnBordered).OnClick(a.ToggleFullScreen).Children(func() {
-				ui.Icon(func() *ui.SVG {
-					if a.Rail.Get() || a.FullScreen.Get() {
-						return iconMinimize
-					}
-					return iconMaximize
-				}).Style(s.Width(16), s.Height(16))
-			})
+			ui.Button("").
+				Label(a.t("shell.toggle_fullscreen")).
+				Tooltip(a.t("shell.toggle_fullscreen_tooltip")).
+				Style(styleIconBtnBordered).
+				OnClick(a.ToggleFullScreen).
+				Children(func() {
+					ui.Icon(func() *ui.SVG {
+						if a.Rail.Get() || a.FullScreen.Get() {
+							return iconMinimize
+						}
+						return iconMaximize
+					}).Style(s.Width(16), s.Height(16))
+				})
 		})
 	})
 }
@@ -498,4 +542,11 @@ func (a *App) comingSoonView() {
 			})
 		})
 	})
+}
+
+// initial is the first letter of a name, in capitals.
+func initial(name string) string {
+	first, _ := utf8.DecodeRuneInString(name)
+
+	return strings.ToUpper(string(first))
 }

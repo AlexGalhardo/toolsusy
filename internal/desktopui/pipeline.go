@@ -45,12 +45,11 @@ const (
 	toolVideoCompress = "video-compress"
 )
 
-// toolEngines are the programs each native screen's tool runs.
-var toolEngines = map[string][]string{
-	toolImageConvert:  {"vips", "vipsheader"},
-	toolPDFMerge:      {"qpdf"},
-	toolVideoCompress: {"ffmpeg", "ffprobe"},
-}
+// screenError is a sentence written for the person, shown on the screen as it
+// is.
+type screenError string
+
+func (e screenError) Error() string { return string(e) }
 
 // ErrEngineMissing means this computer lacks a program the tool runs.
 var ErrEngineMissing = errors.New("desktopui: the engine of this tool is not installed")
@@ -63,6 +62,8 @@ type pipeline struct {
 	ingest  *ingest.Ingester
 	// stubbed names the tools a test stands in for.
 	stubbed map[string]bool
+	// has reports whether this computer can run an engine.
+	has func(engine string) bool
 
 	stopWorker context.CancelFunc
 	workerDone chan struct{}
@@ -92,7 +93,18 @@ func startPipeline(b *Backend, app *vukem.App, conv *services.Conversions, stubb
 	}
 
 	ctx, stop := context.WithCancel(context.Background())
-	p := &pipeline{backend: b, conv: conv, ingest: in, stubbed: stubbed, stopWorker: stop, workerDone: make(chan struct{})}
+	p := &pipeline{
+		backend:    b,
+		conv:       conv,
+		ingest:     in,
+		stubbed:    stubbed,
+		stopWorker: stop,
+		workerDone: make(chan struct{}),
+	}
+	p.has = p.hasEngine
+
+	// A run cut short by a crash never got to forget its passwords.
+	p.forgetSecrets(ctx, "")
 
 	go func() {
 		defer close(p.workerDone)
@@ -133,17 +145,91 @@ func (p *pipeline) tool(name string) (jobs.Tool, bool) {
 		return nil, false
 	}
 
-	if p.stubbed[name] {
-		return tool, true
-	}
-
-	for _, engine := range toolEngines[name] {
-		if !p.conv.Engines().Has(engine) {
-			return nil, false
-		}
+	if len(p.missing(name)) > 0 {
+		return nil, false
 	}
 
 	return tool, true
+}
+
+// hasEngine reports whether the engine was found, and for libvips and FFmpeg
+// whether it also passed the probe at boot.
+func (p *pipeline) hasEngine(name string) bool {
+	if !p.conv.Engines().Has(name) {
+		return false
+	}
+
+	switch name {
+	case engineVips, engineVipsHeader, engineFFmpeg, engineFFprobe:
+		return p.conv.Media().Engines.Has(name)
+	}
+
+	return true
+}
+
+// missing lists the engines a tool needs that this computer cannot run.
+func (p *pipeline) missing(name string) []string {
+	if p.stubbed[name] {
+		return nil
+	}
+
+	var out []string
+
+	for _, engine := range enginesOf(name) {
+		if !p.has(engine) {
+			out = append(out, engine)
+		}
+	}
+
+	return out
+}
+
+// reads reports whether the tool takes files of this kind. A tool that states
+// no types takes every one the intake stores, and so does a tool that is not
+// registered for want of an engine: its screen says so and does not start.
+func (p *pipeline) reads(name string, kind detect.Kind) bool {
+	accepter, ok := p.accepter(name)
+
+	return !ok || slices.Contains(accepter.Accepted(), kind.MIME)
+}
+
+func (p *pipeline) accepter(name string) (jobs.Accepter, bool) {
+	tool, ok := p.conv.Pipeline().Tool(name)
+	if !ok {
+		return nil, false
+	}
+
+	accepter, ok := tool.(jobs.Accepter)
+
+	return accepter, ok
+}
+
+// extensionAliases are the other spellings the file dialog has to offer.
+var extensionAliases = map[string]string{".jpg": "jpeg", ".tiff": "tif", ".p12": "pfx"}
+
+// extensions are the dialog's filter for a tool, empty for any file.
+func (p *pipeline) extensions(name string) []string {
+	accepter, ok := p.accepter(name)
+	if !ok {
+		return nil
+	}
+
+	var out []string
+
+	for _, mime := range accepter.Accepted() {
+		kind, ok := detect.KindOf(mime)
+		if !ok || kind.Extension == "" {
+			continue
+		}
+
+		for _, ext := range []string{strings.TrimPrefix(kind.Extension, "."), extensionAliases[kind.Extension]} {
+			if ext != "" && !slices.Contains(out, ext) {
+				out = append(out, ext)
+			}
+		}
+	}
+
+	return out
 }
 
 // savedFile is one result written to the output folder.
@@ -162,6 +248,8 @@ type request struct {
 	// baseName names the results; empty keeps the name the tool gave each one.
 	baseName string
 	progress func(percent int)
+	// secret says the options hold a password, to be forgotten after the run.
+	secret bool
 }
 
 // run stores the inputs, submits one conversion, waits for it and writes its
@@ -222,6 +310,10 @@ func (p *pipeline) run(ctx context.Context, r request) ([]savedFile, error) {
 		return nil, userError(err)
 	}
 
+	if r.secret {
+		defer p.forgetSecrets(context.WithoutCancel(ctx), conversion.ID)
+	}
+
 	if err := p.wait(ctx, userID, conversion.ID, r.progress); err != nil {
 		return nil, err
 	}
@@ -234,6 +326,49 @@ func (p *pipeline) run(ctx context.Context, r request) ([]savedFile, error) {
 	stored = append(stored, outputs...)
 
 	return p.save(ctx, outputs, r)
+}
+
+// forgetSecrets blanks the options of the ended conversions of the tools that
+// take a password: the row is kept for a day or more, and on this computer the
+// database is a plain file. An empty id means every ended conversion.
+func (p *pipeline) forgetSecrets(ctx context.Context, id string) {
+	var names []string
+
+	for name, spec := range toolSpecs {
+		if slices.ContainsFunc(optionFields(spec), func(f optionField) bool { return f.kind == fieldSecret }) {
+			names = append(names, name)
+		}
+	}
+
+	slices.Sort(names)
+
+	args := []any{"{}"}
+	marks := make([]string, len(names))
+
+	for i, name := range names {
+		args = append(args, name)
+		marks[i] = p.backend.placeholder(len(args))
+	}
+
+	query := "UPDATE conversions SET options = " + p.backend.placeholder(1) +
+		" WHERE tool IN (" + strings.Join(marks, ", ") + ")"
+
+	if id == "" {
+		for _, status := range []jobs.Status{jobs.Finished, jobs.Errored, jobs.Cancelled} {
+			args = append(args, string(status))
+		}
+
+		n := len(args)
+		query += " AND status IN (" + p.backend.placeholder(n-2) + ", " + p.backend.placeholder(n-1) + ", " +
+			p.backend.placeholder(n) + ")"
+	} else {
+		args = append(args, id)
+		query += " AND id = " + p.backend.placeholder(len(args))
+	}
+
+	if _, err := p.backend.accounts.DB.ExecContext(ctx, query, args...); err != nil {
+		slog.WarnContext(ctx, "desktopui: a password was left in the conversion history", "err", err)
+	}
 }
 
 // accept stores one local file the way an upload is stored: size cap, account
@@ -260,14 +395,7 @@ func (p *pipeline) wait(ctx context.Context, userID, id string, progress func(in
 	for {
 		select {
 		case <-ctx.Done():
-			cancel, done := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-			defer done()
-
-			if _, err := p.conv.Store().Cancel(cancel, userID, id); err != nil {
-				return errors.Join(ctx.Err(), err)
-			}
-
-			return ctx.Err()
+			return errors.Join(ctx.Err(), p.cancelConversion(context.WithoutCancel(ctx), userID, id))
 		case <-ticker.C:
 		}
 
@@ -291,12 +419,22 @@ func (p *pipeline) wait(ctx context.Context, userID, id string, progress func(in
 	}
 }
 
+func (p *pipeline) cancelConversion(ctx context.Context, userID, id string) error {
+	ctx, done := context.WithTimeout(ctx, 5*time.Second)
+	defer done()
+
+	_, err := p.conv.Store().Cancel(ctx, userID, id)
+
+	return err
+}
+
 func outcomeError(c models.Conversion) error {
 	switch jobs.Status(c.Status) {
 	case jobs.Finished:
 		return nil
 	case jobs.Cancelled:
 		return context.Canceled
+	case jobs.Pending, jobs.Running, jobs.Errored:
 	}
 
 	if c.ErrorMessage != nil && *c.ErrorMessage != "" {
@@ -318,14 +456,14 @@ func (p *pipeline) save(ctx context.Context, outputs []models.File, r request) (
 		return nil, errors.New("desktopui: the conversion produced no file")
 	}
 
-	if err := os.MkdirAll(r.outputDir, 0o755); err != nil {
+	if err := os.MkdirAll(r.outputDir, 0o750); err != nil {
 		return nil, fmt.Errorf("desktopui: create the output folder: %w", err)
 	}
 
 	out := make([]savedFile, 0, len(outputs))
 
-	for _, file := range outputs {
-		saved, err := p.saveOne(ctx, file, r)
+	for i := range outputs {
+		saved, err := p.saveOne(ctx, outputs[i], r)
 		if err != nil {
 			return out, err
 		}
@@ -364,19 +502,22 @@ func (p *pipeline) saveOne(ctx context.Context, file models.File, r request) (sa
 }
 
 func (p *pipeline) discard(ctx context.Context, stored []models.File) {
-	for _, f := range stored {
-		if err := p.conv.Files().Delete(ctx, f); err != nil {
+	for i := range stored {
+		if err := p.conv.Files().Delete(ctx, stored[i]); err != nil {
 			// The file expires and the next start sweeps it.
-			slog.WarnContext(ctx, "desktopui: a stored copy was not removed", "file", f.ID, "err", err)
+			slog.WarnContext(ctx, "desktopui: a stored copy was not removed", "file", stored[i].ID, "err", err)
 		}
 	}
 }
 
 // userError keeps the sentence written for the person who asked.
 func userError(err error) error {
-	var conversion *jobs.ConversionError
-	if errors.As(err, &conversion) {
+	if _, ok := errors.AsType[*jobs.ConversionError](err); ok {
 		return errors.New(jobs.MessageOf(err))
+	}
+
+	if message := formatAuthError(err); message != err.Error() {
+		return errors.New(message)
 	}
 
 	return err
@@ -399,27 +540,27 @@ func encodeOptions(options any) (json.RawMessage, error) {
 func statFile(path string) (int64, string, detect.Kind, error) {
 	info, err := os.Stat(path)
 	if err != nil {
-		return 0, "", detect.Kind{}, fmt.Errorf("Cannot read file: %w", err)
+		return 0, "", detect.Kind{}, fmt.Errorf("%w: %w", screenError("Cannot read file"), err)
 	}
 
 	if info.IsDir() {
-		return 0, "", detect.Kind{}, errors.New("That path is a folder, not a file.")
+		return 0, "", detect.Kind{}, screenError("That path is a folder, not a file.")
 	}
 
 	if info.Size() == 0 {
-		return 0, "", detect.Kind{}, errors.New("That file is empty.")
+		return 0, "", detect.Kind{}, screenError("That file is empty.")
 	}
 
 	f, err := os.Open(path)
 	if err != nil {
-		return 0, "", detect.Kind{}, fmt.Errorf("Cannot open file: %w", err)
+		return 0, "", detect.Kind{}, fmt.Errorf("%w: %w", screenError("Cannot open file"), err)
 	}
 
 	defer func() { _ = f.Close() }()
 
 	kind, err := detect.Of(f)
 	if err != nil {
-		return 0, "", detect.Kind{}, errors.New("Unrecognised file type.")
+		return 0, "", detect.Kind{}, screenError("Unrecognised file type.")
 	}
 
 	return info.Size(), filepath.Base(path), kind, nil
@@ -481,7 +622,9 @@ func (p pipelineImages) ProbeFile(ctx context.Context, path string) (ImageFileIn
 
 	format, ok := vipsimage.FormatOf(kind.MIME)
 	if !ok || !p.accepts(toolImageConvert, kind) {
-		return ImageFileInfo{}, fmt.Errorf("That file is %s, which Image Convert cannot read.", kind.Label)
+		return ImageFileInfo{}, screenError(
+			fmt.Sprintf("That file is %s, which Image Convert cannot read.", kind.Label),
+		)
 	}
 
 	info := ImageFileInfo{
@@ -491,7 +634,7 @@ func (p pipelineImages) ProbeFile(ctx context.Context, path string) (ImageFileIn
 
 	f, err := os.Open(path)
 	if err != nil {
-		return ImageFileInfo{}, fmt.Errorf("Cannot open file: %w", err)
+		return ImageFileInfo{}, fmt.Errorf("%w: %w", screenError("Cannot open file"), err)
 	}
 
 	defer func() { _ = f.Close() }()
@@ -560,7 +703,9 @@ func (p pipelineMedia) ProbeMedia(ctx context.Context, path string) (MediaFileIn
 
 	video := strings.HasPrefix(kind.MIME, "video/")
 	if (!video && !strings.HasPrefix(kind.MIME, "audio/")) || !p.accepts(toolVideoCompress, kind) {
-		return MediaFileInfo{}, fmt.Errorf("That file is %s, which Video & Audio Compress cannot read.", kind.Label)
+		return MediaFileInfo{}, screenError(
+			fmt.Sprintf("That file is %s, which Video & Audio Compress cannot read.", kind.Label),
+		)
 	}
 
 	info := MediaFileInfo{
@@ -689,11 +834,11 @@ func (p pipelinePDFs) ProbePDF(ctx context.Context, path string) (PDFFileInfo, e
 	}
 
 	if kind.MIME != "application/pdf" {
-		return PDFFileInfo{}, fmt.Errorf("That file is %s, not a PDF document.", kind.Label)
+		return PDFFileInfo{}, screenError(fmt.Sprintf("That file is %s, not a PDF document.", kind.Label))
 	}
 
 	if err := pdf.ValidateHeader(path); err != nil {
-		return PDFFileInfo{}, errors.New("That file does not have a valid %PDF- header.")
+		return PDFFileInfo{}, screenError("That file does not have a valid %PDF- header.")
 	}
 
 	info := PDFFileInfo{Path: path, Name: name, SizeBytes: size}
@@ -701,7 +846,7 @@ func (p pipelinePDFs) ProbePDF(ctx context.Context, path string) (PDFFileInfo, e
 	pages, err := p.pageCount(ctx, path)
 	switch {
 	case errors.Is(err, pdf.ErrEncrypted):
-		return PDFFileInfo{}, errors.New("This PDF is password protected. Unlock it before merging.")
+		return PDFFileInfo{}, screenError("This PDF is password protected. Unlock it before merging.")
 	case err != nil:
 		slog.DebugContext(ctx, "desktopui: no page count", "file", name, "err", err)
 	default:
@@ -712,6 +857,13 @@ func (p pipelinePDFs) ProbePDF(ctx context.Context, path string) (PDFFileInfo, e
 }
 
 func (p *pipeline) pageCount(ctx context.Context, path string) (int, error) {
+	// A trailer that declares encryption is refused whichever engine is
+	// installed: qpdf reads a dangling /Encrypt reference as no encryption.
+	goPages, goErr := CountPDFPages(path)
+	if errors.Is(goErr, pdf.ErrEncrypted) {
+		return 0, goErr
+	}
+
 	if qpdfPath, ok := p.conv.Engines().Path("qpdf"); ok {
 		dir, staged, remove, err := p.scratch(path, "probe.pdf")
 		if err != nil {
@@ -722,7 +874,7 @@ func (p *pipeline) pageCount(ctx context.Context, path string) (int, error) {
 		return countPDFPagesQPDF(ctx, p.conv.Engines(), p.conv.Runner(), qpdfPath, dir, staged)
 	}
 
-	return CountPDFPages(path)
+	return goPages, goErr
 }
 
 func countPDFPagesQPDF(

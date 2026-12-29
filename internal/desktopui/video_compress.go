@@ -202,10 +202,7 @@ func CompressMediaBatch(
 }
 
 func formatDurationShort(d time.Duration) string {
-	secs := int(d.Round(time.Second).Seconds())
-	if secs < 0 {
-		secs = 0
-	}
+	secs := max(int(d.Round(time.Second).Seconds()), 0)
 	h := secs / 3600
 	m := (secs % 3600) / 60
 	s := secs % 60

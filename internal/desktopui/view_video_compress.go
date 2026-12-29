@@ -75,7 +75,8 @@ func (a *App) videoFilesPanel() {
 					s.BorderColor(colorDanger),
 				).Role(ui.RoleAlert).Children(func() {
 					ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Grow(1), s.MinWidth(0)).Children(func() {
-						ui.Icon(iconCircleAlert).Style(s.Width(15), s.Height(15), s.TextColor(colorDanger), s.NoShrink(true))
+						ui.Icon(iconCircleAlert).
+							Style(s.Width(15), s.Height(15), s.TextColor(colorDanger), s.NoShrink(true))
 						ui.Text(a.VideoError).Style(s.FontSize(12), s.TextColor(colorDanger))
 					})
 					ui.Button("").Label(a.t("video.dismiss_error")).Style(styleIconBtn, s.Padding(3)).OnClick(func() {
@@ -176,6 +177,7 @@ func (a *App) videoListZone(status BatchStatus) {
 				ui.Icon(iconCircleCheck).Style(s.Width(18), s.Height(18), s.TextColor(colorOk), s.NoShrink(true))
 			case BatchError:
 				ui.Icon(iconCircleAlert).Style(s.Width(18), s.Height(18), s.TextColor(colorDanger), s.NoShrink(true))
+			case BatchEmpty, BatchFiles, BatchRunning:
 			}
 
 			ui.Text(func() string {
@@ -187,6 +189,7 @@ func (a *App) videoListZone(status BatchStatus) {
 					if sum := a.VideoSummary.Get(); sum != "" {
 						return sum
 					}
+				case BatchEmpty, BatchFiles:
 				}
 				if len(files) == 1 {
 					return a.t("video.one_file")
@@ -199,7 +202,8 @@ func (a *App) videoListZone(status BatchStatus) {
 				switch status {
 				case BatchRunning:
 					done := 0
-					for _, f := range files {
+					for i := range files {
+						f := files[i]
 						if f.Status == FileDone || f.Status == FileFailed {
 							done++
 						}
@@ -209,7 +213,8 @@ func (a *App) videoListZone(status BatchStatus) {
 					return a.VideoDetail.Get()
 				default:
 					var total int64
-					for _, f := range files {
+					for i := range files {
+						f := files[i]
 						total += f.Info.SizeBytes
 					}
 					return FormatBytes(total)
@@ -231,7 +236,8 @@ func (a *App) videoListZone(status BatchStatus) {
 		ui.Dynamic(func() {
 			files := a.VideoFiles.Get()
 			ui.Column().Style(s.Width(s.Fill), s.Padding(8, 12), s.Gap(6)).Children(func() {
-				for _, item := range files {
+				for i := range files {
+					item := files[i]
 					a.videoFileRow(item, status)
 				}
 			})
@@ -286,12 +292,14 @@ func (a *App) videoFileRow(item QueuedMedia, batchStatus BatchStatus) {
 				if q.Status == FileDone && q.OutputName != "" {
 					shown = q.OutputName
 				}
-				ui.Text(shown).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText), s.SingleLine(true))
-				if failed {
+				ui.Text(shown).
+					Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText), s.SingleLine(true))
+				switch {
+				case failed:
 					ui.Text(q.ErrorText).Style(s.FontSize(12), s.TextColor(colorDanger))
-				} else if q.Status == FileDone && !q.Smaller {
+				case q.Status == FileDone && !q.Smaller:
 					ui.Text(a.t("video.already_optimal")).Style(s.FontSize(12), s.TextColor(colorWarn))
-				} else {
+				default:
 					ui.Text(q.Info.MediaSummary()).Style(s.FontSize(12), s.TextColor(colorMuted), s.SingleLine(true))
 				}
 			})
@@ -315,7 +323,8 @@ func (a *App) videoFileRow(item QueuedMedia, batchStatus BatchStatus) {
 			case FileRunning:
 				StateTag(a.t("video.compressing"), ToneAccent, iconRefresh)
 			case FileDone:
-				ui.Text(FormatBytes(q.BytesOut)).Style(styleMono, s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorText))
+				ui.Text(FormatBytes(q.BytesOut)).
+					Style(styleMono, s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorText))
 				if q.Smaller && q.SavedPct > 0 {
 					StateTag(a.t("common.pct_smaller", q.SavedPct), ToneOk, iconArrowDown)
 				} else {
@@ -440,7 +449,9 @@ func (a *App) videoRunBar() {
 
 		ui.Show(func() bool { return a.VideoStatus.Get() == BatchRunning }, func() {
 			ui.Row().Style(s.Gap(10), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				ui.ProgressBar(a.VideoProgress).Label(a.t("video.progress_label")).Style(s.Width(160), s.Height(6), s.Radius(3))
+				ui.ProgressBar(a.VideoProgress).
+					Label(a.t("video.progress_label")).
+					Style(s.Width(160), s.Height(6), s.Radius(3))
 				ui.Text(func() string {
 					return fmt.Sprintf("%.0f%%", a.VideoProgress.Get()*100)
 				}).Style(styleMono, s.FontSize(12), s.TextColor(colorText))

@@ -1,5 +1,10 @@
 package main
 
+import (
+	"os/exec"
+	"path/filepath"
+)
+
 type scenario struct {
 	name string
 	run  func(*robot) error
@@ -37,6 +42,121 @@ var scenarios = []scenario{
 			r.seeStep("Search tools"),
 		)
 	}},
+	{"image", func(r *robot) error {
+		return steps(
+			// An image tool that needs no engine runs from end to end.
+			r.pressStep("Images"),
+			r.pressStep("Pixel art to SVG"),
+			r.seeStep("Drop a file here"),
+			r.captureStep("05-tool-empty"),
+			r.addStep("sprite.png"),
+			r.seeStep("sprite.png"),
+			r.captureStep("06-tool-files"),
+			r.pressStep("Start"),
+			r.seeStep("Results"),
+			r.captureStep("07-tool-finished"),
+			// And one that needs libvips says whether it is there.
+			r.pressStep("Images"),
+			r.pressStep("Compress an image"),
+			r.seeStep("Start"),
+			r.captureStep("08-image-compress"),
+			r.pressStep("Images"),
+			r.pressStep("Convert an image"),
+			r.captureStep("09-image-convert"),
+		)
+	}},
+	{"pdf", func(r *robot) error {
+		open := []func() error{r.pressStep("PDF tools"), r.pressStep("Merge PDFs")}
+		if _, err := exec.LookPath("qpdf"); err != nil {
+			return steps(append(open, r.seeStep("Engine missing"), r.captureStep("10-pdf-engine-missing"))...)
+		}
+
+		return steps(append(open,
+			r.fillStep("PDF file path", filepath.Join(r.dir, "cover.pdf")),
+			r.pressStep("Add PDF path"),
+			r.seeStep("cover.pdf"),
+			r.fillStep("Add PDF path", filepath.Join(r.dir, "annex.pdf")),
+			r.pressStep("Add PDF path"),
+			r.seeStep("annex.pdf"),
+			r.captureStep("10-pdf-merge-files"),
+			r.pressStep("Merge PDFs"),
+			r.seeStep("Merged into one PDF"),
+			r.captureStep("11-pdf-merge-finished"),
+			r.pressStep("PDF tools"),
+			r.pressStep("Rotate a PDF"),
+			r.addStep("cover.pdf"),
+			r.pressStep("Start"),
+			r.seeStep("Results"),
+			r.captureStep("12-pdf-rotate-finished"),
+			r.pressStep("PDF tools"),
+			r.pressStep("Protect a PDF"),
+			r.captureStep("13-pdf-protect"),
+		)...)
+	}},
+	{"data", func(r *robot) error {
+		return steps(
+			r.pressStep("Developer tools"),
+			r.pressStep("Format and validate JSON"),
+			r.writeStep("Data input", `{"tool":"transylo","offline":true}`),
+			r.seeStep("Valid JSON"),
+			r.captureStep("14-data-valid"),
+			r.writeStep("Data input", "{\n  \"broken\": true,\n}"),
+			r.captureStep("15-data-invalid"),
+		)
+	}},
+	{"developer", func(r *robot) error {
+		return steps(
+			r.pressStep("Developer tools"),
+			r.pressStep("Hash and HMAC"),
+			r.fillStep("Text", "transylo"),
+			r.seeStep("Copy SHA-256"),
+			r.captureStep("16-hash"),
+			r.pressStep("Developer tools"),
+			r.pressStep("Diff JSON and text"),
+			r.fillStep("Right", "one\ntwo\n3"),
+			r.seeStep("Lines added: 1, removed: 1"),
+			r.captureStep("17-diff"),
+			r.pressStep("Developer tools"),
+			r.pressStep("Strong password generator"),
+			r.pressStep("Generate another"),
+			r.captureStep("18-password"),
+		)
+	}},
+	{"brazil-and-llm", func(r *robot) error {
+		// The lookups are left out: the robot does not depend on the internet.
+		return steps(
+			r.pressStep("Developer tools"),
+			r.pressStep("Brazil"),
+			r.pressStep("CPF and CNPJ"),
+			r.pressStep("Generate a pair"),
+			r.fillStep("Check a CPF", "529.982.247-25"),
+			r.seeStep("The check digits are correct."),
+			r.captureStep("19-cpf-cnpj"),
+			r.pressStep("Developer tools"),
+			r.pressStep("LLM & agents"),
+			r.pressStep("Estimate LLM cost"),
+			r.seeStep("$45.00"),
+			r.captureStep("20-llm-cost"),
+		)
+	}},
+	{"history", func(r *robot) error {
+		return steps(
+			r.pressStep("Queue & history"),
+			r.seeStep("sprite.png"),
+			r.captureStep("21-history"),
+			r.pressStep("Light theme"),
+			r.pressStep("Images"),
+			r.pressStep("Pixel art to SVG"),
+			r.captureStep("22-tool-light"),
+			r.pressStep("Developer tools"),
+			r.pressStep("Diff JSON and text"),
+			r.seeStep("Lines added: 2, removed: 1"),
+			r.captureStep("23-diff-light"),
+			r.pressStep("Home"),
+			r.captureStep("24-home-drop-card"),
+			r.pressStep("Dark theme"),
+		)
+	}},
 }
 
 // steps runs each step until one fails.
@@ -57,6 +177,17 @@ func (r *robot) fillStep(label, text string) func() error {
 func (r *robot) pressStep(label string) func() error { return func() error { return r.press(label) } }
 
 func (r *robot) seeStep(label string) func() error { return func() error { return r.see(label) } }
+
+// addStep adds one of the seed files to the generic tool screen.
+func (r *robot) addStep(name string) func() error {
+	return func() error {
+		return steps(r.fillStep("File path", filepath.Join(r.dir, name)), r.pressStep("Add path"))
+	}
+}
+
+func (r *robot) writeStep(label, text string) func() error {
+	return func() error { return r.write(label, text) }
+}
 
 func (r *robot) captureStep(name string) func() error { return func() error { return r.capture(name) } }
 

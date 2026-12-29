@@ -19,7 +19,7 @@ var embeddedFontsFS embed.FS
 var (
 	fontsOnce  sync.Once
 	fontsCount int
-	fontsErr   error
+	errFonts   error
 )
 
 // RegisterFonts loads any TrueType/OpenType font files bundled in
@@ -28,10 +28,10 @@ var (
 // the platform font stack configured in theme.go and components.go.
 func RegisterFonts() (int, error) {
 	fontsOnce.Do(func() {
-		fontsCount, fontsErr = registerFontsFromFS(embeddedFontsFS, ui.RegisterFont)
+		fontsCount, errFonts = registerFontsFromFS(embeddedFontsFS, ui.RegisterFont)
 	})
 
-	return fontsCount, fontsErr
+	return fontsCount, errFonts
 }
 
 func registerFontsFromFS(fsys fs.FS, register func(data []byte, family string) error) (int, error) {

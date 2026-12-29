@@ -10,7 +10,10 @@ func TestLoadChangelogWorksFromAnyWorkingDirectory(t *testing.T) {
 
 	releases := LoadChangelog()
 	if len(releases) < 6 {
-		t.Fatalf("LoadChangelog() returned %d releases from temp working dir, want 6 real releases from embedded CHANGELOG.md", len(releases))
+		t.Fatalf(
+			"LoadChangelog() returned %d releases from temp working dir, want 6 real releases from embedded CHANGELOG.md",
+			len(releases),
+		)
 	}
 
 	if releases[0].Version == "" || len(releases[0].Notes) == 0 {

@@ -91,11 +91,11 @@ func TestCountPDFPagesIncrementalUpdate(t *testing.T) {
 	}
 
 	// Find the base startxref offset so our incremental revision chains /Prev cleanly.
-	idx := bytes.LastIndex(raw, []byte("startxref"))
-	if idx < 0 {
+	_, after, found := bytes.CutLast(raw, []byte("startxref"))
+	if !found {
 		t.Fatal("base pdf missing startxref")
 	}
-	lex := &pdfLexer{b: raw[idx+len("startxref"):]}
+	lex := &pdfLexer{b: after}
 	prevXRef, ok := lex.readInt()
 	if !ok {
 		t.Fatal("could not parse base startxref offset")
@@ -245,9 +245,11 @@ func TestCountPDFPagesCrossRefStreamAndCompressedObjectStream(t *testing.T) {
 	_, _ = zw2.Write(predicted.Bytes())
 	_ = zw2.Close()
 
-	fmt.Fprintf(&buf,
+	fmt.Fprintf(
+		&buf,
 		"4 0 obj\n<< /Type /XRef /Size 5 /Root 1 0 R /W [1 4 1] /Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 6 >> /Length %d >>\nstream\n",
-		xrefZ.Len())
+		xrefZ.Len(),
+	)
 	buf.Write(xrefZ.Bytes())
 	buf.WriteString("\nendstream\nendobj\n")
 	fmt.Fprintf(&buf, "startxref\n%d\n%%%%EOF\n", off4)
@@ -272,7 +274,10 @@ func TestCountPDFPagesRejectsEncryptedCorruptAndNonPDF(t *testing.T) {
 	// 1. Encrypted PDF (trailer contains /Encrypt) must fail with pdf.ErrEncrypted.
 	encPDF := "%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Count 3 /Kids [] >>\nendobj\n"
 	xrefOff := len(encPDF)
-	encPDF += fmt.Sprintf("xref\n0 3\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \ntrailer\n<< /Size 3 /Root 1 0 R /Encrypt 9 0 R >>\nstartxref\n%d\n%%%%EOF\n", xrefOff)
+	encPDF += fmt.Sprintf(
+		"xref\n0 3\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \ntrailer\n<< /Size 3 /Root 1 0 R /Encrypt 9 0 R >>\nstartxref\n%d\n%%%%EOF\n",
+		xrefOff,
+	)
 	encPath := filepath.Join(dir, "encrypted.pdf")
 	if err := os.WriteFile(encPath, []byte(encPDF), 0o600); err != nil {
 		t.Fatal(err)
@@ -315,8 +320,13 @@ func buildCustomTrailerPDF(count int) []byte {
 	off2 := buf.Len()
 	fmt.Fprintf(&buf, "2 0 obj\n<< /Type /Pages /Count %d /Kids [] >>\nendobj\n", count)
 	xrefOff := buf.Len()
-	fmt.Fprintf(&buf, "xref\n0 3\n0000000000 65535 f \n%010d 00000 n \n%010d 00000 n \ntrailer\n<< /Size 3 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n",
-		off1, off2, xrefOff)
+	fmt.Fprintf(
+		&buf,
+		"xref\n0 3\n0000000000 65535 f \n%010d 00000 n \n%010d 00000 n \ntrailer\n<< /Size 3 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n",
+		off1,
+		off2,
+		xrefOff,
+	)
 	return buf.Bytes()
 }
 
@@ -368,7 +378,47 @@ func TestCountPDFPagesQPDFRunnerPath(t *testing.T) {
 	}
 
 	encRunner := &stubQPDFRunner{encrypted: true}
-	if _, err := countPDFPagesQPDF(t.Context(), stubQPDFRegistry{}, encRunner, "/usr/bin/qpdf", t.TempDir(), "probe.pdf"); !errors.Is(err, pdf.ErrEncrypted) {
+	if _, err := countPDFPagesQPDF(
+		t.Context(),
+		stubQPDFRegistry{},
+		encRunner,
+		"/usr/bin/qpdf",
+		t.TempDir(),
+		"probe.pdf",
+	); !errors.Is(
+		err,
+		pdf.ErrEncrypted,
+	) {
 		t.Errorf("encrypted qpdf err = %v, want pdf.ErrEncrypted", err)
+	}
+}
+
+// The Average and Paeth filters are undone in byte arithmetic, which has to
+// wrap exactly as the PNG specification's does.
+func TestPNGPredictorUndoesAverageAndPaeth(t *testing.T) {
+	// Two rows of two bytes: the second is filtered against the first.
+	first := []byte{200, 250}
+	want := []byte{255, 3}
+
+	average := []byte{
+		want[0] - byte((0+int(first[0]))/2),
+		want[1] - byte((int(want[0])+int(first[1]))/2),
+	}
+	paeth := []byte{
+		want[0] - paethPredictor(0, first[0], 0),
+		want[1] - paethPredictor(want[0], first[1], first[0]),
+	}
+
+	for filter, row := range map[byte][]byte{3: average, 4: paeth} {
+		data := append([]byte{0, first[0], first[1], filter}, row...)
+
+		got, err := applyDecodeParms(data, pdfDict{"Predictor": int64(12), "Columns": int64(2)})
+		if err != nil {
+			t.Fatalf("filter %d: %v", filter, err)
+		}
+
+		if !bytes.Equal(got, []byte{first[0], first[1], want[0], want[1]}) {
+			t.Errorf("filter %d: got %v", filter, got)
+		}
 	}
 }

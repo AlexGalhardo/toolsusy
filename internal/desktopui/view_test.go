@@ -4,7 +4,9 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -19,20 +21,34 @@ type fakeHost struct {
 	pickedMedia  []string
 	pickedDir    string
 	savedPath    string
+	mu           sync.Mutex
 	openedDirs   []string
+	pickedFiles  []string
 	fullScreen   bool
 	title        string
 }
 
-func (h *fakeHost) PickImages() ([]string, error)        { return h.pickedImages, nil }
-func (h *fakeHost) PickPDFs() ([]string, error)          { return h.pickedPDFs, nil }
-func (h *fakeHost) PickMedia() ([]string, error)         { return h.pickedMedia, nil }
-func (h *fakeHost) PickDirectory(string) (string, error) { return h.pickedDir, nil }
-func (h *fakeHost) SaveFile(string) (string, error)      { return h.savedPath, nil }
+func (h *fakeHost) PickImages() ([]string, error)                      { return h.pickedImages, nil }
+func (h *fakeHost) PickPDFs() ([]string, error)                        { return h.pickedPDFs, nil }
+func (h *fakeHost) PickMedia() ([]string, error)                       { return h.pickedMedia, nil }
+func (h *fakeHost) PickDirectory(string) (string, error)               { return h.pickedDir, nil }
+func (h *fakeHost) SaveFile(string) (string, error)                    { return h.savedPath, nil }
+func (h *fakeHost) PickFiles(string, []string, bool) ([]string, error) { return h.pickedFiles, nil }
+func (h *fakeHost) opened() []string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	return slices.Clone(h.openedDirs)
+}
+
 func (h *fakeHost) OpenFolder(path string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
 	h.openedDirs = append(h.openedDirs, path)
 	return nil
 }
+
 func (h *fakeHost) ToggleFullScreen() bool      { h.fullScreen = !h.fullScreen; return h.fullScreen }
 func (h *fakeHost) IsFullScreen() bool          { return h.fullScreen }
 func (h *fakeHost) SetWindowTitle(title string) { h.title = title }
@@ -143,11 +159,12 @@ func TestMyGoViewAuthHomeThemeAndImageConvertEndToEnd(t *testing.T) {
 	app.SearchQuery.Set("")
 	tt.Frame()
 
-	// 6. Opening a Slice-3 tool shows honest "Coming soon in native UI".
-	app.OpenTool("video-download")
-	tt.Frame()
+	// 6. A feature that has not shipped says "Coming soon in native UI".
+	if err := tt.Click("Transcription"); err != nil {
+		t.Fatalf("click Transcription: %v", err)
+	}
 	if !tt.HasText("Coming soon in native UI") {
-		t.Fatalf("expected Coming soon view for video-download, texts=%q", tt.Texts())
+		t.Fatalf("expected Coming soon view for transcription, texts=%q", tt.Texts())
 	}
 
 	// 7. Navigate to Image Convert and verify Empty -> Files -> Running -> Finished!
@@ -258,7 +275,7 @@ func TestMyGoViewAuthHomeThemeAndImageConvertEndToEnd(t *testing.T) {
 
 func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 	ctx := context.Background()
-	dataDir := t.TempDir()
+	dataDir := dataDirFor(t)
 	outDir := filepath.Join(t.TempDir(), "slice2-out")
 
 	b, err := OpenBackend(ctx, BackendOptions{
@@ -373,7 +390,12 @@ func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 		}
 		tt.Frame()
 		if app.VideoStatus.Peek() != BatchFinished {
-			t.Fatalf("VideoStatus = %q summary=%q detail=%q", app.VideoStatus.Peek(), app.VideoSummary.Peek(), app.VideoDetail.Peek())
+			t.Fatalf(
+				"VideoStatus = %q summary=%q detail=%q",
+				app.VideoStatus.Peek(),
+				app.VideoSummary.Peek(),
+				app.VideoDetail.Peek(),
+			)
 		}
 	}
 

@@ -107,7 +107,7 @@ func restored(t *testing.T, b *Backend) (string, bool) {
 
 // Editing a number in the preferences file used to sign in as any account.
 func TestTheRememberedSignInCannotBeForgedFromTheDataDirectory(t *testing.T) {
-	dir := t.TempDir()
+	dir := dataDirFor(t)
 	secrets := newMemorySecrets()
 
 	first, err := OpenBackend(t.Context(), BackendOptions{DataDir: dir, FastHash: true, Secrets: secrets})
@@ -131,7 +131,7 @@ func TestTheRememberedSignInCannotBeForgedFromTheDataDirectory(t *testing.T) {
 func TestTheRememberTokenIsSingleUseHashedAndExpires(t *testing.T) {
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	secrets := newMemorySecrets()
-	dir := t.TempDir()
+	dir := dataDirFor(t)
 	b := openWith(t, BackendOptions{DataDir: dir, Secrets: secrets, Now: func() time.Time { return now }})
 	signUp(t, b, "a@example.com")
 
@@ -183,7 +183,7 @@ func TestTheRememberTokenIsSingleUseHashedAndExpires(t *testing.T) {
 
 func TestSignOutAndPasswordChangeRevokeTheRememberedSignIn(t *testing.T) {
 	secrets := newMemorySecrets()
-	b := openWith(t, BackendOptions{DataDir: t.TempDir(), Secrets: secrets})
+	b := openWith(t, BackendOptions{DataDir: dataDirFor(t), Secrets: secrets})
 	signUp(t, b, "a@example.com")
 
 	key, issued := secrets.only(t)
@@ -228,7 +228,7 @@ func TestSignOutAndPasswordChangeRevokeTheRememberedSignIn(t *testing.T) {
 }
 
 func TestSignInHasTheWebLoginsLimitsAndSaysNothingAboutTheAccount(t *testing.T) {
-	b := openWith(t, BackendOptions{DataDir: t.TempDir()})
+	b := openWith(t, BackendOptions{DataDir: dataDirFor(t)})
 	signUp(t, b, "a@example.com")
 
 	_, unknown := b.SignIn(t.Context(), "nobody@example.com", testPassword, false)
@@ -252,7 +252,7 @@ func TestSignInHasTheWebLoginsLimitsAndSaysNothingAboutTheAccount(t *testing.T) 
 }
 
 func TestAccountDataNeedsASignedInAccountAndStaysWithIt(t *testing.T) {
-	b := openWith(t, BackendOptions{DataDir: t.TempDir()})
+	b := openWith(t, BackendOptions{DataDir: dataDirFor(t)})
 
 	if err := b.SetOutputDir("x"); !errors.Is(err, ErrSignedOut) {
 		t.Errorf("err = %v, want ErrSignedOut", err)
@@ -303,7 +303,7 @@ func TestAccountDataNeedsASignedInAccountAndStaysWithIt(t *testing.T) {
 func TestNothingOfAnAccountSurvivesSignOutNotEvenALateJob(t *testing.T) {
 	held := newHeldRun()
 	out := t.TempDir()
-	b := openWith(t, BackendOptions{DataDir: t.TempDir(), Tools: stubs(held)})
+	b := openWith(t, BackendOptions{DataDir: dataDirFor(t), Tools: stubs(held)})
 	signUp(t, b, "a@example.com")
 
 	if err := b.SetOutputDir(out); err != nil {
@@ -376,7 +376,8 @@ func TestNothingOfAnAccountSurvivesSignOutNotEvenALateJob(t *testing.T) {
 		t.Errorf("files of the earlier account: %+v %q", app.Files.Peek(), app.BatchStatus.Peek())
 	}
 
-	if app.DataInput.Peek() != DefaultSampleJSON || app.SearchQuery.Peek() != "" || app.PDFOutputName.Peek() != "merged" {
+	if app.DataInput.Peek() != DefaultSampleJSON || app.SearchQuery.Peek() != "" ||
+		app.PDFOutputName.Peek() != "merged" {
 		t.Errorf("drafts of the earlier account are still there")
 	}
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"strconv"
 
@@ -102,7 +103,7 @@ func (r *pdfReader) pageCount() (int, error) {
 
 	visited := make(map[int64]bool)
 	offset := startOffset
-	for rev := 0; rev < pdfMaxRevisions; rev++ {
+	for range pdfMaxRevisions {
 		if offset <= 0 || offset >= r.size {
 			return 0, fmt.Errorf("desktopui: invalid xref offset %d", offset)
 		}
@@ -470,8 +471,16 @@ func (r *pdfReader) parseXRefStream(offset int64) (int64, error) {
 			case 0:
 				r.xref[objNum] = xrefEntry{kind: xrefFree}
 			case 1:
+				if f2 > math.MaxInt64 {
+					return 0, errors.New("desktopui: xref stream offset out of range")
+				}
+
 				r.xref[objNum] = xrefEntry{kind: xrefUncompressed, offset: int64(f2)}
 			case 2:
+				if f2 > math.MaxInt32 || f3 > math.MaxInt32 {
+					return 0, errors.New("desktopui: xref stream object number out of range")
+				}
+
 				r.xref[objNum] = xrefEntry{kind: xrefCompressed, objStm: int(f2), index: int(f3)}
 			}
 		}
@@ -515,7 +524,7 @@ func (r *pdfReader) readObject(objNum, depth int) (pdfVal, error) {
 	return val, nil
 }
 
-func (r *pdfReader) readCompressedObject(objNum, objStmNum, index, depth int) (pdfVal, error) {
+func (r *pdfReader) readCompressedObject(objNum, objStmNum, index, _ int) (pdfVal, error) {
 	stm, cached := r.objStmCache[objStmNum]
 	if !cached {
 		entry, ok := r.xref[objStmNum]
@@ -781,19 +790,20 @@ func applyDecodeParms(data []byte, parms pdfDict) ([]byte, error) {
 			}
 		case 3: // Average
 			for i := range rowBytes {
-				left := 0
+				var left byte
 				if i >= bpp {
-					left = int(dst[i-bpp])
+					left = dst[i-bpp]
 				}
-				up := int(prev[i])
-				dst[i] = row[i] + byte((left+up)/2)
+				up := prev[i]
+				// The floor of the mean, without leaving byte arithmetic.
+				dst[i] = row[i] + left/2 + up/2 + left&up&1
 			}
 		case 4: // Paeth
 			for i := range rowBytes {
-				a, b, c := 0, int(prev[i]), 0
+				a, b, c := byte(0), prev[i], byte(0)
 				if i >= bpp {
-					a = int(dst[i-bpp])
-					c = int(prev[i-bpp])
+					a = dst[i-bpp]
+					c = prev[i-bpp]
 				}
 				dst[i] = row[i] + paethPredictor(a, b, c)
 			}
@@ -807,18 +817,18 @@ func applyDecodeParms(data []byte, parms pdfDict) ([]byte, error) {
 	return out, nil
 }
 
-func paethPredictor(a, b, c int) byte {
-	p := a + b - c
-	pa := absInt(p - a)
-	pb := absInt(p - b)
-	pc := absInt(p - c)
+func paethPredictor(a, b, c byte) byte {
+	p := int(a) + int(b) - int(c)
+	pa := absInt(p - int(a))
+	pb := absInt(p - int(b))
+	pc := absInt(p - int(c))
 	if pa <= pb && pa <= pc {
-		return byte(a)
+		return a
 	}
 	if pb <= pc {
-		return byte(b)
+		return b
 	}
-	return byte(c)
+	return c
 }
 
 func absInt(x int) int {

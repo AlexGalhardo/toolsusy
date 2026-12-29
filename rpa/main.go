@@ -43,7 +43,7 @@ func main() {
 
 func run(out string) (err error) {
 	out = filepath.Join(out, time.Now().Format("20060102-150405"))
-	if err := os.MkdirAll(out, 0o755); err != nil {
+	if err := os.MkdirAll(out, 0o750); err != nil {
 		return err
 	}
 
@@ -60,7 +60,16 @@ func run(out string) (err error) {
 
 	fmt.Println("building the app")
 
-	build := exec.Command("go", "build", "-tags", "rpa", "-o", exe, "./cmd/transylo-desktop")
+	build := exec.CommandContext(
+		context.Background(),
+		"go",
+		"build",
+		"-tags",
+		"rpa",
+		"-o",
+		exe,
+		"./cmd/transylo-desktop",
+	)
 	if b, err := build.CombinedOutput(); err != nil {
 		return fmt.Errorf("build: %w\n%s", err, b)
 	}
@@ -86,19 +95,30 @@ func run(out string) (err error) {
 		return err
 	}
 
-	exited := make(chan error, 1)
-	go func() { exited <- app.Wait() }()
+	ended := &process{done: make(chan struct{})}
 
-	defer func() {
-		stop()
-		<-exited
+	go func() {
+		ended.err = app.Wait()
+		close(ended.done)
 	}()
 
-	r, err := connect(addr, out, exited)
+	// The app is killed once the scenarios are over, so how it ended is not
+	// part of the verdict.
+	defer func() {
+		stop()
+		<-ended.done
+	}()
+
+	r, err := connect(addr, out, ended)
 	if err != nil {
 		return err
 	}
 	defer r.conn.Close()
+
+	r.dir = sandbox
+	if err := writeSeeds(sandbox); err != nil {
+		return err
+	}
 
 	if err := r.waitVisible(); err != nil {
 		return err
@@ -141,7 +161,7 @@ func sandboxEnv(dir, addr string) []string {
 }
 
 func freeAddress() (string, error) {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
+	l, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		return "", err
 	}
@@ -154,20 +174,28 @@ type robot struct {
 	conn net.Conn
 	dec  *json.Decoder
 	out  string
-	id   int
+	// dir is the throwaway folder, where the files to convert are.
+	dir string
+	id  int
 }
 
-func connect(addr, out string, exited <-chan error) (*robot, error) {
+// process is the running app: done closes when it ends, err says how.
+type process struct {
+	done chan struct{}
+	err  error
+}
+
+func connect(addr, out string, app *process) (*robot, error) {
 	deadline := time.Now().Add(startTimeout)
 
 	for {
 		select {
-		case err := <-exited:
-			return nil, fmt.Errorf("the app ended before its window opened: %w (see app.log)", err)
+		case <-app.done:
+			return nil, fmt.Errorf("the app ended before its window opened: %w (see app.log)", app.err)
 		default:
 		}
 
-		conn, err := net.DialTimeout("tcp", addr, time.Second)
+		conn, err := (&net.Dialer{Timeout: time.Second}).DialContext(context.Background(), "tcp", addr)
 		if err == nil {
 			return &robot{conn: conn, dec: json.NewDecoder(conn), out: out}, nil
 		}
@@ -187,7 +215,8 @@ func (r *robot) call(method string, params map[string]any, result any) error {
 		return err
 	}
 
-	if err := json.NewEncoder(r.conn).Encode(map[string]any{"id": r.id, "method": method, "params": params}); err != nil {
+	if err := json.NewEncoder(r.conn).
+		Encode(map[string]any{"id": r.id, "method": method, "params": params}); err != nil {
 		return err
 	}
 
@@ -303,6 +332,16 @@ func (r *robot) press(label string) error {
 
 func (r *robot) fill(label, text string) error {
 	n, err := r.find("textField", label)
+	if err != nil {
+		return err
+	}
+
+	return r.call("act", map[string]any{"id": n.ID, "action": "setValue", "text": text}, nil)
+}
+
+// write sets the text of a field or a text area by its name.
+func (r *robot) write(label, text string) error {
+	n, err := r.find("", label)
 	if err != nil {
 		return err
 	}

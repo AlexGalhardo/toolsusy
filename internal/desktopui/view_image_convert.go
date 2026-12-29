@@ -145,7 +145,8 @@ func (a *App) imageFilesPanel() {
 					s.BorderColor(colorDanger),
 				).Role(ui.RoleAlert).Children(func() {
 					ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Grow(1), s.MinWidth(0)).Children(func() {
-						ui.Icon(iconCircleAlert).Style(s.Width(15), s.Height(15), s.TextColor(colorDanger), s.NoShrink(true))
+						ui.Icon(iconCircleAlert).
+							Style(s.Width(15), s.Height(15), s.TextColor(colorDanger), s.NoShrink(true))
 						ui.Text(a.AddError).Style(s.FontSize(12), s.TextColor(colorDanger))
 					})
 					ui.Button("").Label(a.t("common.dismiss_error")).Style(styleIconBtn, s.Padding(3)).OnClick(func() {
@@ -256,6 +257,7 @@ func (a *App) imageFilesListZone(status BatchStatus) {
 				ui.Icon(iconCircleCheck).Style(s.Width(18), s.Height(18), s.TextColor(colorOk), s.NoShrink(true))
 			case BatchError:
 				ui.Icon(iconCircleAlert).Style(s.Width(18), s.Height(18), s.TextColor(colorDanger), s.NoShrink(true))
+			case BatchEmpty, BatchFiles, BatchRunning:
 			}
 
 			ui.Text(func() string {
@@ -267,6 +269,7 @@ func (a *App) imageFilesListZone(status BatchStatus) {
 					if sum := a.BatchSummary.Get(); sum != "" {
 						return sum
 					}
+				case BatchEmpty, BatchFiles:
 				}
 				if len(files) == 1 {
 					return a.t("image.one_image")
@@ -279,7 +282,8 @@ func (a *App) imageFilesListZone(status BatchStatus) {
 				switch status {
 				case BatchRunning:
 					done := 0
-					for _, f := range files {
+					for i := range files {
+						f := files[i]
 						if f.Status == FileDone || f.Status == FileFailed {
 							done++
 						}
@@ -289,7 +293,8 @@ func (a *App) imageFilesListZone(status BatchStatus) {
 					return a.BatchDetail.Get()
 				default:
 					var total int64
-					for _, f := range files {
+					for i := range files {
+						f := files[i]
 						total += f.Info.SizeBytes
 					}
 					return FormatBytes(total)
@@ -340,7 +345,8 @@ func (a *App) imageFilesListZone(status BatchStatus) {
 		ui.Dynamic(func() {
 			files := a.Files.Get()
 			ui.Column().Style(s.Width(s.Fill), s.Padding(8, 12), s.Gap(4)).Children(func() {
-				for _, item := range files {
+				for i := range files {
+					item := files[i]
 					a.imageFileRow(item, status)
 				}
 
@@ -412,7 +418,8 @@ func (a *App) imageFileRow(item QueuedImage, batchStatus BatchStatus) {
 				if q.Status == FileDone && q.OutputName != "" {
 					shownName = q.OutputName
 				}
-				ui.Text(shownName).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText), s.SingleLine(true))
+				ui.Text(shownName).
+					Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText), s.SingleLine(true))
 
 				if failed {
 					ui.Text(q.ErrorText).Style(s.FontSize(12), s.TextColor(colorDanger))
@@ -448,16 +455,21 @@ func (a *App) imageFileRow(item QueuedImage, batchStatus BatchStatus) {
 				StateTag(a.t("image.status_converting"), ToneAccent, iconRefresh)
 
 			case FileDone:
-				ui.Text(FormatBytes(q.BytesOut)).Style(styleMono, s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorText))
+				ui.Text(FormatBytes(q.BytesOut)).
+					Style(styleMono, s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorText))
 				if q.SavedPct > 0 {
 					StateTag(a.t("common.pct_smaller", q.SavedPct), ToneOk, iconArrowDown)
 				} else {
 					StateTag(a.t("common.done"), ToneOk, iconCheck)
 				}
 				if batchStatus != BatchRunning {
-					ui.Button("").Label(a.t("common.open_output_folder")).Style(styleIconBtn).OnClick(a.OpenOutputFolder).Children(func() {
-						ui.Icon(iconFolderOpen).Style(s.Width(15), s.Height(15))
-					})
+					ui.Button("").
+						Label(a.t("common.open_output_folder")).
+						Style(styleIconBtn).
+						OnClick(a.OpenOutputFolder).
+						Children(func() {
+							ui.Icon(iconFolderOpen).Style(s.Width(15), s.Height(15))
+						})
 				}
 
 			case FileFailed:
@@ -515,7 +527,8 @@ func (a *App) imageOptionsPanel() {
 			ui.Column().Style(s.Gap(14), s.Padding(2, 2, 8, 2)).Children(func() {
 				// Output format select
 				ui.Column().Style(s.Gap(6)).Children(func() {
-					ui.Text(a.t("image.output_format")).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
+					ui.Text(a.t("image.output_format")).
+						Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
 					ui.Select(a.OutputFormat, a.formatLabels).
 						Label(a.t("image.output_format")).
 						Disabled(locked).
@@ -525,7 +538,8 @@ func (a *App) imageOptionsPanel() {
 				// Quality slider
 				ui.Column().Style(s.Gap(6)).Children(func() {
 					ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
-						ui.Text(a.t("image.quality")).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
+						ui.Text(a.t("image.quality")).
+							Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
 						ui.Text(func() string {
 							return a.t("image.quality_of_100", a.Quality.Get())
 						}).Style(styleMono, s.FontSize(12), s.TextColor(colorText))
@@ -535,7 +549,8 @@ func (a *App) imageOptionsPanel() {
 
 				// Resize mode segmented control + Width/Height
 				ui.Column().Style(s.Gap(8)).Children(func() {
-					ui.Text(a.t("image.resize")).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
+					ui.Text(a.t("image.resize")).
+						Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
 					ui.Segmented(a.ResizeModeIdx, a.t("image.resize_none"), a.t("image.resize_fit"), a.t("image.resize_fill"), a.t("image.resize_exact")).
 						FillEqually().
 						Label(a.t("image.resize_mode_label")).
@@ -580,12 +595,20 @@ func (a *App) imageOptionsPanel() {
 				// Rotate & Flip selectors
 				ui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
 					ui.Column().Style(s.Grow(1), s.Gap(6)).Children(func() {
-						ui.Text(a.t("image.rotate")).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
-						ui.Select(rotChoice, a.rotateChoicesLocalized()).Label(a.t("image.rotate")).Disabled(locked).Style(s.Width(s.Fill))
+						ui.Text(a.t("image.rotate")).
+							Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
+						ui.Select(rotChoice, a.rotateChoicesLocalized()).
+							Label(a.t("image.rotate")).
+							Disabled(locked).
+							Style(s.Width(s.Fill))
 					})
 					ui.Column().Style(s.Grow(1), s.Gap(6)).Children(func() {
-						ui.Text(a.t("image.flip")).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
-						ui.Select(flipChoice, a.flipChoicesLocalized()).Label(a.t("image.flip")).Disabled(locked).Style(s.Width(s.Fill))
+						ui.Text(a.t("image.flip")).
+							Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
+						ui.Select(flipChoice, a.flipChoicesLocalized()).
+							Label(a.t("image.flip")).
+							Disabled(locked).
+							Style(s.Width(s.Fill))
 					})
 				})
 
@@ -594,7 +617,8 @@ func (a *App) imageOptionsPanel() {
 				// Keep EXIF metadata privacy toggle
 				ui.Column().Style(s.Gap(6)).Children(func() {
 					ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
-						ui.Text(a.t("image.keep_exif")).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
+						ui.Text(a.t("image.keep_exif")).
+							Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
 						ui.Switch(a.KeepMetadata, "").Label(a.t("image.keep_exif")).Disabled(locked)
 					})
 					ui.Text(a.t("image.keep_exif_hint")).Style(
@@ -661,7 +685,8 @@ func (a *App) imageRunBar() {
 					case BatchRunning:
 						files := a.Files.Get()
 						var running, waiting, done int
-						for _, f := range files {
+						for i := range files {
+							f := files[i]
 							switch f.Status {
 							case FileRunning:
 								running++
@@ -669,6 +694,7 @@ func (a *App) imageRunBar() {
 								waiting++
 							case FileDone, FileFailed:
 								done++
+							case FileReady:
 							}
 						}
 						return a.t("image.progress_counts", running, waiting, done)
