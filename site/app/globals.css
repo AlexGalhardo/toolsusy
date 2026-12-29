@@ -14,40 +14,42 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-code-bg: var(--code-bg);
-  /* The mark's violet; the same in light and dark themes. */
-  --color-brand: #7c5cff;
+  /* The logo's cobalt; the same in light and dark themes. */
+  --color-brand: #2450c4;
+  /* Shared page container: 1440px at the 20px desktop root (matches Vukem). */
+  --container-site: 72rem;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-face), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 :root {
-  --bg: #ffffff;
-  --fg: #0a0a0a;
-  --muted: #525252;
-  --faint: #6b6b6b;
-  --subtle: #fafafa;
-  --hover: #f4f4f5;
-  --border: #ececec;
-  --border-strong: #dcdcdc;
-  --accent: #5b3fd6;
-  --accent-soft: #f3f0ff;
-  --code-bg: #fbfbfb;
+  --bg: #fafbfc;
+  --fg: #0b1220;
+  --muted: #46546b;
+  --faint: #63728a;
+  --subtle: #f2f5fa;
+  --hover: #e8eef7;
+  --border: #dfe5f0;
+  --border-strong: #c8d3e6;
+  --accent: #2450c4;
+  --accent-soft: #eaf0ff;
+  --code-bg: #f5f7fb;
   --header-h: 3.5rem;
   color-scheme: light;
 }
 
 .dark {
-  --bg: #08090c;
-  --fg: #ededed;
-  --muted: #a1a1a1;
-  --faint: #8a8a8a;
-  --subtle: #0c0c0c;
-  --hover: #151515;
-  --border: #1c1c1c;
-  --border-strong: #2a2a2a;
-  --accent: #a594ff;
-  --accent-soft: #15112b;
-  --code-bg: #0a0a0a;
+  --bg: #070a12;
+  --fg: #ecf1fb;
+  --muted: #9eb0cf;
+  --faint: #7b8eb0;
+  --subtle: #0d1322;
+  --hover: #151e34;
+  --border: #1b2640;
+  --border-strong: #29385c;
+  --accent: #86abff;
+  --accent-soft: #101d3b;
+  --code-bg: #0b101d;
   color-scheme: dark;
 }
 
@@ -67,9 +69,15 @@ html {
 body {
   background: var(--bg);
   color: var(--fg);
+  caret-color: var(--accent);
   font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+a {
+  text-underline-offset: 0.22em;
 }
 
 ::selection {

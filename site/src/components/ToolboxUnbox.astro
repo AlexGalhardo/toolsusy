@@ -1,0 +1,622 @@
+---
+import { withBase } from "@/lib/site";
+
+const contents = [
+	{
+		item: "desktop",
+		tone: "#3b82f6",
+		title: "Native desktop, zero WebView",
+		body: "Built in Go with MyGo for Windows, macOS, and Linux — fast startup, local SQLite history, and no Electron RAM bloat.",
+	},
+	{
+		item: "pdf",
+		tone: "#ef4444",
+		title: "24 local PDF tools",
+		body: "Merge, split, crop, compress, OCR, fill forms, sign, and convert Word, Excel, or PowerPoint without uploading private files.",
+	},
+	{
+		item: "vector",
+		tone: "#06b6d4",
+		title: "Colour vectorization & sprites",
+		body: "Convert and compress images, vectorize photos and logos to SVG with vtracer, trace pixel art, or pack and split sprite sheets.",
+	},
+	{
+		item: "audio",
+		tone: "#ec4899",
+		title: "Local speech transcription",
+		body: "Download SHA-256 verified whisper.cpp models with live progress and transcribe recordings to TXT, SRT, and VTT offline.",
+	},
+	{
+		item: "lock",
+		tone: "#f59e0b",
+		title: "Two-factor auth & safe limits",
+		body: "TOTP authenticator setup with QR code and recovery codes, CPU core budgets, and strict memory limits for archives and engines.",
+	},
+	{
+		item: "dev",
+		tone: "#8b5cf6",
+		title: "17 instant offline utilities",
+		body: "JSON, YAML, CSV, XML, JSON Schema, diffs, hashes, JWTs, CPF/CNPJ, and LLM token counters in English, Portuguese, and Spanish.",
+	},
+];
+---
+
+<section id="inside" class="unbox" data-unbox aria-labelledby="unbox-title">
+	<div class="mx-auto max-w-site px-4 sm:px-6">
+		<header class="unbox-head">
+			<h2 id="unbox-title" class="unbox-title text-fg">Everything ships in one private box.</h2>
+			<p class="unbox-lead text-muted">
+				Free, open source, and running on your own hardware from the first minute — hover any item to inspect it.
+			</p>
+		</header>
+
+		<div class="unbox-grid">
+			<div class="tabletop" data-tilt aria-hidden="true">
+				<div class="floor"></div>
+				<div class="world">
+					<div class="face bottom"></div>
+					<div class="face back"></div>
+					<div class="wall wall-back"><span class="flap"></span></div>
+
+					<div class="item desktop monitor">
+						<img src={withBase("/screens/desktop-home.png")} alt="" width="1366" height="840" loading="lazy" />
+					</div>
+					<div class="item desktop sidecard">
+						<img src={withBase("/screens/desktop-pdf.png")} alt="" width="1366" height="840" loading="lazy" />
+					</div>
+					<div class="item pdf-doc">
+						<span class="pdf-badge">PDF</span>
+						<span class="pdf-lines"><i></i><i></i><i></i></span>
+					</div>
+					<div class="item vector-ring">
+						<span>SVG</span>
+					</div>
+					<div class="item audio-wave">
+						<span>SRT · VTT</span>
+					</div>
+					<div class="item lock-badge">
+						<svg viewBox="0 0 64 80">
+							<path class="shackle" d="M16 38V24a16 16 0 0 1 32 0v14" fill="none" stroke-width="8" stroke-linecap="round" />
+							<rect x="6" y="34" width="52" height="42" rx="10" fill="#f59e0b" />
+							<circle cx="32" cy="52" r="5" fill="#0a1430" />
+							<rect x="29.5" y="53" width="5" height="12" rx="2.5" fill="#0a1430" />
+						</svg>
+					</div>
+					<div class="item dev-card">
+						<b>&#123; &#125;</b>
+						<b>PT</b>
+					</div>
+
+					<div class="face left"></div>
+					<div class="face right"></div>
+					<div class="wall wall-left"><span class="flap"></span></div>
+					<div class="wall wall-right"><span class="flap"></span></div>
+					<div class="face front">
+						<img src={withBase("/logo.svg")} alt="" width="48" height="48" loading="lazy" />
+						<strong>Transylo</strong>
+					</div>
+					<div class="wall wall-front"><span class="flap"></span></div>
+				</div>
+			</div>
+
+			<ul class="unpacked">
+				{contents.map((entry) => (
+					<li data-for={entry.item} style={`--tone:${entry.tone}`}>
+						<h3 class="text-fg">{entry.title}</h3>
+						<p class="text-muted">{entry.body}</p>
+					</li>
+				))}
+			</ul>
+		</div>
+
+		<div class="mt-6 flex justify-center lg:justify-start lg:pl-44">
+			<button type="button" class="unbox-toggle" data-unbox-toggle>Open the box</button>
+		</div>
+	</div>
+</section>
+
+<style>
+	.unbox {
+		--ease: cubic-bezier(0.22, 1, 0.36, 1);
+		--spring: cubic-bezier(0.16, 1, 0.3, 1);
+		overflow: clip;
+		padding-block: 4.5rem;
+		background: var(--subtle);
+		border-block: 1px solid var(--border);
+	}
+	.unbox-title {
+		margin: 0;
+		max-width: 18ch;
+		font-size: clamp(1.9rem, 3.8vw, 3.1rem);
+		line-height: 1.04;
+		letter-spacing: -0.03em;
+		font-weight: 700;
+		text-wrap: balance;
+	}
+	.unbox-lead {
+		margin: 0.85rem 0 0;
+		max-width: 48ch;
+		font-size: 0.95rem;
+		line-height: 1.55;
+	}
+	.unbox-grid {
+		display: grid;
+		gap: 2rem;
+		margin-top: 1.5rem;
+	}
+
+	/* 3D isometric box in px so every face joins cleanly; scaled as a whole via --s */
+	.tabletop {
+		--s: 0.58;
+		position: relative;
+		height: calc(520px * var(--s));
+		perspective: 1500px;
+	}
+	.world,
+	.floor {
+		position: absolute;
+		left: 50%;
+		bottom: 24px;
+		width: 320px;
+		height: 170px;
+		margin-left: -160px;
+	}
+	.world {
+		--rx: calc(-23deg + var(--my, 0) * -14deg);
+		--ry: calc(-28deg + var(--mx, 0) * 28deg);
+		transform-style: preserve-3d;
+		transform-origin: 50% 100%;
+		transform: scale(var(--s)) rotateX(var(--rx)) rotateY(var(--ry));
+		transition: transform 500ms var(--ease);
+	}
+	.floor {
+		bottom: 24px;
+		height: 90px;
+		border-radius: 50%;
+		background: rgb(36 80 196 / 0.25);
+		filter: blur(30px);
+		transform: scale(var(--s)) scaleX(1.35);
+	}
+	:global(.dark) .floor {
+		background: rgb(134 171 255 / 0.26);
+	}
+
+	.face {
+		position: absolute;
+		backface-visibility: visible;
+	}
+	.front,
+	.back {
+		inset: 0;
+		background: #2450c4;
+	}
+	.front {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.65rem;
+		transform: translateZ(120px);
+		color: #ffffff;
+		font-size: 2.15rem;
+		letter-spacing: -0.04em;
+	}
+	.front img {
+		width: 48px;
+		height: 48px;
+		border-radius: 10px;
+	}
+	.back {
+		background: #142d73;
+		transform: translateZ(-120px);
+	}
+	.left,
+	.right {
+		top: 0;
+		left: 40px;
+		width: 240px;
+		height: 170px;
+	}
+	.left {
+		background: #18378c;
+		transform: rotateY(-90deg) translateZ(160px);
+	}
+	.right {
+		background: #1f45ad;
+		transform: rotateY(90deg) translateZ(160px);
+	}
+	.bottom {
+		top: -35px;
+		left: 0;
+		width: 320px;
+		height: 240px;
+		background: #0d1e4d;
+		transform: rotateX(-90deg) translateZ(85px);
+	}
+
+	/* Folding top flaps */
+	.wall {
+		position: absolute;
+		bottom: 100%;
+		height: 120px;
+		transform-style: preserve-3d;
+		pointer-events: none;
+	}
+	.wall-front,
+	.wall-back {
+		left: 0;
+		width: 320px;
+	}
+	.wall-left,
+	.wall-right {
+		left: 40px;
+		width: 240px;
+	}
+	.wall-front {
+		transform: translateZ(120px);
+	}
+	.wall-back {
+		transform: rotateY(180deg) translateZ(120px);
+	}
+	.wall-left {
+		transform: rotateY(-90deg) translateZ(160px);
+	}
+	.wall-right {
+		transform: rotateY(90deg) translateZ(160px);
+	}
+	.flap {
+		position: absolute;
+		inset: 0;
+		background: #3b67db;
+		transform-origin: bottom;
+		transform: rotateX(90deg);
+		transition: transform 800ms var(--ease);
+	}
+	.wall-left .flap,
+	.wall-right .flap {
+		background: #2c56c7;
+	}
+	[data-open] .flap {
+		transform: rotateX(-118deg);
+	}
+	[data-open] .wall-back .flap {
+		transform: rotateX(-38deg);
+	}
+	[data-open] :is(.wall-left, .wall-right) .flap {
+		transition-delay: 140ms;
+	}
+
+	/* Floating billboard items that always face the camera */
+	.item {
+		--x: 0px;
+		--y: 0px;
+		--z: 0px;
+		--tilt: 0deg;
+		--lift: 0px;
+		--grow: 1;
+		position: absolute;
+		left: 50%;
+		bottom: 20px;
+		width: var(--iw);
+		height: var(--ih);
+		margin-left: calc(var(--iw) / -2);
+		opacity: 0;
+		transform: translate3d(0, 30px, 0) rotateY(calc(var(--ry) * -1)) rotateX(calc(var(--rx) * -1)) scale(0.2);
+		transition:
+			transform 700ms var(--ease),
+			opacity 200ms 200ms;
+	}
+	[data-open] .item {
+		opacity: 1;
+		transform: translate3d(var(--x), calc(var(--y) - var(--lift)), var(--z)) rotateY(calc(var(--ry) * -1))
+			rotateX(calc(var(--rx) * -1)) rotateZ(var(--tilt)) scale(var(--grow));
+		transition:
+			transform 1000ms var(--spring) var(--delay, 300ms),
+			opacity 200ms var(--delay, 300ms);
+	}
+	[data-settled] .item {
+		--delay: 0ms;
+		transition-duration: 420ms, 200ms;
+	}
+
+	.monitor {
+		--iw: 300px;
+		--ih: 185px;
+		--x: -10px;
+		--y: -315px;
+		--z: -80px;
+		--tilt: -4deg;
+		--delay: 280ms;
+	}
+	.sidecard {
+		--iw: 150px;
+		--ih: 96px;
+		--x: 162px;
+		--y: -258px;
+		--z: 18px;
+		--tilt: 8deg;
+		--delay: 360ms;
+	}
+	.monitor img,
+	.sidecard img {
+		width: 100%;
+		height: 100%;
+		border: 4px solid #161b2a;
+		border-radius: 12px;
+		object-fit: cover;
+		object-position: top left;
+		box-shadow: 0 14px 32px rgb(0 0 0 / 0.35);
+	}
+
+	.pdf-doc {
+		--iw: 112px;
+		--ih: 132px;
+		--x: -214px;
+		--y: -210px;
+		--z: 36px;
+		--tilt: -8deg;
+		--delay: 440ms;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		padding: 12px;
+		border-radius: 12px;
+		background: #ffffff;
+		border: 3px solid #ef4444;
+		box-shadow: 0 12px 24px rgb(0 0 0 / 0.25);
+	}
+	.pdf-badge {
+		display: inline-block;
+		align-self: flex-start;
+		padding: 3px 8px;
+		border-radius: 6px;
+		background: #ef4444;
+		color: #ffffff;
+		font-size: 0.78rem;
+		font-weight: 800;
+		letter-spacing: 0.04em;
+	}
+	.pdf-lines {
+		display: grid;
+		gap: 7px;
+	}
+	.pdf-lines i {
+		display: block;
+		height: 6px;
+		border-radius: 4px;
+		background: #cbd5e1;
+	}
+	.pdf-lines i:last-child {
+		width: 65%;
+	}
+
+	.vector-ring {
+		--iw: 116px;
+		--ih: 116px;
+		--x: 52px;
+		--y: -178px;
+		--z: 90px;
+		--delay: 520ms;
+	}
+	.vector-ring span {
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 100%;
+		border-radius: 50%;
+		background:
+			radial-gradient(circle, #0a1430 0 36%, transparent 37%),
+			conic-gradient(#06b6d4, #3b82f6 25%, #8b5cf6 50%, #ec4899 75%, #06b6d4);
+		color: #ffffff;
+		font-size: 0.9rem;
+		font-weight: 800;
+		letter-spacing: 0.05em;
+		box-shadow: 0 14px 28px rgb(0 0 0 / 0.35);
+	}
+
+	.audio-wave {
+		--iw: 210px;
+		--ih: 52px;
+		--x: -102px;
+		--y: -140px;
+		--z: 112px;
+		--tilt: 6deg;
+		--delay: 580ms;
+	}
+	.audio-wave span {
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 100%;
+		border-radius: 10px;
+		background:
+			repeating-linear-gradient(90deg, #ec4899 0 6px, transparent 6px 14px) 10px 6px / calc(100% - 20px) 6px no-repeat,
+			repeating-linear-gradient(90deg, #ec4899 0 6px, transparent 6px 14px) 10px calc(100% - 6px) / calc(100% - 20px) 6px no-repeat,
+			#290a1b;
+		color: #f9a8d4;
+		font-family: var(--font-mono);
+		font-size: 0.85rem;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		box-shadow: 0 12px 26px rgb(0 0 0 / 0.35);
+	}
+
+	.lock-badge {
+		--iw: 74px;
+		--ih: 92px;
+		--x: 235px;
+		--y: -178px;
+		--z: 50px;
+		--tilt: -10deg;
+		--delay: 640ms;
+	}
+	.lock-badge svg {
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+	.shackle {
+		stroke: #94a3b8;
+		transition: transform 350ms var(--ease);
+	}
+
+	.dev-card {
+		--iw: 116px;
+		--ih: 76px;
+		--x: -210px;
+		--y: -362px;
+		--z: 6px;
+		--tilt: 8deg;
+		--delay: 700ms;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		border: 3px solid #8b5cf6;
+		border-radius: 14px;
+		overflow: hidden;
+		box-shadow: 0 12px 26px rgb(0 0 0 / 0.3);
+	}
+	.dev-card b {
+		display: grid;
+		place-items: center;
+		background: #ffffff;
+		color: #0a1430;
+		font-family: var(--font-mono);
+		font-size: 1.25rem;
+		font-weight: 800;
+	}
+	.dev-card b + b {
+		background: #0a1430;
+		color: #ffffff;
+	}
+
+	/* Hovering a feature item lifts and animates its matching 3D object */
+	[data-settled]:has([data-for="desktop"]:hover) .desktop,
+	[data-settled]:has([data-for="pdf"]:hover) .pdf-doc,
+	[data-settled]:has([data-for="vector"]:hover) .vector-ring,
+	[data-settled]:has([data-for="audio"]:hover) .audio-wave,
+	[data-settled]:has([data-for="lock"]:hover) .lock-badge,
+	[data-settled]:has([data-for="dev"]:hover) .dev-card {
+		--lift: 26px;
+		--grow: 1.2;
+		--tilt: 0deg;
+	}
+	.unbox:has([data-for="lock"]:hover) .shackle {
+		transform: translateY(8px);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.unbox:has([data-for="vector"]:hover) .vector-ring span {
+			animation: unboxSpin 2.2s linear infinite;
+		}
+	}
+	@keyframes unboxSpin {
+		to {
+			transform: rotate(1turn);
+		}
+	}
+
+	.unpacked {
+		display: grid;
+		gap: 0.25rem 2rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.unpacked li {
+		padding: 0.85rem 0;
+	}
+	.unpacked h3 {
+		display: inline;
+		margin: 0;
+		font-size: 1.05rem;
+		line-height: 1.25;
+		letter-spacing: -0.02em;
+		font-weight: 700;
+		background: linear-gradient(var(--tone), var(--tone)) 0 100% / 1.6rem 3px no-repeat;
+		padding-bottom: 0.25rem;
+		transition: background-size 420ms var(--ease);
+	}
+	.unpacked li:hover h3 {
+		background-size: 100% 3px;
+	}
+	.unpacked p {
+		margin: 0.55rem 0 0;
+		max-width: 44ch;
+		font-size: 0.84rem;
+		line-height: 1.5;
+	}
+
+	.unbox-toggle {
+		padding: 0.55rem 1.2rem;
+		border: 1.5px solid var(--border-strong);
+		border-radius: 9999px;
+		background: var(--bg);
+		color: var(--fg);
+		font: inherit;
+		font-size: 0.82rem;
+		font-weight: 600;
+		cursor: pointer;
+		transition:
+			background-color 200ms,
+			border-color 200ms,
+			color 200ms,
+			transform 200ms;
+	}
+	.unbox-toggle:hover {
+		border-color: var(--accent);
+		background: var(--accent);
+		color: var(--bg);
+		transform: translateY(-1px);
+	}
+
+	@media (min-width: 40rem) {
+		.tabletop {
+			--s: 0.88;
+		}
+		.unpacked {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	@media (min-width: 64rem) {
+		.unbox {
+			padding-block: 5.5rem;
+		}
+		.unbox-grid {
+			grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+			align-items: center;
+			gap: 2.5rem;
+		}
+		.unpacked {
+			grid-template-columns: 1fr;
+		}
+		.tabletop {
+			--s: 0.88;
+		}
+	}
+</style>
+
+<script>
+	const unbox = document.querySelector<HTMLElement>("[data-unbox]");
+	const toggle = unbox?.querySelector<HTMLButtonElement>("[data-unbox-toggle]");
+	if (unbox && toggle) {
+		let settle: number | undefined;
+		const setOpen = (open: boolean) => {
+			window.clearTimeout(settle);
+			unbox.toggleAttribute("data-open", open);
+			unbox.removeAttribute("data-settled");
+			toggle.textContent = open ? "Pack it up" : "Open the box";
+			if (open) {
+				settle = window.setTimeout(() => unbox.setAttribute("data-settled", ""), 1600);
+			}
+		};
+		toggle.addEventListener("click", () => setOpen(!unbox.hasAttribute("data-open")));
+
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				if (!entry.isIntersecting) return;
+				setOpen(true);
+				observer.disconnect();
+			},
+			{ threshold: 0.12 },
+		);
+		observer.observe(unbox);
+	}
+</script>

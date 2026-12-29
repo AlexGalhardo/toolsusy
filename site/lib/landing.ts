@@ -11,7 +11,7 @@ export type StageTab = {
 };
 
 export type OSDownload = {
-	id: "windows" | "macos" | "linux" | "docker";
+	id: "windows" | "macos" | "linux";
 	label: string;
 	meta: string;
 	href: string;
@@ -50,11 +50,11 @@ export const landing = {
 		download: { label: "Download", href: releasesUrl, external: true },
 		docs: { label: "Read the docs", href: "/docs/getting-started/quick-start/" },
 		osDownloads: [
-			{ id: "windows", label: "Windows", meta: ".exe / .zip", href: releasesUrl, external: true },
-			{ id: "macos", label: "macOS", meta: ".dmg", href: releasesUrl, external: true },
+			{ id: "windows", label: "Windows", meta: ".exe · .zip", href: releasesUrl, external: true },
+			{ id: "macos", label: "macOS", meta: ".dmg · arm64", href: releasesUrl, external: true },
 			{ id: "linux", label: "Linux", meta: ".AppImage", href: releasesUrl, external: true },
-			{ id: "docker", label: "Self-host", meta: "Docker", href: "/docs/self-hosting/docker/", external: false },
 		] satisfies OSDownload[],
+		dockerLink: { label: "Self-host with Docker", href: "/docs/self-hosting/docker/" },
 		stageTabs: [
 			{
 				id: "home",
