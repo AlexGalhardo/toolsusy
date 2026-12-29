@@ -46,7 +46,7 @@ Statements are marked as **Fact** (checked in source code or on a linked page), 
 
 ## Which current tools can run on a phone
 
-"Local" means on the device with no server. All 56 tools work from a phone when it is a client of a Toolsusy server, subject to upload size and network.
+"Local" means on the device with no server. All 57 tools work from a phone when it is a client of a Toolsusy server, subject to upload size and network.
 
 | Tools | Local on Android | Local on iOS | What it takes | Basis |
 | --- | --- | --- | --- | --- |
