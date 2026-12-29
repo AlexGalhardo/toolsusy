@@ -35,7 +35,7 @@ class FigCraft:
 			{
 				"protocolVersion": "2025-06-18",
 				"capabilities": {},
-				"clientInfo": {"name": "transylo-design", "version": "1"},
+				"clientInfo": {"name": "toolsusy-design", "version": "1"},
 			},
 		)
 		self._send({"jsonrpc": "2.0", "method": "notifications/initialized"})

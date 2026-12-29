@@ -58,7 +58,7 @@ Content type `application/problem+json`. No such conversion, or it is not yours.
 
 ```bash title="curl"
 curl -X GET "http://localhost:3000/api/v1/conversions/CONVERSION_ID/events" \
-  -H "Authorization: Bearer $TRANSYLO_API_KEY"
+  -H "Authorization: Bearer $TOOLSUSY_API_KEY"
 ```
 
 ```python title="Python"
@@ -68,7 +68,7 @@ import requests
 
 response = requests.get(
     "http://localhost:3000/api/v1/conversions/CONVERSION_ID/events",
-    headers={"Authorization": f"Bearer {os.environ['TRANSYLO_API_KEY']}"},
+    headers={"Authorization": f"Bearer {os.environ['TOOLSUSY_API_KEY']}"},
     timeout=30,
 )
 response.raise_for_status()
@@ -79,7 +79,7 @@ print(response.status_code, len(response.content))
 const response = await fetch("http://localhost:3000/api/v1/conversions/CONVERSION_ID/events", {
   method: "GET",
   headers: {
-    Authorization: `Bearer ${process.env.TRANSYLO_API_KEY}`,
+    Authorization: `Bearer ${process.env.TOOLSUSY_API_KEY}`,
   },
 });
 if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
@@ -102,7 +102,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	req.Header.Set("Authorization", "Bearer "+os.Getenv("TRANSYLO_API_KEY"))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("TOOLSUSY_API_KEY"))
 
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -126,7 +126,7 @@ curl_setopt_array($ch, [
     CURLOPT_CUSTOMREQUEST => "GET",
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => [
-        "Authorization: Bearer " . getenv("TRANSYLO_API_KEY"),
+        "Authorization: Bearer " . getenv("TOOLSUSY_API_KEY"),
     ],
 ]);
 
@@ -147,7 +147,7 @@ public class Example {
     public static void main(String[] args) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
             .uri(URI.create("http://localhost:3000/api/v1/conversions/CONVERSION_ID/events"))
-            .header("Authorization", "Bearer " + System.getenv("TRANSYLO_API_KEY"))
+            .header("Authorization", "Bearer " + System.getenv("TOOLSUSY_API_KEY"))
             .GET()
             .build();
 
@@ -167,7 +167,7 @@ using var client = new HttpClient();
 using var request = new HttpRequestMessage(
     HttpMethod.Get, "http://localhost:3000/api/v1/conversions/CONVERSION_ID/events");
 request.Headers.Authorization = new AuthenticationHeaderValue(
-    "Bearer", Environment.GetEnvironmentVariable("TRANSYLO_API_KEY"));
+    "Bearer", Environment.GetEnvironmentVariable("TOOLSUSY_API_KEY"));
 
 using var response = await client.SendAsync(request);
 var bytes = await response.Content.ReadAsByteArrayAsync();
@@ -180,7 +180,7 @@ require "uri"
 
 uri = URI("http://localhost:3000/api/v1/conversions/CONVERSION_ID/events")
 request = Net::HTTP::Get.new(uri)
-request["Authorization"] = "Bearer #{ENV.fetch('TRANSYLO_API_KEY')}"
+request["Authorization"] = "Bearer #{ENV.fetch('TOOLSUSY_API_KEY')}"
 
 response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https") do |http|
   http.request(request)

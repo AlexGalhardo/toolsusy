@@ -29,7 +29,7 @@ from ds import (
 from shell import View, base, header, runbar
 
 STATES = ["empty", "files", "running", "finished", "error"]
-SAVE_TO = "Pictures/Transylo"
+SAVE_TO = "Pictures/Toolsusy"
 
 # name, detail, size, result size, saved, running part (None = waiting, 1 = done)
 IMAGES = [
@@ -364,7 +364,7 @@ def pdf_rows(v: View, state: str, x: float, y: float, w: float, h: float) -> lis
 			R(x + 36, cy + 22, 40, 40, "bg", 8),
 			I(x + 46, cy + 32, "file-text", 20, "ok"),
 			T(x + 92, cy + 21, "merged.pdf", 16, "text", 2),
-			T(x + 92, cy + 48, "96 pages · 5.2 MB · saved to Documents/Transylo", 12, "muted", 0, w - 440),
+			T(x + 92, cy + 48, "96 pages · 5.2 MB · saved to Documents/Toolsusy", 12, "muted", 0, w - 440),
 		]
 		bx = x + w - 36
 		for label, icon, kind in [("Compress this PDF", "shrink", "secondary"), ("Open", "external-link", "secondary")]:
@@ -564,14 +564,14 @@ RUN = {
 		"empty": (
 			0,
 			"Will use up to 6 of 8 CPU cores",
-			"Saves to Pictures/Transylo",
+			"Saves to Pictures/Toolsusy",
 			[("Save to…", "folder", "secondary"), ("Convert", "arrow-right", "primary")],
 			None,
 		),
 		"files": (
 			0,
 			"Will use 6 of 8 CPU cores",
-			"Saves to Pictures/Transylo",
+			"Saves to Pictures/Toolsusy",
 			[("Save to…", "folder", "secondary"), ("Convert 10 images", "arrow-right", "primary")],
 			None,
 		),
@@ -585,14 +585,14 @@ RUN = {
 		"finished": (
 			0,
 			"All cores free",
-			"Saved to Pictures/Transylo",
+			"Saved to Pictures/Toolsusy",
 			[("Convert more", "plus", "secondary"), ("Open folder", "folder-open", "primary")],
 			None,
 		),
 		"error": (
 			0,
 			"All cores free",
-			"9 results saved to Pictures/Transylo",
+			"9 results saved to Pictures/Toolsusy",
 			[("Open folder", "folder-open", "secondary"), ("Retry failed", "refresh-cw", "primary")],
 			None,
 		),
@@ -601,7 +601,7 @@ RUN = {
 		"empty": (
 			0,
 			"Will use up to 6 of 8 CPU cores",
-			"Saves to Videos/Transylo",
+			"Saves to Videos/Toolsusy",
 			[("Save to…", "folder", "secondary"), ("Compress", "shrink", "primary")],
 			None,
 		),
@@ -622,14 +622,14 @@ RUN = {
 		"finished": (
 			0,
 			"All cores free",
-			"Saved to Videos/Transylo",
+			"Saved to Videos/Toolsusy",
 			[("Compress more", "plus", "secondary"), ("Open folder", "folder-open", "primary")],
 			None,
 		),
 		"error": (
 			0,
 			"All cores free",
-			"4 results saved to Videos/Transylo",
+			"4 results saved to Videos/Toolsusy",
 			[("Open folder", "folder-open", "secondary"), ("Retry failed", "refresh-cw", "primary")],
 			None,
 		),
@@ -638,14 +638,14 @@ RUN = {
 		"empty": (
 			0,
 			"Merging uses 1 CPU core",
-			"Saves to Documents/Transylo",
+			"Saves to Documents/Toolsusy",
 			[("Save to…", "folder", "secondary"), ("Merge PDFs", "combine", "primary")],
 			None,
 		),
 		"files": (
 			0,
 			"Merging uses 1 of 8 CPU cores",
-			"Saves to Documents/Transylo",
+			"Saves to Documents/Toolsusy",
 			[("Save to…", "folder", "secondary"), ("Merge 4 PDFs", "combine", "primary")],
 			None,
 		),
@@ -653,7 +653,7 @@ RUN = {
 		"finished": (
 			0,
 			"All cores free",
-			"Saved to Documents/Transylo",
+			"Saved to Documents/Toolsusy",
 			[("Merge more", "plus", "secondary"), ("Open folder", "folder-open", "primary")],
 			None,
 		),

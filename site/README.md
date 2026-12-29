@@ -1,6 +1,6 @@
-# Transylo site
+# Toolsusy site
 
-The public site of Transylo: a landing page at `/` and the documentation under `/docs/`. It is static HTML built with Astro (`output: "static"`, directory `dist/`) and published to GitHub Pages by `.github/workflows/site.yml`. No server, no external script, font or analytics.
+The public site of Toolsusy: a landing page at `/` and the documentation under `/docs/`. It is static HTML built with Astro (`output: "static"`, directory `dist/`) and published to GitHub Pages by `.github/workflows/site.yml`. No server, no external script, font or analytics.
 
 The shell is copied from the vukem documentation site (`vukem/site/`, the template of vukem.dev/docs) as SDD-010 section 1 describes. It was copied from vukem commit `c9a3fcca` (the last commit that touched `site/` in the vukem clone at `c4949ed0`, the head of its pull request 222).
 
@@ -15,7 +15,7 @@ bun run build      # static export to dist/
 bun run preview
 ```
 
-The site is served under the base path of its address. `SITE_URL` (default `https://alexgalhardo.github.io/transylo`, the project site on GitHub Pages, so the base is `/transylo`) sets both the address and the base path; a custom domain has no path, so its base is `/`. Every internal link goes through `withBase` in `lib/site.ts` or the `Link` component.
+The site is served under the base path of its address. `SITE_URL` (default `https://alexgalhardo.github.io/toolsusy`, the project site on GitHub Pages, so the base is `/toolsusy`) sets both the address and the base path; a custom domain has no path, so its base is `/`. Every internal link goes through `withBase` in `lib/site.ts` or the `Link` component.
 
 ## Checks
 

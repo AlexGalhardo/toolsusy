@@ -17,12 +17,12 @@ Skills copiadas (vendored) dos repositórios upstream. Para atualizar, clone o r
 
 `graphify` (exigia CLI Python externo; o código aqui é pequeno), `ui-ux-pro-max` e `minimalist-ui` (redundantes com `impeccable`/`frontend-design` e com estética diferente da do app), e, em 2026-10-18, `vercel-react-best-practices` (as regras são do Next.js App Router — server actions, `after`, barrel imports; este projeto usa Inertia v3 + Vite, então a skill dava conselho errado).
 
-As 46 skills `golang-*`, mais `karpathy-guidelines` e `tdd`, foram copiadas do repo do vukem em 2026-10-18. `vukem-release` foi copiada junto e removida no mesmo dia: ela descreve o ciclo de release do **framework** (tags de `drivers/*` e `contrib/*`, bump dos 3 apps), não deste app — o processo daqui está em `transylo-release`.
+As 46 skills `golang-*`, mais `karpathy-guidelines` e `tdd`, foram copiadas do repo do vukem em 2026-10-18. `vukem-release` foi copiada junto e removida no mesmo dia: ela descreve o ciclo de release do **framework** (tags de `drivers/*` e `contrib/*`, bump dos 3 apps), não deste app — o processo daqui está em `toolsusy-release`.
 
 Atenção: `tdd` (do vukem) e `test-driven-development` (addyosmani) cobrem o mesmo assunto com fluxos diferentes. Em caso de conflito, `tdd` vence, porque é a que o framework usa.
 
 ## Skills do próprio projeto
 
-- `transylo-verification`: validar como os hooks e o CI (`go build`/`vet`/`golangci-lint`/`go test -race`, `bun run typecheck`/`build`/`lint:md`) e exigir benchmark em caminho de conversão.
-- `transylo-secure-endpoint`: checklist de segurança para rotas, API keys, uploads, jobs e invocação de engines (base: `docs/web-research.md` e `.claude/rules/engines.md`).
-- `transylo-release`: processo de release deste app (git-cliff, tag uma por vez, verificar a GitHub release).
+- `toolsusy-verification`: validar como os hooks e o CI (`go build`/`vet`/`golangci-lint`/`go test -race`, `bun run typecheck`/`build`/`lint:md`) e exigir benchmark em caminho de conversão.
+- `toolsusy-secure-endpoint`: checklist de segurança para rotas, API keys, uploads, jobs e invocação de engines (base: `docs/web-research.md` e `.claude/rules/engines.md`).
+- `toolsusy-release`: processo de release deste app (git-cliff, tag uma por vez, verificar a GitHub release).

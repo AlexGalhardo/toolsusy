@@ -11,9 +11,9 @@
   it. The target is a modern, minimal, easy interface, in English only.
 - Load `karpathy-guidelines` always, and `tdd` before writing a feature (it wins over
   `test-driven-development` when they disagree).
-- The project's own skills: `transylo-verification` before calling anything done,
-  `transylo-secure-endpoint` when touching routes, uploads, jobs or engines, and
-  `transylo-release` when cutting a release.
+- The project's own skills: `toolsusy-verification` before calling anything done,
+  `toolsusy-secure-endpoint` when touching routes, uploads, jobs or engines, and
+  `toolsusy-release` when cutting a release.
 - Path-scoped rules in `.claude/rules/` load automatically; `framework-feedback.md` applies
   everywhere.
 - `.claude/settings.local.json` is owner-local and git-ignored (it disables Claude Code hooks); do

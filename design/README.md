@@ -1,6 +1,6 @@
-# Transylo design
+# Toolsusy design
 
-Desktop UI proposal for Transylo, made with the FigCraft MCP, **waiting for the owner's review**. No
+Desktop UI proposal for Toolsusy, made with the FigCraft MCP, **waiting for the owner's review**. No
 UI code was written.
 
 Every file name, size, time, percentage, version, key, code, transcript and release note in the
@@ -61,7 +61,7 @@ python tools/snapshot_catalog.py    # after the catalogue changes
 
 `build.py` also has `identity`, `system`, `light`, `screens` and `overview`. Run these from `design/`.
 
-To swap the signature colour, change `ACCENT` in `v1/ds.py` (or set `TRANSYLO_ACCENT` to `cobalt`,
+To swap the signature colour, change `ACCENT` in `v1/ds.py` (or set `TOOLSUSY_ACCENT` to `cobalt`,
 `lagoon` or `orchid`) and rebuild.
 
 ## Identity
@@ -134,7 +134,7 @@ the screen says how much is left.
 6. **Video compress** has no options today. Keep it so, or add a quality preset?
 7. **2FA recovery:** may the local password reset file also remove two-factor authentication?
 8. **Update check at start** is on in the mockup. For an offline-first app, should it start off?
-9. **Names:** `transylo mcp` and `TRANSYLO_API_KEY` assume the rename in progress.
+9. **Names:** `toolsusy mcp` and `TOOLSUSY_API_KEY` assume the rename in progress.
 
 ## Not verified
 

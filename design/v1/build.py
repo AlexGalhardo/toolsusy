@@ -1,4 +1,4 @@
-"""Builds the Transylo UI v1 mockups through the FigCraft MCP. See ../README.md.
+"""Builds the Toolsusy UI v1 mockups through the FigCraft MCP. See ../README.md.
 
 python build.py                  everything: identity, design system, screens in both themes, monitors, overview
 python build.py check            layout check only (every screen, theme and monitor size), no files written
@@ -247,7 +247,7 @@ def screens(mode: str, pattern: re.Pattern | None, write: bool) -> None:
 			board.frame(f"{mode}/{name}", nodes, w, h, DESKTOP / mode / f"{name}.png", fill)
 	if board:
 		if not pattern:
-			board.save(DESKTOP / f"transylo-{mode}.figcraft")
+			board.save(DESKTOP / f"toolsusy-{mode}.figcraft")
 		board.close()
 
 
@@ -264,7 +264,7 @@ def monitors(write: bool, only: int = 0) -> None:
 			if board:
 				board.frame(name, [scaled(n, k) for n in nodes], width, height, folder / f"{name}.jpg", fill)
 		if board:
-			board.save(folder / f"transylo-{width}x{height}.figcraft")
+			board.save(folder / f"toolsusy-{width}x{height}.figcraft")
 			board.close()
 
 
@@ -294,7 +294,7 @@ def overview() -> None:
 	files += [(f"light · {n}", DESKTOP / "light" / f"{n}.png", 16 / 9) for n in LIGHT]
 	sheet(
 		HERE / "overview.png",
-		"Transylo UI v1 · 1920×1080, dark and light · every name, size and number is a sample",
+		"Toolsusy UI v1 · 1920×1080, dark and light · every name, size and number is a sample",
 		files,
 		5,
 		640,

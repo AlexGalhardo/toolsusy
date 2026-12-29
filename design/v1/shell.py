@@ -79,7 +79,7 @@ class View:
 def brand(x: float, y: float, size: float = 28, label: bool = True) -> list[Node]:
 	out = ds.logo(x, y, size)
 	if label:
-		out.append(M(x + size + 10, y + size / 2, "Transylo", size * 0.68, "text", 2))
+		out.append(M(x + size + 10, y + size / 2, "Toolsusy", size * 0.68, "text", 2))
 	return out
 
 

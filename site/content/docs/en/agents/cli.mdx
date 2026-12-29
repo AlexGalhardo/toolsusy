@@ -3,16 +3,16 @@ title: "CLI"
 description: "Run any server tool from a terminal or from an agent's shell."
 ---
 
-`transylo` is a client of the HTTP API. Every server tool is a subcommand: `transylo <area> <tool> --input FILE --output PATH`. It uploads the file, waits for the conversion and downloads the result.
+`toolsusy` is a client of the HTTP API. Every server tool is a subcommand: `toolsusy <area> <tool> --input FILE --output PATH`. It uploads the file, waits for the conversion and downloads the result.
 
 ```bash
-export TRANSYLO_URL="http://localhost:3000"
-export TRANSYLO_API_KEY="vk_..."
+export TOOLSUSY_URL="http://localhost:3000"
+export TOOLSUSY_API_KEY="vk_..."
 
-transylo pdf                      # list the PDF tools
-transylo pdf crop --help          # the flags of one tool
-transylo pdf crop --input in.pdf --output out.pdf --left 36 --right 36
-transylo video compress --input clip.mp4 --output small.mp4 --json
+toolsusy pdf                      # list the PDF tools
+toolsusy pdf crop --help          # the flags of one tool
+toolsusy pdf crop --input in.pdf --output out.pdf --left 36 --right 36
+toolsusy video compress --input clip.mp4 --output small.mp4 --json
 ```
 
 For an agent that has a shell, `--json` is the useful flag: it prints the result as one JSON object, and an error as `{"error": {"code": ..., "message": ...}}` with a stable code and an exit status of `1` or `2`.

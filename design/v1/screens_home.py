@@ -222,7 +222,7 @@ def drop_card(x: float, y: float, w: float) -> list[Node]:
 		R(x + w / 2 - 20, y + 16, 40, 40, "soft", 10),
 		I(x + w / 2 - 10, y + 26, "upload", 20, "acc"),
 		T(x, y + 66, "Drop any file here", 14, "text", 1, w, "center"),
-		T(x, y + 90, "Transylo suggests the tools that read it", 12, "muted", 0, w, "center"),
+		T(x, y + 90, "Toolsusy suggests the tools that read it", 12, "muted", 0, w, "center"),
 	]
 
 

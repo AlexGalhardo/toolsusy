@@ -5,22 +5,22 @@ const clients = [
 	{
 		id: "claude-code",
 		name: "Claude Code",
-		code: "claude mcp add transylo -e TRANSYLO_API_KEY=your-key -- transylo mcp",
+		code: "claude mcp add toolsusy -e TOOLSUSY_API_KEY=your-key -- toolsusy mcp",
 	},
 	{
 		id: "claude-desktop",
 		name: "Claude Desktop",
-		code: '{ "mcpServers": { "transylo": { "command": "transylo", "args": ["mcp"], "env": { "TRANSYLO_API_KEY": "your-key" } } } }',
+		code: '{ "mcpServers": { "toolsusy": { "command": "toolsusy", "args": ["mcp"], "env": { "TOOLSUSY_API_KEY": "your-key" } } } }',
 	},
 	{
 		id: "cursor",
 		name: "Cursor",
-		code: '{ "mcpServers": { "transylo": { "command": "transylo", "args": ["mcp"], "env": { "TRANSYLO_API_KEY": "your-key" } } } }',
+		code: '{ "mcpServers": { "toolsusy": { "command": "toolsusy", "args": ["mcp"], "env": { "TOOLSUSY_API_KEY": "your-key" } } } }',
 	},
 	{
 		id: "gemini",
 		name: "Gemini CLI",
-		code: "gemini mcp add transylo -e TRANSYLO_API_KEY=your-key -- transylo mcp",
+		code: "gemini mcp add toolsusy -e TOOLSUSY_API_KEY=your-key -- toolsusy mcp",
 	},
 ];
 
@@ -74,7 +74,7 @@ const calls = [
 				<div class="desk-top">
 					<div class="deal desk-pdf" style="--at:0">
 						<img src={withBase("/screens/desktop-assistants.png")} alt="" width="1366" height="840" loading="lazy" />
-						<span class="desk-tag">transylo mcp</span>
+						<span class="desk-tag">toolsusy mcp</span>
 					</div>
 					<div class="deal desk-svg" style="--at:1">
 						<span class="svg-ring">SVG</span>
@@ -118,7 +118,7 @@ const calls = [
 				<button type="button" id="copy-mcp-btn" class="copy">Copy</button>
 			</div>
 			<p class="hint">
-				The Assistants screen inside the Transylo desktop app mints a scoped API key and copies this for you.{" "}
+				The Assistants screen inside the Toolsusy desktop app mints a scoped API key and copies this for you.{" "}
 				<a href={withBase("/docs/mcp/overview/")}>Read the MCP guide</a> ·{" "}
 				<a href={withBase("/docs/api/overview/")}>REST API</a> ·{" "}
 				<a href={withBase("/docs/agents/cli/")}>CLI</a>

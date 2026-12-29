@@ -1,38 +1,38 @@
 ---
 title: "CLI reference"
-description: "Every command of transylo, its flags, its output and its exit codes."
+description: "Every command of toolsusy, its flags, its output and its exit codes."
 ---
 
-`transylo` runs the tools of Transylo from a terminal. It converts nothing itself: it uploads your files to a server through the [HTTP API](/docs/api/overview), waits, and downloads the result. It is the same program as the [MCP server](/docs/mcp/overview), and it reads the same table of tools.
+`toolsusy` runs the tools of Toolsusy from a terminal. It converts nothing itself: it uploads your files to a server through the [HTTP API](/docs/api/overview), waits, and downloads the result. It is the same program as the [MCP server](/docs/mcp/overview), and it reads the same table of tools.
 
 ## Setup
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `TRANSYLO_URL` | `http://localhost:3000` | The Transylo server. |
-| `TRANSYLO_API_KEY` | none | An API key that may run the tool. See [Authentication](/docs/api/overview#authentication). |
+| `TOOLSUSY_URL` | `http://localhost:3000` | The Toolsusy server. |
+| `TOOLSUSY_API_KEY` | none | An API key that may run the tool. See [Authentication](/docs/api/overview#authentication). |
 
-The program was called `vukem-tools` before. It still reads `VUKEM_TOOLS_URL` and `VUKEM_TOOLS_API_KEY` when these are unset.
+The program was called `transylo` (0.11.0) and `vukem-tools` (up to 0.10.0) before. It still reads `TRANSYLO_*` and `VUKEM_TOOLS_*` when these are unset.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `transylo <area> <tool> [flags]` | Runs a tool. For example `transylo pdf crop`. |
-| `transylo run <tool> [flags]` | The same, by the tool's name, for example `run pdf-crop`. |
-| `transylo <area>` | Lists the tools of an area, with a summary of each. |
-| `transylo tools` | Prints every tool as JSON: `{"tools": [...]}`. |
-| `transylo mcp` | Serves every tool over MCP on standard input and output. See [Connect](/docs/mcp/connect). |
-| `transylo serve [--addr host:port]` | Serves MCP over local HTTP. Default `127.0.0.1:8787`. See [Protocol](/docs/mcp/connect#local-http). |
-| `transylo version` | Prints the version. Also `--version`. |
-| `transylo help` | Prints the usage. Also `--help` and `-h`. |
+| `toolsusy <area> <tool> [flags]` | Runs a tool. For example `toolsusy pdf crop`. |
+| `toolsusy run <tool> [flags]` | The same, by the tool's name, for example `run pdf-crop`. |
+| `toolsusy <area>` | Lists the tools of an area, with a summary of each. |
+| `toolsusy tools` | Prints every tool as JSON: `{"tools": [...]}`. |
+| `toolsusy mcp` | Serves every tool over MCP on standard input and output. See [Connect](/docs/mcp/connect). |
+| `toolsusy serve [--addr host:port]` | Serves MCP over local HTTP. Default `127.0.0.1:8787`. See [Protocol](/docs/mcp/connect#local-http). |
+| `toolsusy version` | Prints the version. Also `--version`. |
+| `toolsusy help` | Prints the usage. Also `--help` and `-h`. |
 
-The areas are `archive`, `audio`, `image`, `misc`, `office`, `pdf`, `sprite` and `video`. Run `transylo pdf` to see the 20 PDF commands, or [Tools](/docs/mcp/tools) for all 39, each with its CLI command.
+The areas are `archive`, `audio`, `image`, `misc`, `office`, `pdf`, `sprite` and `video`. Run `toolsusy pdf` to see the 20 PDF commands, or [Tools](/docs/mcp/tools) for all 39, each with its CLI command.
 
 ## Run a tool
 
 ```bash
-transylo pdf crop --input in.pdf --output out.pdf --left 36 --right 36
+toolsusy pdf crop --input in.pdf --output out.pdf --left 36 --right 36
 ```
 
 Every tool has these flags:
@@ -47,7 +47,7 @@ Every tool has these flags:
 | `--idempotency-key KEY` | Make a retry return the same conversion. |
 | `--help` | Show the tool's description, how many files it reads and every flag. |
 
-Each scalar option of a tool, and each list of strings, is also a flag of its own. The name is the option's name with underscores turned into hyphens, so the option `owner_password` of `pdf-protect` is `--owner-password`. Repeat a list flag for several values. An option that is an object or a list of objects goes through `--options`. A flag you set wins over the same key in `--options`. `transylo <area> <tool> --help` lists what a tool accepts, and [Tools](/docs/mcp/tools) lists it with types and limits.
+Each scalar option of a tool, and each list of strings, is also a flag of its own. The name is the option's name with underscores turned into hyphens, so the option `owner_password` of `pdf-protect` is `--owner-password`. Repeat a list flag for several values. An option that is an object or a list of objects goes through `--options`. A flag you set wins over the same key in `--options`. `toolsusy <area> <tool> --help` lists what a tool accepts, and [Tools](/docs/mcp/tools) lists it with types and limits.
 
 A tool takes no loose arguments: write `--input in.pdf`, not `in.pdf`.
 
@@ -73,7 +73,7 @@ An error goes to standard error. With `--json` it is a JSON object with a stable
 
 ## Browser tools
 
-Seventeen tools run in the browser on the site and have no command: `base64`, `data-convert`, `diff`, `hash`, `json-format`, `json-schema`, `jwt-decode`, `password`, `uuid`, `cep-lookup`, `cnpj-lookup`, `cpf-cnpj`, `fake-person`, `chat-template`, `llm-clean`, `llm-cost` and `token-count`. `transylo run <name>` for one of them exits with `2` and the code `browser_only`.
+Seventeen tools run in the browser on the site and have no command: `base64`, `data-convert`, `diff`, `hash`, `json-format`, `json-schema`, `jwt-decode`, `password`, `uuid`, `cep-lookup`, `cnpj-lookup`, `cpf-cnpj`, `fake-person`, `chat-template`, `llm-clean`, `llm-cost` and `token-count`. `toolsusy run <name>` for one of them exits with `2` and the code `browser_only`.
 
 ## Next step
 

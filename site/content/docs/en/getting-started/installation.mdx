@@ -1,25 +1,25 @@
 ---
 title: "Installation"
-description: "Run Transylo as a desktop app, with Docker Compose, or from source, and install the command-line program."
+description: "Run Toolsusy as a desktop app, with Docker Compose, or from source, and install the command-line program."
 ---
 
-Transylo has three parts, and you can install them separately:
+Toolsusy has three parts, and you can install them separately:
 
 | Part | What it is | Install it when |
 | --- | --- | --- |
 | The server and web app | The conversion server with its web interface. | You want to convert files in a browser, or to give agents something to call. |
 | The desktop app | A window that starts the server for you on your machine. | You want the simplest setup on one computer. |
-| The command-line program | `transylo`, a client of the server for the terminal and for AI agents. | You want the CLI or the MCP server. |
+| The command-line program | `toolsusy`, a client of the server for the terminal and for AI agents. | You want the CLI or the MCP server. |
 
-Every file is on the [GitHub releases page](https://github.com/AlexGalhardo/transylo/releases). Releases up to 0.10.0 were published as Vukem Tools, so their files and images are named `vukem-tools`. The files are not signed: [verify the checksum](/docs/self-hosting/desktop-downloads#verify-a-download) first.
+Every file is on the [GitHub releases page](https://github.com/AlexGalhardo/toolsusy/releases). Release 0.11.0 was published as Transylo (`transylo-*`) and releases up to 0.10.0 were published as Vukem Tools (`vukem-tools-*`). The files are not signed: [verify the checksum](/docs/self-hosting/desktop-downloads#verify-a-download) first.
 
 ## Desktop app
 
 Download the file for your system from a release. The version is in the file name, with the dots written as hyphens. For release 1.2.3:
 
-- `transylo-1-2-3-windows-amd64-setup.exe`, or the `-portable.zip`, on Windows
-- `transylo-1-2-3-linux-amd64.AppImage` on Linux
-- `transylo-1-2-3-darwin-arm64.dmg` on macOS
+- `toolsusy-1-2-3-windows-amd64-setup.exe`, or the `-portable.zip`, on Windows
+- `toolsusy-1-2-3-linux-amd64.AppImage` on Linux
+- `toolsusy-1-2-3-darwin-arm64.dmg` on macOS
 
 The app starts the server inside its own process, in local mode: one process, a SQLite database, no Postgres and no Docker. It stores everything in your user configuration directory. Create an account the first time you open it. See [Desktop app](/docs/guide/desktop) and [Desktop downloads](/docs/self-hosting/desktop-downloads).
 
@@ -35,7 +35,7 @@ curl -i http://127.0.0.1:3000/health
 
 Open `http://127.0.0.1:3000`, create an account and sign in. The stack runs with `APP_ENV=development`, because production refuses to boot without object storage and a real mailer. See [Docker](/docs/self-hosting/docker) and [Configuration](/docs/reference/configuration).
 
-The release image is `ghcr.io/alexgalhardo/transylo`. A stable release also publishes it to Docker Hub as `alexgalhardo/transylo`, with the tags `X.Y.Z`, `X.Y` and `latest`.
+The release image is `ghcr.io/alexgalhardo/toolsusy`. A stable release also publishes it to Docker Hub as `alexgalhardo/toolsusy`, with the tags `X.Y.Z`, `X.Y` and `latest`.
 
 ## From source
 
@@ -47,22 +47,22 @@ APP_MODE=local go run ./cmd/app migrate
 APP_MODE=local go run ./cmd/app serve
 ```
 
-On Windows, use the desktop app or Docker instead: the server limits each engine process with `prlimit`, which only Linux has, and the desktop app is the build that runs without those limits. The server above listens on port 3000 and keeps its data in your user configuration directory, under `transylo` (`vukem-tools` for an install made before the rename). A tool only appears when its engine is installed: `qpdf` for most PDF tools, `ffmpeg` for video and audio, and so on. The server logs which engines it found when it starts, and [Licences](/docs/self-hosting/licences) lists them all.
+On Windows, use the desktop app or Docker instead: the server limits each engine process with `prlimit`, which only Linux has, and the desktop app is the build that runs without those limits. The server above listens on port 3000 and keeps its data in your user configuration directory, under `toolsusy` (`transylo` or `vukem-tools` for an install made before the renames). A tool only appears when its engine is installed: `qpdf` for most PDF tools, `ffmpeg` for video and audio, and so on. The server logs which engines it found when it starts, and [Licences](/docs/self-hosting/licences) lists them all.
 
 ## The command-line program
 
-A release attaches `transylo-cli-X-Y-Z-<system>-<arch>` for Windows (amd64), Linux (amd64 and arm64) and macOS (arm64). Download the one for your machine, rename it to `transylo` (`transylo.exe` on Windows) and put it on your `PATH`. On Linux and macOS, make it executable with `chmod +x`.
+A release attaches `toolsusy-cli-X-Y-Z-<system>-<arch>` for Windows (amd64), Linux (amd64 and arm64) and macOS (arm64). Download the one for your machine, rename it to `toolsusy` (`toolsusy.exe` on Windows) and put it on your `PATH`. On Linux and macOS, make it executable with `chmod +x`.
 
 ```bash
-transylo version
-transylo tools
+toolsusy version
+toolsusy tools
 ```
 
-`transylo tools` lists every tool and needs no server. To run a tool, point the program at a server and give it a key:
+`toolsusy tools` lists every tool and needs no server. To run a tool, point the program at a server and give it a key:
 
 ```bash
-export TRANSYLO_URL="http://localhost:3000"
-export TRANSYLO_API_KEY="vk_..."
+export TOOLSUSY_URL="http://localhost:3000"
+export TOOLSUSY_API_KEY="vk_..."
 ```
 
 The desktop app picks a free port each time it starts, so to use the CLI or an agent, run the server on a fixed port instead: Docker Compose, or from source. See [CLI reference](/docs/reference/cli) and [MCP overview](/docs/mcp/overview).

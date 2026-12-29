@@ -243,7 +243,7 @@ def build_nodes(mode: str) -> list[Node]:
 	out = [
 		R(0, 0, W, H, "bg", 0),
 		*logo(48, 36, 44),
-		T(108, 34, f"Transylo design system v1: {mode} theme", 28, "text", 2),
+		T(108, 34, f"Toolsusy design system v1: {mode} theme", 28, "text", 2),
 		T(
 			108,
 			70,
