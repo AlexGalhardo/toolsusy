@@ -332,11 +332,18 @@ func TestConcurrentUsesOfOneCodeLetOnlyOnePass(t *testing.T) {
 			return f.acc.VerifyTwoFactor(ctx, f.user.ID, f.code(t, secret, 0), "")
 		},
 	} {
+		// Each 8-way race records 7 rejected attempts; advance past the throttle
+		// window before each subcase so failures from one race cannot trip the
+		// 10-attempt cap during the next.
+		f.clock.Advance(accounts.TwoFactorAttemptWindow + time.Second)
+
 		passed, unexpected := race(8, attempt)
 		if passed != 1 || len(unexpected) != 0 {
 			t.Errorf("%s: %d requests passed (want 1), errors %v", name, passed, unexpected)
 		}
 	}
+
+	f.clock.Advance(accounts.TwoFactorAttemptWindow + time.Second)
 
 	state, err := f.acc.TwoFactorState(ctx, f.user)
 	if err != nil {
