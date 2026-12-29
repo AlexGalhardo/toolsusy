@@ -77,7 +77,6 @@ func TestAPIClientRelayBlocksAllSSRFTargetsAndInsecureTLS(t *testing.T) {
 
 	app := appWithEnv(t, map[string]string{"APICLIENT_RELAY": "on"})
 	key := issueKey(t, app, "ssrf-guard@example.com", abilities.APIClientSend)
-	client := app.Client(t).WithToken(key)
 
 	blockedCases := []struct {
 		name       string
@@ -104,7 +103,7 @@ func TestAPIClientRelayBlocksAllSSRFTargetsAndInsecureTLS(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			res := client.PostJSON("/api/v1/apiclient/send", map[string]any{
+			res := app.Client(t).WithToken(key).PostJSON("/api/v1/apiclient/send", map[string]any{
 				"request": map[string]any{
 					"protocol": "rest",
 					"method":   "GET",
@@ -130,7 +129,7 @@ func TestAPIClientRelayBlocksAllSSRFTargetsAndInsecureTLS(t *testing.T) {
 	t.Run("tls_insecure_disallowed", func(t *testing.T) {
 		t.Parallel()
 
-		res := client.PostJSON("/api/v1/apiclient/send", map[string]any{
+		res := app.Client(t).WithToken(key).PostJSON("/api/v1/apiclient/send", map[string]any{
 			"request": map[string]any{
 				"protocol":     "rest",
 				"method":       "GET",
@@ -144,7 +143,7 @@ func TestAPIClientRelayBlocksAllSSRFTargetsAndInsecureTLS(t *testing.T) {
 	t.Run("server_filepath_disallowed", func(t *testing.T) {
 		t.Parallel()
 
-		res := client.PostJSON("/api/v1/apiclient/send", map[string]any{
+		res := app.Client(t).WithToken(key).PostJSON("/api/v1/apiclient/send", map[string]any{
 			"request": map[string]any{
 				"protocol": "rest",
 				"method":   "POST",
@@ -168,7 +167,7 @@ func TestAPIClientRelayBlocksAllSSRFTargetsAndInsecureTLS(t *testing.T) {
 	t.Run("graphql_introspect_blocks_ssrf", func(t *testing.T) {
 		t.Parallel()
 
-		res := client.PostJSON("/api/v1/apiclient/graphql/introspect", map[string]any{
+		res := app.Client(t).WithToken(key).PostJSON("/api/v1/apiclient/graphql/introspect", map[string]any{
 			"url": "http://169.254.169.254/latest/meta-data/",
 		})
 		res.AssertForbidden()
