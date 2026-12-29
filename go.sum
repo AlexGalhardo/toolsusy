@@ -1,7 +1,7 @@
 github.com/AlexGalhardo/vukem v0.50.0 h1:L/DeIWwYUf9wTMxV3NchF5LHluvpGTXMf1+JPih4JOk=
 github.com/AlexGalhardo/vukem v0.50.0/go.mod h1:uMQ9ApRTPMzIutNTnvdW2mR5rHFtA3PJxFZV/IpAmw0=
-github.com/AlexGalhardo/vukem/drivers/otel v0.4.6 h1:p8+hZ28md+me5b6xYcyOjMQCliuH8ymBFLfwD5TW6nI=
-github.com/AlexGalhardo/vukem/drivers/otel v0.4.6/go.mod h1:jxmv+bFUw0GBJSfE8/7OK0YQ6uSvZWlFGebunzh9SM8=
+github.com/AlexGalhardo/vukem/drivers/otel v0.4.7 h1:wBQyEasg/frWvG/eO+20C7RTX0QUqK3DorTUDg73REU=
+github.com/AlexGalhardo/vukem/drivers/otel v0.4.7/go.mod h1:Vc9DrEUElx9Ro26IKuR93AzTshxjF27X8C/APMczJGo=
 github.com/AlexGalhardo/vukem/drivers/postgres v0.7.2 h1:O4JdiABUVDltcpLfjslfuUagwWKv/n0K16YDWA0EPKY=
 github.com/AlexGalhardo/vukem/drivers/postgres v0.7.2/go.mod h1:HZLCmx23u4CG3Y78Pem05QAX+rzdY1K25xNKzlQ9c70=
 github.com/AlexGalhardo/vukem/drivers/s3 v0.4.4 h1:8vFBehC9Sr4iSg7sKmfEhq/moJQwPz/kCXD6GC4uVUA=
