@@ -220,8 +220,8 @@ func TestHistoryScrubsSecretsAndPrunesCap(t *testing.T) {
 
 	for i := range 5 {
 		snap := json.RawMessage(fmt.Sprintf(
-			`{"headers":[{"key":"Authorization","value":"Bearer %s"},{"key":"X-Custom","value":"%s"}],"auth":{"type":"bearer","token":"%s"}}`,
-			bearerToken,
+			`{"headers":[{"key":"Authorization","value":%q},{"key":"X-Custom","value":%q}],"auth":{"type":"bearer","token":%q}}`,
+			"Bearer "+bearerToken,
 			envSecret,
 			bearerToken,
 		))
