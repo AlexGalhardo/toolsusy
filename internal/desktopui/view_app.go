@@ -35,8 +35,7 @@ func (a *App) View() {
 		a.bindUIContext(nil)
 	})
 
-	// Keep MyGo's active window theme synced with Toolsusy's Cobalt + Route
-	// Light / Dark / System mode.
+	// Keep MyGo's active window theme and interface zoom synced with user prefs.
 	c.SetThemes(LightTheme(), DarkTheme())
 	ui.Effect(func() {
 		switch a.ThemeMode.Get() {
@@ -48,6 +47,12 @@ func (a *App) View() {
 			c.SetTheme(DarkTheme())
 		}
 	})
+	ui.Effect(func() {
+		c.SetZoom(float32(NormalizeZoomPct(a.ZoomPct.Get())) / 100.0)
+	})
+
+	// Global F11 shortcut toggles fullscreen across both auth and workspace screens.
+	ui.Shortcut(0, ui.KeyF11, a.ToggleFullScreen)
 
 	ui.Box().Style(
 		s.Width(s.Fill),
