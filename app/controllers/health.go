@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"net/http"
 	"slices"
@@ -243,7 +244,7 @@ func (h *Health) checkStorage(ctx context.Context) error {
 	defer func() { _ = f.Close() }()
 
 	got := make([]byte, len(body))
-	if _, err := f.Read(got); err != nil {
+	if _, err := io.ReadFull(f, got); err != nil {
 		return errors.New("the bucket returned nothing")
 	}
 

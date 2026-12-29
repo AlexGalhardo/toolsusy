@@ -107,7 +107,15 @@ func Snapshot(c models.Conversion) Event {
 
 	if c.ErrorType != nil {
 		e.ErrorType = ErrorType(*c.ErrorType)
-		e.Message = Describe(e.ErrorType).Message
+		if c.ErrorMessage != nil && *c.ErrorMessage != "" {
+			e.Message = *c.ErrorMessage
+		} else {
+			e.Message = Describe(e.ErrorType).Message
+		}
+	}
+
+	if e.Status == Finished && c.Note != nil && *c.Note != "" {
+		e.Message = *c.Note
 	}
 
 	return e

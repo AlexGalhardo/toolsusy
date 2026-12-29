@@ -76,6 +76,19 @@ func TestMain(m *testing.M) {
 		}
 
 		os.Exit(0)
+	case "progress-burst":
+		for i := range 500 {
+			os.Stdout.WriteString("line=" + strconv.Itoa(i) + "\n")
+		}
+
+		os.Stdout.WriteString("final=no-newline")
+		os.Exit(0)
+	case "progress-burst-newline":
+		for i := range 500 {
+			os.Stdout.WriteString("line=" + strconv.Itoa(i) + "\n")
+		}
+
+		os.Exit(0)
 	case "leak":
 		// Starts a child that outlives it, which is what a process-group kill
 		// has to reach and a plain kill does not.
@@ -438,6 +451,104 @@ func TestProgressLinesAreDelivered(t *testing.T) {
 
 	if lines[0] != "out_time_ms=0" || lines[3] != "out_time_ms=3000" {
 		t.Fatalf("progress lines are wrong: %v", lines)
+	}
+}
+
+// Rapid short-lived commands emitting many stdout lines must deliver every
+// line, including a trailing line without a newline, before Run returns.
+func TestProgressBurstDeliversEveryLine(t *testing.T) {
+	t.Parallel()
+
+	r := newRunner(t, engine.Limits{})
+
+	t.Run("trailing partial line", func(t *testing.T) {
+		t.Parallel()
+
+		for attempt := range 5 {
+			var lines []string
+
+			_, err := run(t, r, "progress-burst", engine.Command{
+				Progress: func(line string) { lines = append(lines, line) },
+			})
+			if err != nil {
+				t.Fatalf("attempt %d: run: %v", attempt, err)
+			}
+
+			if len(lines) != 501 {
+				t.Fatalf("attempt %d: got %d lines, want 501 (last=%q)", attempt, len(lines), lastOf(lines))
+			}
+
+			if lines[0] != "line=0" || lines[499] != "line=499" || lines[500] != "final=no-newline" {
+				t.Fatalf("attempt %d: unexpected boundary lines: first=%q, 499=%q, last=%q",
+					attempt, lines[0], lines[499], lines[500])
+			}
+		}
+	})
+
+	t.Run("trailing newline", func(t *testing.T) {
+		t.Parallel()
+
+		for attempt := range 5 {
+			var lines []string
+
+			_, err := run(t, r, "progress-burst-newline", engine.Command{
+				Progress: func(line string) { lines = append(lines, line) },
+			})
+			if err != nil {
+				t.Fatalf("attempt %d: run: %v", attempt, err)
+			}
+
+			if len(lines) != 500 {
+				t.Fatalf("attempt %d: got %d lines, want 500 (last=%q)", attempt, len(lines), lastOf(lines))
+			}
+
+			if lines[0] != "line=0" || lines[499] != "line=499" {
+				t.Fatalf("attempt %d: unexpected boundary lines: first=%q, last=%q",
+					attempt, lines[0], lines[499])
+			}
+		}
+	})
+}
+
+func lastOf(lines []string) string {
+	if len(lines) == 0 {
+		return ""
+	}
+
+	return lines[len(lines)-1]
+}
+
+// A failed Start when Progress is set must not leak any background reader
+// goroutine.
+func TestFailedStartWithProgressLeaksNoGoroutine(t *testing.T) {
+	// No t.Parallel: this test inspects runtime.NumGoroutine().
+
+	r := newRunner(t, engine.Limits{})
+	missing := filepath.Join(t.TempDir(), "does-not-exist-binary")
+	dir := t.TempDir()
+
+	// Warm up runtime goroutines before sampling.
+	runtime.GC()
+	before := runtime.NumGoroutine()
+
+	const attempts = 30
+	for range attempts {
+		_, err := r.Run(t.Context(), engine.Command{
+			Path:     missing,
+			Dir:      dir,
+			Progress: func(string) {},
+		})
+		if err == nil {
+			t.Fatal("starting a missing binary succeeded")
+		}
+	}
+
+	runtime.GC()
+	after := runtime.NumGoroutine()
+
+	// A goroutine leak per failed Start would grow NumGoroutine by ~attempts.
+	if growth := after - before; growth >= attempts/2 {
+		t.Fatalf("goroutines grew from %d to %d across %d failed starts", before, after, attempts)
 	}
 }
 

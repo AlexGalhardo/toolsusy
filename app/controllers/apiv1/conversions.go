@@ -541,15 +541,35 @@ func (h *Conversions) Stream(c *web.Ctx) error {
 			return err
 		}
 
-		last, err := h.replay(c, stream, id)
+		last, ended, err := h.replay(c, stream, id)
 		if err != nil {
 			return err
 		}
 
-		if jobs.Status(current.Status).Final() {
+		if jobs.Status(current.Status).Final() || ended {
 			// Nothing more will ever be published. Ending the stream lets the
 			// client close instead of holding a connection open on a
 			// heartbeat forever.
+			return nil
+		}
+
+		// Re-check after Subscribe and replay in case the conversion settled
+		// between the initial Find and Subscribe without leaving a new event
+		// after Last-Event-ID.
+		latest, err := h.store.Find(c.Context(), userID, id)
+		if err != nil {
+			if errors.Is(err, jobs.ErrNotFound) {
+				return nil
+			}
+
+			return err
+		}
+
+		if jobs.Status(latest.Status).Final() {
+			if err := stream.SendJSON(jobs.EventName, jobs.Snapshot(latest)); err != nil {
+				return err
+			}
+
 			return nil
 		}
 
@@ -558,9 +578,10 @@ func (h *Conversions) Stream(c *web.Ctx) error {
 }
 
 // replay sends the trail after the client's Last-Event-ID and returns the id
-// of the last event sent, so the live pump can drop anything it has already
-// seen.
-func (h *Conversions) replay(c *web.Ctx, stream *sse.Stream, id string) (int64, error) {
+// of the last event sent plus whether any replayed event had a final status,
+// so the live pump can drop anything it has already seen and avoid waiting on
+// a conversion that has already ended.
+func (h *Conversions) replay(c *web.Ctx, stream *sse.Stream, id string) (int64, bool, error) {
 	after := int64(0)
 	if v, err := strconv.ParseInt(stream.LastEventID(), 10, 64); err == nil && v > 0 {
 		after = v
@@ -568,21 +589,25 @@ func (h *Conversions) replay(c *web.Ctx, stream *sse.Stream, id string) (int64, 
 
 	trail, err := h.store.Events(c.Context(), id, after)
 	if err != nil {
-		return 0, err
+		return 0, false, err
 	}
 
 	last := after
+	ended := false
 
 	for i := range trail {
 		e := jobs.EventOf(id, trail[i])
 		if err := stream.SendEvent(sseEvent(e)); err != nil {
-			return 0, err
+			return 0, false, err
 		}
 
 		last = e.ID
+		if e.Final() {
+			ended = true
+		}
 	}
 
-	return last, nil
+	return last, ended, nil
 }
 
 // pump forwards live events until the conversion ends, the client goes away

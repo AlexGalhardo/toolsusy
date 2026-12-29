@@ -181,16 +181,16 @@ func (s *Store) ByIdempotencyKey(ctx context.Context, userID, key string) (model
 // one that moved it.
 //
 // A message can be delivered more than once, so this is the gate: the first
-// claim wins, a redelivery of a conversion already running is told so, and a
+// claim wins, a redelivery of a conversion already running is rejected, and a
 // conversion the owner cancelled while it waited in the queue is never
-// started. Only pending and running are accepted, which is what keeps a final
-// state final.
+// started. Only pending is accepted, so two workers can never run the same
+// conversion concurrently and a final state stays final.
 func (s *Store) Claim(ctx context.Context, id string) (bool, error) {
 	at := s.now().UTC()
 
 	n, err := orm.QueryOf[models.Conversion](s.db).
 		Where("id", id).
-		WhereIn("status", string(Pending), string(Running)).
+		Where("status", string(Pending)).
 		Update(ctx, orm.Set{
 			"status":     string(Running),
 			"started_at": at,
