@@ -188,18 +188,24 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - name: Install NSIS 3.11.0
+      - name: Ensure Inno Setup 6 is available
         shell: pwsh
         run: |
-          choco install nsis --version=3.11.0 --yes --no-progress
-          "C:\Program Files (x86)\NSIS" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $isccDirs = @('C:\Program Files (x86)\Inno Setup 6', 'C:\Program Files\Inno Setup 6')
+          $found = $isccDirs | Where-Object { Test-Path (Join-Path $_ 'ISCC.exe') } | Select-Object -First 1
+          if (-not $found) {
+            choco install innosetup --yes --no-progress
+            $found = $isccDirs | Where-Object { Test-Path (Join-Path $_ 'ISCC.exe') } | Select-Object -First 1
+          }
+          if (-not $found) { throw 'Inno Setup 6 (ISCC.exe) not found after installation' }
+          $found | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Build the executable, the installer and the zip
         shell: bash
         run: bash scripts/build-windows.sh "${{ needs.meta.outputs.version }}" dist
       # A broken exe fails here, not on the owner's machine. The window is not
       # started (it would wait for a user); the zip must hold a PE file, and the
-      # per-user installer must install it silently and remove it again, and it
-      # must remove an install made under the earlier name.
+      # Inno Setup per-user installer must install it silently, remove earlier
+      # Transylo and Vukem Tools installs cleanly, and uninstall cleanly again.
       - name: Smoke test the zip and the installer
         shell: pwsh
         run: |
@@ -229,14 +235,16 @@ jobs:
           Set-Content "$oldVukem\uninstall.exe" 'old'
           New-Item $oldVukemKey -Force | Out-Null
           Set-ItemProperty $oldVukemKey -Name InstallLocation -Value $oldVukem
-          Start-Process $setup.FullName -ArgumentList '/S', "/D=$dir" -Wait
+          Start-Process $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=$dir" -Wait
           Assert-Pe "$dir\toolsusy.exe"
           if (Test-Path $oldTransylo) { throw 'the installer left the Transylo files behind' }
           if (Test-Path $oldTransyloKey) { throw 'the installer left the Transylo uninstall entry behind' }
           if (Test-Path $oldVukem) { throw 'the installer left the Vukem Tools files behind' }
           if (Test-Path $oldVukemKey) { throw 'the installer left the Vukem Tools uninstall entry behind' }
-          if (-not (Test-Path "$dir\uninstall.exe")) { throw 'no uninstaller was installed' }
-          Start-Process "$dir\uninstall.exe" -ArgumentList '/S', "_?=$dir" -Wait
+          if (-not (Test-Path "$dir\unins000.exe")) { throw 'no Inno Setup uninstaller was installed' }
+          Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+          $deadline = (Get-Date).AddSeconds(20)
+          while ((Test-Path "$dir\toolsusy.exe") -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
           if (Test-Path "$dir\toolsusy.exe") { throw 'the uninstaller left toolsusy.exe behind' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

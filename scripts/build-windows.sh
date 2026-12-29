@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the Windows desktop executable, the per-user NSIS installer and the portable zip.
-# Needs makensis on PATH (the release workflow installs a pinned NSIS) and zip or 7z for the zip.
+# Builds the Windows 10/11 desktop executable, the Inno Setup 6 installer and the portable zip.
+# Needs ISCC (Inno Setup 6) on PATH (preinstalled on GitHub Windows runners) and zip or 7z for the zip.
 # usage: build-windows.sh <version X.Y.Z> <output directory>
 set -euo pipefail
 
@@ -16,7 +16,7 @@ numeric="${version%%[-+]*}"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 # The staging directory sits under the output directory, not in /tmp: the native
-# makensis and go.exe must see the same files Git Bash created.
+# iscc.exe and go.exe must see the same files Git Bash created.
 work="$out/.stage"
 rm -rf "$work"
 mkdir -p "$work"
@@ -27,15 +27,32 @@ native() {
 	if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi
 }
 
+iscc_bin="$(command -v iscc || command -v ISCC || true)"
+if [ -z "$iscc_bin" ]; then
+	for candidate in \
+		"/c/Program Files (x86)/Inno Setup 6/ISCC.exe" \
+		"/c/Program Files/Inno Setup 6/ISCC.exe"; do
+		if [ -x "$candidate" ]; then
+			iscc_bin="$candidate"
+			break
+		fi
+	done
+fi
+if [ -z "$iscc_bin" ]; then
+	echo "build-windows: Inno Setup 6 (iscc) not found on PATH" >&2
+	exit 1
+fi
+
 exe="$work/toolsusy.exe"
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -tags mygo_nowebview,mygo_noinspector -trimpath \
 	-ldflags "-s -w -H windowsgui -X main.version=${version}" \
 	-o "$(native "$exe")" ./cmd/desktop
 
-setup="$out/toolsusy-${slug}-windows-amd64-setup.exe"
+setup_base="toolsusy-${slug}-windows-amd64-setup"
+setup="$out/${setup_base}.exe"
 echo "build-windows: exe   = $exe -> $(native "$exe")"
 echo "build-windows: setup = $setup -> $(native "$setup")"
-echo "build-windows: nsi   = $(native "$here/desktop/packaging/windows/installer.nsi")"
+echo "build-windows: iss   = $(native "$here/desktop/packaging/windows/installer.iss")"
 ls -l "$exe"
 # A PE file starts with "MZ"; a broken build fails here, not on the owner's machine.
 [ "$(head -c 2 "$exe")" = "MZ" ] || {
@@ -43,8 +60,13 @@ ls -l "$exe"
 	exit 1
 }
 
-# MSYS2_ARG_CONV_EXCL stops Git Bash from rewriting the -D values and the script path.
-MSYS2_ARG_CONV_EXCL='*' makensis -V3 	"-DVERSION=$numeric" "-DEXE=$(native "$exe")" "-DOUTFILE=$(native "$setup")" 	"$(native "$here/desktop/packaging/windows/installer.nsi")"
+# MSYS2_ARG_CONV_EXCL stops Git Bash from rewriting /D... flags and paths.
+MSYS2_ARG_CONV_EXCL='*' "$iscc_bin" \
+	"/DVERSION=$numeric" \
+	"/DEXE=$(native "$exe")" \
+	"/DOUTDIR=$(native "$out")" \
+	"/DOUTBASE=$setup_base" \
+	"$(native "$here/desktop/packaging/windows/installer.iss")"
 ls -l "$setup"
 
 zipfile="$out/toolsusy-${slug}-windows-amd64-portable.zip"
