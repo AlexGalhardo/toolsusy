@@ -75,3 +75,11 @@ test("a JWT is decoded without being verified", () => {
   expect(jwt.expiresAt).toEqual(new Date(1_700_000_000_000));
   expect(() => decodeJwt("a.b")).toThrow();
 });
+
+test("a JWT with an out-of-range numeric timestamp returns undefined instead of an invalid Date", () => {
+  const b64 = (o: unknown): string => toBase64(utf8(JSON.stringify(o))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+  const token = `${b64({ alg: "HS256" })}.${b64({ sub: "1", exp: 1e20, iat: -1e20 })}.sig`;
+  const jwt = decodeJwt(token);
+  expect(jwt.expiresAt).toBeUndefined();
+  expect(jwt.issuedAt).toBeUndefined();
+});

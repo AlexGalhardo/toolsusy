@@ -479,7 +479,7 @@ function KeyRow({ entry }: { entry: Key }): React.ReactElement {
 						})
 					}
 					disabled={form.processing}
-					className="shrink-0 rounded-md border border-edge px-3 py-1.5 text-sm hover:border-danger hover:text-bad disabled:opacity-50"
+					className="shrink-0 rounded-md border border-edge px-3 py-1.5 text-sm hover:border-bad hover:text-bad disabled:opacity-50"
 				>
 					Revoke
 				</button>

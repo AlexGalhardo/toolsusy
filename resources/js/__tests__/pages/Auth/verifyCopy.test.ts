@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { verifyPrompt } from "./verifyCopy";
+import { verifyPrompt } from "../../../pages/Auth/verifyCopy";
 
 const email = "ada@example.com";
 

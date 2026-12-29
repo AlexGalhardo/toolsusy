@@ -10,7 +10,7 @@ mock.module("@inertiajs/react", () => ({
   Link: ({ children, href }: { children?: ReactNode; href?: string }) => createElement("a", { href }, children),
 }));
 
-const { default: Licenses } = await import("./Licenses");
+const { default: Licenses } = await import("../../pages/Licenses");
 
 const entry = {
   name: "Ghostscript",

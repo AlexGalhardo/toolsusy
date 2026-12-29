@@ -25,7 +25,15 @@ function resolveRef(root: Obj, ref: string): unknown {
   if (!ref.startsWith("#")) throw new Error(`only local $ref values are supported, got ${ref}`);
   let cur: unknown = root;
   for (const seg of ref.slice(1).split("/").filter(Boolean)) {
-    cur = isObj(cur) || Array.isArray(cur) ? (cur as Obj)[seg.replace(/~1/g, "/").replace(/~0/g, "~")] : undefined;
+    const key = seg.replace(/~1/g, "/").replace(/~0/g, "~");
+    if (Array.isArray(cur)) {
+      const idx = Number(key);
+      cur = Number.isInteger(idx) && idx >= 0 && idx < cur.length ? cur[idx] : undefined;
+    } else if (isObj(cur) && Object.hasOwn(cur, key)) {
+      cur = cur[key];
+    } else {
+      cur = undefined;
+    }
   }
   if (cur === undefined) throw new Error(`$ref ${ref} does not resolve`);
 
@@ -74,24 +82,30 @@ export function unsupportedKeywords(schema: unknown): string[] {
 export function validate(schema: unknown, instance: unknown): Issue[] {
   const issues: Issue[] = [];
   const root = isObj(schema) ? schema : {};
-  const walk = (s: unknown, v: unknown, path: string, depth: number): void => {
+  const walk = (s: unknown, v: unknown, path: string, depth: number, outIssues: Issue[]): void => {
     if (s === true || s === undefined) return;
     if (s === false) {
-      issues.push({ path, message: "no value is allowed here" });
+      outIssues.push({ path, message: "no value is allowed here" });
 
       return;
     }
     if (!isObj(s)) return;
     if (depth > 50) throw new Error("the schema nests too deeply or refers to itself");
-    const fail = (message: string): void => void issues.push({ path, message });
+    const fail = (message: string): void => void outIssues.push({ path, message });
+    const matchesSub = (sub: unknown): boolean => {
+      const subIssues: Issue[] = [];
+      walk(sub, v, path, depth + 1, subIssues);
 
-    if (typeof s.$ref === "string") walk(resolveRef(root, s.$ref), v, path, depth + 1);
+      return subIssues.length === 0;
+    };
+
+    if (Object.hasOwn(s, "$ref") && typeof s.$ref === "string") walk(resolveRef(root, s.$ref), v, path, depth + 1, outIssues);
     if (s.type !== undefined) {
       const types = Array.isArray(s.type) ? (s.type as string[]) : [s.type as string];
       if (!types.some((t) => matches(v, t))) fail(`expected ${types.join(" or ")}, got ${typeOf(v)}`);
     }
     if (Array.isArray(s.enum) && !s.enum.some((e) => deepEqual(e, v))) fail(`must be one of ${JSON.stringify(s.enum)}`);
-    if ("const" in s && !deepEqual(s.const, v)) fail(`must equal ${JSON.stringify(s.const)}`);
+    if (Object.hasOwn(s, "const") && !deepEqual(s.const, v)) fail(`must equal ${JSON.stringify(s.const)}`);
 
     if (typeof v === "string") {
       if (typeof s.minLength === "number" && [...v].length < s.minLength) fail(`shorter than ${s.minLength} characters`);
@@ -115,36 +129,30 @@ export function validate(schema: unknown, instance: unknown): Issue[] {
       if (typeof s.minItems === "number" && v.length < s.minItems) fail(`fewer than ${s.minItems} items`);
       if (typeof s.maxItems === "number" && v.length > s.maxItems) fail(`more than ${s.maxItems} items`);
       if (s.uniqueItems === true && new Set(v.map((x) => JSON.stringify(x))).size !== v.length) fail("items are not unique");
-      if (s.items !== undefined) v.forEach((x, i) => walk(s.items, x, `${path}[${i}]`, depth + 1));
+      if (s.items !== undefined) v.forEach((x, i) => walk(s.items, x, `${path}[${i}]`, depth + 1, outIssues));
     }
     if (isObj(v)) {
       const props = isObj(s.properties) ? s.properties : {};
       if (Array.isArray(s.required)) {
-        for (const k of s.required as string[]) if (!(k in v)) issues.push({ path: `${path}.${k}`, message: "is required" });
+        for (const k of s.required as string[]) if (!Object.hasOwn(v, k)) outIssues.push({ path: `${path}.${k}`, message: "is required" });
       }
       for (const [k, x] of Object.entries(v)) {
-        if (k in props) walk(props[k], x, `${path}.${k}`, depth + 1);
-        else if (s.additionalProperties === false) issues.push({ path: `${path}.${k}`, message: "is not allowed" });
-        else if (isObj(s.additionalProperties)) walk(s.additionalProperties, x, `${path}.${k}`, depth + 1);
+        if (Object.hasOwn(props, k)) walk(props[k], x, `${path}.${k}`, depth + 1, outIssues);
+        else if (s.additionalProperties === false) outIssues.push({ path: `${path}.${k}`, message: "is not allowed" });
+        else if (isObj(s.additionalProperties)) walk(s.additionalProperties, x, `${path}.${k}`, depth + 1, outIssues);
       }
     }
-    if (Array.isArray(s.allOf)) s.allOf.forEach((sub) => walk(sub, v, path, depth + 1));
-    if (Array.isArray(s.anyOf) && !s.anyOf.some((sub) => validate2(root, sub, v, depth).length === 0)) fail("matches none of the anyOf options");
+    if (Array.isArray(s.allOf)) s.allOf.forEach((sub) => walk(sub, v, path, depth + 1, outIssues));
+    if (Array.isArray(s.anyOf) && !s.anyOf.some(matchesSub)) fail("matches none of the anyOf options");
     if (Array.isArray(s.oneOf)) {
-      const n = s.oneOf.filter((sub) => validate2(root, sub, v, depth).length === 0).length;
+      const n = s.oneOf.filter(matchesSub).length;
       if (n !== 1) fail(`matches ${n} of the oneOf options, not exactly one`);
     }
-    if (s.not !== undefined && validate2(root, s.not, v, depth).length === 0) fail("matches a schema it must not match");
+    if (s.not !== undefined && matchesSub(s.not)) fail("matches a schema it must not match");
   };
-  walk(root, instance, "$", 0);
+  walk(schema, instance, "$", 0, issues);
 
   return issues;
-}
-
-function validate2(root: Obj, sub: unknown, v: unknown, depth: number): Issue[] {
-  if (depth > 50) throw new Error("the schema nests too deeply or refers to itself");
-
-  return validate(isObj(sub) && "$ref" in sub ? { ...root, ...sub } : sub, v);
 }
 
 /* ---------- tool definitions ---------- */
@@ -173,7 +181,7 @@ export function checkToolDefinition(def: unknown): ToolCheck {
   if (def.type === "function" && isObj(def.function)) {
     out.format = "openai";
     ({ name, description, parameters: params } = def.function as Obj);
-  } else if ("input_schema" in def) {
+  } else if (Object.hasOwn(def, "input_schema")) {
     out.format = "anthropic";
     ({ name, description, input_schema: params } = def);
   } else {
@@ -195,7 +203,7 @@ export function checkToolDefinition(def: unknown): ToolCheck {
   if (params.type !== "object") out.errors.push('the parameters schema must have "type": "object" at its root');
   const props = isObj(params.properties) ? params.properties : {};
   if (Array.isArray(params.required)) {
-    for (const k of params.required) if (!(k in props)) out.errors.push(`"${String(k)}" is required but not declared in properties`);
+    for (const k of params.required) if (!Object.hasOwn(props, String(k))) out.errors.push(`"${String(k)}" is required but not declared in properties`);
   }
   for (const [k, p] of Object.entries(props)) {
     if (!isObj(p)) {

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { authSubmitClass } from "./submitClass";
+import { authSubmitClass } from "../../../pages/Auth/submitClass";
 
 test("the auth submit control uses the signal primary", () => {
 	expect(authSubmitClass).toContain("bg-signal");

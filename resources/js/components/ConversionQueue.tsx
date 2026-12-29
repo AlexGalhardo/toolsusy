@@ -141,7 +141,7 @@ function Row({ job, onChange, onRemove }: { job: Job } & Omit<Props, "jobs">): R
           )}
 
           {done && job.download && job.conversion && (
-            <Result conversion={job.conversion} href={job.download} name={job.name} />
+            <Result conversion={job.conversion} href={job.download} />
           )}
         </div>
 
@@ -157,23 +157,31 @@ function Row({ job, onChange, onRemove }: { job: Job } & Omit<Props, "jobs">): R
 function Result({
   conversion,
   href,
-  name,
 }: {
   conversion: Conversion;
   href: string;
-  name: string;
 }): React.ReactElement {
   const [left, setLeft] = useState(() => expiresIn(conversion.expires_at));
 
   useEffect(() => {
-    if (left <= 0) {
+    const initial = expiresIn(conversion.expires_at);
+    setLeft(initial);
+
+    if (initial <= 0) {
       return;
     }
 
-    const timer = setInterval(() => setLeft(expiresIn(conversion.expires_at)), 1000);
+    const timer = setInterval(() => {
+      const next = expiresIn(conversion.expires_at);
+      setLeft(next);
+
+      if (next <= 0) {
+        clearInterval(timer);
+      }
+    }, 1000);
 
     return () => clearInterval(timer);
-  }, [conversion.expires_at, left]);
+  }, [conversion.expires_at]);
 
   if (left <= 0) {
     return (
@@ -187,7 +195,7 @@ function Result({
     <div className="mt-3 flex flex-wrap items-center gap-3">
       <a
         href={href}
-        download={name.replace(/\.[^.]+$/, "") + ".svg"}
+        download
         className="inline-flex items-center gap-1.5 rounded-field bg-signal px-3 py-1.5 text-sm font-medium text-raised transition-opacity duration-100 hover:opacity-90 dark:text-surface"
       >
         <Icon name="download" className="size-4" />

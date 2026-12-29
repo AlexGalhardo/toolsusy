@@ -38,3 +38,16 @@ test("a transcription format becomes a list, and leaving it alone asks for all",
   });
   expect(optionsFrom(form, { formats: "" })).toEqual({});
 });
+
+test("pdf-split serialises ranges into a list when mode is ranges and omits them otherwise", () => {
+  const form = forms["pdf-split"]!;
+
+  expect(optionsFrom(form, { mode: "ranges", ranges: "1-3\n 4-6 , 7-z \n\n" })).toEqual({
+    mode: "ranges",
+    ranges: ["1-3", "4-6", "7-z"],
+  });
+  expect(optionsFrom(form, { mode: "every", every: "2", ranges: "1-3\n4-6" })).toEqual({
+    mode: "every",
+    every: 2,
+  });
+});

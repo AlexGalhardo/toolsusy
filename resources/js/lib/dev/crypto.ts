@@ -261,8 +261,10 @@ export function decodeJwt(token: string): Jwt {
   const date = (k: string): Date | undefined => {
     const v = claims[k];
     const seconds = v instanceof ExactNumber ? Number(v.raw) : v;
+    if (typeof seconds !== "number" || !Number.isFinite(seconds)) return undefined;
+    const d = new Date(seconds * 1000);
 
-    return typeof seconds === "number" ? new Date(seconds * 1000) : undefined;
+    return Number.isNaN(d.getTime()) ? undefined : d;
   };
 
   return {

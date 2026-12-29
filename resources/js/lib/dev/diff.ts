@@ -79,8 +79,8 @@ export function diffJSON(a: unknown, b: unknown, path = "$"): Change[] {
 
     return keys.flatMap((k) => {
       const p = `${path}.${k}`;
-      if (!(k in a)) return [{ path: p, kind: "added" as const, after: b[k] }];
-      if (!(k in b)) return [{ path: p, kind: "removed" as const, before: a[k] }];
+      if (!Object.hasOwn(a, k)) return [{ path: p, kind: "added" as const, after: b[k] }];
+      if (!Object.hasOwn(b, k)) return [{ path: p, kind: "removed" as const, before: a[k] }];
 
       return diffJSON(a[k], b[k], p);
     });

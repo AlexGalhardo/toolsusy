@@ -22,8 +22,8 @@ mock.module("@inertiajs/react", () => ({
   Link: ({ children, href }: { children?: ReactNode; href?: string }) => createElement("a", { href }, children),
 }));
 
-const { default: AppLayout } = await import("../../layouts/AppLayout");
-const { default: AccountIndex } = await import("./Index");
+const { default: AppLayout } = await import("../../../layouts/AppLayout");
+const { default: AccountIndex } = await import("../../../pages/Account/Index");
 
 test("a flashed status is announced once on the account page, not twice", () => {
   const profile = { name: "QA", email: "qa@example.com", verified: true, joined_at: "2026-11-22T00:00:00Z" };

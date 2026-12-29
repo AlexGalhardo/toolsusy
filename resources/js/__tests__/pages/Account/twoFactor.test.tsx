@@ -22,8 +22,8 @@ mock.module("@inertiajs/react", () => ({
 	Link: ({ children, href }: { children?: ReactNode; href?: string }) => createElement("a", { href }, children),
 }));
 
-const { default: TwoFactor } = await import("./TwoFactor");
-const { default: Challenge } = await import("../Auth/TwoFactorChallenge");
+const { default: TwoFactor } = await import("../../../pages/Account/TwoFactor");
+const { default: Challenge } = await import("../../../pages/Auth/TwoFactorChallenge");
 
 const off = { enabled: false, recovery_codes_left: 0, setup: null, password_required: true, verified: true };
 const setup = { secret: "JBSWY3DPEHPK3PXP", uri: "otpauth://totp/Toolsusy:a@b.co?x=1", qr: "data:image/svg+xml;base64,AA==" };
