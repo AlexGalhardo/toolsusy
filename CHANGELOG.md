@@ -5,6 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.0] - 2026-12-29
+
+### Added
+
+- **infra:** Preserve existing transylo and vukem-tools data and env vars ([3a0a3d5](https://github.com/AlexGalhardo/toolsusy/commit/3a0a3d55b1e931cd5d969bd1415a90841a61bc1f))
+- **ui:** Rename product to Toolsusy across app, desktop UI, API and clients ([77fa6e1](https://github.com/AlexGalhardo/toolsusy/commit/77fa6e1d812c0d8499036fad13ed29afcb8fff3e))
+- **ui:** Redesign Toolsusy logo, icons and favicon in FigCraft ([788eec0](https://github.com/AlexGalhardo/toolsusy/commit/788eec013b43b4237f2306f6045980a22f05e450))
+- **api:** Add Desktop-MCP design spike, scoped Agents keys, and local devtools prototype ([fe00096](https://github.com/AlexGalhardo/toolsusy/commit/fe000961d2bfd3def39a8c709a9aa6500ca3ee82))
+
+### Changed
+
+- **BREAKING:** **repo:** Rename the go module to github.com/AlexGalhardo/toolsusy ([9c24a43](https://github.com/AlexGalhardo/toolsusy/commit/9c24a43393ff145baa3e47eb702f354ed029a450))
+- **ui:** Consolidate web upload/SSE lifecycle, fix Sprite/Download races, and align a11y tokens ([98ae3e4](https://github.com/AlexGalhardo/toolsusy/commit/98ae3e41ff18e8083423c2ccc5e2abf3eb16bae6))
+- **docs:** Convert screenshots to WebP, slim search index, and fix docs drift ([169fe57](https://github.com/AlexGalhardo/toolsusy/commit/169fe57c048bb002a48bccefe30723f07e75d68e))
+- **ui:** Offload desktop probes and Data tool off UI thread and remove dead Wails code ([700bb77](https://github.com/AlexGalhardo/toolsusy/commit/700bb773852919816420fae4cb7e5b78110fdbad))
+- **api:** Fix backend edge bugs, add composite DB indexes, stream pdf.Compare, and close test gaps ([096ed17](https://github.com/AlexGalhardo/toolsusy/commit/096ed1708784b2da01cccaf19258563856c95b1d))
+- **ui:** Extract internal/devtools/dataconvert and decompose desktopui state and workbenches ([71cb3cd](https://github.com/AlexGalhardo/toolsusy/commit/71cb3cd12684bf21028ce51f334eb5382b8824b0))
+
+### Fixed
+
+- **ui:** Exclude page tests from Vite bundle and fix schema, ToolForm, and ConversionQueue bugs ([83932a7](https://github.com/AlexGalhardo/toolsusy/commit/83932a791756e02e0fecaa42b98bfb9a1ed03055))
+- **pdf:** Wire PDF tools to tools.Engines, enforce sandbox flags, and reject zip symlinks ([958e9d7](https://github.com/AlexGalhardo/toolsusy/commit/958e9d7530e21f3745ba7b7bb9a69cd8b9660bf9))
+- **docs:** Repair site security advisories, landing downloads, tests, and CI gate ([87ed2df](https://github.com/AlexGalhardo/toolsusy/commit/87ed2dfdd83c4c1642fde619a9af9ab8b72a6dd0))
+- **jobs:** Fix runner pipe race, CPU ceiling, job claims, SSE end, and storage health ([7758582](https://github.com/AlexGalhardo/toolsusy/commit/7758582566145ddcbc58e556e5f5bb1c64c3cab0))
+- **ui:** Harden desktop secret scrub and whisper staging, fix 2FA/Save/sign-out bugs ([5ddfaf7](https://github.com/AlexGalhardo/toolsusy/commit/5ddfaf77155021a4e44ac0272ca9160daff96dfd))
+- **auth:** Encrypt/scrub PDF passwords and harden API keys, token routes, and MCP serve ([6875a40](https://github.com/AlexGalhardo/toolsusy/commit/6875a40da63c44d7ac9f394e8820a2e778abe9de))
+- **bot:** Isolate bot tests with sandbox env for read-only container runs ([e7eedd5](https://github.com/AlexGalhardo/toolsusy/commit/e7eedd5716cf8e88815081fda8e53836acce9407))
+
+### Security
+
+- **docs:** Rename site and docs to Toolsusy and serve from alexgalhardo.github.io/toolsusy ([fd296fe](https://github.com/AlexGalhardo/toolsusy/commit/fd296fe3603ac7b9a2969eae5ea456c8fdfce802))
+
+### build
+
+- **BREAKING:** **infra:** Rename binaries, installers, images and workflows to toolsusy ([b07be6a](https://github.com/AlexGalhardo/toolsusy/commit/b07be6a286f042e6eb03ae4c276435280d54a60a))
+
 ## [0.11.0] - 2026-12-29
 
 ### Added
@@ -325,6 +361,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - OpenAPI document and Scalar API reference ([8e3918b](https://github.com/AlexGalhardo/vukem-tools/commit/8e3918b5b33675e837ddd3e7969ba0c9110a208f))
 
+[0.12.0]: https://github.com/AlexGalhardo/toolsusy/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/AlexGalhardo/transylo/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/AlexGalhardo/vukem-tools/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/AlexGalhardo/vukem-tools/compare/v0.8.0...v0.9.0
