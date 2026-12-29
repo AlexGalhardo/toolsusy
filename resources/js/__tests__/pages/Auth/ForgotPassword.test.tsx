@@ -10,7 +10,7 @@ mock.module("@inertiajs/react", () => ({
   Link: () => null,
 }));
 
-const { default: ForgotPassword } = await import("./ForgotPassword");
+const { default: ForgotPassword } = await import("../../../pages/Auth/ForgotPassword");
 
 test("a computer that sends no email does not promise a link", () => {
   const html = renderToStaticMarkup(createElement(ForgotPassword, { local: true }));

@@ -49,6 +49,13 @@ export const pdfForms: Record<string, ToolForm> = {
         help: "every makes a file per group of n pages; ranges uses the ranges you name.",
       },
       { name: "every", label: "Pages per file", kind: "number", min: 1, max: 10000, placeholder: "1" },
+      {
+        name: "ranges",
+        label: "Page ranges",
+        kind: "textarea",
+        placeholder: "1-3\n4-6",
+        help: "Used when mode is ranges. One range per line or comma-separated.",
+      },
     ],
     note: "Each part is a separate result with its own expiry, so all of them have to be downloaded before the result lifetime runs out.",
   },

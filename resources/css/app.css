@@ -176,6 +176,33 @@
 		text-transform: uppercase;
 		color: var(--color-ink-faint);
 	}
+
+	/* Shared styling for select and text/number inputs across tool forms. */
+	.input {
+		display: block;
+		width: 100%;
+		border-radius: var(--radius-field);
+		border: 1px solid var(--color-edge);
+		background-color: var(--color-surface);
+		padding: 0.5rem 0.75rem;
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+		color: var(--color-ink);
+	}
+
+	.input::placeholder {
+		color: var(--color-ink-faint);
+	}
+
+	.input:focus {
+		border-color: var(--color-signal);
+		outline: none;
+	}
+
+	.input:disabled {
+		cursor: not-allowed;
+		opacity: 0.5;
+	}
 }
 
 @layer base {

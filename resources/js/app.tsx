@@ -7,7 +7,7 @@ import AppLayout from "./layouts/AppLayout";
 // toggle flips the class and saves it.
 try {
   const theme = localStorage.getItem("theme");
-  const dark = theme ? theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  const dark = theme ? theme === "dark" : !matchMedia("(prefers-color-scheme: light)").matches;
   document.documentElement.classList.toggle("dark", dark);
 } catch {
   // Storage can be blocked (private mode): keep the default theme.
@@ -21,5 +21,5 @@ createInertiaApp({
   title: (title) => (title ? `${title} · Toolsusy` : "Toolsusy"),
   layout: () => AppLayout,
   nonce: document.querySelector<HTMLMetaElement>('meta[property="csp-nonce"]')?.nonce,
-  progress: { color: "#4f46e5" },
+  progress: { color: "var(--color-signal)" },
 });

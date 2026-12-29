@@ -20,7 +20,7 @@ and update your row when done.
 | [002](002-fix-runner-pipe-job-claiming-and-sse-stream.md) | Fix `engine.Runner` stdout pipe race, `RLIMIT_CPU` timeout ceiling, job claiming/workdir isolation, SSE completion, and storage health check | P1 | M | bug | 001 | TODO |
 | [003](003-harden-auth-apikeys-pdf-passwords-and-mcp.md) | Encrypt/scrub PDF passwords in `conversions.options` and close Auth, API key, and local MCP access-control gaps | P1 | M | security | 002 | TODO |
 | [004](004-fix-desktop-security-and-state-bugs.md) | Fix native desktop security gaps, 2FA/Save/sign-out bugs, and add missing desktop UI tests | P1 | M | security | 001 | TODO |
-| [005](005-fix-web-bundle-leak-schema-and-toolform-bugs.md) | Stop bundling test files in Vite production assets and fix critical web frontend bugs | P1 | M | bug | — | TODO |
+| [005](005-fix-web-bundle-leak-schema-and-toolform-bugs.md) | Stop bundling test files in Vite production assets and fix critical web frontend bugs | P1 | M | bug | — | DONE |
 | [006](006-repair-site-security-tests-and-ci-gate.md) | Repair `site/` security advisories, privacy/download bugs, broken lint/tests, and gate `site.yml` in CI | P1 | M | dx | — | TODO |
 | [007](007-fix-docker-workdir-version-and-harden-ci-release.md) | Fix Docker `WORK_DIR`/`APP_VERSION`/`.dockerignore`/base digests and harden CI, release, and engine-test workflows | P1 | M | dx | 001 | TODO |
 | [008](008-fix-backend-edge-bugs-db-indexes-and-tests.md) | Fix Go backend edge-case bugs, add DB composite indexes & boot/diff performance wins, and close test gaps | P2 | M | perf | 001 | TODO |

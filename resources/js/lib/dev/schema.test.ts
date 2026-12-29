@@ -83,3 +83,60 @@ test("keywords the validator does not check are reported, not silently ignored",
   expect(unsupportedKeywords(s)).toEqual(["format", "if", "minProperties", "then"]);
   expect(unsupportedKeywords({ type: "string", minLength: 1 })).toEqual([]);
 });
+
+test("$ref inside anyOf, oneOf, not, and nested $ref resolves against the root without recursing", () => {
+  const anyOfSchema = {
+    anyOf: [{ $ref: "#/$defs/word" }, { $ref: "#/$defs/count" }],
+    $defs: {
+      word: { type: "string", minLength: 2 },
+      count: { type: "integer", minimum: 1 },
+    },
+  };
+  expect(validate(anyOfSchema, "ok")).toEqual([]);
+  expect(validate(anyOfSchema, 3)).toEqual([]);
+  expect(validate(anyOfSchema, false)).toHaveLength(1);
+
+  const oneOfSchema = {
+    oneOf: [{ $ref: "#/$defs/pos" }, { $ref: "#/$defs/even" }],
+    $defs: {
+      pos: { type: "integer", minimum: 1 },
+      even: { type: "integer", multipleOf: 2 },
+    },
+  };
+  expect(validate(oneOfSchema, 3)).toEqual([]);
+  expect(validate(oneOfSchema, 2)).toHaveLength(1);
+
+  const notSchema = {
+    not: { $ref: "#/$defs/forbidden" },
+    $defs: { forbidden: { const: "admin" } },
+  };
+  expect(validate(notSchema, "guest")).toEqual([]);
+  expect(validate(notSchema, "admin")).toHaveLength(1);
+
+  const nestedRefSchema = {
+    anyOf: [{ $ref: "#/$defs/outer" }],
+    $defs: {
+      outer: { $ref: "#/$defs/inner" },
+      inner: { type: "string", pattern: "^[a-z]+$" },
+    },
+  };
+  expect(validate(nestedRefSchema, "abc")).toEqual([]);
+  expect(validate(nestedRefSchema, "123")).toHaveLength(1);
+});
+
+test("Object.prototype property names are not treated as present own properties", () => {
+  const protoSchema = {
+    type: "object",
+    required: ["toString", "constructor"],
+    additionalProperties: false,
+    properties: { name: { type: "string" } },
+  };
+  expect(validate(protoSchema, {}).map((i) => i.path)).toEqual(["$.toString", "$.constructor"]);
+  expect(validate({ type: "object", additionalProperties: false, properties: {} }, { toString: "x", constructor: "y" }).map((i) => i.path)).toEqual([
+    "$.toString",
+    "$.constructor",
+  ]);
+  expect(checkToolDefinition({ name: "x", input_schema: { type: "object", properties: {}, required: ["toString"] } }).errors).toHaveLength(1);
+  expect(diffJSON({}, { toString: 1 })).toEqual([{ path: "$.toString", kind: "added", after: 1 }]);
+  expect(diffJSON({ constructor: 1 }, {})).toEqual([{ path: "$.constructor", kind: "removed", before: 1 }]);
+});

@@ -224,6 +224,23 @@ export function optionsFrom(form: ToolForm, values: Record<string, string | bool
       continue;
     }
 
+    // The split tool's ranges mode takes a list of page ranges; the form takes
+    // one range per line or comma-separated.
+    if (field.name === "ranges") {
+      if (values.mode === "ranges") {
+        const parts = String(value)
+          .split(/[\r\n,]+/)
+          .map((part) => part.trim())
+          .filter((part) => part !== "");
+
+        if (parts.length > 0) {
+          out[field.name] = parts;
+        }
+      }
+
+      continue;
+    }
+
     // The API takes a list of languages; the form offers "eng+por" as one
     // choice.
     if (field.name === "languages") {

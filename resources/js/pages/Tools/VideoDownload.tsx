@@ -70,6 +70,22 @@ const choices: Choice[] = [
   },
 ];
 
+/** safeHttpsUrl accepts only https: URLs so a probed thumbnail cannot smuggle
+ *  a non-HTTPS scheme into an <img> tag. */
+function safeHttpsUrl(url: string): string | null {
+  if (url === "") {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(url);
+
+    return parsed.protocol === "https:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
 const primaryButton =
   "inline-flex items-center gap-1.5 rounded-field bg-signal px-3 py-1.5 text-sm font-medium " +
   "text-raised transition-opacity duration-100 hover:opacity-90 disabled:opacity-50 dark:text-surface";
@@ -217,6 +233,7 @@ export default function VideoDownload({
   );
 
   const running = conversion !== null && !final(conversion.status);
+  const thumbnail = media !== null ? safeHttpsUrl(media.thumbnail) : null;
 
   return (
     <>
@@ -275,13 +292,14 @@ export default function VideoDownload({
         {media !== null && (
           <section className="mt-6 rounded-panel border border-edge bg-raised">
             <div className="flex items-start gap-4 p-4">
-              {media.thumbnail !== "" && (
+              {thumbnail !== null && (
                 <img
-                  src={media.thumbnail}
+                  src={thumbnail}
                   alt=""
                   width={160}
                   height={90}
                   loading="lazy"
+                  referrerPolicy="no-referrer"
                   className="hidden w-40 shrink-0 rounded-field object-cover sm:block"
                 />
               )}

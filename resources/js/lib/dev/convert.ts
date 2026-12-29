@@ -408,7 +408,7 @@ export function fromXML(text: string): unknown {
 }
 
 function attach(parent: Obj, name: string, value: unknown): void {
-  if (!(name in parent)) parent[name] = value;
+  if (!Object.hasOwn(parent, name)) parent[name] = value;
   else if (Array.isArray(parent[name])) (parent[name] as unknown[]).push(value);
   else parent[name] = [parent[name], value];
 }

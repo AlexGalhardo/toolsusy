@@ -62,7 +62,14 @@ interface Staged {
  * every download link come from the server, so the page cannot disagree with
  * the API about what happened.
  */
-export default function ToolForm({ tool, maxBytes, tusPath }: Props): React.ReactElement {
+export default function ToolForm(props: Props): React.ReactElement {
+  // Keying the body by tool name ensures navigating between two tools that
+  // share this page resets staged files, option values, jobs, downloads and
+  // error state, and runs unmount cleanup for watchers and active uploads.
+  return <ToolFormBody key={props.tool.name} {...props} />;
+}
+
+function ToolFormBody({ tool, maxBytes, tusPath }: Props): React.ReactElement {
   // An unknown tool falls back to one file and no options, which renders a
   // usable page rather than a crash. It cannot happen: app/controllers/pages.go
   // answers a 500 for a live tool with no page, and a tool with a page always
@@ -96,9 +103,10 @@ export default function ToolForm({ tool, maxBytes, tusPath }: Props): React.Reac
     };
   }, [form.loadChoices]);
 
-  // The watchers are kept out of state: they are side effects, and putting
-  // them in state would re-subscribe on every render.
+  // The watchers and upload controllers are kept out of state: they are side
+  // effects, and putting them in state would re-subscribe on every render.
   const watchers = useRef(new Map<string, () => void>());
+  const controllers = useRef(new Map<string, AbortController>());
 
   useEffect(
     () => () => {
@@ -107,6 +115,12 @@ export default function ToolForm({ tool, maxBytes, tusPath }: Props): React.Reac
       }
 
       watchers.current.clear();
+
+      for (const controller of controllers.current.values()) {
+        controller.abort();
+      }
+
+      controllers.current.clear();
     },
     [],
   );
@@ -197,56 +211,72 @@ export default function ToolForm({ tool, maxBytes, tusPath }: Props): React.Reac
   const stage = useCallback(
     async (file: File) => {
       const key = `file-${nextKey++}`;
+      const controller = new AbortController();
 
+      controllers.current.set(key, controller);
       setStaged((current) => [...current, { key, name: file.name, sizeBytes: file.size }]);
       setProblem(undefined);
 
       try {
-        await upload({ endpoint: tusPath, file });
+        await upload({ endpoint: tusPath, file, signal: controller.signal });
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        // The tus protocol has no response body, so the stored id is read back:
+        // the newest unclaimed upload whose size and name stem match what was
+        // just sent. The server sanitises the name and forces the extension to
+        // the detected type, which is why the stem is compared.
+        const stem = file.name.replace(/\.[^.]+$/, "");
+        const mine = (await uploads()).data.find(
+          (candidate) =>
+            candidate.size_bytes === file.size && candidate.name.replace(/\.[^.]+$/, "") === stem,
+        );
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        setStaged((current) =>
+          current.map((item) =>
+            item.key === key
+              ? {
+                  ...item,
+                  id: mine?.id,
+                  error: mine ? undefined : "The upload was stored but could not be found again.",
+                }
+              : item,
+          ),
+        );
       } catch (err) {
+        if (controller.signal.aborted) {
+          return;
+        }
+
         setStaged((current) =>
           current.map((item) =>
             item.key === key
               ? {
                   ...item,
                   error:
-                    err instanceof UploadError
+                    err instanceof UploadError || err instanceof ApiError
                       ? err.message
                       : "The upload did not finish. Check your connection and try again.",
                 }
               : item,
           ),
         );
-
-        return;
+      } finally {
+        controllers.current.delete(key);
       }
-
-      // The tus protocol has no response body, so the stored id is read back:
-      // the newest unclaimed upload whose size and name stem match what was
-      // just sent. The server sanitises the name and forces the extension to
-      // the detected type, which is why the stem is compared.
-      const stem = file.name.replace(/\.[^.]+$/, "");
-      const mine = (await uploads()).data.find(
-        (candidate) =>
-          candidate.size_bytes === file.size && candidate.name.replace(/\.[^.]+$/, "") === stem,
-      );
-
-      setStaged((current) =>
-        current.map((item) =>
-          item.key === key
-            ? {
-                ...item,
-                id: mine?.id,
-                error: mine ? undefined : "The upload was stored but could not be found again.",
-              }
-            : item,
-        ),
-      );
     },
     [tusPath],
   );
 
   const unstage = useCallback((key: string) => {
+    controllers.current.get(key)?.abort();
+    controllers.current.delete(key);
     setStaged((current) => current.filter((item) => item.key !== key));
   }, []);
 
