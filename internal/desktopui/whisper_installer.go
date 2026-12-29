@@ -21,6 +21,8 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
+	"github.com/AlexGalhardo/transylo/internal/engine"
 )
 
 const (
@@ -261,15 +263,36 @@ func (a *App) installWhisperMacOS() {
 			cancel()
 		}()
 
-		// #nosec G204 -- fixed Homebrew executable and package name, no user input.
-		out, runErr := exec.CommandContext(ctx, brew, "install", "whisper-cpp").CombinedOutput()
+		runner, runnerErr := engine.NewRunner(engine.RunnerOptions{
+			Limits: engine.Limits{Timeout: whisperDownloadTimeout},
+		})
+		var (
+			res    engine.Result
+			runErr error
+		)
+		if runnerErr != nil {
+			runErr = runnerErr
+		} else {
+			env := []string{"PATH=" + os.Getenv("PATH")}
+			if home, homeErr := os.UserHomeDir(); homeErr == nil && home != "" {
+				env = append(env, "HOME="+home)
+			}
+
+			res, runErr = runner.Run(ctx, engine.Command{
+				Path:    brew,
+				Args:    []string{"install", "whisper-cpp"},
+				Dir:     os.TempDir(),
+				Network: true,
+				Env:     env,
+			})
+		}
 
 		post(func() {
 			ws.busy.Set(false)
 			if runErr != nil {
 				ws.status.Set("")
 				if !errors.Is(runErr, context.Canceled) {
-					msg := strings.TrimSpace(string(out))
+					msg := strings.TrimSpace(res.Stderr)
 					if len(msg) > 160 {
 						msg = msg[len(msg)-160:]
 					}
@@ -560,7 +583,7 @@ func (a *App) whisperEnginePanel() {
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center), s.Gap(8)).Children(func() {
 			ui.Text(a.t("whisper_install.title")).
 				Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
-			StateTag(a.t("home.online"), ToneWarn, iconGlobe)
+			StateTag(a.t("common.online"), ToneWarn, iconGlobe)
 		})
 
 		ui.Text(a.t("whisper_install.subtitle")).
