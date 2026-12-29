@@ -1,36 +1,9 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import { ui as t } from "@/lib/ui-text";
 import type { Heading } from "@/lib/toc";
 
-/** "On this page" (or another label) with scroll-spy over the page's h2/h3 headings. */
+/** "On this page" (or another label); Base.astro wires the scroll-spy over `nav[data-toc] a`. */
 export function Toc({ headings, label }: { headings: Heading[]; label?: string }) {
 	label ??= t.onThisPage;
-	const [active, setActive] = useState<string | null>(null);
-
-	useEffect(() => {
-		const els = headings.map((h) => document.getElementById(h.id)).filter((el): el is HTMLElement => el !== null);
-		if (els.length === 0) return;
-
-		const visible = new Map<string, boolean>();
-		const observer = new IntersectionObserver(
-			(entries) => {
-				for (const e of entries) visible.set(e.target.id, e.isIntersecting);
-				const firstVisible = els.find((el) => visible.get(el.id));
-				if (firstVisible) {
-					setActive(firstVisible.id);
-					return;
-				}
-				// Nothing in the band: keep the last heading above the viewport.
-				const above = els.filter((el) => el.getBoundingClientRect().top < 120);
-				setActive(above.at(-1)?.id ?? els[0].id);
-			},
-			{ rootMargin: "-64px 0px -65% 0px", threshold: [0, 1] },
-		);
-		els.forEach((el) => observer.observe(el));
-		return () => observer.disconnect();
-	}, [headings]);
 
 	if (headings.length === 0) return null;
 
@@ -38,22 +11,16 @@ export function Toc({ headings, label }: { headings: Heading[]; label?: string }
 		<nav aria-label={label} data-toc className="text-sm">
 			<p className="mb-3 text-xs font-semibold tracking-wide text-fg">{label}</p>
 			<ul className="space-y-1 border-l border-border">
-				{headings.map((h) => {
-					const on = h.id === active;
-					return (
-						<li key={h.id}>
-							<a
-								href={`#${h.id}`}
-								aria-current={on ? "location" : undefined}
-								className={`-ml-px block border-l py-1 leading-snug transition-colors ${h.depth === 3 ? "pl-6" : "pl-3"} ${
-									on ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg"
-								}`}
-							>
-								{h.text}
-							</a>
-						</li>
-					);
-				})}
+				{headings.map((h) => (
+					<li key={h.id}>
+						<a
+							href={`#${h.id}`}
+							className={`-ml-px block border-l border-transparent py-1 leading-snug text-muted transition-colors hover:text-fg ${h.depth === 3 ? "pl-6" : "pl-3"}`}
+						>
+							{h.text}
+						</a>
+					</li>
+				))}
 			</ul>
 		</nav>
 	);

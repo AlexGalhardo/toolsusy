@@ -7,7 +7,6 @@ import { useIsMac } from "@/components/use-mounted";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { IconTooltip } from "@/components/icon-tooltip";
 import { Providers } from "@/components/providers";
-import type { NavGroup } from "@/lib/content";
 import { ui as t } from "@/lib/ui-text";
 import { site, withBase } from "@/lib/site";
 
@@ -65,14 +64,14 @@ function GitHubIcon({ className }: { className?: string }) {
 	);
 }
 
-export function Header({ groups }: { groups: NavGroup[] }) {
+export function Header() {
 	return (
 		<Providers>
 			<header className="sticky top-0 z-40 h-(--header-h) border-b border-border bg-bg/80 backdrop-blur-md supports-[backdrop-filter]:bg-bg/70">
 				{/* Same container as app/docs/layout.tsx; the left column matches the sidebar width. */}
 				<div className="mx-auto flex h-full max-w-site items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:grid lg:grid-cols-[15rem_1fr_auto] lg:gap-0">
 					<div className="flex items-center gap-2 sm:gap-3">
-						<MobileNav groups={groups} />
+						<MobileNav />
 						<Logo />
 					</div>
 					<div className="flex flex-1 justify-end sm:justify-center">

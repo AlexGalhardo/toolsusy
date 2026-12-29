@@ -34,7 +34,7 @@ Free, open source, and private for **Windows, macOS, Linux, and self-hosted Dock
 Stop uploading private documents, recordings and images to random converter websites. Drop any file on Home and Toolsusy shows the exact tools that read it — all running locally on your computer with Go and the [Vukem](https://alexgalhardo.github.io/vukem) framework.
 
 <p align="center">
-  <img src="site/public/screens/desktop-home.png" alt="Toolsusy native desktop Home screen listing all 56 local tools, quick search, drag-and-drop card, and favourites" width="100%">
+  <img src="site/public/screens/desktop-home.webp" alt="Toolsusy native desktop Home screen listing all 56 local tools, quick search, drag-and-drop card, and favourites" width="100%">
 </p>
 
 ## Images — convert, compress, OCR, vectorize and sprite sheets
@@ -42,7 +42,7 @@ Stop uploading private documents, recordings and images to random converter webs
 Convert and compress PNG, JPEG, WebP, AVIF, GIF, TIFF, BMP and SVG, trace pixel art to SVG, vectorize colour photos and logos to SVG with `vtracer 1.1.0`, OCR images with Tesseract, and split or build sprite sheets.
 
 <p align="center">
-  <img src="site/public/screens/desktop-images.png" alt="Toolsusy Images category listing conversion, compression, pixel art to SVG, vtracer colour vectorization and sprite sheet tools" width="100%">
+  <img src="site/public/screens/desktop-images.webp" alt="Toolsusy Images category listing conversion, compression, pixel art to SVG, vtracer colour vectorization and sprite sheet tools" width="100%">
 </p>
 
 ## Video & audio — convert, compress, cut, crop and GIF
@@ -50,7 +50,7 @@ Convert and compress PNG, JPEG, WebP, AVIF, GIF, TIFF, BMP and SVG, trace pixel 
 Convert video between MP4, WebM, MKV and GIF, convert audio across MP3, WAV, FLAC, Ogg, AAC, M4A, AIFF, AMR and WMA, trim and crop clips, or compress heavy recordings locally with FFmpeg.
 
 <p align="center">
-  <img src="site/public/screens/desktop-media.png" alt="Toolsusy Video and audio category showing conversion, GIF, audio, transcription, downloader, clip and compress tools" width="100%">
+  <img src="site/public/screens/desktop-media.webp" alt="Toolsusy Video and audio category showing conversion, GIF, audio, transcription, downloader, clip and compress tools" width="100%">
 </p>
 
 ## PDF tools — 24 local PDF operations
@@ -58,7 +58,7 @@ Convert video between MP4, WebM, MKV and GIF, convert audio across MP3, WAV, FLA
 Merge, split, extract, remove, organise, rotate and crop pages. Compress, repair, protect, unlock, OCR, fill forms and sign PDFs, or convert Word, PowerPoint, Excel and images into PDF.
 
 <p align="center">
-  <img src="site/public/screens/desktop-pdf.png" alt="Toolsusy PDF tools category listing all 24 local PDF tools" width="100%">
+  <img src="site/public/screens/desktop-pdf.webp" alt="Toolsusy PDF tools category listing all 24 local PDF tools" width="100%">
 </p>
 
 ## Archives — pack and extract safely
@@ -66,7 +66,7 @@ Merge, split, extract, remove, organise, rotate and crop pages. Compress, repair
 Create ZIP, TAR, TAR.GZ and GZ archives, and safely extract ZIP, TAR, 7z (up to 64 MiB dictionary) and RAR 5 with path-traversal and decompression-bomb limits.
 
 <p align="center">
-  <img src="site/public/screens/desktop-archives.png" alt="Toolsusy Archives category showing Create an archive and Extract an archive tools" width="100%">
+  <img src="site/public/screens/desktop-archives.webp" alt="Toolsusy Archives category showing Create an archive and Extract an archive tools" width="100%">
 </p>
 
 ## Download media — YouTube, Instagram, X and TikTok
@@ -74,7 +74,7 @@ Create ZIP, TAR, TAR.GZ and GZ archives, and safely extract ZIP, TAR, 7z (up to 
 Paste a link, pick video or audio quality, and save straight to your local output folder using `yt-dlp`.
 
 <p align="center">
-  <img src="site/public/screens/desktop-download.png" alt="Toolsusy Download media screen for YouTube, Instagram, X and TikTok" width="100%">
+  <img src="site/public/screens/desktop-download.webp" alt="Toolsusy Download media screen for YouTube, Instagram, X and TikTok" width="100%">
 </p>
 
 ## Developer, Brazil & LLM tools — 17 instant offline utilities
@@ -82,7 +82,7 @@ Paste a link, pick video or audio quality, and save straight to your local outpu
 Format, validate and convert JSON, YAML, CSV and XML, check JSON Schema, diff text and JSON, compute hashes and HMACs, decode JWTs, generate passwords and UUIDs/ULIDs, validate CPF/CNPJ, count tokens and estimate LLM costs — without sending a byte anywhere.
 
 <p align="center">
-  <img src="site/public/screens/desktop-dev.png" alt="Toolsusy Developer tools category listing all offline developer, Brazil and LLM utilities" width="100%">
+  <img src="site/public/screens/desktop-dev.webp" alt="Toolsusy Developer tools category listing all offline developer, Brazil and LLM utilities" width="100%">
 </p>
 
 ## Transcription — 1-click whisper.cpp install & local speech-to-text
@@ -90,7 +90,7 @@ Format, validate and convert JSON, YAML, CSV and XML, check JSON Schema, diff te
 Install the official `whisper.cpp` binary automatically in one click with SHA-256 verification, download speech models (`tiny` through `large-v3-turbo`) with live progress, and transcribe audio or video recordings offline to TXT, SRT and VTT subtitles.
 
 <p align="center">
-  <img src="site/public/screens/desktop-transcribe.png" alt="Toolsusy Transcription screen with 1-click whisper.cpp install, downloadable speech models and TXT, SRT and VTT options" width="100%">
+  <img src="site/public/screens/desktop-transcribe.webp" alt="Toolsusy Transcription screen with 1-click whisper.cpp install, downloadable speech models and TXT, SRT and VTT options" width="100%">
 </p>
 
 ## Queue & history — local SQLite run log
@@ -98,7 +98,7 @@ Install the official `whisper.cpp` binary automatically in one click with SHA-25
 Track every finished or failed conversion locally, filter runs by filename or tool, and open the output folder in one click.
 
 <p align="center">
-  <img src="site/public/screens/desktop-history.png" alt="Toolsusy Queue and history screen tracking completed and failed runs locally" width="100%">
+  <img src="site/public/screens/desktop-history.webp" alt="Toolsusy Queue and history screen tracking completed and failed runs locally" width="100%">
 </p>
 
 ## Learn — plain-language format & privacy guides
@@ -106,15 +106,15 @@ Track every finished or failed conversion locally, filter runs by filename or to
 Understand video, audio, image and PDF formats without jargon, directly inside the desktop app in English, Portuguese and Spanish.
 
 <p align="center">
-  <img src="site/public/screens/desktop-learn.png" alt="Toolsusy Learn screen with built-in format and privacy guides" width="100%">
+  <img src="site/public/screens/desktop-learn.webp" alt="Toolsusy Learn screen with built-in format and privacy guides" width="100%">
 </p>
 
 ## Agents — one-click API keys & MCP setup
 
-Every pipeline tool is also available through the [CLI](https://alexgalhardo.github.io/toolsusy/docs/agents/cli/), the [REST API](https://alexgalhardo.github.io/toolsusy/docs/api/overview/) (`/docs`), a Telegram bot, and a built-in [MCP server](https://alexgalhardo.github.io/toolsusy/docs/mcp/overview/) scoped by API key abilities. Generate a key and copy ready-to-paste snippets for Claude Desktop, Claude Code, Cursor and Gemini CLI straight from the **Agents** screen.
+Every pipeline tool is also available through the [CLI](https://alexgalhardo.github.io/toolsusy/docs/agents/cli/), the [REST API](https://alexgalhardo.github.io/toolsusy/docs/api/overview/) (`/docs`), a Telegram bot, and a built-in [MCP server](https://alexgalhardo.github.io/toolsusy/docs/mcp/overview/) (`toolsusy mcp`) that talks to a running Toolsusy HTTP server (`TOOLSUSY_URL`, default `http://localhost:3000`). Generate an API key (granting all tool abilities, revocable from Settings/Account) and copy ready-to-paste snippets for Claude Desktop, Claude Code, Cursor and Gemini CLI straight from the **Agents** screen.
 
 <p align="center">
-  <img src="site/public/screens/desktop-assistants.png" alt="Toolsusy Agents screen minting scoped API keys and MCP configs" width="100%">
+  <img src="site/public/screens/desktop-assistants.webp" alt="Toolsusy Agents screen minting API keys and MCP configs" width="100%">
 </p>
 
 ```bash
@@ -126,7 +126,7 @@ claude mcp add toolsusy -e TOOLSUSY_API_KEY=your-key -- toolsusy mcp
 Inspect every new tool, engine upgrade and bug fix directly inside the desktop app.
 
 <p align="center">
-  <img src="site/public/screens/desktop-changelog.png" alt="Toolsusy Changelog screen showing recent releases inside the desktop app" width="100%">
+  <img src="site/public/screens/desktop-changelog.webp" alt="Toolsusy Changelog screen showing recent releases inside the desktop app" width="100%">
 </p>
 
 ## Licenses — open-source credits
@@ -134,7 +134,7 @@ Inspect every new tool, engine upgrade and bug fix directly inside the desktop a
 Every open-source conversion engine, Go library, UI framework and OFL typeface used by Toolsusy is listed with its exact SPDX licence and project website inside the app.
 
 <p align="center">
-  <img src="site/public/screens/desktop-licenses.png" alt="Toolsusy Licenses screen listing open-source engines, libraries and fonts with credits" width="100%">
+  <img src="site/public/screens/desktop-licenses.webp" alt="Toolsusy Licenses screen listing open-source engines, libraries and fonts with credits" width="100%">
 </p>
 
 ## Settings — theme, language, CPU cores, updates & two-factor auth
@@ -142,7 +142,7 @@ Every open-source conversion engine, Go library, UI framework and OFL typeface u
 Switch Light or Dark mode, pick English, Portuguese or Spanish, bound CPU cores for parallel batches, check GitHub Releases for updates, and protect your account with TOTP two-factor authentication and recovery codes.
 
 <p align="center">
-  <img src="site/public/screens/desktop-settings.png" alt="Toolsusy Settings screen showing theme, language, CPU core budget, updates, and two-factor authentication" width="100%">
+  <img src="site/public/screens/desktop-settings.webp" alt="Toolsusy Settings screen showing theme, language, CPU core budget, updates, and two-factor authentication" width="100%">
 </p>
 
 ## Self-hosting & licences

@@ -13,8 +13,8 @@ Open an issue first, so the work is agreed before you start. Two things are wort
 - Every conversion engine is listed with its exact licence on the `/licenses` page. A new engine
   needs its licence there before the feature that uses it ships.
 
-A pull request that adds a feature the ROADMAP does not list will be read, but expect a
-conversation about scope before it is read closely.
+A pull request that adds an unrequested feature will be read, but expect a conversation about scope
+before it is read closely.
 
 ## Setting up
 
@@ -59,7 +59,8 @@ Non-negotiable, because the whole point of this project is the quality bar:
 - **Engines run as subprocesses**, with a timeout, a process-group kill and `setrlimit`. No cgo.
   See [`.agents/rules/engines.md`](.agents/rules/engines.md).
 - **Detect types from magic bytes.** Never the extension, never the client's `Content-Type`.
-- English everywhere: code, comments, docs and UI. There is no i18n layer.
+- All code, comments, docs, API, web UI and commits are in English. The native desktop UI includes
+  built-in translations for English, Portuguese (Brazil) and Spanish (`internal/desktopui/i18n*.go`).
 
 ## Commits and releases
 

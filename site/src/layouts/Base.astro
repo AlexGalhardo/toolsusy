@@ -24,6 +24,8 @@ interface Props {
 	twin?: string;
 	/** The sidebar the mobile drawer shows. */
 	section?: NavSection;
+	/** True when the page renders a Sidebar island, which shares its nav groups with MobileNav. */
+	hasSidebar?: boolean;
 }
 
 const {
@@ -34,10 +36,11 @@ const {
 	noindex = false,
 	twin,
 	section = "docs",
+	hasSidebar = false,
 } = Astro.props;
 const t = ui;
 const fullTitle = title.includes(site.name) ? title : `${title} — ${site.name}`;
-const groups = getNavGroups(section);
+const groups = hasSidebar ? null : getNavGroups(section);
 ---
 
 <!doctype html>
@@ -90,7 +93,15 @@ const groups = getNavGroups(section);
 				<div id="read-progress" class="h-full origin-left bg-brand" style="transform: scaleX(0)"></div>
 			</div>
 		) : null}
-		<Header client:load groups={groups} />
+		{groups ? (
+			<script
+				id="nav-groups"
+				type="application/json"
+				is:inline
+				set:html={JSON.stringify(groups).replace(/</g, "\\u003c")}
+			/>
+		) : null}
+		<Header client:load />
 		<slot />
 		<div id="toast" class="pointer-events-none fixed right-4 bottom-4 z-[100] hidden w-[min(20rem,calc(100vw-2rem))] items-center gap-2.5 rounded-xl border border-border bg-bg px-4 py-3 text-sm font-medium text-fg shadow-lg" role="status"></div>
 		<script>

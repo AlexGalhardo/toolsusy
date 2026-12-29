@@ -83,8 +83,7 @@ func compressMIME(format string) string {
 // the wrong reason on the one machine that cannot run them.
 //
 // CI installs no engines, so this fires there and on any machine without
-// libvips. docs/status.md records what it would take to make CI run these
-// for real.
+// libvips.
 func requireRegisteredTool(t *testing.T, app *vukemtest.App, name string) {
 	t.Helper()
 

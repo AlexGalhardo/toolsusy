@@ -8,13 +8,13 @@ Toolsusy is an open source (MIT) file toolbox that you run yourself. It converts
 You can use it in four ways, and they all reach the same tools:
 
 - **The web app.** Sign in, pick a tool, drop a file.
-- **The desktop app.** A window that starts the whole server on your computer. No Docker and no database to set up.
+- **The desktop app.** A native Go desktop application (MyGo, no WebView) running all 56 tools locally on SQLite. No Docker and no external database to set up.
 - **The HTTP API.** Every tool is a route, for scripts and programs.
 - **The command line and MCP.** The same tools for a terminal and for an AI agent such as Claude Code, Claude Desktop or Cursor.
 
 ## What a tool is
 
-A tool has a name, such as `pdf-crop` or `image-convert`. The web page of a tool is `/tools/<name>`, its API route is `POST /api/v1/tools/<name>`, and its command is `toolsusy <area> <tool>`. There are 55 tools: 38 run on the server and 17 run in the browser. See the [catalogue](/docs/concepts/catalogue).
+A tool has a name, such as `pdf-crop` or `image-convert`. The web page of a tool is `/tools/<name>`, its API route is `POST /api/v1/tools/<name>`, and its command is `toolsusy <area> <tool>`. There are 56 tools: 39 run on the server and 17 run in the browser (and natively offline in the desktop app). See the [catalogue](/docs/concepts/catalogue).
 
 The server reads a file's type from its bytes, not from its extension and not from what the browser says.
 

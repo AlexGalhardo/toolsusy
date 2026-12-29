@@ -8,7 +8,7 @@ There is one set of tools and several ways in. Pick the one that fits what you a
 | Door | How you open a tool | Good for |
 | --- | --- | --- |
 | Web app | `/tools/<name>` after you sign in | Doing it by hand |
-| Desktop app | The window opens the same web app | Using it on one computer with no setup |
+| Desktop app | Native Go window (MyGo, no WebView) running all 56 tools in-process | Using it on one computer with no setup |
 | HTTP API | `POST /api/v1/tools/<name>` with an API key | Scripts and programs |
 | CLI | `toolsusy <area> <tool>` | The terminal and shell scripts |
 | MCP | `toolsusy mcp`, then `tools/call` | AI agents |
@@ -20,7 +20,7 @@ The CLI and MCP are not a second implementation. Both are clients of the HTTP AP
 | Program | Listens on | Role |
 | --- | --- | --- |
 | The web app (`cmd/app`, the Docker image) | Port 3000 by default | The server: web interface and `/api/v1`. |
-| The desktop app | A free loopback port it picks each time | The same server, started for you in local mode. |
+| The desktop app (`cmd/desktop`) | None (no HTTP port) | Native MyGo desktop window running the conversion pipeline and local SQLite in-process. |
 | `toolsusy serve` | `127.0.0.1:8787` by default | A local HTTP form of the MCP server. It is a client of the web app, not a server of tools. |
 
 `toolsusy` and `toolsusy mcp` open no port.

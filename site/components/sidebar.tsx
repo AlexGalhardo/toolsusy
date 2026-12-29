@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { Link } from "@/components/link";
 import { methodClass } from "@/components/mdx/reference";
@@ -10,6 +10,48 @@ import { ui as t } from "@/lib/ui-text";
 import { site } from "@/lib/site";
 
 const STORAGE_KEY = "sidebar-open";
+const EMPTY_GROUPS: NavGroup[] = [];
+
+let activeNavGroups: NavGroup[] | null = null;
+const navGroupListeners = new Set<() => void>();
+
+function publishNavGroups(groups: NavGroup[]): void {
+	if (groups.length === 0 || activeNavGroups === groups) return;
+	activeNavGroups = groups;
+	for (const listener of navGroupListeners) listener();
+}
+
+let scriptGroupsCache: NavGroup[] | null | undefined;
+function readScriptNavGroups(): NavGroup[] {
+	if (typeof document === "undefined") return EMPTY_GROUPS;
+	if (scriptGroupsCache !== undefined) return scriptGroupsCache ?? EMPTY_GROUPS;
+	const el = document.getElementById("nav-groups");
+	if (!el?.textContent) {
+		scriptGroupsCache = null;
+		return EMPTY_GROUPS;
+	}
+	try {
+		const parsed: unknown = JSON.parse(el.textContent);
+		scriptGroupsCache = Array.isArray(parsed) ? (parsed as NavGroup[]) : null;
+	} catch {
+		scriptGroupsCache = null;
+	}
+	return scriptGroupsCache ?? EMPTY_GROUPS;
+}
+
+/** Reads the page's navigation groups published by Sidebar or embedded in `#nav-groups`. */
+export function useNavGroups(): NavGroup[] {
+	return useSyncExternalStore(
+		(onStoreChange) => {
+			navGroupListeners.add(onStoreChange);
+			return () => {
+				navGroupListeners.delete(onStoreChange);
+			};
+		},
+		() => activeNavGroups ?? readScriptNavGroups(),
+		() => EMPTY_GROUPS,
+	);
+}
 
 function Item({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate?: () => void }) {
 	return (
@@ -90,6 +132,10 @@ export function Sidebar({
 	const path = pathname ?? live;
 	const nav = useRef<HTMLElement>(null);
 	const [open, setOpen] = useState<string[]>(() => groups.filter((g) => g.items.some((i) => i.href === path)).map(keyOf));
+
+	useEffect(() => {
+		publishNavGroups(groups);
+	}, [groups]);
 
 	useEffect(() => {
 		const known = new Set(groups.map(keyOf));
