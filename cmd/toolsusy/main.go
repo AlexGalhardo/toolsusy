@@ -1,6 +1,6 @@
-// Command transylo is the agent entry point: every pipeline tool of the
+// Command toolsusy is the agent entry point: every pipeline tool of the
 // catalogue as a subcommand, an MCP server and a local HTTP adapter. It calls
-// the Transylo API and never converts a file itself.
+// the Toolsusy API and never converts a file itself.
 package main
 
 import (

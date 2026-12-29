@@ -11,7 +11,7 @@ import { execFileSync } from "node:child_process";
 
 const range = process.argv[2] || "origin/main..HEAD";
 const heading = process.argv[3] || "";
-const repo = process.env.GITHUB_REPOSITORY || "AlexGalhardo/transylo";
+const repo = process.env.GITHUB_REPOSITORY || "AlexGalhardo/toolsusy";
 
 const SEP = "\x1f";
 const REC = "\x1e";

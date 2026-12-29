@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Cross-builds the transylo CLI for the release targets. No cgo, so one Linux runner builds all.
+# Cross-builds the toolsusy CLI for the release targets. No cgo, so one Linux runner builds all.
 # usage: build-cli.sh <version X.Y.Z> <output directory>
-# Output: transylo-cli-X-Y-Z-<os>-<arch>[.exe]
+# Output: toolsusy-cli-X-Y-Z-<os>-<arch>[.exe]
 set -euo pipefail
 
 if [ $# -ne 2 ]; then
@@ -20,6 +20,6 @@ for target in windows/amd64 linux/amd64 linux/arm64 darwin/arm64; do
 	[ "$goos" = windows ] && ext=".exe"
 	CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -trimpath \
 		-ldflags "-s -w -X main.version=${version}" \
-		-o "$out/transylo-cli-${slug}-${goos}-${goarch}${ext}" ./cmd/transylo
+		-o "$out/toolsusy-cli-${slug}-${goos}-${goarch}${ext}" ./cmd/toolsusy
 done
 ls -l "$out"

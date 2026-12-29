@@ -136,7 +136,7 @@ jobs:
           context: .
           push: false
           load: true
-          tags: transylo:ci
+          tags: toolsusy:ci
       # The smoke test only proves the binary links, boots and resolves its
       # routes. It overrides two things the image sets for a real deploy, and
       # both overrides are the test's fault rather than the app's:
@@ -148,7 +148,7 @@ jobs:
       # deploy-shaped test rather than in an image smoke.
       - name: The binary starts and reports the app
         run: |
-          docker run --rm             -e APP_KEY="base64:$(head -c 32 /dev/urandom | base64 -w0)"             -e MAIL_MAILER=log             -e APP_ENV=development             transylo:ci about
+          docker run --rm             -e APP_KEY="base64:$(head -c 32 /dev/urandom | base64 -w0)"             -e MAIL_MAILER=log             -e APP_ENV=development             toolsusy:ci about
       # The engine tests skip on a machine without the engines, so a plain
       # `go test` proves nothing about them. Here they run inside the image
       # with REQUIRE_ENGINES=1, which turns a missing engine into a failure.
@@ -157,4 +157,4 @@ jobs:
           go-version-file: go.mod
           cache: true
       - name: Engine tests inside the image (REQUIRE_ENGINES=1)
-        run: scripts/engine-tests.sh transylo:ci
+        run: scripts/engine-tests.sh toolsusy:ci

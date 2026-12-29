@@ -58,8 +58,8 @@ jobs:
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     env:
-      GHCR_IMAGE: ghcr.io/alexgalhardo/transylo
-      HUB_IMAGE: docker.io/${{ vars.DOCKERHUB_USERNAME }}/transylo
+      GHCR_IMAGE: ghcr.io/alexgalhardo/toolsusy
+      HUB_IMAGE: docker.io/${{ vars.DOCKERHUB_USERNAME }}/toolsusy
       TAG: ${{ github.ref_name }}
     permissions:
       contents: read
@@ -104,7 +104,7 @@ jobs:
         with:
           context: .
           load: true
-          tags: smoke:transylo
+          tags: smoke:toolsusy
           build-args: APP_VERSION=${{ steps.meta.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -114,7 +114,7 @@ jobs:
             -e APP_KEY="base64:$(openssl rand -base64 32)" \
             -e MAIL_MAILER=log \
             -e APP_ENV=development \
-            smoke:transylo about
+            smoke:toolsusy about
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         id: build
         with:
@@ -138,12 +138,12 @@ jobs:
           cosign sign --yes "$HUB_IMAGE@$DIGEST"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-name: ghcr.io/alexgalhardo/transylo
+          subject-name: ghcr.io/alexgalhardo/toolsusy
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-name: docker.io/${{ vars.DOCKERHUB_USERNAME }}/transylo
+          subject-name: docker.io/${{ vars.DOCKERHUB_USERNAME }}/toolsusy
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
 
@@ -167,11 +167,11 @@ jobs:
       - name: Build the CLI for every target
         run: bash scripts/build-cli.sh "${{ needs.meta.outputs.version }}" dist
       - name: The Linux build runs
-        run: dist/transylo-cli-*-linux-amd64 tools >/dev/null
+        run: dist/toolsusy-cli-*-linux-amd64 tools >/dev/null
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: files-cli
-          path: dist/transylo-cli-*
+          path: dist/toolsusy-cli-*
           if-no-files-found: error
 
   desktop-windows:
@@ -212,23 +212,32 @@ jobs:
           }
           $zip = Get-ChildItem dist -Filter '*-portable.zip' | Select-Object -First 1
           Expand-Archive $zip.FullName -DestinationPath "$env:RUNNER_TEMP\portable"
-          Assert-Pe "$env:RUNNER_TEMP\portable\transylo.exe"
+          Assert-Pe "$env:RUNNER_TEMP\portable\toolsusy.exe"
           $setup = Get-ChildItem dist -Filter '*-setup.exe' | Select-Object -First 1
           $dir = "$env:RUNNER_TEMP\installed"
-          $old = "$env:RUNNER_TEMP\old-install"
-          $oldKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\VukemTools'
-          New-Item -ItemType Directory $old | Out-Null
-          Set-Content "$old\vukem-tools.exe" 'old'
-          Set-Content "$old\uninstall.exe" 'old'
-          New-Item $oldKey -Force | Out-Null
-          Set-ItemProperty $oldKey -Name InstallLocation -Value $old
+          $oldTransylo = "$env:RUNNER_TEMP\old-transylo"
+          $oldTransyloKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Transylo'
+          New-Item -ItemType Directory $oldTransylo | Out-Null
+          Set-Content "$oldTransylo\transylo.exe" 'old'
+          Set-Content "$oldTransylo\uninstall.exe" 'old'
+          New-Item $oldTransyloKey -Force | Out-Null
+          Set-ItemProperty $oldTransyloKey -Name InstallLocation -Value $oldTransylo
+          $oldVukem = "$env:RUNNER_TEMP\old-vukem"
+          $oldVukemKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\VukemTools'
+          New-Item -ItemType Directory $oldVukem | Out-Null
+          Set-Content "$oldVukem\vukem-tools.exe" 'old'
+          Set-Content "$oldVukem\uninstall.exe" 'old'
+          New-Item $oldVukemKey -Force | Out-Null
+          Set-ItemProperty $oldVukemKey -Name InstallLocation -Value $oldVukem
           Start-Process $setup.FullName -ArgumentList '/S', "/D=$dir" -Wait
-          Assert-Pe "$dir\transylo.exe"
-          if (Test-Path $old) { throw 'the installer left the Vukem Tools files behind' }
-          if (Test-Path $oldKey) { throw 'the installer left the Vukem Tools uninstall entry behind' }
+          Assert-Pe "$dir\toolsusy.exe"
+          if (Test-Path $oldTransylo) { throw 'the installer left the Transylo files behind' }
+          if (Test-Path $oldTransyloKey) { throw 'the installer left the Transylo uninstall entry behind' }
+          if (Test-Path $oldVukem) { throw 'the installer left the Vukem Tools files behind' }
+          if (Test-Path $oldVukemKey) { throw 'the installer left the Vukem Tools uninstall entry behind' }
           if (-not (Test-Path "$dir\uninstall.exe")) { throw 'no uninstaller was installed' }
           Start-Process "$dir\uninstall.exe" -ArgumentList '/S', "_?=$dir" -Wait
-          if (Test-Path "$dir\transylo.exe") { throw 'the uninstaller left transylo.exe behind' }
+          if (Test-Path "$dir\toolsusy.exe") { throw 'the uninstaller left toolsusy.exe behind' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: files-windows
@@ -255,9 +264,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          CGO_ENABLED=0 go build -tags mygo_nowebview,mygo_noinspector -trimpath -ldflags "-s -w -X main.version=${{ needs.meta.outputs.version }}" -o out/transylo ./cmd/desktop
+          CGO_ENABLED=0 go build -tags mygo_nowebview,mygo_noinspector -trimpath -ldflags "-s -w -X main.version=${{ needs.meta.outputs.version }}" -o out/toolsusy ./cmd/desktop
       - name: Build the AppImage
-        run: bash desktop/packaging/linux/build-appimage.sh out/transylo "${{ needs.meta.outputs.version }}" dist
+        run: bash desktop/packaging/linux/build-appimage.sh out/toolsusy "${{ needs.meta.outputs.version }}" dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: files-linux
@@ -282,9 +291,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          CGO_ENABLED=0 GOARCH=arm64 go build -tags mygo_nowebview,mygo_noinspector -trimpath -ldflags "-s -w -X main.version=${{ needs.meta.outputs.version }}" -o out/transylo ./cmd/desktop
+          CGO_ENABLED=0 GOARCH=arm64 go build -tags mygo_nowebview,mygo_noinspector -trimpath -ldflags "-s -w -X main.version=${{ needs.meta.outputs.version }}" -o out/toolsusy ./cmd/desktop
       - name: Build the disk image
-        run: bash desktop/packaging/macos/build-dmg.sh out/transylo "${{ needs.meta.outputs.version }}" arm64 dist
+        run: bash desktop/packaging/macos/build-dmg.sh out/toolsusy "${{ needs.meta.outputs.version }}" arm64 dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: files-macos

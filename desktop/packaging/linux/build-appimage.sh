@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds transylo-<version>-linux-amd64.AppImage from the desktop binary.
-# Dots in the version become hyphens: 0.7.0 is transylo-0-7-0-linux-amd64.AppImage.
+# Builds toolsusy-<version>-linux-amd64.AppImage from the desktop binary.
+# Dots in the version become hyphens: 0.7.0 is toolsusy-0-7-0-linux-amd64.AppImage.
 # appimagetool 1.9.1 is downloaded and checked before it runs.
 set -euo pipefail
 
@@ -32,13 +32,13 @@ fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-appdir="$work/transylo.AppDir"
+appdir="$work/toolsusy.AppDir"
 mkdir -p "$appdir/usr/bin" "$out"
-install -m 0755 "$desktop" "$appdir/usr/bin/transylo"
+install -m 0755 "$desktop" "$appdir/usr/bin/toolsusy"
 install -m 0755 "$here/AppRun" "$appdir/AppRun"
-install -m 0644 "$here/transylo.desktop" "$appdir/transylo.desktop"
-install -m 0644 "$here/transylo.png" "$appdir/transylo.png"
+install -m 0644 "$here/toolsusy.desktop" "$appdir/toolsusy.desktop"
+install -m 0644 "$here/toolsusy.png" "$appdir/toolsusy.png"
 
-file="$out/transylo-${slug}-linux-amd64.AppImage"
+file="$out/toolsusy-${slug}-linux-amd64.AppImage"
 ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$tool" --no-appstream "$appdir" "$file" >&2
 echo "$file"

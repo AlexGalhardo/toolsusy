@@ -27,12 +27,12 @@ native() {
 	if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi
 }
 
-exe="$work/transylo.exe"
+exe="$work/toolsusy.exe"
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -tags mygo_nowebview,mygo_noinspector -trimpath \
 	-ldflags "-s -w -H windowsgui -X main.version=${version}" \
 	-o "$(native "$exe")" ./cmd/desktop
 
-setup="$out/transylo-${slug}-windows-amd64-setup.exe"
+setup="$out/toolsusy-${slug}-windows-amd64-setup.exe"
 echo "build-windows: exe   = $exe -> $(native "$exe")"
 echo "build-windows: setup = $setup -> $(native "$setup")"
 echo "build-windows: nsi   = $(native "$here/desktop/packaging/windows/installer.nsi")"
@@ -47,11 +47,11 @@ ls -l "$exe"
 MSYS2_ARG_CONV_EXCL='*' makensis -V3 	"-DVERSION=$numeric" "-DEXE=$(native "$exe")" "-DOUTFILE=$(native "$setup")" 	"$(native "$here/desktop/packaging/windows/installer.nsi")"
 ls -l "$setup"
 
-zipfile="$out/transylo-${slug}-windows-amd64-portable.zip"
+zipfile="$out/toolsusy-${slug}-windows-amd64-portable.zip"
 rm -f "$zipfile"
 if command -v zip >/dev/null 2>&1; then
-	(cd "$work" && zip -q "$zipfile" transylo.exe)
+	(cd "$work" && zip -q "$zipfile" toolsusy.exe)
 else
-	(cd "$work" && 7z a -tzip -bso0 "$(native "$zipfile")" transylo.exe)
+	(cd "$work" && 7z a -tzip -bso0 "$(native "$zipfile")" toolsusy.exe)
 fi
 ls -l "$out"

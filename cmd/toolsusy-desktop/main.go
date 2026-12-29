@@ -1,9 +1,9 @@
-// Command transylo-desktop runs Transylo's native Go desktop UI with MyGo
+// Command toolsusy-desktop runs Toolsusy's native Go desktop UI with MyGo
 // (github.com/egoist/mygo/ui) — no webview, no CGO on desktops.
 //
-// It boots Transylo in local SQLite mode in this process, opens a native MyGo
+// It boots Toolsusy in local SQLite mode in this process, opens a native MyGo
 // window with the Cobalt + Route design system, and shuts the database down
-// cleanly on exit. Set TRANSYLO_TOOL (e.g. "image-convert") to jump straight
+// cleanly on exit. Set TOOLSUSY_TOOL (e.g. "image-convert") to jump straight
 // to a tool after signing in.
 //
 // It is not what the installers ship: ./cmd/desktop (the web pages in a window)
@@ -89,12 +89,12 @@ func run() int {
 		app.OpenTool(slug)
 	}
 
-	title := "Transylo"
+	title := "Toolsusy"
 	if lbl := desktop.ReleaseLabel(version); lbl != "" && lbl != "dev" {
 		title += " " + lbl
 	}
 
-	mygo.App.SetName("Transylo")
+	mygo.App.SetName("Toolsusy")
 	mygo.App.WhenReady(func() {
 		if _, err := desktopui.RegisterFonts(); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -132,14 +132,14 @@ func alreadyRunning(origin string) int {
 		return 0
 	}
 
-	mygo.App.SetName("Transylo")
+	mygo.App.SetName("Toolsusy")
 	mygo.App.WhenReady(func() {
 		// Off the UI thread: the dialog waits for the person.
 		go func() {
 			_, err := mygo.Dialog.Message(mygo.MessageOptions{
-				Title:   "Transylo",
-				Message: "Transylo is already open.",
-				Detail:  "Close the other Transylo window, then start this one again.",
+				Title:   "Toolsusy",
+				Message: "Toolsusy is already open.",
+				Detail:  "Close the other Toolsusy window, then start this one again.",
 			})
 			if err != nil {
 				fmt.Fprintln(os.Stderr, err)
