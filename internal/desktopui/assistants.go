@@ -13,6 +13,7 @@ import (
 // MCPClient selects which AI assistant's configuration snippet to render.
 type MCPClient int
 
+// Supported MCP clients for configuration snippet generation.
 const (
 	MCPClaudeDesktop MCPClient = iota
 	MCPClaudeCode
@@ -94,19 +95,31 @@ func mcpSnippetFor(client MCPClient, apiKey string) (filename, snippet string) {
 		return "terminal", fmt.Sprintf("claude mcp add transylo -e TRANSYLO_API_KEY=%s -- transylo mcp", key)
 	}
 
-	cfg := map[string]any{
-		"mcpServers": map[string]any{
-			"transylo": map[string]any{
-				"command": "transylo",
-				"args":    []string{"mcp"},
-				"env": map[string]string{
+	type mcpServerEntry struct {
+		Command string            `json:"command"`
+		Args    []string          `json:"args"`
+		Env     map[string]string `json:"env"`
+	}
+	type mcpConfigDoc struct {
+		MCPServers map[string]mcpServerEntry `json:"mcpServers"`
+	}
+
+	cfg := mcpConfigDoc{
+		MCPServers: map[string]mcpServerEntry{
+			"transylo": {
+				Command: "transylo",
+				Args:    []string{"mcp"},
+				Env: map[string]string{
 					"TRANSYLO_API_KEY": key,
 				},
 			},
 		},
 	}
 
-	raw, _ := json.MarshalIndent(cfg, "", "  ")
+	raw, err := json.MarshalIndent(cfg, "", "  ")
+	if err != nil {
+		raw = []byte("{}")
+	}
 
 	switch client {
 	case MCPCursor:

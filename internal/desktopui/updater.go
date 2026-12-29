@@ -30,6 +30,7 @@ type ReleaseInfo struct {
 // UpdateStatus represents the state of the desktop release checker.
 type UpdateStatus string
 
+// Desktop release checker states.
 const (
 	UpdateIdle      UpdateStatus = ""
 	UpdateUpToDate  UpdateStatus = "up_to_date"
