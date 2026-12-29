@@ -47,6 +47,7 @@ NAV_TOOLS = [
 	("archives", "Archives", "archive", str(count("Archives and data"))),
 	("download", "Download media", "download", None),
 	("dev", "Developer tools", "code-xml", str(count("Developer tools", "Brazil", "LLM and agents"))),
+	("apiclient", "API Client", "plug", "5"),
 	("transcribe", "Transcription", "captions", None),
 ]
 NAV_APP = [

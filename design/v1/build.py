@@ -14,6 +14,7 @@ from pathlib import Path
 import contrast
 import ds
 import identity
+import screens_apiclient
 import screens_auth
 import screens_home
 import screens_pages
@@ -24,7 +25,13 @@ from shell import View
 
 HERE = Path(__file__).resolve().parent
 DESKTOP = HERE / "desktop-1920x1080"
-SCREENS = screens_auth.SCREENS + screens_home.SCREENS + screens_tools.SCREENS + screens_pages.SCREENS
+SCREENS = (
+	screens_auth.SCREENS
+	+ screens_home.SCREENS
+	+ screens_tools.SCREENS
+	+ screens_pages.SCREENS
+	+ screens_apiclient.SCREENS
+)
 LIGHT = [
 	"01-sign-in",
 	"02-create-account",
@@ -32,8 +39,12 @@ LIGHT = [
 	"11-image-convert-files",
 	"13-image-convert-finished",
 	"41-developer-json",
+	"50-queue-history",
 	"54-settings",
 	"55-update-available",
+	"60-api-client-rest",
+	"61-api-client-graphql",
+	"63-api-client-grpc",
 ]
 MONITOR_SCREENS = ["06-home", "11-image-convert-files", "50-queue-history", "54-settings"]
 # rank, width, height, scale (how many physical pixels one layout unit takes). The ten sizes of the reference README.
