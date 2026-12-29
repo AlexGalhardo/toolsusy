@@ -60,6 +60,43 @@ RUN apt-get update \
 	&& echo "${YTDLP_SHA256}  /tmp/yt-dlp" | sha256sum -c - \
 	&& chmod 0755 /tmp/yt-dlp
 
+# whisper.cpp is not packaged by Debian at the version wanted, so it is built
+# from the release's source tarball, pinned by checksum, on the same base as
+# the runtime so the libraries match.
+#
+# GGML_NATIVE=OFF keeps the build from targeting the CPU of whatever machine
+# built the image, which would crash on an older one. GGML_CPU_ALL_VARIANTS
+# builds one CPU backend per instruction set (SSE4.2 up to AVX-512 and AMX) and
+# whisper-cli loads the best one the machine has. OpenMP is off: ggml's own
+# thread pool does not spin against a container's CPU quota. Libraries and
+# backends sit beside the program, which finds them through $ORIGIN.
+FROM debian:trixie-slim@sha256:a29215f6a35e51e22adffa17f89e9d2ef06214e64a2bad10d765c46aea49f11f AS whisper
+ARG WHISPER_VERSION=1.9.6
+ARG WHISPER_SHA256=7ab15dc88022d2425ad94dcffd8abbf1b6d7018089b4e48d6b40780738e0b445
+RUN apt-get update \
+	&& apt-get install -y --no-install-recommends ca-certificates curl cmake g++ make \
+	&& curl -fsSLo /tmp/whisper.tar.gz \
+		"https://github.com/ggml-org/whisper.cpp/archive/refs/tags/v${WHISPER_VERSION}.tar.gz" \
+	&& echo "${WHISPER_SHA256}  /tmp/whisper.tar.gz" | sha256sum -c - \
+	&& mkdir /src && tar -xzf /tmp/whisper.tar.gz -C /src --strip-components=1
+RUN cmake -S /src -B /build \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DBUILD_SHARED_LIBS=ON \
+		-DGGML_BACKEND_DL=ON \
+		-DGGML_CPU_ALL_VARIANTS=ON \
+		-DGGML_NATIVE=OFF \
+		-DGGML_OPENMP=OFF \
+		-DWHISPER_BUILD_TESTS=OFF \
+		-DWHISPER_BUILD_SERVER=OFF \
+		-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
+		-DCMAKE_INSTALL_RPATH='$ORIGIN' \
+	&& cmake --build /build --parallel "$(nproc)" \
+	&& mkdir /out \
+	&& cp -a /build/bin/whisper-cli /build/bin/*.so* /out/ \
+	&& rm /out/libparakeet.so* \
+	&& cp /src/LICENSE /out/LICENSE \
+	&& strip --strip-unneeded /out/whisper-cli /out/*.so*
+
 FROM debian:trixie-slim@sha256:a29215f6a35e51e22adffa17f89e9d2ef06214e64a2bad10d765c46aea49f11f
 
 # Every engine is pinned to the exact Debian version, never a distro default
@@ -76,12 +113,12 @@ FROM debian:trixie-slim@sha256:a29215f6a35e51e22adffa17f89e9d2ef06214e64a2bad10d
 #   ocrmypdf       scans to searchable PDF, MPL-2.0, driving Tesseract (Apache-2.0)
 #   clamav         uploaded-file scanning
 #   util-linux     prlimit, which applies every engine's resource limits
-ARG FFMPEG_VERSION=7:7.1.5-0+deb13u1
+ARG FFMPEG_VERSION=7:7.1.6-0+deb13u1
 ARG LIBVIPS_VERSION=8.16.1-1+deb13u2
 ARG GHOSTSCRIPT_VERSION=10.05.1~dfsg-1+deb13u3
 ARG POPPLER_VERSION=25.03.0-5+deb13u4
 ARG QPDF_VERSION=12.2.0-1
-ARG LIBREOFFICE_VERSION=4:25.2.3-2+deb13u12
+ARG LIBREOFFICE_VERSION=4:26.8.3.1-0+deb13u1
 ARG FONTS_LIBERATION_VERSION=1:2.1.5-3
 ARG FONTS_DEJAVU_VERSION=2.37-8
 ARG OCRMYPDF_VERSION=16.7.0+dfsg1-3
@@ -122,6 +159,11 @@ RUN apt-get update \
 	&& chown app:app /app/storage /app/work
 
 COPY --from=ytdlp /tmp/yt-dlp /usr/local/bin/yt-dlp
+
+# Speech to text. The models are not in the image: install one into the storage
+# volume with `app transcribe:model base`.
+COPY --from=whisper /out /opt/whisper
+RUN ln -s /opt/whisper/whisper-cli /usr/local/bin/whisper-cli
 
 WORKDIR /app
 COPY --from=build /out/app /app/app
