@@ -17,7 +17,7 @@
 #
 # https://alexgalhardo.github.io/vukem/docs/deployment/docker-and-railway
 
-FROM oven/bun:1.5.0-alpine AS assets
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS assets
 WORKDIR /src
 COPY package.json bun.lock* ./
 COPY scripts/require-bun.mjs scripts/
@@ -25,7 +25,7 @@ RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build
 
-FROM golang:1.27.5-alpine3.24 AS build
+FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS build
 WORKDIR /src
 ENV CGO_ENABLED=0
 COPY go.mod go.sum ./
@@ -183,16 +183,22 @@ WORKDIR /app
 COPY --from=build /out/app /app/app
 USER app
 
+# Release builds pass APP_VERSION from the tag so /health and traces report
+# which build answered; local builds leave it empty.
+ARG APP_VERSION=""
+
 # The platform's PORT overrides this one; HOST=0.0.0.0 makes the server
 # reachable from outside the container. Pass secrets at runtime, never here.
 #
-# ENGINE_WORKDIR is on the image's own filesystem rather than /tmp: a
-# conversion writes large intermediate files, and /tmp is a tmpfs on several
-# platforms, which would put them in RAM.
+# WORK_DIR (and ENGINE_WORKDIR for compatibility) is on the image's own
+# filesystem rather than /tmp: a conversion writes large intermediate files,
+# and /tmp is a tmpfs on several platforms, which would put them in RAM.
 ENV APP_ENV=production \
+	APP_VERSION=${APP_VERSION} \
 	HOST=0.0.0.0 \
 	PORT=3000 \
 	LOG_FORMAT=json \
+	WORK_DIR=/app/work \
 	ENGINE_WORKDIR=/app/work
 EXPOSE 3000
 

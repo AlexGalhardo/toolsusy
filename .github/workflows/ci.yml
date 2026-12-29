@@ -42,7 +42,7 @@ jobs:
         run: |
           root=$(jq -r .version package.json)
           echo "root=$root"
-          [[ "$root" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$root" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then [ "${GITHUB_REF#refs/tags/v}" = "$root" ]; fi
 
   app:
@@ -74,12 +74,17 @@ jobs:
           go-version-file: go.mod
           cache: true
       - run: go build ./...
+      - name: Cross-compile desktop and CLI (linux, windows, darwin)
+        run: |
+          CGO_ENABLED=0 go build -tags mygo_nowebview,mygo_noinspector ./cmd/desktop ./cmd/toolsusy
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -tags mygo_nowebview,mygo_noinspector ./cmd/desktop ./cmd/toolsusy
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -tags mygo_nowebview,mygo_noinspector ./cmd/desktop ./cmd/toolsusy
       - run: go vet ./...
       - uses: golangci/golangci-lint-action@d583c34f0599d37dbac4a198b9c83201be380893 # v9.3.0
         with:
           version: v2.15.0
       - run: go test -race -count=1 ./...
-      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+      - run: go tool govulncheck ./...
 
   assets:
     name: Assets (tsc, bun test, vite build, bun audit)
@@ -98,17 +103,7 @@ jobs:
       # against one table. No test framework is installed for it.
       - run: bun run test
       - run: bun run build
-      # GHSA-vfj7-8cjw-p6xm (braces <=3.0.3, stack-exhaustion DoS on deeply nested
-      # glob patterns) has no fixed release: 3.0.3 is the latest published version.
-      # It is reachable only through markdownlint-cli2 > globby > fast-glob >
-      # micromatch > braces, a dev CLI we run over our own files, and braces is in
-      # no shipped artifact. Drop the ignore as soon as braces publishes a fix.
-      # GHSA-fc5q-39xc-vjpf (picomatch <=4.0.7, ReDoS on a repeated extglob) also
-      # has no fixed release: 4.0.7 and 2.3.2 are the newest versions on npm.
-      # Vite and markdownlint-cli2 use it to glob our own build and doc files.
-      # It is not in the Go server or the browser bundle. Drop the ignore when
-      # picomatch publishes a version above 4.0.7.
-      - run: bun audit --audit-level=high --ignore=GHSA-vfj7-8cjw-p6xm --ignore=GHSA-fc5q-39xc-vjpf
+      - run: bun audit --audit-level=high
 
   markdown:
     name: Markdown (markdownlint-cli2)
@@ -137,6 +132,8 @@ jobs:
           push: false
           load: true
           tags: toolsusy:ci
+          cache-from: type=gha,scope=ci
+          cache-to: type=gha,mode=max,scope=ci
       # The smoke test only proves the binary links, boots and resolves its
       # routes. It overrides two things the image sets for a real deploy, and
       # both overrides are the test's fault rather than the app's:
