@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"maps"
 	"testing"
 
 	"github.com/AlexGalhardo/vukem/vukemtest"
@@ -19,9 +20,7 @@ func TestAKeyExchangeTakesTheSecondStep(t *testing.T) {
 			"email": twoFactorEmail, "password": accountPassword,
 			"device_name": "cli", "abilities": []string{"pixels:svg"},
 		}
-		for k, v := range extra {
-			body[k] = v
-		}
+		maps.Copy(body, extra)
 
 		return a.app.Client(t).PostJSON("/api/v1/tokens", body)
 	}
