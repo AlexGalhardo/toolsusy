@@ -82,7 +82,10 @@ func TestAProgramGetsAKeyOnlyAfterASignedInPersonApproves(t *testing.T) {
 	key.GetJSON("/api/v1/me").AssertOK().AssertJSONPath("email", "ana@example.com")
 	key.GetJSON("/api/v1/usage").AssertOK().AssertJSONPath("spent_seconds", float64(0))
 
-	listed := key.GetJSON("/api/v1/tokens").AssertOK()
+	// A bot key does not hold tokens:manage, so it cannot enumerate the
+	// account's other API keys; the signed-in browser session still can.
+	key.GetJSON("/api/v1/tokens").AssertForbidden()
+	listed := web.GetJSON("/api/v1/tokens").AssertOK()
 
 	var body struct {
 		Data []struct {

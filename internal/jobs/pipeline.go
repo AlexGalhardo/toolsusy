@@ -64,6 +64,22 @@ type Accepter interface {
 	Accepted() []string
 }
 
+// SecretBearer is implemented by a tool whose options carry secrets (such as
+// PDF passwords or certificate passphrases). Its options are encrypted at rest
+// while pending or running and blanked to "{}" as soon as the conversion
+// reaches a final state.
+type SecretBearer interface {
+	// SecretOptions reports whether the tool's options contain secrets.
+	SecretOptions() bool
+}
+
+// Finalizer is implemented by a tool that must purge sensitive inputs (such as
+// uploaded .p12 signing bundles) as soon as a conversion reaches a final state.
+type Finalizer interface {
+	// Finalize cleans up sensitive state for conversionID once it has settled.
+	Finalize(ctx context.Context, conversionID string) error
+}
+
 // Tool converts one kind of input. One per entry on the tools page.
 type Tool interface {
 	// Name is the stable tool id stored on every conversion, e.g.
@@ -151,6 +167,14 @@ func NewPipeline(o PipelineOptions) (*Pipeline, error) {
 		}
 
 		tools[t.Name()] = t
+
+		if sb, ok := t.(SecretBearer); ok && sb.SecretOptions() {
+			o.Store.AddSecretTools(t.Name())
+		}
+
+		if fin, ok := t.(Finalizer); ok {
+			o.Store.RegisterFinalizer(t.Name(), fin.Finalize)
+		}
 	}
 
 	if o.Log == nil {
@@ -415,6 +439,11 @@ func (p *Pipeline) load(ctx context.Context, id string) (models.Conversion, erro
 
 // execute runs the tool and settles the conversion.
 func (p *Pipeline) execute(ctx context.Context, c models.Conversion, tool Tool) error {
+	opts, err := p.store.OpenOptions(c)
+	if err != nil {
+		return p.settle(ctx, c.ID, c.UserID, Outcome{}, Fail(Internal, err, "decrypt conversion options"))
+	}
+
 	dir, err := p.workdir(c.ID)
 	if err != nil {
 		// No working directory is a disk problem, which is worth retrying on
@@ -436,7 +465,7 @@ func (p *Pipeline) execute(ctx context.Context, c models.Conversion, tool Tool) 
 	out, runErr := tool.Run(runCtx, Work{
 		ConversionID: c.ID,
 		UserID:       c.UserID,
-		Options:      c.Options.V,
+		Options:      opts,
 		Dir:          dir,
 		Report:       p.reporter(ctx, c.ID, stopRun),
 		KeepAlive:    p.keepAlive(ctx, c.ID, stopRun),

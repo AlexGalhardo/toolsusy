@@ -44,6 +44,18 @@ func TestPasswordAuthOffLeavesNothingToPostAPasswordTo(t *testing.T) {
 		}
 	}
 
+	// POST /api/v1/tokens accepts an email and password too, so it must be
+	// disabled alongside the web password routes when PASSWORD_AUTH=off.
+	tokenRes := app.Client(t).PostJSON("/api/v1/tokens", map[string]any{
+		"email":       "mallory@example.com",
+		"password":    testPassword,
+		"device_name": "cli",
+		"abilities":   []string{"image:convert"},
+	})
+	if s := tokenRes.Status(); s != http.StatusNotFound && s != http.StatusMethodNotAllowed {
+		t.Errorf("POST /api/v1/tokens = %d, want 404 or 405 when PASSWORD_AUTH=off", s)
+	}
+
 	// And the pages behind the flag are gone, which the missing-page redirect
 	// then turns into a trip home.
 	for _, path := range []string{"/register/check-email", "/forgot-password", "/email/verify"} {

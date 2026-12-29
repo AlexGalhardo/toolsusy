@@ -78,13 +78,14 @@ func TestKeyCarriesRequestedAbilitiesAndListingHidesSecrets(t *testing.T) {
 	t.Parallel()
 
 	app := vukemtest.New(t, bootstrap.New)
-	key := issueKey(t, app, "dev@example.com", abilities.ImageConvert, abilities.PixelsSVG)
+	key := issueKey(t, app, "dev@example.com", abilities.ImageConvert, abilities.PixelsSVG, abilities.TokensManage)
 
 	api := app.Client(t).WithToken(key)
 
 	r := api.GetJSON("/api/v1/tokens").AssertOK()
 	r.AssertJSONPath("data.0.abilities.0", abilities.ImageConvert)
 	r.AssertJSONPath("data.0.abilities.1", abilities.PixelsSVG)
+	r.AssertJSONPath("data.0.abilities.2", abilities.TokensManage)
 
 	// Whatever the listing contains, it is not the key itself.
 	r.AssertDontSee(key)
@@ -127,7 +128,7 @@ func TestRevokeByIDIsScopedToTheOwner(t *testing.T) {
 
 	app := vukemtest.New(t, bootstrap.New)
 
-	mine := issueKey(t, app, "mine@example.com", abilities.ImageConvert)
+	mine := issueKey(t, app, "mine@example.com", abilities.ImageConvert, abilities.TokensManage)
 	theirs := issueKey(t, app, "theirs@example.com", abilities.ImageConvert)
 
 	acc, err := accounts.New(app.App)
@@ -192,4 +193,33 @@ func TestKeyWithoutTheAbilityIsRefused(t *testing.T) {
 	app.Client(t).WithToken(allowed).GetJSON("/api/v1/test-only/convert").AssertOK()
 	app.Client(t).WithToken(denied).GetJSON("/api/v1/test-only/convert").AssertForbidden()
 	app.Client(t).GetJSON("/api/v1/test-only/convert").AssertUnauthorized()
+}
+
+// Listing keys and revoking another key by id require tokens:manage. A narrow
+// tool key is refused with 403 on both, while still able to inspect /me and
+// revoke itself via DELETE /api/v1/tokens/current.
+func TestTokenManagementRequiresTokensManageAbility(t *testing.T) {
+	t.Parallel()
+
+	app := vukemtest.New(t, bootstrap.New)
+	narrow := issueKey(t, app, "narrow@example.com", abilities.ImageConvert)
+
+	acc, err := accounts.New(app.App)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tok, err := acc.Tokens.Find(t.Context(), narrow)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	api := app.Client(t).WithToken(narrow)
+	api.GetJSON("/api/v1/me").AssertOK()
+	api.GetJSON("/api/v1/tokens").AssertForbidden()
+	api.Delete("/api/v1/tokens/" + tok.ID).AssertForbidden()
+
+	// Self-revocation stays open to any valid key.
+	api.Delete("/api/v1/tokens/current").AssertNoContent()
+	api.GetJSON("/api/v1/me").AssertUnauthorized()
 }

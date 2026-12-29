@@ -433,7 +433,7 @@ func TestResponsesMatchTheDocument(t *testing.T) {
 
 	issued := app.Client(t).PostJSON("/api/v1/tokens", map[string]any{
 		"email": "drift@example.com", "password": "correct horse battery",
-		"device_name": "cli", "abilities": []string{abilities.ImageConvert},
+		"device_name": "cli", "abilities": []string{abilities.ImageConvert, abilities.TokensManage},
 	}).AssertCreated().AssertMatchesOpenAPI()
 
 	key, _ := issued.JSONPath("token")

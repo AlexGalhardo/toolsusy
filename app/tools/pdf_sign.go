@@ -2,6 +2,8 @@ package tools
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"path/filepath"
 	"strings"
 	"time"
@@ -9,7 +11,9 @@ import (
 	"github.com/AlexGalhardo/vukem/z"
 
 	"github.com/AlexGalhardo/toolsusy/app/abilities"
+	"github.com/AlexGalhardo/toolsusy/app/models"
 	"github.com/AlexGalhardo/toolsusy/internal/detect"
+	"github.com/AlexGalhardo/toolsusy/internal/files"
 	"github.com/AlexGalhardo/toolsusy/internal/jobs"
 	"github.com/AlexGalhardo/toolsusy/internal/pdf"
 )
@@ -54,12 +58,75 @@ func (o PDFSignOptions) Normalise() (PDFSignOptions, error) {
 // the security one: a key that can sign can be made to sign anything its owner
 // has a certificate for.
 func pdfSignTools(deps *pdfDeps) []jobs.Tool {
-	return []jobs.Tool{&pdfTool[PDFSignOptions]{
+	base := &pdfTool[PDFSignOptions]{
 		deps: deps, name: NamePDFSign, ability: abilities.PDFSecurity,
 		timeout: pdfSignTimeout, accepted: []string{mimePDF, detect.MIMEPKCS12},
 		engines: []string{pdf.EngineQPDF}, minInputs: 2, maxInputs: 2,
 		work: signPDF,
-	}}
+	}
+
+	return []jobs.Tool{&pdfSignTool{base: base, files: deps.files}}
+}
+
+// pdfSignTool wraps pdf-sign so its .p12 passphrase is encrypted while queued
+// and scrubbed on settlement, and the uploaded .p12 certificate bundle is
+// purged from object storage and the database as soon as the conversion ends
+// (whether it succeeded, failed, or was cancelled).
+type pdfSignTool struct {
+	base  *pdfTool[PDFSignOptions]
+	files *files.Store
+}
+
+// Name implements jobs.Tool.
+func (t *pdfSignTool) Name() string { return t.base.Name() }
+
+// Ability implements jobs.Tool.
+func (t *pdfSignTool) Ability() string { return t.base.Ability() }
+
+// Timeout implements jobs.Tool.
+func (t *pdfSignTool) Timeout() time.Duration { return t.base.Timeout() }
+
+// Run implements jobs.Tool.
+func (t *pdfSignTool) Run(ctx context.Context, w jobs.Work) (jobs.Outcome, error) {
+	return t.base.Run(ctx, w)
+}
+
+// Accepted implements jobs.Accepter.
+func (t *pdfSignTool) Accepted() []string { return t.base.Accepted() }
+
+// ValidateOptions implements jobs.OptionsValidator.
+func (t *pdfSignTool) ValidateOptions(raw json.RawMessage) (json.RawMessage, error) {
+	return t.base.ValidateOptions(raw)
+}
+
+// SecretOptions implements jobs.SecretBearer.
+func (*pdfSignTool) SecretOptions() bool { return true }
+
+// Finalize implements jobs.Finalizer, deleting the uploaded .p12 bundle so
+// private-key material never lingers in object storage after signing settles.
+func (t *pdfSignTool) Finalize(ctx context.Context, conversionID string) error {
+	if t.files == nil {
+		return nil
+	}
+
+	inputs, err := t.files.ForConversion(ctx, conversionID, models.FileInput)
+	if err != nil {
+		return err
+	}
+
+	var errs []error
+
+	for i := range inputs {
+		if inputs[i].MIME != detect.MIMEPKCS12 {
+			continue
+		}
+
+		if err := t.files.Delete(ctx, inputs[i]); err != nil {
+			errs = append(errs, err)
+		}
+	}
+
+	return errors.Join(errs...)
 }
 
 // signPDF signs a document with the certificate in the other upload.

@@ -4,12 +4,15 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -312,4 +315,167 @@ func TestServeRefusesANonLoopbackAddressWithAUsageError(t *testing.T) {
 	if code != 2 || !strings.Contains(stderr.String(), "loopback") {
 		t.Fatalf("exit %d, stderr %q; want 2 and a loopback refusal", code, stderr.String())
 	}
+}
+
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.buf.String()
+}
+
+func TestServeRequiresBearerToken(t *testing.T) {
+	t.Parallel()
+
+	waitForPrefix := func(t *testing.T, buf *syncBuffer, prefix string) string {
+		t.Helper()
+
+		deadline := time.Now().Add(5 * time.Second)
+		for time.Now().Before(deadline) {
+			for line := range strings.SplitSeq(buf.String(), "\n") {
+				if val, ok := strings.CutPrefix(strings.TrimSpace(line), prefix); ok {
+					return strings.TrimSpace(val)
+				}
+			}
+
+			time.Sleep(10 * time.Millisecond)
+		}
+
+		t.Fatalf("timed out waiting for %q in %q", prefix, buf.String())
+
+		return ""
+	}
+
+	postMCP := func(t *testing.T, addr, authHeader string) int {
+		t.Helper()
+
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost,
+			"http://"+addr+"/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"ping"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		req.Header.Set("Content-Type", "application/json")
+		if authHeader != "" {
+			req.Header.Set("Authorization", authHeader)
+		}
+
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		defer func() { _ = resp.Body.Close() }()
+
+		_, _ = io.Copy(io.Discard, resp.Body)
+
+		return resp.StatusCode
+	}
+
+	t.Run("generated token printed to stderr only", func(t *testing.T) {
+		t.Parallel()
+
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+
+		var stdout, stderr syncBuffer
+
+		done := make(chan int, 1)
+
+		go func() {
+			done <- cli.Execute(ctx, []string{"serve", "--addr", "127.0.0.1:0"}, &stdout, &stderr, cli.Options{
+				Getenv: func(string) string { return "" },
+			})
+		}()
+
+		addr := waitForPrefix(t, &stderr, "listening on ")
+		authHeader := waitForPrefix(t, &stderr, "Authorization: ")
+
+		if !strings.HasPrefix(authHeader, "Bearer ") || len(strings.TrimPrefix(authHeader, "Bearer ")) != 64 {
+			t.Fatalf("generated header = %q, want 64-char hex bearer token", authHeader)
+		}
+
+		if stdout.String() != "" {
+			t.Fatalf("stdout must not contain token or logs, got %q", stdout.String())
+		}
+
+		if code := postMCP(t, addr, ""); code != http.StatusUnauthorized {
+			t.Fatalf("unauthenticated POST /mcp = %d, want 401", code)
+		}
+
+		if code := postMCP(t, addr, "Bearer wrong"); code != http.StatusUnauthorized {
+			t.Fatalf("wrong bearer POST /mcp = %d, want 401", code)
+		}
+
+		if code := postMCP(t, addr, "Authorization: "+authHeader); code != http.StatusUnauthorized {
+			t.Fatalf("malformed bearer POST /mcp = %d, want 401", code)
+		}
+
+		if code := postMCP(t, addr, authHeader); code != http.StatusOK {
+			t.Fatalf("valid bearer POST /mcp = %d, want 200", code)
+		}
+
+		cancel()
+
+		if code := <-done; code != 0 {
+			t.Fatalf("serve exit = %d, want 0", code)
+		}
+	})
+
+	t.Run("explicit env token is enforced and not echoed", func(t *testing.T) {
+		t.Parallel()
+
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+
+		const configured = "configured-env-secret-token"
+
+		var stdout, stderr syncBuffer
+
+		done := make(chan int, 1)
+
+		go func() {
+			done <- cli.Execute(ctx, []string{"serve", "--addr", "127.0.0.1:0"}, &stdout, &stderr, cli.Options{
+				Getenv: func(k string) string {
+					if k == cli.EnvServeAuth {
+						return configured
+					}
+
+					return ""
+				},
+			})
+		}()
+
+		addr := waitForPrefix(t, &stderr, "listening on ")
+
+		if strings.Contains(stdout.String()+stderr.String(), configured) {
+			t.Fatal("configured token was echoed to stdout/stderr")
+		}
+
+		if code := postMCP(t, addr, ""); code != http.StatusUnauthorized {
+			t.Fatalf("unauthenticated POST /mcp = %d, want 401", code)
+		}
+
+		if code := postMCP(t, addr, "Bearer "+configured); code != http.StatusOK {
+			t.Fatalf("authenticated POST /mcp = %d, want 200", code)
+		}
+
+		cancel()
+
+		if code := <-done; code != 0 {
+			t.Fatalf("serve exit = %d, want 0", code)
+		}
+	})
 }

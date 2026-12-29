@@ -181,6 +181,14 @@ func (s *Settings) CreateKey(c *web.Ctx) error {
 		return err
 	}
 
+	// A key is a login, and an unverified address may belong to someone else
+	// (anyone can sign up first with it): refuse to mint one until verified,
+	// matching POST /api/v1/tokens and POST /account/link. Local mode has no
+	// mailbox so accounts there are allowed.
+	if !s.h.a.Local && !u.EmailVerified() {
+		return z.FieldError("device_name", "Verify your email address before creating an API key.")
+	}
+
 	in, err := web.Parse(c, requests.CreateKeySchema)
 	if err != nil {
 		return err

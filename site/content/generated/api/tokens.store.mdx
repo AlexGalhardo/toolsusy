@@ -23,11 +23,11 @@ Content type `application/json`.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
-| `abilities` | array of `string` | yes | What the key may do; GET /api/v1/abilities lists the accepted values. at least 1 items; at most 16 items |
+| `abilities` | array of `string` | yes | What the key may do; GET /api/v1/abilities lists the accepted values. at least 1 items; at most 17 items |
 | `code` | `string` | no | A two-factor code, for accounts with two-factor authentication. max length 16 |
 | `device_name` | `string` | yes | A label for this key, shown when listing keys. min length 1; max length 100 |
 | `email` | `string (email)` | yes | The account's email address. min length 1 |
-| `password` | `string` | yes | The account's password. min length 1 |
+| `password` | `string` | yes | The account's password. min length 1; max length 256 |
 | `recovery_code` | `string` | no | A two-factor recovery code, instead of code. max length 32 |
 
 ## Responses

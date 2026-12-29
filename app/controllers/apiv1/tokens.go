@@ -35,19 +35,19 @@ func NewTokens(a *accounts.Accounts) *Tokens { return &Tokens{a: a, TTL: 30 * 24
 // `validate` tags are static, so the cap cannot be written as
 // len(abilities.All()); TestIssueDocumentsEveryAbility asserts the two stay
 // equal, which is what keeps the tag honest when a tool is added.
-const MaxAbilitiesPerKey = 16
+const MaxAbilitiesPerKey = 17
 
 // IssueInput is the body of POST /api/v1/tokens.
 type IssueInput struct {
 	Email    string `json:"email"    validate:"required,trim,lowercase,email" doc:"The account's email address."`
-	Password string `json:"password" validate:"required,min=1"                doc:"The account's password."`
+	Password string `json:"password" validate:"required,min=1,max=256"        doc:"The account's password."`
 	// DeviceName labels the key in GET /api/v1/tokens, so a key can be
 	// recognised before it is revoked.
 	DeviceName string `json:"device_name" validate:"required,trim,min=1,max=100" doc:"A label for this key, shown when listing keys."`
 	// Abilities the key is granted; every one must be known to
 	// app/abilities. There is no default and no wildcard: a key says what it
 	// may do, so revoking one tool is never a surprise.
-	Abilities []string `json:"abilities" validate:"required,min=1,max=16,dive,trim,min=1,max=64" doc:"What the key may do; GET /api/v1/abilities lists the accepted values."`
+	Abilities []string `json:"abilities" validate:"required,min=1,max=17,dive,trim,min=1,max=64" doc:"What the key may do; GET /api/v1/abilities lists the accepted values."`
 	// Code or RecoveryCode is required for users with two-factor
 	// authentication.
 	Code         string `json:"code"          validate:"trim,max=16" doc:"A two-factor code, for accounts with two-factor authentication."`
@@ -133,6 +133,10 @@ func (*Tokens) Me(c *web.Ctx, _ struct{}) (models.User, error) {
 // Index lists the caller's keys, newest first, revoked ones included, never
 // the secrets: GET /api/v1/tokens.
 func (h *Tokens) Index(c *web.Ctx, _ struct{}) (TokenList, error) {
+	if err := requireTokenManage(c); err != nil {
+		return TokenList{}, err
+	}
+
 	u, err := caller(c)
 	if err != nil {
 		return TokenList{}, err
@@ -167,6 +171,10 @@ func (h *Tokens) Revoke(c *web.Ctx, _ struct{}) (struct{}, error) {
 func (h *Tokens) RevokeOne(c *web.Ctx, in RevokeInput) (struct{}, error) {
 	var out struct{}
 
+	if err := requireTokenManage(c); err != nil {
+		return out, err
+	}
+
 	u, err := caller(c)
 	if err != nil {
 		return out, err
@@ -182,6 +190,23 @@ func (h *Tokens) RevokeOne(c *web.Ctx, in RevokeInput) (struct{}, error) {
 	}
 
 	return out, nil
+}
+
+// requireTokenManage refuses an API key that does not carry tokens:manage.
+// Browser sessions have no API token and pass automatically, matching
+// requireAbility.
+func requireTokenManage(c *web.Ctx) error {
+	tok, ok := auth.CurrentToken(c, "api")
+	if !ok {
+		return nil
+	}
+
+	if !tok.Can(abilities.TokensManage) {
+		return errs.NewKey(http.StatusForbidden, "tokens.ability",
+			"This key may not manage API keys. It needs the "+abilities.TokensManage+" ability.", nil)
+	}
+
+	return nil
 }
 
 // Abilities lists the abilities a key may be granted, so a client does not
