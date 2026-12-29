@@ -146,12 +146,12 @@ Every open-source conversion engine, Go library, UI framework and OFL typeface u
   <img src="site/public/screens/desktop-licenses.webp" alt="Toolsusy Licenses screen listing open-source engines, libraries and fonts with credits" width="100%">
 </p>
 
-## Settings — theme, language, CPU cores, updates, error reports & 2FA
+## Settings — theme, zoom, language, CPU cores, updates, error reports & 2FA
 
-Switch Light or Dark mode, pick English, Portuguese or Spanish, bound CPU cores for parallel batches, inspect or copy privacy-sanitized local error reports (and optionally file GitHub `auto-report` issues), check GitHub Releases for updates, and protect your account with TOTP two-factor authentication and recovery codes.
+Switch Light or Dark mode, adjust native interface zoom (`80%`, `100%`, `120%`), toggle fullscreen anytime with `F11`, pick English, Portuguese or Spanish, bound CPU cores for parallel batches, inspect or copy privacy-sanitized local error reports (and optionally file GitHub `auto-report` issues), check GitHub Releases for updates, and protect your account with TOTP two-factor authentication and recovery codes.
 
 <p align="center">
-  <img src="site/public/screens/desktop-settings.webp" alt="Toolsusy Settings screen showing theme, language, CPU core budget, error reports, updates, and two-factor authentication" width="100%">
+  <img src="site/public/screens/desktop-settings.webp" alt="Toolsusy Settings screen showing theme, interface zoom (80%/100%/120%), language, CPU core budget, error reports, updates, and two-factor authentication" width="100%">
 </p>
 
 ## Self-hosting & licences
