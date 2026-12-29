@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/AlexGalhardo/vukem v0.50.0
-	github.com/AlexGalhardo/vukem/drivers/otel v0.4.6
+	github.com/AlexGalhardo/vukem/drivers/otel v0.4.7
 	github.com/AlexGalhardo/vukem/drivers/postgres v0.7.2
 	github.com/AlexGalhardo/vukem/drivers/s3 v0.4.4
 	github.com/bodgit/sevenzip v1.6.7
