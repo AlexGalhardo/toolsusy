@@ -122,14 +122,23 @@ func (o BuildOptions) normalize() (BuildOptions, error) {
 			Value: strconv.Itoa(n.Extrude),
 			Want:  "0 to " + strconv.Itoa(MaxExtrude),
 		}
-	case n.Extrude > n.Padding+n.Margin:
-		// Extruding further than the gutter would write a frame's edge
-		// pixels over its neighbour.
+	case n.Extrude > 0 && 2*n.Extrude > n.Padding:
+		// Two neighbouring frames each extrude outward by Extrude pixels, so
+		// they need at least 2*Extrude pixels of padding between them or one
+		// frame's repeat would overwrite its neighbour.
 		return BuildOptions{}, &OptionError{
 			Field: "extrude",
 			Value: strconv.Itoa(n.Extrude),
-			Want: "no more than the padding plus the margin (" +
-				strconv.Itoa(n.Padding+n.Margin) + "), or the repeat would overwrite a neighbour",
+			Want: "at most half the padding (" +
+				strconv.Itoa(n.Padding/2) + "), or the repeat would overwrite a neighbour",
+		}
+	case n.Extrude > n.Margin:
+		// Extruding further than the outer margin overflows the sheet's edge.
+		return BuildOptions{}, &OptionError{
+			Field: "extrude",
+			Value: strconv.Itoa(n.Extrude),
+			Want: "no more than the margin (" +
+				strconv.Itoa(n.Margin) + "), or the repeat would overflow the sheet edge",
 		}
 	}
 
@@ -445,14 +454,15 @@ func packCompact(members []member, opts BuildOptions) (sheetPlan, error) {
 	}
 
 	sheetH := opts.Margin
+	deque := make([]int, 0, width)
 
 	for _, idx := range order {
 		m := members[idx]
 
-		w := m.size.X + opts.Padding
+		frameW := m.size.X
 		h := m.size.Y + opts.Padding
 
-		x, y, ok := lowestFit(skyline, w, opts.Margin, width)
+		x, y, ok := lowestFit(skyline, frameW, opts.Margin, width, deque[:0])
 		if !ok {
 			return sheetPlan{}, &SheetSizeError{
 				Width:   width,
@@ -462,8 +472,13 @@ func packCompact(members []member, opts BuildOptions) (sheetPlan, error) {
 			}
 		}
 
-		for i := x; i < x+w && i < width; i++ {
-			skyline[i] = y + h
+		// Reserve the frame's columns and its horizontal padding on both sides
+		// so a later frame cannot land closer than opts.Padding to either edge.
+		left := max(opts.Margin, x-opts.Padding)
+		right := min(x+frameW+opts.Padding, width)
+
+		for i := left; i < right; i++ {
+			skyline[i] = max(skyline[i], y+h)
 		}
 
 		placed[idx] = Frame{
@@ -484,22 +499,40 @@ func packCompact(members []member, opts BuildOptions) (sheetPlan, error) {
 }
 
 // lowestFit returns the leftmost position at the lowest height where a run of
-// w columns fits under the skyline.
-func lowestFit(skyline []int, w, margin, width int) (int, int, bool) {
-	if w > width-margin {
+// frameW columns fits under the skyline, keeping margin clear on both sides.
+//
+// It uses a monotonic decreasing deque of column indices so the sliding-window
+// maximum over every window of length frameW in [margin, width-margin) runs in
+// O(W) time with exact leftmost-lowest tie-breaking.
+func lowestFit(skyline []int, frameW, margin, width int, deque []int) (int, int, bool) {
+	rightLimit := width - margin
+	if frameW <= 0 || margin+frameW > rightLimit {
 		return 0, 0, false
 	}
 
 	bestX, bestY := -1, 0
+	head := 0
 
-	for x := margin; x+w <= width; x++ {
-		y := 0
-		for i := x; i < x+w; i++ {
-			y = max(y, skyline[i])
+	for i := margin; i < rightLimit; i++ {
+		v := skyline[i]
+		for len(deque) > head && skyline[deque[len(deque)-1]] <= v {
+			deque = deque[:len(deque)-1]
 		}
 
+		deque = append(deque, i)
+
+		winStart := i - frameW + 1
+		if winStart < margin {
+			continue
+		}
+
+		if deque[head] < winStart {
+			head++
+		}
+
+		y := skyline[deque[head]]
 		if bestX < 0 || y < bestY {
-			bestX, bestY = x, y
+			bestX, bestY = winStart, y
 		}
 	}
 

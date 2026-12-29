@@ -56,6 +56,8 @@ func TestAGIFBecomesAVideoWhateverItsShape(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			requireEncoder(t, caps, encoderFor(c.options))
+
 			source := animation(t, e, r, c.frames, c.w, c.h)
 			dir := t.TempDir()
 

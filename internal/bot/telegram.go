@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // The Telegram Bot API, narrowed to what this bot uses.
@@ -427,20 +428,32 @@ const maxCallbackAnswerLength = 200
 // would have been rejected, and a rejected message is worse than a clipped
 // one.
 func truncate(s string, n int) string {
+	const ellipsis = "…"
+
 	if len(s) <= n {
 		return s
 	}
 
-	cut := s[:n]
-	for cut != "" && !utf8Start(cut[len(cut)-1]) {
-		cut = cut[:len(cut)-1]
+	if n <= 0 {
+		return ""
 	}
 
-	return strings.TrimSpace(cut) + "…"
-}
+	if n < len(ellipsis) {
+		cut := n
+		for cut > 0 && !utf8.RuneStart(s[cut]) {
+			cut--
+		}
 
-// utf8Start reports whether b can begin a UTF-8 rune.
-func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
+		return s[:cut]
+	}
+
+	cut := n - len(ellipsis)
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+
+	return strings.TrimSpace(s[:cut]) + ellipsis
+}
 
 // formatBytes renders a size the way a person reads it, for the messages the
 // bot sends.

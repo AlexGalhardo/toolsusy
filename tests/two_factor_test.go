@@ -569,13 +569,22 @@ func TestTheTwoFactorMigrationLeavesExistingAccountsAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	reverted, err := m.Rollback(t.Context(), 1)
-	if err != nil {
-		t.Fatal(err)
-	}
+	var reverted []string
 
-	if len(reverted) != 1 || !strings.HasSuffix(reverted[0], "_create_two_factor_tables") {
-		t.Fatalf("reverted %v", reverted)
+	for {
+		step, err := m.Rollback(t.Context(), 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if len(step) == 0 {
+			t.Fatalf("reached bottom of migrations without reverting _create_two_factor_tables (reverted %v)", reverted)
+		}
+
+		reverted = append(reverted, step...)
+		if strings.HasSuffix(step[len(step)-1], "_create_two_factor_tables") {
+			break
+		}
 	}
 
 	if _, err := m.Up(t.Context()); err != nil {

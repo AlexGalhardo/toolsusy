@@ -121,6 +121,11 @@ func (e *CompressModeError) Error() string {
 
 // Message is the sentence to show the person.
 func (e *CompressModeError) Message() string {
+	if e.Mode == CompressLossy {
+		return fmt.Sprintf("%s cannot be compressed lossily here: %s. Use lossless compression instead.",
+			strings.ToUpper(string(e.Format)), e.Why)
+	}
+
 	return fmt.Sprintf("%s cannot be compressed losslessly here: %s. Use lossy compression instead.",
 		strings.ToUpper(string(e.Format)), e.Why)
 }
@@ -422,7 +427,7 @@ func smallest(
 		// a re-encode, not a conversion.
 		res, err := r.Run(ctx, engine.Command{
 			Path: e.Vips,
-			Args: []string{"copy", input + "[access=sequential]", path + candidateSuffix(c, o)},
+			Args: []string{"copy", input + "[access=sequential]", path + candidateSuffix(format, c, o)},
 			Dir:  dir,
 			Env:  e.env(),
 		})
@@ -473,7 +478,7 @@ func triedPhrase(tries []candidate) string {
 }
 
 // candidateSuffix is the libvips save options for one candidate.
-func candidateSuffix(c candidate, o CompressOptions) string {
+func candidateSuffix(format Format, c candidate, o CompressOptions) string {
 	// Metadata is always dropped. Somebody asking for a smaller file is
 	// asking for the bytes that are not the picture to go, and a
 	// photograph's EXIF routinely carries GPS coordinates and a device
@@ -486,8 +491,14 @@ func candidateSuffix(c candidate, o CompressOptions) string {
 
 	// A caller's effort overrides the candidate's, which is why it is
 	// appended last: libvips takes the final occurrence of a repeated option.
+	// Clamp to the saver's own range (e.g. webpsave accepts 0..6, not 1..10).
 	if o.Effort > 0 && slices.ContainsFunc(opts, hasEffort) {
-		opts = append(opts, "effort="+strconv.Itoa(clamp(o.Effort, 1, 10)))
+		lo, hi := 1, 10
+		if d, ok := defaults[format]; ok && d.effort {
+			lo, hi = d.minEffort, d.maxEffort
+		}
+
+		opts = append(opts, "effort="+strconv.Itoa(clamp(o.Effort, lo, hi)))
 	}
 
 	return "[" + strings.Join(opts, ",") + "]"

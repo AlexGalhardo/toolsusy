@@ -1,10 +1,6 @@
 package routes
 
 import (
-	"context"
-	"fmt"
-	"os"
-	"path/filepath"
 	"time"
 
 	vukem "github.com/AlexGalhardo/vukem"
@@ -17,7 +13,6 @@ import (
 	"github.com/AlexGalhardo/toolsusy/app/accounts"
 	"github.com/AlexGalhardo/toolsusy/app/controllers/apiv1"
 	"github.com/AlexGalhardo/toolsusy/app/services"
-	"github.com/AlexGalhardo/toolsusy/app/tools"
 	"github.com/AlexGalhardo/toolsusy/internal/httpx"
 )
 
@@ -51,10 +46,7 @@ func Media(c *services.Conversions) func(r *router.Router, app *vukem.App) error
 			return err
 		}
 
-		media, err := resolveMediaEngines(app, c)
-		if err != nil {
-			return err
-		}
+		media := c.Media()
 
 		h := apiv1.NewMedia(
 			apiv1.NewConversions(c.Pipeline(), c.Store(), c.Files(), c.Quota(), c.Hub()),
@@ -207,120 +199,3 @@ func Media(c *services.Conversions) func(r *router.Router, app *vukem.App) error
 		return nil
 	}
 }
-
-// resolveMediaEngines probes what the media engines can do, once, at boot.
-//
-// It needs somewhere to write, because probing an image format means trying
-// to encode four pixels: an operation being compiled in and a format being
-// writable are different facts, and only an encode distinguishes them.
-// ENGINE_WORKDIR is where conversions already write, so the probe uses a
-// directory under it rather than a second configured path.
-//
-// This function is temporary and should be deleted. The media tools need the
-// same probe, and once services.Conversions builds one in its own build() —
-// the change that registers the tools at all — it should expose it and this
-// whole function becomes `media := c.Media()`. Until then the probe runs
-// twice per process: once here and once there. It is idempotent and costs
-// about nine small processes, so running it twice is wasteful rather than
-// wrong, but it is still two sources of one answer.
-//
-// Agreed with the owner; the accessor is theirs to add, in a file this
-// domain does not own.
-//
-// A probe failure is a boot error on purpose. An engine that is present and
-// cannot answer is a broken image, and a broken image should fail the deploy
-// rather than the first conversion that needs it — which is the rule the rest
-// of the engine resolution already follows.
-func resolveMediaEngines(app *vukem.App, c *services.Conversions) (*tools.Media, error) {
-	dir, err := mediaProbeDir(app)
-	if err != nil {
-		return nil, err
-	}
-
-	// Removed once the probe has answered. It holds four pixels and a handful
-	// of trial encodes, none of which is worth anything after boot, and
-	// leaving it behind is what made two processes sharing a working root
-	// overwrite each other's probe image.
-	defer func() {
-		if err := os.RemoveAll(dir); err != nil {
-			app.Log.Warn("routes: engine probe directory not removed", "dir", dir, "err", err)
-		}
-	}()
-
-	// The probe is bounded. An engine that cannot encode four pixels
-	// promptly is an engine that will not convert anything, and a deploy
-	// should say so rather than hang.
-	ctx, cancel := context.WithTimeout(context.Background(), mediaProbeTimeout)
-	defer cancel()
-
-	media, err := tools.ResolveMedia(ctx, c.Engines(), c.Runner(), dir, services.BrokenEngineHandler(app))
-	if err != nil {
-		return nil, fmt.Errorf("routes: probe the media engines: %w", err)
-	}
-
-	app.Log.Info("media engines probed",
-		"image_formats_writable", len(media.WritableImageFormats()),
-		"video_codecs", len(media.WritableVideoCodecs()),
-		"audio_formats", len(media.WritableAudioFormats()),
-		"ffmpeg_gpl", media.FFmpeg.GPL)
-
-	return media, nil
-}
-
-// mediaProbeTimeout bounds the whole capability probe. It is generous because
-// it covers one trial encode per image format on a cold container.
-const mediaProbeTimeout = 60 * time.Second
-
-// mediaProbeDir returns a scratch directory for the capability probe, and
-// creates it.
-//
-// Under the engine working directory rather than the system temporary one:
-// ENGINE_WORKDIR is on the image's own filesystem, while /tmp is a tmpfs on
-// several platforms, and the Dockerfile sets the former for exactly that
-// reason.
-func mediaProbeDir(app *vukem.App) (string, error) {
-	root := app.Source.Get("ENGINE_WORKDIR")
-	if root == "" {
-		root = app.Source.Get("WORK_DIR")
-	}
-
-	if root == "" {
-		root = defaultMediaProbeRoot
-	}
-
-	// Absolute, because the probe passes this directory to the engine both as
-	// the command's working directory and inside the file arguments. A
-	// relative root would be resolved twice — once by this process and again
-	// by the engine against its own working directory — and the engine would
-	// refuse a path that does not exist. ENGINE_WORKDIR is absolute in the
-	// image, so only an unset or relative setting hit this, which is every
-	// local run and the whole of ./tests/.
-	base, err := filepath.Abs(root)
-	if err != nil {
-		return "", fmt.Errorf("routes: resolve the engine working root %s: %w", root, err)
-	}
-
-	// 0o700 because the engines run as this user and nothing else has any
-	// business reading what they write.
-	if err := os.MkdirAll(base, 0o700); err != nil {
-		return "", fmt.Errorf("routes: prepare the engine working root %s: %w", base, err)
-	}
-
-	// A fresh directory per boot rather than a fixed "capability-probe",
-	// because the probe writes one file under a fixed name and then reads it
-	// back for every trial encode. Two apps sharing a working root — which is
-	// every parallel test in ./tests/ that does not sandbox, and any two
-	// processes on one volume — would overwrite each other's probe image
-	// halfway through and the engine would report a truncated file. MkdirTemp
-	// also creates it, with 0o700.
-	dir, err := os.MkdirTemp(base, "capability-probe-")
-	if err != nil {
-		return "", fmt.Errorf("routes: prepare the engine probe directory under %s: %w", base, err)
-	}
-
-	return dir, nil
-}
-
-// defaultMediaProbeRoot matches the default working root the conversion
-// service uses when nothing is configured.
-const defaultMediaProbeRoot = "storage/work"
