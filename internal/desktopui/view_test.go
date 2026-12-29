@@ -167,17 +167,20 @@ func TestMyGoViewAuthHomeThemeAndImageConvertEndToEnd(t *testing.T) {
 	app.SearchQuery.Set("")
 	tt.Frame()
 
-	// 6. A feature that has not shipped says "Coming soon in native UI".
+	// 6. Clicking Transcription opens the live transcription tool with speech model downloads.
 	if err := tt.Click("Transcription"); err != nil {
 		t.Fatalf("click Transcription: %v", err)
 	}
-	if !tt.HasText("Coming soon in native UI") {
-		t.Fatalf("expected Coming soon view for transcription, texts=%q", tt.Texts())
+	if !tt.HasText("Transcribe audio and video") || !tt.HasText("Speech models (whisper.cpp)") {
+		t.Fatalf("expected Transcription tool view, texts=%q", tt.Texts())
 	}
 
 	// 7. Navigate to Image Convert and verify Empty -> Files -> Running -> Finished!
-	if err := tt.Click("Open Image Convert"); err != nil {
-		t.Fatalf("click Open Image Convert: %v", err)
+	if err := tt.Click("Images"); err != nil {
+		t.Fatalf("click Images: %v", err)
+	}
+	if err := tt.Click("Convert an image"); err != nil {
+		t.Fatalf("click Convert an image: %v", err)
 	}
 	if !tt.HasText("Drop images here") {
 		t.Fatalf("expected Image Convert empty state, texts=%q", tt.Texts())
