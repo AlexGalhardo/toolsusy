@@ -66,7 +66,7 @@ func signUpForm(name, email, password string) map[string]any {
 func register(t *testing.T, app *vukemtest.App, c *vukemtest.Client, email string) {
 	t.Helper()
 
-	c.PostJSON("/register", signUpForm("Ana Silva", email, testPassword)).
+	c.PostJSON("/register", signUpForm("anasilva", email, testPassword)).
 		AssertRedirect("/register/check-email")
 	verifyEmail(t, app, email)
 	c.PostJSON("/login", map[string]any{"email": email, "password": testPassword}).
@@ -123,7 +123,7 @@ func TestRegisterAndVerifyEmail(t *testing.T) {
 	c.Get("/dashboard").AssertRedirect("/login")
 	c.Get("/login").AssertInertia("Auth/Login").PropEquals("auth.user", nil)
 
-	c.PostJSON("/register", signUpForm("Ana Silva", "ana@example.com", testPassword)).
+	c.PostJSON("/register", signUpForm("anasilva", "ana@example.com", testPassword)).
 		AssertRedirect("/register/check-email")
 	c.Get("/register/check-email").AssertInertia("Auth/CheckEmail").PropEquals("auth.user", nil)
 	c.Get("/dashboard").AssertRedirect("/login") // sign-up does not log in
@@ -149,7 +149,7 @@ func TestRegisterAndVerifyEmail(t *testing.T) {
 	c.Get(verify).AssertRedirect("/dashboard")
 	c.Get("/dashboard").AssertOK().
 		AssertInertia("Dashboard").
-		PropEquals("auth.user.name", "Ana Silva").
+		PropEquals("auth.user.name", "anasilva").
 		HasProp("auth.user.email_verified_at")
 	c.Get(verify).AssertRedirect("/dashboard")
 }
@@ -194,7 +194,7 @@ func TestRegisterDoesNotRevealAccounts(t *testing.T) {
 		before := mailJobs()
 
 		c := app.Client(t).Inertia("").WithHeader("Referer", "/register")
-		c.PostJSON("/register", signUpForm("Mallory", tc.email, otherPassword)).
+		c.PostJSON("/register", signUpForm("mallory", tc.email, otherPassword)).
 			AssertRedirect("/register/check-email")
 		c.Get("/register/check-email").AssertInertia("Auth/CheckEmail").PropEquals("auth.user", nil)
 
@@ -204,7 +204,7 @@ func TestRegisterDoesNotRevealAccounts(t *testing.T) {
 	}
 
 	vukemtest.AssertDatabaseCount(t, app, "users", 2)
-	vukemtest.AssertDatabaseHas(t, app, "users", map[string]any{"email": "ana@example.com", "name": "Ana Silva"})
+	vukemtest.AssertDatabaseHas(t, app, "users", map[string]any{"email": "ana@example.com", "name": "anasilva"})
 	app.Client(t).Inertia("").
 		PostJSON("/login", map[string]any{"email": "ana@example.com", "password": testPassword}).
 		AssertRedirect("/dashboard")
@@ -220,7 +220,7 @@ func TestAnUnverifiedAccountCanUseTheAppAndStillVerify(t *testing.T) {
 	app := vukemtest.New(t, bootstrap.New)
 	c := app.Client(t).Inertia("")
 
-	c.PostJSON("/register", signUpForm("Uma", "uma@example.com", testPassword)).
+	c.PostJSON("/register", signUpForm("umauser", "uma@example.com", testPassword)).
 		AssertRedirect("/register/check-email")
 	c.PostJSON("/login", map[string]any{"email": "uma@example.com", "password": testPassword}).
 		AssertRedirect("/dashboard")
@@ -247,7 +247,7 @@ func TestRegisterThrottle(t *testing.T) {
 		c := app.Client(t).Inertia("")
 
 		for i := range 30 {
-			res := c.PostJSON("/register", signUpForm("Mallory", email(i), otherPassword))
+			res := c.PostJSON("/register", signUpForm("mallory", email(i), otherPassword))
 			if res.Status() == http.StatusTooManyRequests {
 				return i
 			}
@@ -309,7 +309,7 @@ func TestRegisterSurvivesCacheOutage(t *testing.T) {
 	} {
 		before := len(fake.Messages())
 
-		app.Client(t).Inertia("").PostJSON("/register", signUpForm("Mallory", tc.email, otherPassword)).
+		app.Client(t).Inertia("").PostJSON("/register", signUpForm("mallory", tc.email, otherPassword)).
 			AssertRedirect("/register/check-email")
 
 		if got := len(fake.Messages()) - before; got != tc.jobs {
@@ -332,7 +332,7 @@ func TestVerificationEndsOtherSessions(t *testing.T) {
 	app := vukemtest.New(t, bootstrap.New)
 
 	squatter := app.Client(t).Inertia("")
-	squatter.PostJSON("/register", signUpForm("Mallory", "vic@example.com", testPassword)).
+	squatter.PostJSON("/register", signUpForm("mallory", "vic@example.com", testPassword)).
 		AssertRedirect("/register/check-email")
 	squatter.PostJSON("/login", map[string]any{"email": "vic@example.com", "password": testPassword, "remember": true}).
 		AssertRedirect("/dashboard")
@@ -374,7 +374,7 @@ func TestExpiredVerificationLinkOffersANewOne(t *testing.T) {
 	app := vukemtest.New(t, bootstrap.New)
 	c := app.Client(t).Inertia("")
 
-	c.PostJSON("/register", signUpForm("Ana Silva", "exp@example.com", testPassword)).
+	c.PostJSON("/register", signUpForm("anasilva", "exp@example.com", testPassword)).
 		AssertRedirect("/register/check-email")
 
 	acc, err := accounts.New(app.App)
@@ -455,7 +455,7 @@ func TestVerificationLinkBoundToEmail(t *testing.T) {
 	app := vukemtest.New(t, bootstrap.New)
 	c := app.Client(t).Inertia("")
 
-	c.PostJSON("/register", signUpForm("Ana Silva", "old@example.com", testPassword)).
+	c.PostJSON("/register", signUpForm("anasilva", "old@example.com", testPassword)).
 		AssertRedirect("/register/check-email")
 
 	sendVerification(t, app, "old@example.com")
@@ -594,7 +594,7 @@ func TestSignUpLeavesTheAddressUnverified(t *testing.T) {
 
 	app := vukemtest.New(t, bootstrap.New)
 
-	app.Client(t).Inertia("").PostJSON("/register", signUpForm("Pat", "pat@example.com", testPassword)).
+	app.Client(t).Inertia("").PostJSON("/register", signUpForm("patuser", "pat@example.com", testPassword)).
 		AssertRedirect("/register/check-email")
 
 	// NULL, not merely absent: the squatter defence branches on it.

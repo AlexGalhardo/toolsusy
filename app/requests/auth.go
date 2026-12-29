@@ -26,13 +26,17 @@ type Register struct {
 	PasswordConfirmation string `json:"password_confirmation" form:"password_confirmation"`
 }
 
-// RegisterSchema validates Register (password rules live here).
+// RegisterSchema validates Register (DoClip name/email/password rules live here).
 var RegisterSchema = z.Struct[Register](z.Shape{
-	"name":                  z.String().Trim().Min(2).Max(100),
-	"email":                 z.String().Trim().Email().Max(255),
+	"name":                  z.String().Trim().Min(NameMinLength).Max(NameMaxLength),
+	"email":                 z.String().Trim().Email().Min(EmailMinLength).Max(EmailMaxLength),
 	"password":              z.String().Min(PasswordMinLength).Max(PasswordMaxLength),
 	"password_confirmation": z.String(),
 }).Refine(func(r Register) error {
+	if err := ValidateName(r.Name); err != nil {
+		return err
+	}
+
 	if err := ValidatePassword(r.Password); err != nil {
 		return err
 	}
@@ -91,7 +95,9 @@ type UpdateProfile struct {
 
 // UpdateProfileSchema validates UpdateProfile.
 var UpdateProfileSchema = z.Struct[UpdateProfile](z.Shape{
-	"name": z.String().Trim().Min(2).Max(100),
+	"name": z.String().Trim().Min(NameMinLength).Max(NameMaxLength),
+}).Refine(func(u UpdateProfile) error {
+	return ValidateName(u.Name)
 })
 
 // ChangePassword is the account-area password form.

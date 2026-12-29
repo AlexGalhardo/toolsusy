@@ -66,8 +66,32 @@ func TestValidatePasswordIgnoresLength(t *testing.T) {
 		t.Errorf("ValidatePassword on a short but complete password = %v, want nil", err)
 	}
 
-	if requests.PasswordMinLength != 8 || requests.PasswordMaxLength != 64 {
+	if requests.PasswordMinLength != 8 || requests.PasswordMaxLength != 32 {
 		t.Errorf("policy bounds are %d..%d; resources/js/components/PasswordStrength.tsx must match",
 			requests.PasswordMinLength, requests.PasswordMaxLength)
+	}
+
+	if requests.NameMinLength != 4 || requests.NameMaxLength != 16 {
+		t.Errorf("name bounds are %d..%d, want 4..16", requests.NameMinLength, requests.NameMaxLength)
+	}
+
+	if requests.EmailMinLength != 12 || requests.EmailMaxLength != 64 {
+		t.Errorf("email bounds are %d..%d, want 12..64", requests.EmailMinLength, requests.EmailMaxLength)
+	}
+}
+
+func TestValidateName(t *testing.T) {
+	t.Parallel()
+
+	for _, good := range []string{"alex", "robot123", "abcdefghijklmnop"} {
+		if err := requests.ValidateName(good); err != nil {
+			t.Errorf("ValidateName(%q) = %v, want nil", good, err)
+		}
+	}
+
+	for _, bad := range []string{"", "abc", "Alex", "ana silva", "alex_123", "alex!", "abcdefghijklmnopq"} {
+		if err := requests.ValidateName(bad); err == nil {
+			t.Errorf("ValidateName(%q) = nil, want error", bad)
+		}
 	}
 }

@@ -55,7 +55,7 @@ func TestSocialLinkEndsSquatterAccess(t *testing.T) {
 
 	squatter := app.Client(t)
 	squatter.PostForm("/register", url.Values{
-		"name": {"Mallory"}, "email": {"vic@example.com"},
+		"name": {"mallory"}, "email": {"vic@example.com"},
 		"password": {testPassword}, "password_confirmation": {testPassword},
 	}).AssertRedirect("/register/check-email")
 	squatter.PostForm("/login", url.Values{
@@ -85,7 +85,7 @@ func TestSocialDoesNotTakeOverUnverifiedEmails(t *testing.T) {
 	app := vukemtest.New(t, bootstrap.New, vukemtest.Options{Env: vukemtest.FakeSocial(user)})
 
 	app.Client(t).PostForm("/register", url.Values{
-		"name": {"Owner"}, "email": {"owner@example.com"},
+		"name": {"owner"}, "email": {"owner@example.com"},
 		"password": {testPassword}, "password_confirmation": {testPassword},
 	})
 

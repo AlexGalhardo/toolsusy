@@ -19,7 +19,7 @@ func TestChangingThePasswordKeepsTheSessionThatChangedIt(t *testing.T) {
 	const email = "keep@example.com"
 
 	here := app.Client(t).Inertia("")
-	here.PostJSON("/register", signUpForm("Keep Me", email, testPassword)).AssertRedirect("/register/check-email")
+	here.PostJSON("/register", signUpForm("keepme", email, testPassword)).AssertRedirect("/register/check-email")
 	here.PostJSON("/login", map[string]any{"email": email, "password": testPassword}).AssertRedirect("/dashboard")
 
 	elsewhere := app.Client(t).Inertia("")
