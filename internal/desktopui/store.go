@@ -134,6 +134,8 @@ type Backend struct {
 	users map[string]userPrefs
 	// user is the signed-in account, 0 for none.
 	user int64
+	// pending2FA holds a password-verified sign-in waiting for a second factor.
+	pending2FA *pendingTwoFactor
 }
 
 // OpenBackend boots Transylo in local SQLite mode (no web pages, no webview),

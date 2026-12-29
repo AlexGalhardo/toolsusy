@@ -99,10 +99,11 @@ const (
 // AuthMode chooses between first-run account creation and sign-in.
 type AuthMode string
 
-// The two forms of the sign-in screen.
+// The forms of the sign-in screen.
 const (
 	AuthSignIn        AuthMode = "sign-in"
 	AuthCreateAccount AuthMode = "create-account"
+	AuthTwoFactor     AuthMode = "two-factor"
 )
 
 // BatchStatus tracks the five design states of the Image Convert workbench.
@@ -168,8 +169,12 @@ type App struct {
 	AuthConfirm      *ui.Signal[string]
 	AuthRemember     *ui.Signal[bool]
 	AuthShowPassword *ui.Signal[bool]
+	AuthCode         *ui.Signal[string]
+	AuthUseRecovery  *ui.Signal[bool]
 	AuthError        *ui.Signal[string]
 	AuthBusy         *ui.Signal[bool]
+
+	twoFA *twoFactorState
 
 	// Navigation & Home signals
 	ActiveRoute      *ui.Signal[Route]
@@ -364,8 +369,11 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		AuthConfirm:      ui.NewSignal(""),
 		AuthRemember:     ui.NewSignal(false),
 		AuthShowPassword: ui.NewSignal(false),
+		AuthCode:         ui.NewSignal(""),
+		AuthUseRecovery:  ui.NewSignal(false),
 		AuthError:        ui.NewSignal(""),
 		AuthBusy:         ui.NewSignal(false),
+		twoFA:            newTwoFactorState(),
 
 		ActiveRoute:      ui.NewSignal(Route("")),
 		ActiveNav:        ui.NewSignal(""),
@@ -459,7 +467,10 @@ func (a *App) resetAccountState(format string) {
 	a.AuthConfirm.Set("")
 	a.AuthRemember.Set(true)
 	a.AuthShowPassword.Set(false)
+	a.AuthCode.Set("")
+	a.AuthUseRecovery.Set(false)
 	a.AuthError.Set("")
+	a.resetTwoFactorState()
 
 	a.ActiveRoute.Set(RouteHome)
 	a.ActiveNav.Set("home")
@@ -704,6 +715,15 @@ func (a *App) SubmitAuth() {
 			a.AuthBusy.Set(false)
 
 			if err != nil {
+				if errors.Is(err, ErrTwoFactorRequired) {
+					a.AuthPassword.Set("")
+					a.AuthCode.Set("")
+					a.AuthUseRecovery.Set(false)
+					a.AuthError.Set("")
+					a.AuthMode.Set(AuthTwoFactor)
+					return
+				}
+
 				a.AuthError.Set(a.authMessage(err))
 				return
 			}
@@ -713,6 +733,7 @@ func (a *App) SubmitAuth() {
 			a.UserName.Set(user.Name)
 			a.UserEmail.Set(user.Email)
 			a.SignedIn.Set(true)
+			a.loadTwoFactorState()
 		})
 	})
 }
@@ -724,8 +745,12 @@ func (a *App) authMessage(err error) string {
 		return a.t("auth.err_bad_credentials")
 	case errors.Is(err, ErrAccountExists):
 		return a.t("auth.err_account_exists")
-	case errors.Is(err, ErrTwoFactorUnsupported):
-		return a.t("auth.err_two_factor")
+	case errors.Is(err, ErrTwoFactorCode):
+		return a.t("twofa.err_code")
+	case errors.Is(err, ErrTwoFactorThrottled):
+		return a.t("twofa.err_throttled")
+	case errors.Is(err, ErrTwoFactorExpired):
+		return a.t("twofa.err_expired")
 	}
 
 	if throttled, ok := errors.AsType[*ThrottledError](err); ok {
@@ -853,6 +878,7 @@ func (a *App) OpenChangelog() {
 func (a *App) OpenSettings() {
 	a.ActiveRoute.Set(RouteSettings)
 	a.ActiveNav.Set("settings")
+	a.loadTwoFactorState()
 }
 
 // OpenComingSoon opens a clean Slice-2 placeholder screen.

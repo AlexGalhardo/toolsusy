@@ -112,9 +112,12 @@ func (a *App) authFormPane() {
 			).Children(func() {
 				ui.Column().Style(s.Width(s.Fill), s.MaxWidth(390), s.Gap(16)).Children(func() {
 					ui.DynamicOn(a.AuthMode.Get, func(mode AuthMode) {
-						if mode == AuthCreateAccount {
+						switch mode {
+						case AuthCreateAccount:
 							a.createAccountForm()
-						} else {
+						case AuthTwoFactor:
+							a.twoFactorForm()
+						default:
 							a.signInForm()
 						}
 					})
@@ -251,6 +254,74 @@ func (a *App) signInForm() {
 				a.AuthError.Set("")
 				a.AuthMode.Set(AuthCreateAccount)
 			})
+	})
+}
+
+func (a *App) twoFactorForm() {
+	ui.Column().Style(s.Gap(6)).Children(func() {
+		ui.Text(a.t("twofa.signin_title")).Style(
+			s.FontSize(26),
+			s.FontWeight(s.Bold),
+			s.TextColor(colorText),
+		)
+		ui.Text(func() string {
+			if a.AuthUseRecovery.Get() {
+				return a.t("twofa.signin_recovery_subtitle")
+			}
+			return a.t("twofa.signin_code_subtitle")
+		}).Style(
+			s.FontSize(13),
+			s.LineHeight(1.45),
+			s.TextColor(colorMuted),
+		)
+	})
+
+	a.authErrorBanner()
+
+	ui.DynamicOn(a.AuthUseRecovery.Get, func(recovery bool) {
+		if recovery {
+			labeledTextInput(
+				a.t("twofa.recovery_label"),
+				a.t("twofa.recovery_placeholder"),
+				a.AuthCode,
+				true,
+				a.SubmitTwoFactor,
+			)
+		} else {
+			labeledTextInput(
+				a.t("twofa.code_label"),
+				a.t("twofa.code_placeholder"),
+				a.AuthCode,
+				true,
+				a.SubmitTwoFactor,
+			)
+		}
+	})
+
+	ActionButton(a.t("twofa.verify_submit"), nil, "primary", a.SubmitTwoFactor).
+		Style(s.Width(s.Fill), s.Padding(11, 16)).
+		Disabled(a.AuthBusy)
+
+	ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
+		ui.Button("").Label(a.t("twofa.switch_method")).
+			Style(styleQuietBtn, s.TextColor(colorAccent), s.FontSize(12)).
+			OnClick(func() {
+				a.AuthCode.Set("")
+				a.AuthError.Set("")
+				a.AuthUseRecovery.Set(!a.AuthUseRecovery.Peek())
+			}).
+			Children(func() {
+				ui.Text(func() string {
+					if a.AuthUseRecovery.Get() {
+						return a.t("twofa.use_app_code")
+					}
+					return a.t("twofa.use_recovery_code")
+				}).Style(s.FontSize(12), s.TextColor(colorAccent))
+			})
+
+		ui.Button(a.t("twofa.back_to_signin")).
+			Style(styleQuietBtn, s.TextColor(colorMuted), s.FontSize(12)).
+			OnClick(a.CancelTwoFactorSignIn)
 	})
 }
 
