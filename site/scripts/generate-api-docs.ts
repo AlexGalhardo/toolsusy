@@ -8,7 +8,7 @@
 //   - site/generated/openapi.json: a snapshot of GET /openapi.json of the running app (the field `servers` is dropped).
 //     Refresh it after any route change: `curl localhost:3000/openapi.json`. `openapi:export` is not a substitute:
 //     without a path prefix it also describes the web pages.
-//   - internal/toolkit/tools.json: the table the CLI and the MCP server read (54 tools).
+//   - internal/toolkit/tools.json: the table the CLI and the MCP server read (56 tools).
 //   - ABILITY below: the ability each tool route demands. It comes from the Ability() methods under app/tools; the
 //     script refuses to run when a tool of tools.json has no entry here.
 //
@@ -91,6 +91,7 @@ const ABILITY: Record<string, string> = {
 	"excel-to-pdf": "pdf:convert",
 	"image-compress": "image:compress",
 	"image-convert": "image:convert",
+	"image-vectorize": "image:convert",
 	"images-to-pdf": "pdf:convert",
 	"pdf-compare": "pdf:security",
 	"pdf-compress": "pdf:compress",
@@ -116,6 +117,7 @@ const ABILITY: Record<string, string> = {
 	"powerpoint-to-pdf": "pdf:convert",
 	"sprite-build": "sprite:sheet",
 	"sprite-split": "sprite:sheet",
+	transcribe: "video:transcribe",
 	"video-clip": "video:edit",
 	"video-compress": "video:edit",
 	"video-convert": "video:convert",
@@ -285,7 +287,7 @@ const GROUPS: { title: string; match: (p: string) => boolean }[] = [
 	{ title: "Conversions", match: (p) => /^\/api\/v1\/conversions/.test(p) },
 	{ title: "PDF tools", match: (p) => /^\/api\/v1\/tools\/(pdf-|images-to-pdf|word-to-pdf|powerpoint-to-pdf|excel-to-pdf)/.test(p) },
 	{ title: "Image tools", match: (p) => /^\/api\/v1\/tools\/image-/.test(p) },
-	{ title: "Audio and video tools", match: (p) => /^\/api\/v1\/tools\/(audio-|video-)/.test(p) },
+	{ title: "Audio and video tools", match: (p) => /^\/api\/v1\/tools\/(audio-|video-|transcribe)/.test(p) },
 	{ title: "Archive tools", match: (p) => /^\/api\/v1\/tools\/archive-/.test(p) },
 	{ title: "Sprite tools", match: (p) => /^\/api\/v1\/tools\/sprite-/.test(p) },
 	{ title: "Pixel art tools", match: (p) => /^\/api\/v1\/tools\/pixels-to-svg/.test(p) },
@@ -577,6 +579,7 @@ const DIRECTORY_OUTPUT: Record<string, string> = {
 	"pdf-to-image": "page-1.png",
 	"archive-extract": "file.txt",
 	"sprite-split": "frame-1.png",
+	transcribe: "transcript.txt",
 };
 
 function extOf(t: Tool, options: Record<string, unknown> | undefined): { input: string; output: string } {
@@ -592,14 +595,14 @@ function extOf(t: Tool, options: Record<string, unknown> | undefined): { input: 
 					? "pptx"
 					: n === "excel-to-pdf"
 						? "xlsx"
-						: n.startsWith("audio-")
+						: n.startsWith("audio-") || n === "transcribe"
 							? "mp3"
 							: n.startsWith("video-")
 								? "mp4"
 								: n === "archive-extract"
 									? "zip"
 									: "txt";
-	const output = n.endsWith("-to-pdf") || n.startsWith("pdf-") ? "pdf" : n === "pixels-to-svg" ? "svg" : n === "video-to-gif" ? "gif" : n === "archive-create" ? "zip" : (format ?? input);
+	const output = n.endsWith("-to-pdf") || n.startsWith("pdf-") ? "pdf" : n === "pixels-to-svg" || n === "image-vectorize" ? "svg" : n === "video-to-gif" ? "gif" : n === "archive-create" ? "zip" : (format ?? input);
 	return { input, output: n === "pdf-to-text" ? "txt" : n === "pdf-compare" ? "txt" : output };
 }
 

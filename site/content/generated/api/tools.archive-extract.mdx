@@ -1,6 +1,6 @@
 ---
 title: "Unpack an archive into its files"
-description: "Each member becomes a result of its own with its own expiry, so all of them have to be downloaded within the result lifetime. The format is read from the archive's bytes rather than its name. Folders are flattened: only a member's filename survives, and two members that then share a name are both kept, numbered. An archive is refused if it holds more than 64 files or unpacks to more than 512 MB, or if any member is a link or a device rather than a file."
+description: "Reads ZIP, TAR, TAR.GZ, GZ, 7z and RAR 5. Each member becomes a result of its own with its own expiry, so all of them have to be downloaded within the result lifetime. The format is read from the archive's bytes rather than its name. Folders are flattened: only a member's filename survives, and two members that then share a name are both kept, numbered. An archive is refused if it holds more than 64 files or unpacks to more than 512 MB, or if any member is a link or a device rather than a file. A 7z or RAR is also refused if it is password protected, split into parts, or was compressed with a dictionary over 64 MB."
 badge: "POST"
 wide: true
 ---
@@ -23,7 +23,7 @@ Content type `application/json`.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
-| `file_id` | `string` | yes | The id of an upload of yours: a ZIP, TAR, TAR.GZ or GZ. min length 1 |
+| `file_id` | `string` | yes | The id of an upload of yours: a ZIP, TAR, TAR.GZ, GZ, 7z or RAR 5. min length 1 |
 | `idempotency_key` | `string` | no | Repeat a submission safely. max length 128 |
 | `options` | [`ArchiveExtractOptions`](/docs/api/schemas#archiveextractoptions) | no | Extracting has no options: the archive says what it is |
 

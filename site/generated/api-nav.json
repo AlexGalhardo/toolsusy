@@ -80,7 +80,8 @@
       "pages": [
         "tools.image-compress",
         "tools.image-convert.formats",
-        "tools.image-convert"
+        "tools.image-convert",
+        "tools.image-vectorize"
       ]
     },
     {
@@ -88,6 +89,8 @@
       "pages": [
         "tools.audio-convert.formats",
         "tools.audio-convert",
+        "tools.transcribe.models",
+        "tools.transcribe",
         "tools.video-clip",
         "tools.video-compress",
         "tools.video-convert.capabilities",
@@ -154,6 +157,7 @@
       "pages": [
         "tools/image-compress",
         "tools/image-convert",
+        "tools/image-vectorize",
         "tools/pixels-to-svg",
         "tools/sprite-build",
         "tools/sprite-split"
@@ -163,6 +167,7 @@
       "title": "Video and audio tools",
       "pages": [
         "tools/audio-convert",
+        "tools/transcribe",
         "tools/video-clip",
         "tools/video-compress",
         "tools/video-convert",

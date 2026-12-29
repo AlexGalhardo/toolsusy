@@ -5,7 +5,7 @@ description: "Add transylo mcp to Claude Code, Claude Desktop or Cursor, or reac
 
 Every client starts the same program: the command `transylo` with the argument `mcp`, and two environment variables. There is no URL to paste and no port to open.
 
-Before you connect, [install the command-line program](/docs/installation#the-command-line-program), start a server, and [create an API key](/docs/api/overview#read-or-create-the-credential). If `transylo` is not on your `PATH`, use its full path as the command in the snippets below.
+Before you connect, [install the command-line program](/docs/installation#the-command-line-program), start a server, and [create an API key](/docs/api/overview#read-or-create-the-credential). In the native desktop app, open **Assistants** in the sidebar to mint a scoped API key in one click and copy ready-to-paste snippets for Claude Desktop, Claude Code, Cursor or Gemini CLI. If `transylo` is not on your `PATH`, use its full path as the command in the snippets below.
 
 ## Claude Code
 
@@ -112,7 +112,7 @@ Run the server by hand and ask for the tools. This needs no server and no key, b
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | transylo mcp
 ```
 
-You should get one line of JSON with 55 tools. To see that the key and the server work too, ask your agent to run a tool on a small file, or call the API with the same variables:
+You should get one line of JSON with 56 tools. To see that the key and the server work too, ask your agent to run a tool on a small file, or call the API with the same variables:
 
 ```bash
 curl -sS "$TRANSYLO_URL/api/v1/me" -H "Authorization: Bearer $TRANSYLO_API_KEY"

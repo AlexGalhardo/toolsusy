@@ -9,9 +9,10 @@ Every conversion engine runs as a subprocess, never through cgo.
 - No network for conversion subprocesses; only the downloader gets it.
 - Parse progress from a structured stream (`ffmpeg -progress pipe:1`, yt-dlp JSON lines), never by
   scraping stderr.
-- Pin every engine to an exact version in the Dockerfile. No `latest`, no distro default.
+- Pin every engine to an exact version in the Dockerfile (including `vtracer 1.1.0` and
+  `whisper.cpp 1.9.6` with verified SHA-256 digests). No `latest`, no distro default.
 - Resolve every engine path from configuration, and log each engine's version at startup.
 - Detect input type from magic bytes (`gabriel-vasile/mimetype`). Never trust the file extension or
   the client's `Content-Type`.
-- Add the engine to the `/licenses` page with its exact licence before the feature ships. GPL and
-  AGPL engines must be declared; see `docs/web-research.md`.
+- Add the engine to `app/licenses/licenses.go` (surfaced on `/licenses`) with its exact licence
+  before the feature ships. GPL and AGPL engines must be declared explicitly.

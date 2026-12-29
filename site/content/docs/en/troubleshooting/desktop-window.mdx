@@ -1,42 +1,34 @@
 ---
 title: "Desktop app cannot start"
-description: "The window opens and says it could not start the server, or that the server at an address is not running."
+description: "What to check when the native desktop app reports a startup error, an engine is missing, or your OS warns about an unsigned installer."
 ---
 
-The desktop app has two ways to fail, and the window says which. In both it stays open and shows the release, so you can read the message.
+The native desktop app starts its local SQLite store in-process (no WebView and no local HTTP server required).
 
-## "Could not start"
+## Startup or database error
 
-The app starts its own server when you open it, and that server failed. The window shows the reason and the data folder.
+If the app reports that it cannot open its data directory or database:
 
-1. Read the reason. It is the server's own message.
-2. Check that the data folder exists and that your user can write to it. See [Desktop app](/docs/guide/desktop#your-data) for where it is.
-3. Make sure no other program uses the same data folder. A second copy of the app on the same data attaches to the first instead of starting another.
+1. Read the error message shown on screen.
+2. Check that your user data folder exists and is writable. See [Desktop app](/docs/guide/desktop#your-data) for the path on Windows, macOS and Linux.
+3. Make sure no other process holds an exclusive lock on the SQLite database file inside that folder.
 4. Close the app and open it again.
 
-If the reason is not clear, open an issue and include it.
+## A tool says "Engine missing"
 
-## "The web app is not running"
-
-This only happens when `TRANSYLO_URL` is set. The app then starts nothing, and the window says "The web app is not running" because nothing listens at that address.
-
-1. Check the address with `curl -i "$TRANSYLO_URL/health"`.
-2. Start that server. For the [Docker](/docs/self-hosting/docker) stack: `docker compose up -d --wait`.
-3. Follow the link **Open the tool** on the status page, or open the app again.
-
-To go back to the built-in server, unset `TRANSYLO_URL`.
+Transylo does not bundle third-party conversion binaries in the desktop installer. Install the missing program named in the tool's **Options** panel (for example `qpdf`, `ffmpeg`, `vips`, `vtracer`, `whisper-cli`, `yt-dlp` or LibreOffice) onto your `PATH` and restart Transylo.
 
 ## Windows warns about the file
 
-The files are not signed, so SmartScreen says "Windows protected your PC". Check the SHA-256 of the file, then choose "More info" and "Run anyway". See [Desktop downloads](/docs/self-hosting/desktop-downloads#verify-a-download).
+The files are not signed, so SmartScreen says "Windows protected your PC". Check the SHA-256 of the file against `checksums.txt`, then choose **More info** and **Run anyway**. See [Desktop downloads](/docs/self-hosting/desktop-downloads#verify-a-download).
 
 ## macOS refuses to open the app
 
-The app has no Apple developer signature. Check the SHA-256 of the file, open the app once, then choose **Open Anyway** in **System Settings**, **Privacy & Security**. See [Desktop downloads](/docs/self-hosting/desktop-downloads#install-on-macos).
+The app has no Apple developer signature. Check the SHA-256 of the file, open the app once, then choose **Open Anyway** in **System Settings → Privacy & Security**. See [Desktop downloads](/docs/self-hosting/desktop-downloads#install-on-macos).
 
 ## The docs site is not the app
 
-`https://alexgalhardo.github.io/transylo` is this documentation. It cannot convert files, and opening it in the window shows the documentation, not a tool.
+`https://alexgalhardo.github.io/transylo` is the project website and documentation. It cannot convert files in your browser; download the desktop app or self-host the web app with [Docker](/docs/self-hosting/docker).
 
 ## Next step
 

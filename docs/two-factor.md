@@ -1,8 +1,9 @@
 # Two-factor authentication
 
 TOTP codes from any authenticator app, with single-use backup codes. It is off until the account
-holder turns it on at `/account/two-factor`. The rules live in `app/accounts/twofactor.go`, which
-needs no HTTP, so the web app and the desktop app share them.
+holder turns it on at `/account/two-factor` (web) or **Settings → Two-factor authentication**
+(native desktop app, which renders a native SVG QR code and recovery codes). The rules live in
+`app/accounts/twofactor.go`, which needs no HTTP, so the web app and the desktop app share them.
 
 ## Storage
 
