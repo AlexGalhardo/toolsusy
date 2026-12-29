@@ -96,6 +96,7 @@ const (
 	RouteLearn      Route = "learn"
 	RouteAssistants Route = "assistants"
 	RouteChangelog  Route = "changelog"
+	RouteLicenses   Route = "licenses"
 	RouteSettings   Route = "settings"
 	RouteComingSoon Route = "coming-soon"
 )
@@ -178,9 +179,10 @@ type App struct {
 	AuthError        *ui.Signal[string]
 	AuthBusy         *ui.Signal[bool]
 
-	twoFA        *twoFactorState
-	updates      *updateState
-	speechModels *speechModelsState
+	twoFA          *twoFactorState
+	updates        *updateState
+	speechModels   *speechModelsState
+	whisperInstall *whisperInstallState
 
 	// Navigation & Home signals
 	ActiveRoute      *ui.Signal[Route]
@@ -387,6 +389,7 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		twoFA:            newTwoFactorState(),
 		updates:          newUpdateState(),
 		speechModels:     newSpeechModelsState(),
+		whisperInstall:   newWhisperInstallState(),
 
 		ActiveRoute:      ui.NewSignal(Route("")),
 		ActiveNav:        ui.NewSignal(""),
@@ -590,6 +593,7 @@ func (a *App) endSession() {
 	a.cancelTools()
 	a.dev.cancel()
 	a.speechModels.cancelActive()
+	a.whisperInstall.cancelActive()
 	a.session.Add(1)
 }
 
@@ -902,6 +906,12 @@ func (a *App) OpenAssistants() {
 func (a *App) OpenChangelog() {
 	a.ActiveRoute.Set(RouteChangelog)
 	a.ActiveNav.Set("changelog")
+}
+
+// OpenLicenses opens the Open-Source Licenses & Credits screen.
+func (a *App) OpenLicenses() {
+	a.ActiveRoute.Set(RouteLicenses)
+	a.ActiveNav.Set("licenses")
 }
 
 // OpenSettings opens the Settings screen.

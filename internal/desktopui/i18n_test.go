@@ -297,8 +297,8 @@ func TestI18nReactiveLanguageSwitchAndPersistence(t *testing.T) {
 
 	app1.OpenAssistants()
 	tt.Frame()
-	if !tt.HasText("Assistentes (MCP)") {
-		t.Fatalf("expected Portuguese Assistants title, texts=%q", tt.Texts())
+	if !tt.HasText("Agentes (MCP)") {
+		t.Fatalf("expected Portuguese Agents title, texts=%q", tt.Texts())
 	}
 
 	app1.OpenChangelog()

@@ -66,6 +66,8 @@ func (a *App) shellView() {
 					a.assistantsView()
 				case RouteChangelog:
 					a.changelogView()
+				case RouteLicenses:
+					a.licensesView()
 				case RouteSettings:
 					a.settingsView()
 				case RouteComingSoon:
@@ -124,6 +126,7 @@ func (a *App) sidebarView() {
 		{key: "learn", label: a.t("shell.nav_learn"), icon: iconBookOpen, onSelect: a.OpenLearn},
 		{key: "assistants", label: a.t("shell.nav_assistants"), icon: iconBot, onSelect: a.OpenAssistants},
 		{key: "changelog", label: a.t("shell.nav_changelog"), icon: iconSparkles, onSelect: a.OpenChangelog},
+		{key: "licenses", label: a.t("shell.nav_licenses"), icon: iconScale, onSelect: a.OpenLicenses},
 		{key: "settings", label: a.t("shell.nav_settings"), icon: iconSettings, onSelect: a.OpenSettings},
 	}
 

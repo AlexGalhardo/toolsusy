@@ -52,10 +52,40 @@ var components = []Component{
 		Role: "The web framework the whole backend runs on",
 	},
 	{
+		Name: "MyGo",
+		SPDX: "MIT",
+		URL:  "https://github.com/egoist/mygo",
+		Role: "Native cross-platform Go desktop UI without a WebView",
+	},
+	{
 		Name: "Go",
 		SPDX: "BSD-3-Clause",
 		URL:  "https://go.dev",
 		Role: "The language and standard library",
+	},
+	{
+		Name: "modernc.org/sqlite",
+		SPDX: "BSD-3-Clause",
+		URL:  "https://gitlab.com/cznic/sqlite",
+		Role: "Pure-Go SQLite engine for local desktop storage and history",
+	},
+	{
+		Name: "Lucide Icons",
+		SPDX: "ISC",
+		URL:  "https://lucide.dev",
+		Role: "Interface iconography",
+	},
+	{
+		Name: "Inter",
+		SPDX: "OFL-1.1",
+		URL:  "https://rsms.me/inter/",
+		Role: "Embedded UI sans-serif typeface in the desktop app",
+	},
+	{
+		Name: "Liberation Mono",
+		SPDX: "OFL-1.1",
+		URL:  "https://github.com/liberationfonts/liberation-fonts",
+		Role: "Embedded monospace typeface for code, hashes and metrics",
 	},
 	{
 		Name: "React",
