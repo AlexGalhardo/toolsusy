@@ -445,18 +445,18 @@ func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 		t.Fatalf("expected EXIF article body, texts=%q", tt.Texts())
 	}
 
-	// 6. Agents / MCP screen (copyable transylo mcp config)
+	// 6. Agents / MCP screen (copyable toolsusy mcp config)
 	if err := tt.Click("Agents"); err != nil {
 		t.Fatalf("click Agents: %v", err)
 	}
-	if !tt.HasText("transylo") {
+	if !tt.HasText("toolsusy") {
 		t.Fatalf("expected MCP config snippet, texts=%q", tt.Texts())
 	}
 	if err := tt.Click("Copy MCP config"); err != nil {
 		t.Fatalf("click Copy MCP config: %v", err)
 	}
-	if !strings.Contains(tt.Clipboard(), `"command": "transylo"`) {
-		t.Errorf("clipboard missing transylo mcp config: %q", tt.Clipboard())
+	if !strings.Contains(tt.Clipboard(), `"command": "toolsusy"`) {
+		t.Errorf("clipboard missing toolsusy mcp config: %q", tt.Clipboard())
 	}
 
 	// 7. Changelog screen

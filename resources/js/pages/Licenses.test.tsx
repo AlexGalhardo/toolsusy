@@ -22,7 +22,7 @@ const entry = {
 
 test("the licence column wraps on a phone instead of pushing the page wider than the screen", () => {
   const html = renderToStaticMarkup(
-    createElement(Licenses, { project: { ...entry, name: "Transylo", copyleft: false }, components: [entry], copyleft: [entry] }),
+    createElement(Licenses, { project: { ...entry, name: "Toolsusy", copyleft: false }, components: [entry], copyleft: [entry] }),
   );
 
   expect(html).not.toMatch(/(^|[ "])whitespace-nowrap/);

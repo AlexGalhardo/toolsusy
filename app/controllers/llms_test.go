@@ -17,7 +17,7 @@ func TestLLMsServeTheIndexAndTheFullFile(t *testing.T) {
 	t.Parallel()
 
 	live := []string{"image-convert"}
-	llms := controllers.NewLLMs("Transylo", llmsBase+"/", live)
+	llms := controllers.NewLLMs("Toolsusy", llmsBase+"/", live)
 
 	for _, tc := range []struct {
 		name    string
@@ -46,7 +46,7 @@ func TestLLMsServeTheIndexAndTheFullFile(t *testing.T) {
 
 		body := rec.Body.String()
 
-		if !strings.HasPrefix(body, "# Transylo\n\n> ") {
+		if !strings.HasPrefix(body, "# Toolsusy\n\n> ") {
 			t.Errorf("%s does not open with the H1 and the blockquote", tc.name)
 		}
 
@@ -69,7 +69,7 @@ func TestLLMsListOnlyLiveTools(t *testing.T) {
 	t.Parallel()
 
 	live := []string{"image-convert"}
-	llms := controllers.NewLLMs("Transylo", llmsBase, live)
+	llms := controllers.NewLLMs("Toolsusy", llmsBase, live)
 
 	rec, err := call(llms.Index, "/llms.txt")
 	if err != nil {
@@ -94,7 +94,7 @@ func TestLLMsListOnlyLiveTools(t *testing.T) {
 func TestLLMsFullCarriesTheAPIGuide(t *testing.T) {
 	t.Parallel()
 
-	llms := controllers.NewLLMs("Transylo", llmsBase, []string{"image-convert"})
+	llms := controllers.NewLLMs("Toolsusy", llmsBase, []string{"image-convert"})
 
 	rec, err := call(llms.Full, "/llms-full.txt")
 	if err != nil {

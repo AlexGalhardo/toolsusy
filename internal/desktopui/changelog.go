@@ -22,7 +22,7 @@ type ChangelogRelease struct {
 // LoadChangelog parses the embedded CHANGELOG.md so desktop builds always show
 // the real release notes regardless of the process working directory.
 func LoadChangelog() []ChangelogRelease {
-	return ParseChangelog(transylo.ChangelogMarkdown, 6)
+	return ParseChangelog(toolsusy.ChangelogMarkdown, 6)
 }
 
 // ParseChangelog extracts up to maxReleases versions from Keep-a-Changelog Markdown.

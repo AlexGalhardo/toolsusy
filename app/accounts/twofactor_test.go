@@ -177,7 +177,7 @@ func TestTwoFactorIsOnOnlyAfterAValidCode(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !strings.HasPrefix(setup.URI, "otpauth://totp/Transylo:ana@example.com?") ||
+	if !strings.HasPrefix(setup.URI, "otpauth://totp/Toolsusy:ana@example.com?") ||
 		!strings.Contains(setup.URI, "secret="+setup.Secret) {
 		t.Errorf("URI = %q", setup.URI)
 	}

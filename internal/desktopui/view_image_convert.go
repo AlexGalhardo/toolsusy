@@ -762,7 +762,7 @@ func (a *App) imageRunBar() {
 func shortOutputDir(dir string) string {
 	dir = strings.TrimSpace(dir)
 	if dir == "" {
-		return "Pictures/Transylo"
+		return "Pictures/Toolsusy"
 	}
 
 	parent := filepath.Base(filepath.Dir(dir))

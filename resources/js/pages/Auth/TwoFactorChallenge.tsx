@@ -36,7 +36,7 @@ export default function TwoFactorChallenge(): React.ReactElement {
 			<p className="mb-4 text-ink-soft">
 				{backup
 					? "Type one of the codes you saved when you turned on two-factor authentication. Each code works once."
-					: "Open your authenticator app and type the 6-digit code for Transylo."}
+					: "Open your authenticator app and type the 6-digit code for Toolsusy."}
 			</p>
 			<form onSubmit={submit} className="space-y-4">
 				<CodeField

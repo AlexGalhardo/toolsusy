@@ -26,7 +26,7 @@ const { default: TwoFactor } = await import("./TwoFactor");
 const { default: Challenge } = await import("../Auth/TwoFactorChallenge");
 
 const off = { enabled: false, recovery_codes_left: 0, setup: null, password_required: true, verified: true };
-const setup = { secret: "JBSWY3DPEHPK3PXP", uri: "otpauth://totp/Transylo:a@b.co?x=1", qr: "data:image/svg+xml;base64,AA==" };
+const setup = { secret: "JBSWY3DPEHPK3PXP", uri: "otpauth://totp/Toolsusy:a@b.co?x=1", qr: "data:image/svg+xml;base64,AA==" };
 
 const render = <P extends object>(component: FunctionComponent<P>, props?: P): string =>
 	renderToStaticMarkup(createElement(component, props));

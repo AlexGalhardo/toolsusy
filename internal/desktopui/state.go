@@ -147,7 +147,7 @@ type QueuedImage struct {
 	ErrorText  string
 }
 
-// App is the top-level controller and signal container for Transylo's native
+// App is the top-level controller and signal container for Toolsusy's native
 // desktop UI. All signal reads/writes happen on the UI thread (or via uiCtx.Post).
 type App struct {
 	backend *Backend
@@ -1140,7 +1140,7 @@ func (a *App) ClearFiles() {
 	a.AddError.Set("")
 }
 
-// BuildImageConvertOptions translates the UI option signals into Transylo's
+// BuildImageConvertOptions translates the UI option signals into Toolsusy's
 // validated tools.ImageConvertOptions struct.
 func (a *App) BuildImageConvertOptions() (tools.ImageConvertOptions, error) {
 	to := ""

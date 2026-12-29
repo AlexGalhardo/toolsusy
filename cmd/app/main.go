@@ -1,4 +1,4 @@
-// Command app runs transylo: the HTTP server by default, or a command such
+// Command app runs toolsusy: the HTTP server by default, or a command such
 // as migrate, route:list or about (vukem <command> delegates here).
 package main
 

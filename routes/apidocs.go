@@ -47,7 +47,7 @@ const (
 	DocsPath    = "/docs"
 )
 
-const apiDescription = "The JSON API of Transylo.\n\n" +
+const apiDescription = "The JSON API of Toolsusy.\n\n" +
 	"Authenticate every call with an API key, either as `Authorization: Bearer <key>` or as the " +
 	"`" + httpx.APIKeyHeader + "` header. Issue a key with `POST /api/v1/tokens`; it carries only the " +
 	"abilities you asked for, and the secret is shown once.\n\n" +
@@ -55,7 +55,7 @@ const apiDescription = "The JSON API of Transylo.\n\n" +
 	"object mapping each rejected field to its messages.\n\n" +
 	"Rate limits: 120 requests per minute per IP, 60 per minute per key, and 5 key issues per " +
 	"minute per IP. Over the limit is a `429` with `Retry-After`.\n\n" +
-	"See /docs for the reference and https://alexgalhardo.github.io/transylo/docs/api/overview/ for the overview."
+	"See /docs for the reference and https://alexgalhardo.github.io/toolsusy/docs/api/overview/ for the overview."
 
 // APIDocs serves the OpenAPI document and the Scalar API reference.
 //

@@ -7,7 +7,7 @@ interface Props {
 	onDone: () => void;
 }
 
-const fileName = "transylo-backup-codes.txt";
+const fileName = "toolsusy-backup-codes.txt";
 
 /** BackupCodes shows freshly created codes. The server cannot show them again. */
 export default function BackupCodes({ codes, onDone }: Props): React.ReactElement {

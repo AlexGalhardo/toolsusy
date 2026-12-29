@@ -1,4 +1,4 @@
-// Command rpa is Transylo's QA robot: it builds the native desktop app, opens
+// Command rpa is Toolsusy's QA robot: it builds the native desktop app, opens
 // its real window on a throwaway data directory, and uses it as a person would,
 // through the names a screen reader gets. It is run by hand:
 //
@@ -47,13 +47,13 @@ func run(out string) (err error) {
 		return err
 	}
 
-	sandbox, err := os.MkdirTemp("", "transylo-rpa-")
+	sandbox, err := os.MkdirTemp("", "toolsusy-rpa-")
 	if err != nil {
 		return err
 	}
 	defer func() { err = errors.Join(err, os.RemoveAll(sandbox)) }()
 
-	exe := filepath.Join(sandbox, "transylo-desktop")
+	exe := filepath.Join(sandbox, "toolsusy-desktop")
 	if runtime.GOOS == "windows" {
 		exe += ".exe"
 	}
@@ -146,7 +146,8 @@ func sandboxEnv(dir, addr string) []string {
 		name, _, _ := strings.Cut(kv, "=")
 		name = strings.ToUpper(name)
 
-		if strings.HasPrefix(name, "TRANSYLO_") || strings.HasPrefix(name, "VUKEM_") || name == "DATABASE_URL" ||
+		if strings.HasPrefix(name, "TOOLSUSY_") || strings.HasPrefix(name, "TRANSYLO_") ||
+			strings.HasPrefix(name, "VUKEM_") || name == "DATABASE_URL" ||
 			name == "APP_KEY" {
 			continue
 		}

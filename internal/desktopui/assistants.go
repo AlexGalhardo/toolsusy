@@ -21,10 +21,10 @@ const (
 	MCPGeminiCLI
 )
 
-// DetectMCPBinary reports whether the `transylo` CLI binary is in PATH and
+// DetectMCPBinary reports whether the `toolsusy` CLI binary is in PATH and
 // returns its resolved path.
 func DetectMCPBinary() (string, bool) {
-	path, err := exec.LookPath("transylo")
+	path, err := exec.LookPath("toolsusy")
 	if err != nil {
 		return "", false
 	}
@@ -92,7 +92,7 @@ func mcpSnippetFor(client MCPClient, apiKey string) (filename, snippet string) {
 	}
 
 	if client == MCPClaudeCode {
-		return "terminal", fmt.Sprintf("claude mcp add transylo -e TRANSYLO_API_KEY=%s -- transylo mcp", key)
+		return "terminal", fmt.Sprintf("claude mcp add toolsusy -e TOOLSUSY_API_KEY=%s -- toolsusy mcp", key)
 	}
 
 	type mcpServerEntry struct {
@@ -106,11 +106,11 @@ func mcpSnippetFor(client MCPClient, apiKey string) (filename, snippet string) {
 
 	cfg := mcpConfigDoc{
 		MCPServers: map[string]mcpServerEntry{
-			"transylo": {
-				Command: "transylo",
+			"toolsusy": {
+				Command: "toolsusy",
 				Args:    []string{"mcp"},
 				Env: map[string]string{
-					"TRANSYLO_API_KEY": key,
+					"TOOLSUSY_API_KEY": key,
 				},
 			},
 		},

@@ -67,7 +67,7 @@ func TestVerifyRefusesABadChecksumBeforeInstall(t *testing.T) {
 func TestVerifyInstallsOnlyWhenTheChecksumMatches(t *testing.T) {
 	t.Parallel()
 
-	body := []byte("transylo-binary")
+	body := []byte("toolsusy-binary")
 	sum := sha256.Sum256(body)
 	var got []byte
 

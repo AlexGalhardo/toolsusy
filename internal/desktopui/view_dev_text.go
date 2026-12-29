@@ -397,7 +397,7 @@ func newBase64Screen() base64Screen {
 	return base64Screen{
 		mode:    ui.NewSignal(0),
 		urlSafe: ui.NewSignal(false),
-		text:    ui.NewSignal("Hello, transylo!"),
+		text:    ui.NewSignal("Hello, toolsusy!"),
 		file:    ui.NewSignal[*base64File](nil),
 		task:    newDevTask[base64Input, base64Result](),
 	}

@@ -120,7 +120,7 @@ var scenarios = []scenario{
 			r.pressStep("Developer tools"),
 			r.captureStep("cat-dev"),
 			r.pressStep("Format and validate JSON"),
-			r.writeStep("Data input", `{"tool":"transylo","offline":true}`),
+			r.writeStep("Data input", `{"tool":"toolsusy","offline":true}`),
 			r.seeStep("Valid JSON"),
 			r.captureStep("14-data-valid"),
 			r.writeStep("Data input", "{\n  \"broken\": true,\n}"),
@@ -131,7 +131,7 @@ var scenarios = []scenario{
 		return steps(
 			r.pressStep("Developer tools"),
 			r.pressStep("Hash and HMAC"),
-			r.fillStep("Text", "transylo"),
+			r.fillStep("Text", "toolsusy"),
 			r.seeStep("Copy SHA-256"),
 			r.captureStep("16-hash"),
 			r.pressStep("Developer tools"),

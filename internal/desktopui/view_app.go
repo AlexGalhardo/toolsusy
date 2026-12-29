@@ -28,7 +28,7 @@ func (a *App) View() {
 		a.bindUIContext(nil)
 	})
 
-	// Keep MyGo's active window theme synced with Transylo's Cobalt + Route
+	// Keep MyGo's active window theme synced with Toolsusy's Cobalt + Route
 	// Light / Dark / System mode.
 	c.SetThemes(LightTheme(), DarkTheme())
 	ui.Effect(func() {

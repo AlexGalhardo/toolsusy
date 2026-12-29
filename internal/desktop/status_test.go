@@ -90,10 +90,10 @@ func TestStartFailureShowsTheReasonInTheWindow(t *testing.T) {
 	t.Parallel()
 
 	cause := errors.New(
-		`open C:\Users\ana\AppData\Roaming\transylo\desktop.lock: Access is denied <script>alert(1)</script>`,
+		`open C:\Users\ana\AppData\Roaming\toolsusy\desktop.lock: Access is denied <script>alert(1)</script>`,
 	)
 
-	page, err := desktop.StartFailure("v1.2.3", cause, `C:\Users\ana\AppData\Roaming\transylo`)
+	page, err := desktop.StartFailure("v1.2.3", cause, `C:\Users\ana\AppData\Roaming\toolsusy`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestStartFailureShowsTheReasonInTheWindow(t *testing.T) {
 	raw, _ := io.ReadAll(resp.Body)
 	body := string(raw)
 
-	for _, want := range []string{"could not start", "Access is denied", `C:\Users\ana\AppData\Roaming\transylo`, "v1.2.3"} {
+	for _, want := range []string{"could not start", "Access is denied", `C:\Users\ana\AppData\Roaming\toolsusy`, "v1.2.3"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the page does not say %q:\n%s", want, body)
 		}
