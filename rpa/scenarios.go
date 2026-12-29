@@ -28,7 +28,23 @@ var scenarios = []scenario{
 		return steps(r.pressStep("Light theme"), r.captureStep("03-home-light"), r.pressStep("Dark theme"))
 	}},
 	{"settings", func(r *robot) error {
-		return steps(r.pressStep("Settings"), r.seeStep("CPU cores for parallel work"), r.captureStep("04-settings"))
+		return steps(
+			r.pressStep("Archives"),
+			r.captureStep("cat-archives"),
+			r.pressStep("Download media"),
+			r.captureStep("screen-download"),
+			r.pressStep("Transcription"),
+			r.captureStep("screen-transcribe"),
+			r.pressStep("Learn"),
+			r.captureStep("screen-learn"),
+			r.pressStep("Assistants"),
+			r.captureStep("screen-assistants"),
+			r.pressStep("Changelog"),
+			r.captureStep("screen-changelog"),
+			r.pressStep("Settings"),
+			r.seeStep("CPU cores for parallel work"),
+			r.captureStep("04-settings"),
+		)
 	}},
 	{"sign-in", func(r *robot) error {
 		return steps(
@@ -44,8 +60,12 @@ var scenarios = []scenario{
 	}},
 	{"image", func(r *robot) error {
 		return steps(
+			// Capture the Video & audio and Images category overviews first.
+			r.pressStep("Video & audio"),
+			r.captureStep("cat-media"),
 			// An image tool that needs no engine runs from end to end.
 			r.pressStep("Images"),
+			r.captureStep("cat-images"),
 			r.pressStep("Pixel art to SVG"),
 			r.seeStep("Drop a file here"),
 			r.captureStep("05-tool-empty"),
@@ -66,7 +86,7 @@ var scenarios = []scenario{
 		)
 	}},
 	{"pdf", func(r *robot) error {
-		open := []func() error{r.pressStep("PDF tools"), r.pressStep("Merge PDFs")}
+		open := []func() error{r.pressStep("PDF tools"), r.captureStep("cat-pdf"), r.pressStep("Merge PDFs")}
 		if _, err := exec.LookPath("qpdf"); err != nil {
 			return steps(append(open, r.seeStep("Engine missing"), r.captureStep("10-pdf-engine-missing"))...)
 		}
@@ -96,6 +116,7 @@ var scenarios = []scenario{
 	{"data", func(r *robot) error {
 		return steps(
 			r.pressStep("Developer tools"),
+			r.captureStep("cat-dev"),
 			r.pressStep("Format and validate JSON"),
 			r.writeStep("Data input", `{"tool":"transylo","offline":true}`),
 			r.seeStep("Valid JSON"),

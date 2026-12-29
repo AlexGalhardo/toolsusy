@@ -199,7 +199,7 @@ func (a *App) fullSidebarContent(toolNav, appNav []navItemSpec) {
 		})
 	})
 
-	// Scrollable navigation list.
+	// Scrollable tool navigation list.
 	ui.ScrollView().Style(s.Grow(1), s.Padding(2, 10)).Children(func() {
 		ui.Column().Style(s.Gap(2)).Children(func() {
 			a.sidebarNavItem(navItemSpec{
@@ -217,25 +217,28 @@ func (a *App) fullSidebarContent(toolNav, appNav []navItemSpec) {
 			for _, item := range toolNav {
 				a.sidebarNavItem(item)
 			}
+		})
+	})
 
-			ui.Box().Style(s.Padding(8, 6)).Children(func() {
-				ui.Divider().Style(s.Background(colorLine))
-			})
-
+	// Pinned sidebar footer (DoClip style): utility links below the divider,
+	// followed by the Light/Dark switcher and local account controls.
+	ui.Column().Style(
+		s.Width(s.Fill),
+		s.Padding(8, 10, 14, 10),
+		s.Gap(8),
+		s.BorderWidth(1, 0, 0, 0),
+		s.BorderColor(colorLine),
+	).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
 			for _, item := range appNav {
 				a.sidebarNavItem(item)
 			}
 		})
-	})
 
-	// Sidebar footer: Dark/Light segmented toggle + local user + version + sign out.
-	ui.Column().Style(
-		s.Width(s.Fill),
-		s.Padding(10, 12, 14, 12),
-		s.Gap(10),
-		s.BorderWidth(1, 0, 0, 0),
-		s.BorderColor(colorLine),
-	).Children(func() {
+		ui.Box().Style(s.Padding(2, 2)).Children(func() {
+			ui.Divider().Style(s.Background(colorLine))
+		})
+
 		// Light / Dark switcher.
 		ui.Row().Style(
 			s.Width(s.Fill),
@@ -320,13 +323,17 @@ func (a *App) compactSidebarContent(toolNav, appNav []navItemSpec) {
 					for _, item := range toolNav {
 						a.compactNavItem(item)
 					}
-					ui.Box().Style(s.Width(36), s.Padding(6, 0)).Children(func() {
-						ui.Divider().Style(s.Background(colorLine))
-					})
-					for _, item := range appNav {
-						a.compactNavItem(item)
-					}
 				})
+			})
+
+			ui.Box().Style(s.Width(36), s.Padding(4, 0)).Children(func() {
+				ui.Divider().Style(s.Background(colorLine))
+			})
+
+			ui.Column().Style(s.Align(s.Center), s.Gap(4)).Children(func() {
+				for _, item := range appNav {
+					a.compactNavItem(item)
+				}
 			})
 
 			ui.Button("").
