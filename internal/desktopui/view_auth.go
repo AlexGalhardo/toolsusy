@@ -25,17 +25,12 @@ func (a *App) authView() {
 			s.Width(s.Fill),
 			s.Align(s.Center),
 			s.Justify(s.Center),
-			s.Padding(16, 24),
+			s.Padding(24, 24),
 		).Children(func() {
 			ui.Column().Style(
 				s.Width(s.Fill),
-				s.MaxWidth(420),
-				s.Padding(20, 26),
-				s.Radius(12),
-				s.Background(colorSurface),
-				s.BorderWidth(1),
-				s.BorderColor(colorLine),
-				s.Gap(11),
+				s.MaxWidth(390),
+				s.Gap(12),
 			).Children(func() {
 				ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center)).Children(func() {
 					BrandMark(28, true)
