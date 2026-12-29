@@ -322,42 +322,51 @@ func race(n int, attempt func() error) (passed int, unexpected []error) {
 func TestConcurrentUsesOfOneCodeLetOnlyOnePass(t *testing.T) {
 	t.Parallel()
 
-	f := newFixture(t, nil)
-	secret, recovery := f.enable(t)
-	ctx := context.WithoutCancel(t.Context())
+	t.Run("recovery code", func(t *testing.T) {
+		t.Parallel()
 
-	for name, attempt := range map[string]func() error{
-		"recovery code": func() error { return f.acc.VerifyTwoFactor(ctx, f.user.ID, "", recovery[0]) },
-		"app code": func() error {
-			return f.acc.VerifyTwoFactor(ctx, f.user.ID, f.code(t, secret, 0), "")
-		},
-	} {
-		// Each 8-way race records 7 rejected attempts; advance past the throttle
-		// window before each subcase so failures from one race cannot trip the
-		// 10-attempt cap during the next.
-		f.clock.Advance(accounts.TwoFactorAttemptWindow + time.Second)
+		f := newFixture(t, nil)
+		_, recovery := f.enable(t)
+		ctx := context.WithoutCancel(t.Context())
 
-		passed, unexpected := race(8, attempt)
+		passed, unexpected := race(8, func() error {
+			return f.acc.VerifyTwoFactor(ctx, f.user.ID, "", recovery[0])
+		})
 		if passed != 1 || len(unexpected) != 0 {
-			t.Errorf("%s: %d requests passed (want 1), errors %v", name, passed, unexpected)
+			t.Fatalf("recovery code: %d requests passed (want 1), errors %v", passed, unexpected)
 		}
-	}
 
-	f.clock.Advance(accounts.TwoFactorAttemptWindow + time.Second)
+		state, err := f.acc.TwoFactorState(ctx, f.user)
+		if err != nil {
+			t.Fatal(err)
+		}
 
-	state, err := f.acc.TwoFactorState(ctx, f.user)
-	if err != nil {
-		t.Fatal(err)
-	}
+		if state.RecoveryCodesLeft != accounts.RecoveryCodeCount-1 {
+			t.Errorf("%d recovery codes left", state.RecoveryCodesLeft)
+		}
 
-	if state.RecoveryCodesLeft != accounts.RecoveryCodeCount-1 {
-		t.Errorf("%d recovery codes left", state.RecoveryCodesLeft)
-	}
+		// Lower case and surrounding spaces are how people type them.
+		if err := f.acc.VerifyTwoFactor(ctx, f.user.ID, "", " "+strings.ToLower(recovery[1])+" "); err != nil {
+			t.Errorf("a typed recovery code = %v", err)
+		}
+	})
 
-	// Lower case and surrounding spaces are how people type them.
-	if err := f.acc.VerifyTwoFactor(ctx, f.user.ID, "", " "+strings.ToLower(recovery[1])+" "); err != nil {
-		t.Errorf("a typed recovery code = %v", err)
-	}
+	t.Run("app code", func(t *testing.T) {
+		t.Parallel()
+
+		// Separate fixture so failed attempts from the recovery-code race cannot
+		// share the in-memory cache throttle bucket (whose TTL uses wall clock).
+		f := newFixture(t, nil)
+		secret, _ := f.enable(t)
+		ctx := context.WithoutCancel(t.Context())
+
+		passed, unexpected := race(8, func() error {
+			return f.acc.VerifyTwoFactor(ctx, f.user.ID, f.code(t, secret, 0), "")
+		})
+		if passed != 1 || len(unexpected) != 0 {
+			t.Fatalf("app code: %d requests passed (want 1), errors %v", passed, unexpected)
+		}
+	})
 }
 
 func TestGuessingIsStoppedPerAccountAndTheOwnerIsTold(t *testing.T) {
