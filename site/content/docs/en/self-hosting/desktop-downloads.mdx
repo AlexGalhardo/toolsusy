@@ -26,6 +26,16 @@ If Vukem Tools, the earlier name of this app, is installed, the setup file remov
 
 The files are not signed, so Windows SmartScreen shows "Windows protected your PC". Choose "More info", then "Run anyway", after you check the SHA-256 below.
 
+## Install on macOS
+
+Open the disk image and drag Transylo to Applications. The app has no Apple developer signature and is not notarized, so the first start is refused. After you check the SHA-256 below:
+
+1. Open Transylo once and close the warning.
+2. Open **System Settings**, then **Privacy & Security**.
+3. Next to the message about Transylo, choose **Open Anyway** and confirm.
+
+macOS asks only the first time for each version you install.
+
 ## Verify a download
 
 Put the file and `checksums.txt` in one folder.
@@ -42,7 +52,7 @@ Get-FileHash .\transylo-X-Y-Z-windows-amd64-setup.exe -Algorithm SHA256
 
 ## Build notes
 
-The Linux and macOS binaries are built with `CGO_ENABLED=0` and the `purego` tag. The Windows binary is built with `CGO_ENABLED=0` and the window subsystem. The CLI is built with `-trimpath`. None of the Windows, macOS or Linux files is signed, and the disk image is not notarized.
+The Linux and macOS binaries are built with `CGO_ENABLED=0` and the `purego` tag. The Windows binary is built with `CGO_ENABLED=0` and the window subsystem. The CLI is built with `-trimpath`. None of the Windows, macOS or Linux files is signed with a certificate, and the disk image is not notarized. The macOS app carries an ad-hoc signature, which seals its contents and names no developer.
 
 The launcher that installs an update accepts only a strictly newer version, and only after the SHA-256 matches. A mismatch is deleted and is not installed. Signature checks wait until an owner public key is configured. The checksum check stays on.
 

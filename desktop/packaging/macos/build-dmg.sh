@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Builds a macOS disk image that contains Transylo.app. Runs on macOS (hdiutil).
-# The app is not signed: no owner certificate was supplied.
+# There is no Apple certificate, by the owner's decision, so macOS asks before the
+# first start. The ad-hoc signature below identifies nobody: it seals the bundle,
+# because macOS calls an unsealed one damaged and offers no way to open it.
 set -euo pipefail
 
 if [ $# -ne 4 ]; then
@@ -35,6 +37,8 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$out"
 install -m 0755 "$desktop" "$app/Contents/MacOS/transylo"
 install -m 0644 "$here/icon.icns" "$app/Contents/Resources/icon.icns"
 sed "s/@VERSION@/${version}/g" "$here/Info.plist" >"$app/Contents/Info.plist"
+codesign --force --sign - "$app"
+codesign --verify --strict "$app"
 ln -s /Applications "$stage/Applications"
 
 dmg="$out/transylo-${slug}-darwin-${arch}.dmg"
