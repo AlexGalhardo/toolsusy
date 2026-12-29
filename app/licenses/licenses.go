@@ -210,6 +210,12 @@ var components = []Component{
 		URL:  "https://www.libreoffice.org",
 		Role: "Office documents to PDF",
 	},
+	{
+		Name: "vtracer",
+		SPDX: "MIT",
+		URL:  "https://github.com/visioncortex/vtracer",
+		Role: "Tracing colour raster images into SVG vector paths",
+	},
 }
 
 // Components returns everything this service runs or links.

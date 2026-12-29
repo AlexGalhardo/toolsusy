@@ -30,6 +30,7 @@ var engineOf = map[string]string{
 	"util-linux":          "util-linux",
 	"yt-dlp":              "yt-dlp",
 	"whisper.cpp":         "whisper.cpp",
+	"vtracer":             "vtracer",
 }
 
 // notEngines are installed but run nothing on a user's file: trust roots,
@@ -98,6 +99,10 @@ func installed(t *testing.T, text string) (packages []string, unpinned []string)
 
 	if strings.Contains(text, "ARG WHISPER_VERSION=") {
 		packages = append(packages, "whisper.cpp")
+	}
+
+	if strings.Contains(text, "ARG VTRACER_VERSION=") {
+		packages = append(packages, "vtracer")
 	}
 
 	return packages, unpinned
@@ -193,6 +198,11 @@ func TestEveryEngineInTheImageIsPinned(t *testing.T) {
 	if args["WHISPER_VERSION"] == "" || len(args["WHISPER_SHA256"]) != 64 {
 		t.Errorf("whisper.cpp needs an exact version and a SHA-256 (got %q, %q)",
 			args["WHISPER_VERSION"], args["WHISPER_SHA256"])
+	}
+
+	if args["VTRACER_VERSION"] == "" || len(args["VTRACER_SHA256"]) != 64 {
+		t.Errorf("vtracer needs an exact version and a SHA-256 (got %q, %q)",
+			args["VTRACER_VERSION"], args["VTRACER_SHA256"])
 	}
 
 	// Built for this machine, it would crash on a server with an older CPU.

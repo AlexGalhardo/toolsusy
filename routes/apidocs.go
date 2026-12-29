@@ -277,6 +277,19 @@ func requestExamples() map[string]any {
 				"effort":  0,
 			},
 		},
+		"tools.image-vectorize": map[string]any{
+			"file_id":         "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
+			"idempotency_key": "logo-vector-2",
+			"options": map[string]any{
+				"preset":          "poster",
+				"mode":            "spline",
+				"hierarchical":    "stacked",
+				"filter_speckle":  4,
+				"color_precision": 6,
+				"gradient_step":   16,
+				"max_colors":      0,
+			},
+		},
 		"tools.video-convert": map[string]any{
 			"file_id":         "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
 			"idempotency_key": "lecture-7-720p",

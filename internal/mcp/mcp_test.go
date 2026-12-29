@@ -118,8 +118,8 @@ func TestInitializeAndListEveryTool(t *testing.T) {
 	slices.Sort(names)
 	slices.Sort(want)
 
-	if !slices.Equal(names, want) || len(names) != 55 {
-		t.Fatalf("tools/list has %d names, the table has %d (want 55)", len(names), len(want))
+	if !slices.Equal(names, want) || len(names) != 56 {
+		t.Fatalf("tools/list has %d names, the table has %d (want 56)", len(names), len(want))
 	}
 }
 

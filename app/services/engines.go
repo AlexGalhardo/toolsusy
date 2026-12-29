@@ -50,6 +50,8 @@ var engines = []engine.Binary{
 	{Name: "tesseract", EnvVar: "TESSERACT_PATH", VersionArgs: []string{"--version"}},
 	// whisper.cpp: speech to text, built from source in the image. MIT.
 	{Name: "whisper-cli", EnvVar: "WHISPER_PATH", VersionArgs: []string{"--version"}},
+	// vtracer: colour raster images to SVG. MIT.
+	{Name: "vtracer", EnvVar: "VTRACER_PATH", VersionArgs: []string{"--version"}},
 }
 
 // Engine limits. They are deliberately generous enough for a 4K image and
