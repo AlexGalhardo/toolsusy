@@ -1,7 +1,7 @@
-// Package transylo embeds root-level release metadata (such as CHANGELOG.md)
+// Package toolsusy embeds root-level release metadata (such as CHANGELOG.md)
 // so desktop binaries can display it regardless of the current working
 // directory.
-package transylo
+package toolsusy
 
 import _ "embed"
 

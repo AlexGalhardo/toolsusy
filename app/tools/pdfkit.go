@@ -41,7 +41,7 @@ import (
 // application rather than to this domain, so it is asked for rather than
 // taken.
 //
-// workaround(transylo): tools.All cannot reach the resolved engine registry.
+// workaround(toolsusy): tools.All cannot reach the resolved engine registry.
 type pdfDeps struct {
 	files *files.Store
 

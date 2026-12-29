@@ -40,7 +40,7 @@ func NewWithConversions(conversions *services.Conversions, opts ...vukem.Option)
 
 	base := []vukem.Option{
 		// The name used when APP_NAME is unset, as on a desktop install.
-		vukem.WithName("Transylo"),
+		vukem.WithName("Toolsusy"),
 		// PostgreSQL is the production database: the web and worker services are
 		// separate processes, and only a server database serves both. SQLite is
 		// built into the framework and is chosen by DATABASE_URL, which local

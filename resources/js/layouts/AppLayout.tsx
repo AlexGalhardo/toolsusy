@@ -56,7 +56,7 @@ export default function AppLayout({ children }: { children: ReactNode }): React.
             is declared &mdash; some are copyleft.
           </p>
           <a
-            href="https://github.com/AlexGalhardo/transylo"
+            href="https://github.com/AlexGalhardo/toolsusy"
             className="flex items-center gap-1.5 text-signal hover:underline"
           >
             Source

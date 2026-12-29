@@ -151,7 +151,7 @@ func TestBase64ScreenEncodesDecodesAndReadsFiles(t *testing.T) {
 	f := newToolFixture(t, nil)
 
 	f.app.OpenTool("base64")
-	f.see(t, "SGVsbG8sIHRyYW5zeWxvIQ==")
+	f.see(t, "SGVsbG8sIHRvb2xzdXN5IQ==")
 
 	f.app.dev.base64.mode.Set(1)
 	f.see(t, "That is not valid Base64")
@@ -279,7 +279,7 @@ func TestLLMScreens(t *testing.T) {
 	f.see(t, "3,000", "3,900", "8,000")
 
 	f.app.OpenTool("llm-clean")
-	f.see(t, "JSON values found: 1", "Repaired: trailing commas were removed.", `"name": "transylo"`)
+	f.see(t, "JSON values found: 1", "Repaired: trailing commas were removed.", `"name": "toolsusy"`)
 
 	f.app.OpenTool("llm-cost")
 	f.see(t, "Claude Fable 5.1", "$0.045", "$45.00")
@@ -412,7 +412,7 @@ func TestDroppingOnHomeSuggestsTheToolsThatReadTheFiles(t *testing.T) {
 	f.see(t, "photo.png")
 
 	f.app.OpenHome("", "home")
-	f.see(t, "Drop any file here", "Transylo suggests the tools that read it")
+	f.see(t, "Drop any file here", "Toolsusy suggests the tools that read it")
 
 	checkHygiene(t, f.tt)
 }

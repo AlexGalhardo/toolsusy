@@ -14,7 +14,7 @@
 // supplies and the bot has no configuration file of its own:
 //
 //	TELEGRAM_BOT_TOKEN       the bot's token from BotFather (required)
-//	BOT_API_URL              the base URL of the transylo app (required)
+//	BOT_API_URL              the base URL of the toolsusy app (required)
 //	TELEGRAM_ALLOWED_USERS   comma-separated Telegram user ids; empty lets
 //	                         anybody try to sign in, which reaches only their
 //	                         own account

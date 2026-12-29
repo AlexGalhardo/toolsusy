@@ -118,7 +118,7 @@ type BackendOptions struct {
 	DisableAutoUpdateCheck bool
 }
 
-// Backend owns Transylo's real local SQLite database, vukem auth/accounts
+// Backend owns Toolsusy's real local SQLite database, vukem auth/accounts
 // layer, local preferences, and conversion engines.
 type Backend struct {
 	app      *vukem.App
@@ -148,7 +148,7 @@ type Backend struct {
 	pending2FA *pendingTwoFactor
 }
 
-// OpenBackend boots Transylo in local SQLite mode (no web pages, no webview),
+// OpenBackend boots Toolsusy in local SQLite mode (no web pages, no webview),
 // runs database migrations, initializes accounts, loads preferences, and probes
 // available image conversion engines.
 //
@@ -332,7 +332,7 @@ func (b *Backend) HasAnyUser(ctx context.Context) (bool, error) {
 	return count > 0, nil
 }
 
-// CreateAccount validates registration fields with Transylo's real
+// CreateAccount validates registration fields with Toolsusy's real
 // requests.RegisterSchema and creates the account in the local SQLite database.
 func (b *Backend) CreateAccount(
 	ctx context.Context,
@@ -606,20 +606,20 @@ func (b *Backend) savePrefsLocked() error {
 func defaultOutputDir() string {
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
-		return filepath.Join(".", "Transylo")
+		return filepath.Join(".", "Toolsusy")
 	}
 
-	return filepath.Join(home, "Pictures", "Transylo")
+	return filepath.Join(home, "Pictures", "Toolsusy")
 }
 
-// PasswordStrength evaluates a password against Transylo's real policy
+// PasswordStrength evaluates a password against Toolsusy's real policy
 // (requests.PasswordMinLength + 4 character classes) and returns a 0..4 segment
 // score, human-readable guidance in English, and semantic tone.
 func PasswordStrength(password string) (score int, label string, tone Tone) {
 	return PasswordStrengthForLocale(LocaleEN, password)
 }
 
-// PasswordStrengthForLocale evaluates a password against Transylo's policy and
+// PasswordStrengthForLocale evaluates a password against Toolsusy's policy and
 // returns guidance localized for loc.
 func PasswordStrengthForLocale(loc Locale, password string) (score int, label string, tone Tone) {
 	if password == "" {

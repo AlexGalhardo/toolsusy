@@ -162,7 +162,7 @@ function Enrol({ setup }: { setup: Setup }): React.ReactElement {
 	};
 
 	return (
-		<Panel title="Add Transylo to your authenticator">
+		<Panel title="Add Toolsusy to your authenticator">
 			<p className="text-sm text-ink-soft">1. Scan this code with the app.</p>
 			{/* White behind it: scanners need the contrast in the dark theme too. */}
 			<img

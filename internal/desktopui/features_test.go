@@ -23,7 +23,7 @@ func TestCheckLatestReleaseAndSemverComparison(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	info, err := CheckLatestRelease(t.Context(), srv.Client(), srv.URL, "Transylo/v0.10.0")
+	info, err := CheckLatestRelease(t.Context(), srv.Client(), srv.URL, "Toolsusy/v0.10.0")
 	if err != nil {
 		t.Fatalf("CheckLatestRelease: %v", err)
 	}
@@ -90,9 +90,9 @@ func TestAssistantsMCPKeyAndSnippets(t *testing.T) {
 		file   string
 		want   string
 	}{
-		{MCPClaudeDesktop, "claude_desktop_config.json", `"TRANSYLO_API_KEY": "` + key + `"`},
-		{MCPClaudeCode, "terminal", "claude mcp add transylo -e TRANSYLO_API_KEY=" + key},
-		{MCPCursor, ".cursor/mcp.json", `"command": "transylo"`},
+		{MCPClaudeDesktop, "claude_desktop_config.json", `"TOOLSUSY_API_KEY": "` + key + `"`},
+		{MCPClaudeCode, "terminal", "claude mcp add toolsusy -e TOOLSUSY_API_KEY=" + key},
+		{MCPCursor, ".cursor/mcp.json", `"command": "toolsusy"`},
 		{MCPGeminiCLI, "~/.gemini/settings.json", `"mcpServers"`},
 	} {
 		file, snippet := mcpSnippetFor(tc.client, key)

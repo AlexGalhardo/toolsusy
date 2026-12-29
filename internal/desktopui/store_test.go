@@ -76,7 +76,7 @@ func TestLocalSQLiteAuthCreateSignInAndRestore(t *testing.T) {
 		t.Fatal("fresh SQLite DB should have no users")
 	}
 
-	// Weak password is rejected by Transylo's real password policy.
+	// Weak password is rejected by Toolsusy's real password policy.
 	if _, err := b.CreateAccount(ctx, "Alex", "alex@example.com", "weak", "weak"); err == nil {
 		t.Fatal("expected weak password to be rejected")
 	}

@@ -18,7 +18,7 @@ import (
 
 // The test in this file downloads a real video from a real platform.
 //
-// It is gated behind TRANSYLO_NETWORK_TESTS=1 and is not part of the
+// It is gated behind TOOLSUSY_NETWORK_TESTS=1 and is not part of the
 // default suite, for two reasons. It depends on a third party that
 // deliberately tries to stop it — docs/web-research.md section 4.3 records
 // that a bot check, a PO token or a cookie jar can block any given attempt —
@@ -31,7 +31,7 @@ import (
 // arguments this package builds actually produce a playable file from a real
 // platform.
 //
-//	TRANSYLO_NETWORK_TESTS=1 go test -run TestARealDownload -v ./internal/downloader/
+//	TOOLSUSY_NETWORK_TESTS=1 go test -run TestARealDownload -v ./internal/downloader/
 
 // networkTestURL is what gets downloaded. It is overridable, because the
 // right fixture is "a short video that is still up", and no single URL stays
@@ -39,8 +39,8 @@ import (
 const networkTestURL = "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
 
 func TestARealDownloadProducesAPlayableFileWhoseDurationMatchesTheMetadata(t *testing.T) {
-	if os.Getenv("TRANSYLO_NETWORK_TESTS") != "1" {
-		t.Skip("set TRANSYLO_NETWORK_TESTS=1 to download a real video from a real platform")
+	if os.Getenv("TOOLSUSY_NETWORK_TESTS") != "1" {
+		t.Skip("set TOOLSUSY_NETWORK_TESTS=1 to download a real video from a real platform")
 	}
 
 	ytdlp, err := exec.LookPath("yt-dlp")
@@ -64,7 +64,7 @@ func TestARealDownloadProducesAPlayableFileWhoseDurationMatchesTheMetadata(t *te
 	}
 
 	url := networkTestURL
-	if override := os.Getenv("TRANSYLO_NETWORK_TEST_URL"); override != "" {
+	if override := os.Getenv("TOOLSUSY_NETWORK_TEST_URL"); override != "" {
 		url = override
 	}
 

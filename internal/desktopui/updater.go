@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	defaultReleaseAPIURL = "https://api.github.com/repos/AlexGalhardo/transylo/releases/latest"
+	defaultReleaseAPIURL = "https://api.github.com/repos/AlexGalhardo/toolsusy/releases/latest"
 	releasePagePrefix    = "https://github.com/AlexGalhardo/toolsusy/releases/"
 	updateCheckTimeout   = 10 * time.Second
 	maxReleaseBodyBytes  = 256 << 10
@@ -57,7 +57,7 @@ func newUpdateState() *updateState {
 }
 
 // CheckLatestRelease queries endpoint (defaulting to GitHub Releases) for the
-// newest Transylo version. Only the standard request headers are sent.
+// newest Toolsusy version. Only the standard request headers are sent.
 func CheckLatestRelease(ctx context.Context, client *http.Client, endpoint, userAgent string) (ReleaseInfo, error) {
 	if endpoint == "" {
 		endpoint = defaultReleaseAPIURL
@@ -92,7 +92,7 @@ func CheckLatestRelease(ctx context.Context, client *http.Client, endpoint, user
 	req.Header.Set("Accept", "application/vnd.github+json")
 
 	if userAgent == "" {
-		userAgent = "Transylo"
+		userAgent = "Toolsusy"
 	}
 
 	req.Header.Set("User-Agent", userAgent)
@@ -196,7 +196,7 @@ func (a *App) CheckForUpdates() {
 	post := a.sessionPost()
 
 	a.run(func() {
-		info, err := CheckLatestRelease(context.Background(), client, endpoint, "Transylo/"+current)
+		info, err := CheckLatestRelease(context.Background(), client, endpoint, "Toolsusy/"+current)
 
 		post(func() {
 			a.updates.busy.Set(false)

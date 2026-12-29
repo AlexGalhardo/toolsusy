@@ -22,7 +22,7 @@ type PDFMergeOutcome struct {
 	Elapsed    time.Duration
 }
 
-// PDFMerger probes and merges PDF documents using Transylo's internal/pdf engine.
+// PDFMerger probes and merges PDF documents using Toolsusy's internal/pdf engine.
 type PDFMerger interface {
 	EngineLabel() string
 	Available() bool

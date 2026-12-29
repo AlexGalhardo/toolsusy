@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// DefaultOrigin is the web app the window opens when TRANSYLO_URL is unset.
+// DefaultOrigin is the web app the window opens when TOOLSUSY_URL is unset.
 // The server listens on port 3000. Port 8080 is not the app.
 const DefaultOrigin = "http://127.0.0.1:3000"
 

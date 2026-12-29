@@ -23,7 +23,7 @@ func (a *App) licensesView() {
 
 	ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.MaxWidth(880), s.Gap(16), s.Padding(0, 0, 24, 0)).Children(func() {
-			// Transylo's own licence + copyleft notice card.
+			// Toolsusy's own licence + copyleft notice card.
 			ui.Column().Style(stylePanel, s.Width(s.Fill), s.Padding(18, 20), s.Gap(10)).Children(func() {
 				ui.Row().
 					Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center), s.Gap(10)).

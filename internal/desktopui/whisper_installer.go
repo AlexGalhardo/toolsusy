@@ -332,7 +332,7 @@ func downloadAndInstallWhisper(
 		return "", err
 	}
 
-	req.Header.Set("User-Agent", "Transylo-Desktop")
+	req.Header.Set("User-Agent", "Toolsusy-Desktop")
 
 	resp, err := client.Do(req)
 	if err != nil {

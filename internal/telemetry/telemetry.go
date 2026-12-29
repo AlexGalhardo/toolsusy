@@ -28,12 +28,12 @@ import (
 // conventions' shape: a duration is a histogram in seconds, so its count is
 // the conversion count and no separate counter is needed.
 const (
-	MetricConversionDuration = "transylo.conversion.duration"
-	MetricConversionsEnded   = "transylo.conversion.ended"
-	MetricQueueDepth         = "transylo.queue.depth"
-	MetricBytesIn            = "transylo.conversion.bytes.in"
-	MetricBytesOut           = "transylo.conversion.bytes.out"
-	MetricEngineFailures     = "transylo.engine.failures"
+	MetricConversionDuration = "toolsusy.conversion.duration"
+	MetricConversionsEnded   = "toolsusy.conversion.ended"
+	MetricQueueDepth         = "toolsusy.queue.depth"
+	MetricBytesIn            = "toolsusy.conversion.bytes.in"
+	MetricBytesOut           = "toolsusy.conversion.bytes.out"
+	MetricEngineFailures     = "toolsusy.engine.failures"
 )
 
 // Attribute keys.

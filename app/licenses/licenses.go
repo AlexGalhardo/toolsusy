@@ -33,7 +33,7 @@ type Component struct {
 // Project describes this service's own licence.
 func Project() Component {
 	return Component{
-		Name: "Transylo",
+		Name: "Toolsusy",
 		SPDX: "MIT",
 		URL:  "https://github.com/AlexGalhardo/toolsusy",
 		Role: "This service",

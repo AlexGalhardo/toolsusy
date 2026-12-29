@@ -1,4 +1,4 @@
-// Package desktopui implements Transylo's native Go desktop UI with MyGo
+// Package desktopui implements Toolsusy's native Go desktop UI with MyGo
 // (github.com/egoist/mygo/ui), following the approved Cobalt + Route design
 // system (design/v1).
 package desktopui

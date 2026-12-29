@@ -717,7 +717,7 @@ func TestTheAppIsNamedAfterTheProduct(t *testing.T) {
 
 	app := vukemtest.New(t, bootstrap.New)
 
-	if got := obj(t, document(t, app)["info"], "info")["title"]; got != "Transylo API" {
-		t.Errorf("info.title = %v, want Transylo API", got)
+	if got := obj(t, document(t, app)["info"], "info")["title"]; got != "Toolsusy API" {
+		t.Errorf("info.title = %v, want Toolsusy API", got)
 	}
 }

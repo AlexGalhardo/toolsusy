@@ -110,7 +110,7 @@ func toneColors(t Tone) (fg, bg s.Color) {
 	}
 }
 
-// BrandMark renders the Cobalt + Route logo tile and optional "Transylo" title.
+// BrandMark renders the Cobalt + Route logo tile and optional "Toolsusy" title.
 func BrandMark(size float32, showLabel bool) {
 	radius := size * (7.5 / 32.0)
 	ui.Row().Style(s.Gap(10), s.Align(s.Center), s.NoShrink(true)).Children(func() {
@@ -130,7 +130,7 @@ func BrandMark(size float32, showLabel bool) {
 			)
 		})
 		if showLabel {
-			ui.Text("Transylo").Style(
+			ui.Text("Toolsusy").Style(
 				s.FontSize(max(14, size*0.64)),
 				s.FontWeight(s.Bold),
 				s.TextColor(colorText),
@@ -272,7 +272,7 @@ func (a *App) offlineBadge(online bool) {
 	OfflineBadgeFor(a.localePeek(), online)
 }
 
-// ActionButton renders an icon+label button matching Transylo's button kinds.
+// ActionButton renders an icon+label button matching Toolsusy's button kinds.
 func ActionButton(label string, icon *ui.SVG, kind string, onClick func()) ui.Element {
 	var el ui.Element
 

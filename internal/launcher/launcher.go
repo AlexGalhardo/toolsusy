@@ -77,7 +77,7 @@ func VerifyAndInstall(rel Release, r io.Reader, install func(path string) error)
 		return errors.New("launcher: install hook is required")
 	}
 
-	file, err := os.CreateTemp("", "transylo-update-*")
+	file, err := os.CreateTemp("", "toolsusy-update-*")
 	if err != nil {
 		return err
 	}

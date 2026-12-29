@@ -205,7 +205,7 @@ export default function Sidebar(): React.ReactElement {
  *  file and a toggle never waits on React. */
 function Brand(): React.ReactElement {
   return (
-    <Link href="/" aria-label="Transylo home" className="flex min-h-11 items-center rounded-field px-2">
+    <Link href="/" aria-label="Toolsusy home" className="flex min-h-11 items-center rounded-field px-2">
       <img src="/logo-light-theme.png" alt="" width={384} height={96} className="h-7 w-auto dark:hidden" />
       <img src="/logo-dark-theme.png" alt="" width={384} height={96} className="hidden h-7 w-auto dark:block" />
     </Link>

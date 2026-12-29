@@ -52,7 +52,7 @@ const sample = `Sure! Here is the data you asked for:
 
 \`\`\`json
 {
-  "name": "transylo",
+  "name": "toolsusy",
   "tags": ["go", "react",],
 }
 \`\`\`

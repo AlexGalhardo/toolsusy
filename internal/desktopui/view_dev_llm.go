@@ -67,7 +67,7 @@ func (a *App) tokensView() {
 
 // --- clean model output ---
 
-const sampleReply = "Sure! Here is the data you asked for:\n\n```json\n{\n  \"name\": \"transylo\",\n" +
+const sampleReply = "Sure! Here is the data you asked for:\n\n```json\n{\n  \"name\": \"toolsusy\",\n" +
 	"  \"tags\": [\"go\", \"react\",],\n}\n```\n\nLet me know if you need anything else!"
 
 // maxFoundShown is how many of the JSON values found are drawn.

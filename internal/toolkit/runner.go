@@ -25,7 +25,7 @@ const (
 	EnvKey = envvar.APIKey
 )
 
-// DefaultURL is where a local `transylo` server listens.
+// DefaultURL is where a local `toolsusy` server listens.
 const DefaultURL = "http://localhost:3000"
 
 const (
@@ -553,7 +553,7 @@ func (r *Runner) fetch(ctx context.Context, link, path string) (int64, error) {
 	// The result goes to a temporary file beside the target and is renamed
 	// into place only when it is whole, so a download that breaks half way
 	// leaves an existing file at the target as it was.
-	out, err := os.CreateTemp(filepath.Dir(path), ".transylo-*.part")
+	out, err := os.CreateTemp(filepath.Dir(path), ".toolsusy-*.part")
 	if err != nil {
 		return 0, &Error{Code: CodeIO, Message: "could not write " + strconv.Quote(path)}
 	}

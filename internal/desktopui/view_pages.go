@@ -257,7 +257,7 @@ func (a *App) assistantsView() {
 
 	ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(16), s.Align(s.Start), s.Wrap(true)).Children(func() {
-			// Left setup guide & copyable transylo mcp config
+			// Left setup guide & copyable toolsusy mcp config
 			ui.Column().Style(stylePanel, s.Grow(1), s.MinWidth(420), s.Padding(20), s.Gap(18)).Children(func() {
 				mcpStep("1", a.t("assistants.step1_title"), a.t("assistants.step1_subtitle"))
 
@@ -468,7 +468,7 @@ func (a *App) changelogView() {
 				ui.Row().Style(s.Gap(12), s.Align(s.Center)).Children(func() {
 					BrandMark(36, false)
 					ui.Column().Style(s.Gap(2)).Children(func() {
-						ui.Text("Transylo").Style(s.FontSize(17), s.FontWeight(s.Bold), s.TextColor(colorText))
+						ui.Text("Toolsusy").Style(s.FontSize(17), s.FontWeight(s.Bold), s.TextColor(colorText))
 						ui.Text(a.t("changelog.about_license", a.Version())).
 							Style(s.FontSize(12), s.TextColor(colorMuted))
 					})

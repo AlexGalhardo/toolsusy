@@ -44,7 +44,7 @@ func execute(t *testing.T, env map[string]string, args ...string) run {
 func TestVersionIsOneBareLine(t *testing.T) {
 	t.Parallel()
 
-	secrets := map[string]string{"TRANSYLO_API_KEY": "vk_x.secret", "TRANSYLO_URL": "http://example.test"}
+	secrets := map[string]string{"TOOLSUSY_API_KEY": "vk_x.secret", "TOOLSUSY_URL": "http://example.test"}
 
 	for _, arg := range []string{"version", "--version"} {
 		r := execute(t, secrets, arg)
@@ -154,7 +154,7 @@ func TestUsageErrors(t *testing.T) {
 		{"image", "convert", "--input", "a.png", "--output", "o", "--colour", "red"},
 		{"image", "convert", "--input", "a.png", "--output", "o", "stray"},
 	} {
-		r := execute(t, map[string]string{"TRANSYLO_API_KEY": "k"}, args...)
+		r := execute(t, map[string]string{"TOOLSUSY_API_KEY": "k"}, args...)
 		if r.code != 2 || r.stderr == "" {
 			t.Errorf("%v: exit %d, stderr %q, want exit 2 and a message", args, r.code, r.stderr)
 		}
@@ -165,7 +165,7 @@ func TestImageAreaThroughTheCLI(t *testing.T) {
 	t.Parallel()
 
 	srv := toolkittest.Start(t)
-	env := map[string]string{"TRANSYLO_URL": srv.URL, "TRANSYLO_API_KEY": srv.Key}
+	env := map[string]string{"TOOLSUSY_URL": srv.URL, "TOOLSUSY_API_KEY": srv.Key}
 	dir := t.TempDir()
 	out := filepath.Join(dir, "sprite.svg")
 
@@ -209,7 +209,7 @@ func TestArchiveAreaThroughTheCLI(t *testing.T) {
 	t.Parallel()
 
 	srv := toolkittest.Start(t)
-	env := map[string]string{"TRANSYLO_URL": srv.URL, "TRANSYLO_API_KEY": srv.Key}
+	env := map[string]string{"TOOLSUSY_URL": srv.URL, "TOOLSUSY_API_KEY": srv.Key}
 	dir := t.TempDir()
 	zip := filepath.Join(dir, "pack.zip")
 
@@ -240,7 +240,7 @@ func TestPDFAreaThroughTheCLI(t *testing.T) {
 	}
 
 	srv := toolkittest.Start(t)
-	env := map[string]string{"TRANSYLO_URL": srv.URL, "TRANSYLO_API_KEY": srv.Key}
+	env := map[string]string{"TOOLSUSY_URL": srv.URL, "TOOLSUSY_API_KEY": srv.Key}
 	dir := t.TempDir()
 	out := filepath.Join(dir, "cropped.pdf")
 
@@ -276,7 +276,7 @@ func TestFailuresPrintAStableCodeAndNeverTheKey(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			env := map[string]string{"TRANSYLO_URL": srv.URL, "TRANSYLO_API_KEY": tc.key}
+			env := map[string]string{"TOOLSUSY_URL": srv.URL, "TOOLSUSY_API_KEY": tc.key}
 			r := execute(t, env, "image", "to-svg", "--input", png, "--output", filepath.Join(dir, "o.svg"), "--json")
 
 			if r.code != 1 {

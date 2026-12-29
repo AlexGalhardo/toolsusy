@@ -299,7 +299,7 @@ func (c *Conversions) build(app *vukem.App) error {
 	// directory belongs to the deploy and is not guaranteed to exist or be
 	// writable for a read-only command, which is how `about` came to fail in
 	// the production image with "unable to open for write".
-	probeDir, err := os.MkdirTemp(probeRoot(app, root), "transylo-probe-")
+	probeDir, err := os.MkdirTemp(probeRoot(app, root), "toolsusy-probe-")
 	if err != nil {
 		return fmt.Errorf("services: capability probe directory: %w", err)
 	}

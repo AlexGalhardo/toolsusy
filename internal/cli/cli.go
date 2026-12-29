@@ -1,9 +1,9 @@
-// Package cli is the transylo command line.
+// Package cli is the toolsusy command line.
 //
-// Every pipeline tool of the catalogue is a subcommand, `transylo <area>
+// Every pipeline tool of the catalogue is a subcommand, `toolsusy <area>
 // <tool> --input FILE --output PATH`, generated from the same table the MCP
 // server lists (internal/toolkit). The CLI never converts: it uploads to the
-// HTTP API at TRANSYLO_URL with TRANSYLO_API_KEY, waits, and downloads
+// HTTP API at TOOLSUSY_URL with TOOLSUSY_API_KEY, waits, and downloads
 // the result.
 package cli
 
@@ -81,7 +81,7 @@ func Execute(ctx context.Context, args []string, stdout, stderr io.Writer, opt O
 	case "run":
 		if len(args) < 2 {
 			return c.fail(
-				&toolkit.Error{Code: toolkit.CodeInvalidInput, Message: "usage: transylo run <tool> [flags]"},
+				&toolkit.Error{Code: toolkit.CodeInvalidInput, Message: "usage: toolsusy run <tool> [flags]"},
 				2,
 			)
 		}
@@ -100,7 +100,7 @@ func Execute(ctx context.Context, args []string, stdout, stderr io.Writer, opt O
 	if !slices.Contains(toolkit.Areas(), args[0]) {
 		return c.fail(&toolkit.Error{
 			Code:    toolkit.CodeUnknownTool,
-			Message: fmt.Sprintf("unknown command %q; run `transylo help`", args[0]),
+			Message: fmt.Sprintf("unknown command %q; run `toolsusy help`", args[0]),
 		}, 2)
 	}
 
@@ -112,7 +112,7 @@ func Execute(ctx context.Context, args []string, stdout, stderr io.Writer, opt O
 	if !ok {
 		return c.fail(&toolkit.Error{
 			Code:    toolkit.CodeUnknownTool,
-			Message: fmt.Sprintf("unknown tool %q in %s; run `transylo %s`", args[1], args[0], args[0]),
+			Message: fmt.Sprintf("unknown tool %q in %s; run `toolsusy %s`", args[1], args[0], args[0]),
 		}, 2)
 	}
 
@@ -142,16 +142,16 @@ func (c *command) usage() int {
 }
 
 func (c *command) help(w io.Writer) {
-	_, _ = fmt.Fprintf(w, `transylo %s
+	_, _ = fmt.Fprintf(w, `toolsusy %s
 
 Usage:
-  transylo <area> <tool> --input FILE --output PATH [flags]
-  transylo run <tool> ...      the same, by tool name
-  transylo <area>              list the tools of an area
-  transylo tools               list every tool as JSON
-  transylo mcp                 serve every tool over MCP on stdin and stdout
-  transylo serve [--addr A]    serve MCP over local HTTP
-  transylo version
+  toolsusy <area> <tool> --input FILE --output PATH [flags]
+  toolsusy run <tool> ...      the same, by tool name
+  toolsusy <area>              list the tools of an area
+  toolsusy tools               list every tool as JSON
+  toolsusy mcp                 serve every tool over MCP on stdin and stdout
+  toolsusy serve [--addr A]    serve MCP over local HTTP
+  toolsusy version
 
 Areas: %s
 
@@ -424,7 +424,7 @@ func (c *command) runTool(tool toolkit.Tool, args []string) int {
 }
 
 func (c *command) toolHelp(tool toolkit.Tool, fs *flag.FlagSet) {
-	_, _ = fmt.Fprintf(c.stdout, "transylo %s %s: %s\n\n", tool.Area, tool.Command, tool.Summary)
+	_, _ = fmt.Fprintf(c.stdout, "toolsusy %s %s: %s\n\n", tool.Area, tool.Command, tool.Summary)
 
 	if tool.Description != "" {
 		_, _ = fmt.Fprintf(c.stdout, "%s\n\n", tool.Description)
