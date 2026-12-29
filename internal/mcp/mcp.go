@@ -68,6 +68,13 @@ type Server struct {
 	// Handler and Listen. When empty, HTTP requests are rejected with 401
 	// Unauthorized (fail closed).
 	AuthToken string
+	// AllowNetwork opts in to outbound API client MCP tools (api-http,
+	// api-graphql, api-jsonrpc, api-grpc). Disabled by default.
+	AllowNetwork bool
+	// AllowHosts optionally restricts outbound API client MCP calls to the
+	// listed hostnames (exact match or *.suffix). Empty means any host when
+	// AllowNetwork is enabled.
+	AllowHosts []string
 }
 
 // New returns a server. version is reported to clients in initialize.
@@ -195,7 +202,7 @@ func (s *Server) Handle(ctx context.Context, req Request) (Response, bool) {
 	case "ping":
 		return reply(map[string]any{})
 	case "tools/list":
-		return reply(map[string]any{"tools": Tools()})
+		return reply(map[string]any{"tools": s.listTools()})
 	case "tools/call":
 		result, rpcErr := s.call(ctx, req.Params)
 		if rpcErr != nil {
@@ -229,6 +236,10 @@ func (s *Server) call(ctx context.Context, raw json.RawMessage) (any, *CallError
 	var params callParams
 	if err := json.Unmarshal(raw, &params); err != nil {
 		return nil, &CallError{Code: -32602, Message: "invalid params: " + err.Error()}
+	}
+
+	if isNetworkAPITool(params.Name) {
+		return s.callNetworkAPITool(ctx, params.Name, params.Arguments), nil
 	}
 
 	tool, ok := toolkit.Find(params.Name)
@@ -551,7 +562,7 @@ func (s *Server) Handler() http.Handler {
 
 		raw, err := json.Marshal(struct {
 			Tools []Tool `json:"tools"`
-		}{Tools: Tools()})
+		}{Tools: s.listTools()})
 		if err != nil {
 			http.Error(w, "could not encode tools", http.StatusInternalServerError)
 
