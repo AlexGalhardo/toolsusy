@@ -16,5 +16,6 @@ func All() []schema.Migration {
 		m20261019150000AddNoteToConversions(),
 		m20261228120000CreateTwoFactorTables(),
 		m20261229120000AddHotPathCompositeIndexes(),
+		m20261229160000CreateAPIClientTables(),
 	}
 }
