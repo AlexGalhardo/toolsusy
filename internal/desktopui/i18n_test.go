@@ -284,7 +284,7 @@ func TestI18nReactiveLanguageSwitchAndPersistence(t *testing.T) {
 
 	app1.OpenHistory()
 	tt.Frame()
-	if !tt.HasText("Fila e histórico") {
+	if !tt.HasText("Histórico") {
 		t.Fatalf("expected Portuguese History title, texts=%q", tt.Texts())
 	}
 
@@ -379,7 +379,7 @@ func TestI18nReactiveLanguageSwitchAndPersistence(t *testing.T) {
 		t.Fatalf("click Sair: %v", err)
 	}
 	tt2.Frame()
-	if !tt2.HasText("Seus arquivos ficam neste computador.") || !tt2.HasText("Entrar") {
+	if !tt2.HasText("Entrar") || !tt2.HasText("Desbloqueie seu espaço local do Toolsusy neste computador.") {
 		t.Fatalf("expected Portuguese Sign-in screen after sign-out, texts=%q", tt2.Texts())
 	}
 	if u := tt2.Untracked(); len(u) > 0 {

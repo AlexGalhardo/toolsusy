@@ -1,6 +1,7 @@
 package desktopui
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -16,19 +17,15 @@ func TestLoadChangelogWorksFromAnyWorkingDirectory(t *testing.T) {
 		)
 	}
 
-	if releases[0].Version == "" || len(releases[0].Notes) == 0 {
-		t.Fatalf("first embedded release is empty: %+v", releases[0])
+	seen := make(map[string]bool, len(releases))
+	for _, r := range releases {
+		if !strings.HasPrefix(r.Version, "v") || r.Date == "" || len(r.Notes) == 0 {
+			t.Errorf("incomplete embedded release entry: %+v", r)
+		}
+		seen[r.Version] = true
 	}
 
-	// Verify real versions beyond the old 3-entry hardcoded fallback are present.
-	foundOld := false
-	for _, r := range releases {
-		if r.Version == "v0.7.0" || r.Version == "v0.6.0" || r.Version == "v0.5.0" {
-			foundOld = true
-			break
-		}
-	}
-	if !foundOld {
-		t.Errorf("expected real historical releases from embedded CHANGELOG.md, got %+v", releases)
+	if len(seen) < 6 {
+		t.Errorf("expected at least 6 distinct releases from embedded CHANGELOG.md, got %+v", releases)
 	}
 }

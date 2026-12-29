@@ -106,7 +106,7 @@ var messagesES = map[string]string{
 	"shell.nav_transcribe":            "Transcripción",
 	"shell.transcribe_soon_detail":    "La transcripción local con whisper.cpp y proveedores de API está prevista para una próxima etapa.",
 	"shell.soon":                      "Pronto",
-	"shell.nav_history":               "Cola e historial",
+	"shell.nav_history":               "Historial",
 	"shell.nav_learn":                 "Aprender",
 	"shell.nav_assistants":            "Agentes",
 	"shell.nav_changelog":             "Cambios",
@@ -355,8 +355,8 @@ var messagesES = map[string]string{
 	"data.line_col_detail":     "Línea %d, columna %d — %s",
 
 	// Queue & history
-	"history.crumb":              "Cola e historial",
-	"history.title":              "Cola e historial",
+	"history.crumb":              "Historial",
+	"history.title":              "Historial",
 	"history.subtitle":           "Las tareas se ejecutan en segundo plano: puedes salir de esta pantalla. El historial se guarda localmente en este equipo.",
 	"history.running_now":        "En ejecución",
 	"history.job_images":         "Lote de conversión de imágenes",
@@ -577,6 +577,14 @@ var messagesES = map[string]string{
 	"whisper_install.installed_restart":  "¡whisper.cpp instalado! Reinicia Toolsusy para empezar a transcribir.",
 	"whisper_install.macos_brew_running": "Instalando whisper-cpp con Homebrew…",
 	"whisper_install.macos_open_hint":    "Releases de whisper.cpp abiertos en el navegador.",
+
+	// Instalador 1-click de motores externos (libvips, FFmpeg, qpdf, Poppler, etc.)
+	"engine_install.button":            "Instalar %s",
+	"engine_install.downloading":       "Descargando %s…",
+	"engine_install.pkg_running":       "Instalando %s…",
+	"engine_install.installed_restart": "¡%s instalado! Reinicia Toolsusy para empezar a usarlo.",
+	"engine_install.opened_page":       "Se abrió la página oficial de descarga de %s en tu navegador.",
+	"engine_install.progress_label":    "Progreso de instalación del motor",
 
 	// Licenses
 	"licenses.crumb":              "Licencias",

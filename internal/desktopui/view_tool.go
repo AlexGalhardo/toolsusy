@@ -177,6 +177,33 @@ func (a *App) toolFileList(b *toolBench, status BatchStatus) {
 		}
 	})
 
+	if status == BatchFiles && b.spec.max > 1 {
+		ui.Row().Style(
+			s.Width(s.Fill),
+			s.Padding(8, 16),
+			s.Gap(8),
+			s.Align(s.Center),
+			s.BorderWidth(0, 0, 1, 0),
+			s.BorderColor(colorLine),
+		).Children(func() {
+			ui.TextInput(b.pathDraft).
+				Placeholder(a.t("tool.path_placeholder")).
+				OnSubmit(func() { a.AddToolPathFromDraft(b.name) }).
+				Label(a.t("tool.path_label")).
+				Style(
+					s.Grow(1),
+					s.Padding(6, 10),
+					s.Radius(6),
+					s.Background(colorBg),
+					s.BorderWidth(1),
+					s.BorderColor(colorLine),
+					s.TextColor(colorText),
+					s.FontSize(12),
+				)
+			ActionButton(a.t("common.add_path"), iconPlus, "secondary", func() { a.AddToolPathFromDraft(b.name) })
+		})
+	}
+
 	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
 		ui.Dynamic(func() {
 			list := b.files.Get()
@@ -400,7 +427,7 @@ func (a *App) toolOptionsPanel(b *toolBench, ready bool, missing []string) {
 				reason = a.t("tool.no_speech_model")
 			}
 
-			a.engineMissing(reason)
+			a.engineMissingFor(reason, missing)
 		}
 
 		fields := slices.DeleteFunc(slices.Clone(b.form.fields), func(f optionField) bool {

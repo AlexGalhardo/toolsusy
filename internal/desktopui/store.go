@@ -121,8 +121,10 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (_ *Backend, err erro
 		return nil, fmt.Errorf("desktopui: create data dir: %w", err)
 	}
 
-	// Pick up a whisper-cli binary previously installed via the 1-click desktop
-	// installer before the engine registry probes PATH / WHISPER_PATH.
+	// Pick up managed engines (libvips, FFmpeg, qpdf, Poppler, vtracer, yt-dlp,
+	// whisper-cli) previously installed via the 1-click desktop installer before
+	// the engine registry probes PATH / WHISPER_PATH.
+	ensureManagedEnginesPath(dataDir)
 	ensureWhisperPathEnv(dataDir)
 
 	b := &Backend{dataDir: dataDir}

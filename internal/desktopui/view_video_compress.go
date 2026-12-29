@@ -138,6 +138,33 @@ func (a *App) videoListZone(status BatchStatus) {
 		})
 	})
 
+	if status == BatchFiles {
+		ui.Row().Style(
+			s.Width(s.Fill),
+			s.Padding(8, 16),
+			s.Gap(8),
+			s.Align(s.Center),
+			s.BorderWidth(0, 0, 1, 0),
+			s.BorderColor(colorLine),
+		).Children(func() {
+			ui.TextInput(a.VideoPathDraft).
+				Placeholder(a.t("video.path_placeholder")).
+				OnSubmit(a.AddMediaPathFromDraft).
+				Label(a.t("video.path_label")).
+				Style(
+					s.Grow(1),
+					s.Padding(6, 10),
+					s.Radius(6),
+					s.Background(colorBg),
+					s.BorderWidth(1),
+					s.BorderColor(colorLine),
+					s.TextColor(colorText),
+					s.FontSize(12),
+				)
+			ActionButton(a.t("video.add_path"), iconPlus, "secondary", a.AddMediaPathFromDraft)
+		})
+	}
+
 	ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 		ui.Dynamic(func() {
 			files := a.VideoFiles.Get()
@@ -270,7 +297,7 @@ func (a *App) videoOptionsPanel() {
 		})
 
 		if !media.Available() {
-			a.engineMissing(a.t("video.engine_missing_reason"))
+			a.engineMissingFor(a.t("video.engine_missing_reason"), []string{engineFFmpeg})
 		}
 
 		for _, card := range []struct {

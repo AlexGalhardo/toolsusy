@@ -173,6 +173,7 @@ type App struct {
 	updates        *updateState
 	speechModels   *speechModelsState
 	whisperInstall *whisperInstallState
+	engineInstall  *engineInstallState
 	errReport      *errorReportState
 	reporter       *errorreport.Reporter
 
@@ -335,6 +336,7 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		updates:          newUpdateState(),
 		speechModels:     newSpeechModelsState(),
 		whisperInstall:   newWhisperInstallState(),
+		engineInstall:    newEngineInstallState(),
 		errReport:        newErrorReportState(),
 		reporter:         backend.Reporter(),
 
@@ -407,6 +409,7 @@ func (a *App) resetAccountState(format string) {
 	a.resetTwoFactorState()
 	a.speechModels.reset()
 	a.whisperInstall.reset()
+	a.engineInstall.reset()
 	a.updates.reset()
 	a.errReport.reset()
 
@@ -473,6 +476,7 @@ func (a *App) endSession() {
 	a.dev.cancel()
 	a.speechModels.cancelActive()
 	a.whisperInstall.cancelActive()
+	a.engineInstall.cancelActive()
 	a.updates.cancelActive()
 	a.errReport.cancelActive()
 	a.apiClientState.cancelActive()

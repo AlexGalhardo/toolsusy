@@ -106,7 +106,7 @@ var messagesEN = map[string]string{
 	"shell.nav_transcribe":            "Transcription",
 	"shell.transcribe_soon_detail":    "Local speech-to-text with whisper.cpp and API providers is planned for a future slice.",
 	"shell.soon":                      "Soon",
-	"shell.nav_history":               "Queue & history",
+	"shell.nav_history":               "History",
 	"shell.nav_learn":                 "Learn",
 	"shell.nav_assistants":            "Agents",
 	"shell.nav_changelog":             "Changelog",
@@ -355,8 +355,8 @@ var messagesEN = map[string]string{
 	"data.line_col_detail":     "Line %d, column %d — %s",
 
 	// Queue & history
-	"history.crumb":              "Queue & history",
-	"history.title":              "Queue & history",
+	"history.crumb":              "History",
+	"history.title":              "History",
 	"history.subtitle":           "Jobs run in the background: you can leave this screen. History is kept locally on this computer.",
 	"history.running_now":        "Running now",
 	"history.job_images":         "Image conversion batch",
@@ -577,6 +577,14 @@ var messagesEN = map[string]string{
 	"whisper_install.installed_restart":  "whisper.cpp installed! Restart Toolsusy to start transcribing.",
 	"whisper_install.macos_brew_running": "Installing whisper-cpp via Homebrew…",
 	"whisper_install.macos_open_hint":    "Opened whisper.cpp releases in your browser.",
+
+	// One-click external engine installer (libvips, FFmpeg, qpdf, Poppler, etc.)
+	"engine_install.button":            "Install %s",
+	"engine_install.downloading":       "Downloading %s…",
+	"engine_install.pkg_running":       "Installing %s…",
+	"engine_install.installed_restart": "%s installed! Restart Toolsusy to start using it.",
+	"engine_install.opened_page":       "Opened the official %s download page in your browser.",
+	"engine_install.progress_label":    "Engine installation progress",
 
 	// Licenses
 	"licenses.crumb":              "Licenses",
