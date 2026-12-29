@@ -13,7 +13,7 @@ const (
 	Tool = "TOOLSUSY_TOOL"
 )
 
-var legacy = map[string][]string{ //nolint:gosec // environment variable names, not credentials
+var legacy = map[string][]string{
 	URL:    {"TRANSYLO_URL", "VUKEM_TOOLS_URL"},
 	APIKey: {"TRANSYLO_API_KEY", "VUKEM_TOOLS_API_KEY"},
 	Tool:   {"TRANSYLO_TOOL", "VUKEM_TOOLS_TOOL"},

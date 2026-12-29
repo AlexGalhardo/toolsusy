@@ -591,6 +591,8 @@ func TestEveryCompressorFFmpegCallEnforcesProtocolWhitelistAndThreadBounds(t *te
 		{
 			name: "video",
 			run: func(t *testing.T, c *compressor.Compressor, dir, in string) error {
+				t.Helper()
+
 				_, err := c.Video(t.Context(), compressor.Request{Dir: dir, Input: in, Output: "out.mp4"})
 				return err
 			},
@@ -598,6 +600,8 @@ func TestEveryCompressorFFmpegCallEnforcesProtocolWhitelistAndThreadBounds(t *te
 		{
 			name: "audio",
 			run: func(t *testing.T, c *compressor.Compressor, dir, in string) error {
+				t.Helper()
+
 				_, err := c.Audio(t.Context(), compressor.Request{Dir: dir, Input: in, Output: "out.mp3"})
 				return err
 			},
