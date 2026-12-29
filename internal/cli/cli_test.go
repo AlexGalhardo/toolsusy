@@ -89,8 +89,8 @@ func TestToolsAndMCPListTheSameNames(t *testing.T) {
 	slices.Sort(cliNames)
 	slices.Sort(mcpNames)
 
-	if len(cliNames) != 56 || !slices.Equal(cliNames, mcpNames) {
-		t.Fatalf("cli lists %d names, mcp %d; want the same 56", len(cliNames), len(mcpNames))
+	if len(cliNames) != 57 || !slices.Equal(cliNames, mcpNames) {
+		t.Fatalf("cli lists %d names, mcp %d; want the same 57", len(cliNames), len(mcpNames))
 	}
 }
 
