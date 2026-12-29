@@ -161,6 +161,13 @@ func TestBase64ScreenEncodesDecodesAndReadsFiles(t *testing.T) {
 	f.app.encodeFile(writeFile(t, "raw.bin", []byte{0xfb, 0xff, 0xfe, 0x00}))
 	f.see(t, "raw.bin · 4 B", "+//+AA==")
 
+	// Replacing an attached file without removing the first must update the banner.
+	f.app.encodeFile(writeFile(t, "next.bin", []byte("abcdef")))
+	f.see(t, "next.bin · 6 B", "YWJjZGVm")
+	if f.tt.HasText("raw.bin · 4 B") {
+		t.Error("old attached file banner stayed on screen after replacing file")
+	}
+
 	f.app.encodeFile(writeFile(t, "big.bin", make([]byte, devtools.MaxInput+1)))
 	f.see(t, "The file is over the 2 MB limit of this tool.")
 

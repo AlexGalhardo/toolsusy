@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -113,6 +114,31 @@ func (w *whisperInstallState) cancelActive() {
 	}
 }
 
+func (w *whisperInstallState) reset() {
+	w.busy.Set(false)
+	w.doneBytes.Set(0)
+	w.totalBytes.Set(0)
+	w.status.Set("")
+	w.err.Set("")
+}
+
+func newWhisperHTTPClient() *http.Client {
+	return &http.Client{
+		Timeout: whisperDownloadTimeout,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				return errors.New("desktopui: too many redirects")
+			}
+
+			if req.URL.Scheme != "https" {
+				return errors.New("desktopui: refusing non-HTTPS redirect")
+			}
+
+			return nil
+		},
+	}
+}
+
 // whisperBinDir returns the desktop profile's managed folder for whisper.cpp.
 func whisperBinDir(dataDir string) string {
 	return filepath.Join(dataDir, "bin", "whisper")
@@ -185,7 +211,7 @@ func (a *App) InstallWhisperEngine() {
 	destDir := whisperBinDir(a.backend.dataDir)
 	client := a.backend.updateHTTP
 	if client == nil {
-		client = &http.Client{Timeout: whisperDownloadTimeout}
+		client = newWhisperHTTPClient()
 	}
 
 	a.run(func() {
@@ -323,7 +349,8 @@ func downloadAndInstallWhisper(
 	destDir string,
 	onProgress func(done, total int64),
 ) (string, error) {
-	if err := os.MkdirAll(destDir, 0o750); err != nil {
+	parentDir := filepath.Dir(destDir)
+	if err := os.MkdirAll(parentDir, 0o750); err != nil {
 		return "", fmt.Errorf("create whisper folder: %w", err)
 	}
 
@@ -344,7 +371,7 @@ func downloadAndInstallWhisper(
 		return "", fmt.Errorf("download whisper.cpp: HTTP %d", resp.StatusCode)
 	}
 
-	tmp, err := os.CreateTemp(destDir, "whisper-download-*")
+	tmp, err := os.CreateTemp(parentDir, "whisper-download-*")
 	if err != nil {
 		return "", fmt.Errorf("create temp archive: %w", err)
 	}
@@ -403,25 +430,66 @@ func downloadAndInstallWhisper(
 		return "", fmt.Errorf("whisper.cpp SHA-256 mismatch (got %s)", gotSum[:12])
 	}
 
+	stageDir, err := os.MkdirTemp(parentDir, "whisper-stage-*")
+	if err != nil {
+		return "", fmt.Errorf("create whisper staging folder: %w", err)
+	}
+	defer os.RemoveAll(stageDir)
+
 	switch spec.Archive {
 	case "zip":
-		if err := extractWhisperZip(tmpPath, destDir); err != nil {
+		if err := extractWhisperZip(tmpPath, stageDir); err != nil {
 			return "", err
 		}
 	case "tar.gz":
-		if err := extractWhisperTarGz(tmpPath, destDir); err != nil {
+		if err := extractWhisperTarGz(tmpPath, stageDir); err != nil {
 			return "", err
 		}
 	default:
 		return "", fmt.Errorf("unsupported whisper archive format %q", spec.Archive)
 	}
 
-	binPath := filepath.Join(destDir, whisperBinaryName())
-	if _, err := os.Stat(binPath); err != nil {
+	stagedBin := filepath.Join(stageDir, whisperBinaryName())
+	if _, err := os.Stat(stagedBin); err != nil {
 		return "", fmt.Errorf("whisper.cpp archive did not contain %s", whisperBinaryName())
 	}
 
-	return binPath, nil
+	backupDir := destDir + ".old"
+	hadOld := false
+	if _, statErr := os.Stat(destDir); statErr == nil {
+		_ = os.RemoveAll(backupDir)
+		if err := os.Rename(destDir, backupDir); err != nil {
+			return "", fmt.Errorf("backup existing whisper folder: %w", err)
+		}
+		hadOld = true
+	} else if !errors.Is(statErr, os.ErrNotExist) {
+		return "", fmt.Errorf("stat whisper folder: %w", statErr)
+	}
+
+	if err := os.Rename(stageDir, destDir); err != nil {
+		if hadOld {
+			_ = os.Rename(backupDir, destDir)
+		}
+		return "", fmt.Errorf("install whisper folder: %w", err)
+	}
+
+	if hadOld {
+		_ = os.RemoveAll(backupDir)
+	}
+
+	return filepath.Join(destDir, whisperBinaryName()), nil
+}
+
+func hasPathTraversal(name string) bool {
+	if name == "" || strings.HasPrefix(name, "/") || strings.HasPrefix(name, "\\") || filepath.IsAbs(name) {
+		return true
+	}
+
+	if len(name) >= 2 && name[1] == ':' {
+		return true
+	}
+
+	return slices.Contains(strings.FieldsFunc(name, func(r rune) bool { return r == '/' || r == '\\' }), "..")
 }
 
 // isWantedWhisperFile keeps whisper-cli and its shared libraries (.dll/.so/.dylib)
@@ -453,7 +521,7 @@ func extractWhisperZip(archivePath, destDir string) error {
 	var totalExtracted int64
 
 	for _, f := range zr.File {
-		if f.FileInfo().IsDir() {
+		if f.FileInfo().IsDir() || hasPathTraversal(f.Name) {
 			continue
 		}
 
@@ -507,7 +575,7 @@ func extractWhisperTarGz(archivePath, destDir string) error {
 			return fmt.Errorf("read whisper tar: %w", err)
 		}
 
-		if hdr.Typeflag != tar.TypeReg {
+		if hdr.Typeflag != tar.TypeReg || hasPathTraversal(hdr.Name) {
 			continue
 		}
 

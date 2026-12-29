@@ -71,6 +71,7 @@ func (a *App) twoFactorSettingsSection() {
 						tf.notice.Set("")
 						tf.password.Set("")
 						tf.code.Set("")
+						tf.newCodes.Set(nil)
 						tf.action.Set("regen")
 					})
 					ActionButton(a.t("twofa.disable_btn"), nil, "danger", func() {
@@ -78,6 +79,7 @@ func (a *App) twoFactorSettingsSection() {
 						tf.notice.Set("")
 						tf.password.Set("")
 						tf.code.Set("")
+						tf.newCodes.Set(nil)
 						tf.action.Set("disable")
 					})
 				})
@@ -117,13 +119,10 @@ func (a *App) twoFactorSettingsSection() {
 		})
 
 		// One-time recovery codes display.
-		ui.DynamicOn(func() int { return len(tf.newCodes.Get()) }, func(count int) {
-			if count == 0 {
+		ui.DynamicOn(func() string { return strings.Join(tf.newCodes.Get(), "\n") }, func(joined string) {
+			if joined == "" {
 				return
 			}
-
-			codes := tf.newCodes.Peek()
-			joined := strings.Join(codes, "\n")
 
 			ui.Column().Style(
 				s.Width(s.Fill),

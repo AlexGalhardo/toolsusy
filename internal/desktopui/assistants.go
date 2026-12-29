@@ -64,6 +64,7 @@ func (a *App) GenerateMCPKey() {
 
 	a.AssistantsBusy.Set(true)
 	a.AssistantsCopied.Set("")
+	a.AssistantsError.Set("")
 	post := a.sessionPost()
 
 	a.run(func() {
@@ -75,7 +76,7 @@ func (a *App) GenerateMCPKey() {
 		post(func() {
 			a.AssistantsBusy.Set(false)
 			if err != nil {
-				a.AssistantsCopied.Set(err.Error())
+				a.AssistantsError.Set(err.Error())
 				return
 			}
 

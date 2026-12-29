@@ -1,6 +1,8 @@
 package desktopui
 
 import (
+	"strings"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -267,6 +269,7 @@ func (a *App) assistantsView() {
 					ui.Show(func() bool { return a.AssistantsKey.Get() != "" }, func() {
 						ActionButton(a.t("assistants.clear_key"), nil, "quiet", func() {
 							a.AssistantsKey.Set("")
+							a.AssistantsError.Set("")
 						})
 					})
 				})
@@ -294,6 +297,7 @@ func (a *App) assistantsView() {
 						ActionButton(a.t("assistants.copy_config"), iconCopy, "secondary", func() {
 							_, snippet := mcpSnippetFor(MCPClient(a.AssistantsClient.Peek()), a.AssistantsKey.Peek())
 							ui.Current().WriteClipboard(snippet)
+							a.AssistantsError.Set("")
 							a.AssistantsCopied.Set(a.t("assistants.config_copied"))
 						})
 					})
@@ -303,6 +307,12 @@ func (a *App) assistantsView() {
 					}).
 						Selectable().
 						Style(styleMono, s.FontSize(12), s.TextColor(colorText), s.LineHeight(1.5))
+				})
+
+				ui.Show(func() bool { return a.AssistantsError.Get() != "" }, func() {
+					ui.Dynamic(func() {
+						StateTag(a.AssistantsError.Get(), ToneDanger, iconCircleAlert)
+					})
 				})
 
 				ui.Show(func() bool { return a.AssistantsCopied.Get() != "" }, func() {
@@ -368,6 +378,7 @@ func (a *App) assistantsView() {
 								Style(styleIconBtn).
 								OnClick(func() {
 									ui.Current().WriteClipboard(p)
+									a.AssistantsError.Set("")
 									a.AssistantsCopied.Set(a.t("assistants.example_copied"))
 								}).
 								Children(func() {
@@ -417,9 +428,11 @@ func (a *App) changelogView() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(16), s.Align(s.Start), s.Wrap(true)).Children(func() {
 			// Left release list
 			ui.Column().Style(s.Grow(1), s.MinWidth(440), s.Gap(14)).Children(func() {
-				for i, rel := range a.ChangelogEntries {
+				installedVersion := strings.TrimPrefix(strings.TrimSpace(a.Version()), "v")
+				for _, rel := range a.ChangelogEntries {
 					r := rel
-					isInstalled := i == 0
+					isInstalled := installedVersion != "" &&
+						strings.TrimPrefix(strings.TrimSpace(r.Version), "v") == installedVersion
 					ui.Column().Style(stylePanel, s.Width(s.Fill), s.Padding(18), s.Gap(12)).Children(func() {
 						ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
 							ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {

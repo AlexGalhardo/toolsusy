@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -470,6 +471,118 @@ func TestSecretOptionsDoNotOutliveTheRun(t *testing.T) {
 	f.app.SignOut()
 	if got := f.app.bench("pdf-protect"); got != nil && got.form.text["owner_password"].Peek() != "" {
 		t.Error("the password stayed in memory after sign-out")
+	}
+}
+
+func TestStartupScrubsOrphanedSecretConversionRows(t *testing.T) {
+	dir := dataDirFor(t)
+	secrets := newMemorySecrets()
+
+	b1, err := OpenBackend(t.Context(), BackendOptions{
+		DataDir:  dir,
+		FastHash: true,
+		Secrets:  secrets,
+		Tools:    stubs(nil),
+	})
+	if err != nil {
+		t.Fatalf("OpenBackend(1): %v", err)
+	}
+
+	signUp(t, b1, "crash@example.com")
+	userID := b1.signedInID()
+	now := time.Now().UTC()
+	exp := now.Add(24 * time.Hour)
+
+	type seedRow struct {
+		id      string
+		tool    string
+		status  string
+		options string
+	}
+
+	seeds := []seedRow{
+		{
+			id:      "01ORPHANPENDING00000000001",
+			tool:    "pdf-protect",
+			status:  string(jobs.Pending),
+			options: `{"owner_password":"Owner-Secret-1","user_password":"User-Secret-1"}`,
+		},
+		{
+			id:      "01ORPHANRUNNING00000000002",
+			tool:    "pdf-protect",
+			status:  string(jobs.Running),
+			options: `{"owner_password":"Owner-Secret-2"}`,
+		},
+		{
+			id:      "01DONESECRET00000000000003",
+			tool:    "pdf-unlock",
+			status:  string(jobs.Finished),
+			options: `{"password":"Unlock-Secret-3"}`,
+		},
+		{
+			id:      "01NONSECRET000000000000004",
+			tool:    "pixels-to-svg",
+			status:  string(jobs.Finished),
+			options: `{"scale":2}`,
+		},
+	}
+
+	for _, s := range seeds {
+		_, err := b1.accounts.DB.ExecContext(
+			t.Context(),
+			`INSERT INTO conversions (id, user_id, tool, status, progress, phase, bytes_in, bytes_out, cpu_ms, options, expires_at, created_at, updated_at)
+			 VALUES (?, ?, ?, ?, 0, '', 0, 0, 0, ?, ?, ?, ?)`,
+			s.id,
+			userID,
+			s.tool,
+			s.status,
+			s.options,
+			exp,
+			now,
+			now,
+		)
+		if err != nil {
+			t.Fatalf("seed %s: %v", s.id, err)
+		}
+	}
+
+	closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := b1.Close(closeCtx); err != nil {
+		t.Fatalf("Close(1): %v", err)
+	}
+
+	b2 := openWith(t, BackendOptions{
+		DataDir: dir,
+		Secrets: secrets,
+		Tools:   stubs(nil),
+	})
+
+	want := map[string]struct {
+		status  string
+		options string
+	}{
+		"01ORPHANPENDING00000000001": {status: string(jobs.Cancelled), options: "{}"},
+		"01ORPHANRUNNING00000000002": {status: string(jobs.Cancelled), options: "{}"},
+		"01DONESECRET00000000000003": {status: string(jobs.Finished), options: "{}"},
+		"01NONSECRET000000000000004": {status: string(jobs.Finished), options: `{"scale":2}`},
+	}
+
+	for id, expRow := range want {
+		var status, options string
+		err := b2.accounts.DB.QueryRowContext(
+			t.Context(),
+			"SELECT status, options FROM conversions WHERE id = ?",
+			id,
+		).Scan(&status, &options)
+		if err != nil {
+			t.Fatalf("query %s: %v", id, err)
+		}
+
+		if status != expRow.status || options != expRow.options {
+			t.Errorf("%s: got (status=%q, options=%q), want (status=%q, options=%q)",
+				id, status, options, expRow.status, expRow.options)
+		}
 	}
 }
 

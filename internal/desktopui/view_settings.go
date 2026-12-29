@@ -30,6 +30,11 @@ func (a *App) settingsView() {
 			}
 		}
 	})
+	ui.Watch(a.ThemeMode.Get, func(mode, _ ThemeMode) {
+		if idx := themeModeIndex(mode); idx != themeIdx.Peek() {
+			themeIdx.Set(idx)
+		}
+	})
 
 	langIdx := ui.NewSignal(languageIndex(a.Language.Peek()))
 	ui.Watch(langIdx.Get, func(idx, _ int) {
