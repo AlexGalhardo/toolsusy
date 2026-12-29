@@ -203,6 +203,11 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
 	CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/${PORT:-3000} && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
 
+LABEL org.opencontainers.image.source="https://github.com/AlexGalhardo/toolsusy" \
+      org.opencontainers.image.url="https://alexgalhardo.github.io/toolsusy/" \
+      org.opencontainers.image.title="Toolsusy" \
+      org.opencontainers.image.description="Open-source file conversion toolbox for humans and AI agents"
+
 # The app logs every engine's resolved path and version at startup and refuses
 # to start when a required one is missing, so a broken image fails the deploy
 # rather than the first conversion that needs it.

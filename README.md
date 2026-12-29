@@ -23,7 +23,7 @@ Free, open source, and private for **Windows, macOS, Linux, and self-hosted Dock
 **[Website](https://alexgalhardo.github.io/toolsusy)**<br/>
 **[Download Latest Release](https://github.com/AlexGalhardo/toolsusy/releases/latest)**<br/>
 **[Changelog](CHANGELOG.md)**<br/>
-**[Documentation](https://alexgalhardo.github.io/toolsusy/docs/getting-started/introduction/)**
+**[Documentation](https://alexgalhardo.github.io/toolsusy/docs/introduction/)**
 
 <br/>
 
@@ -149,7 +149,7 @@ Switch Light or Dark mode, pick English, Portuguese or Spanish, bound CPU cores 
 
 Run the desktop app directly or deploy the self-hosted web app with Docker Compose (`compose.yaml`):
 
-- [Introduction](https://alexgalhardo.github.io/toolsusy/docs/getting-started/introduction/) & [Quick start](https://alexgalhardo.github.io/toolsusy/docs/getting-started/quick-start/)
+- [Introduction](https://alexgalhardo.github.io/toolsusy/docs/introduction/) & [Quick start](https://alexgalhardo.github.io/toolsusy/docs/quick-start/)
 - [Desktop guide](https://alexgalhardo.github.io/toolsusy/docs/guide/desktop/) & [Docker self-hosting](https://alexgalhardo.github.io/toolsusy/docs/self-hosting/docker/)
 - [Configuration reference](https://alexgalhardo.github.io/toolsusy/docs/reference/configuration/) & [Licences](https://alexgalhardo.github.io/toolsusy/docs/self-hosting/licences/)
 
