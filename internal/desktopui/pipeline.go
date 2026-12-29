@@ -304,7 +304,7 @@ func (p *pipeline) run(ctx context.Context, r request) ([]savedFile, error) {
 		Tool:    r.tool,
 		Options: options,
 		BytesIn: bytesIn,
-		Attach:  services.AttachInputs(p.conv.Files(), userID, inputs),
+		Attach:  services.AttachInputs(p.conv.Files(), userID, inputs, tool.Timeout()+30*time.Minute),
 	})
 	if err != nil {
 		return nil, userError(err)

@@ -73,8 +73,9 @@ type Speech struct {
 	FFmpeg ffmpeg.Engine
 	Runner MediaRunner
 	Models SpeechModels
-	// Provider returns the engine that transcribes with the model in file.
-	Provider func(file string) (transcribe.Provider, error)
+	// Provider returns the engine that transcribes with the model in file,
+	// writing any temporary working files inside tempDir.
+	Provider func(file, tempDir string) (transcribe.Provider, error)
 	// Slots is how many transcriptions run at once in this process; zero means
 	// one for every four CPUs of the quota, and at least one.
 	Slots int
@@ -108,9 +109,9 @@ func transcribeTools(f *files.Store, e Engines, m *Media) []jobs.Tool {
 		FFmpeg: programs,
 		Runner: m.Runner,
 		Models: store,
-		Provider: func(file string) (transcribe.Provider, error) {
+		Provider: func(file, tempDir string) (transcribe.Provider, error) {
 			return transcribe.NewWhisper(transcribe.WhisperConfig{
-				Binary: binary, Model: file, Runner: speechRunner,
+				Binary: binary, Model: file, Runner: speechRunner, TempDir: tempDir,
 			})
 		},
 	})}
@@ -179,7 +180,7 @@ type TranscribeOptions struct {
 	// Model is the speech model.
 	Model string `json:"model" validate:"trim,max=32" doc:"One of the models of GET /api/v1/tools/transcribe/models. Empty uses the server's default. A larger model is more accurate and slower."`
 	// Formats are the files to write.
-	Formats []string `json:"formats" doc:"Any of txt, srt and vtt. Empty writes all three."`
+	Formats []string `json:"formats" validate:"max=3,dive,trim,max=8" doc:"Any of txt, srt and vtt. Empty writes all three."`
 }
 
 // Normalise fills in what was left out and refuses what this server cannot
@@ -272,7 +273,7 @@ func (t *Transcribe) Run(ctx context.Context, w jobs.Work) (jobs.Outcome, error)
 
 	ctx, cancel := context.WithCancel(ctx)
 
-	pulse := &heartbeat{report: w.Report, stop: cancel}
+	pulse := &heartbeat{report: w.Report, keepAlive: w.KeepAlive, stop: cancel}
 
 	var beating sync.WaitGroup
 
@@ -355,7 +356,7 @@ func (t *Transcribe) hear(
 		return transcribe.Result{}, classifyTranscription(err)
 	}
 
-	provider, err := t.speech.Provider(model)
+	provider, err := t.speech.Provider(model, w.Dir)
 	if err != nil {
 		return transcribe.Result{}, jobs.Fail(jobs.Internal, err, "configure the speech engine")
 	}
@@ -447,19 +448,22 @@ func classifyTranscription(err error) error {
 		return engineFailure(err, string(failed.Kind), failed.Error())
 	}
 
-	if _, ok := errors.AsType[*engine.ExitError](err); ok || errors.Is(err, transcribe.ErrNoOutput) {
+	if _, ok := errors.AsType[*engine.ExitError](err); ok ||
+		errors.Is(err, transcribe.ErrNoOutput) ||
+		errors.Is(err, transcribe.ErrInvalidSegment) {
 		return jobs.Refuse(jobs.EngineFailure, err, "The speech engine could not transcribe that file.", err.Error())
 	}
 
 	return jobs.Fail(jobs.Internal, err, "the transcription failed")
 }
 
-// heartbeat reports the progress of a run and repeats it, so that the owner's
-// cancellation is noticed while a long chunk is transcribed and the reaper
-// does not take a slow one for abandoned.
+// heartbeat reports progress and refreshes liveness while a long chunk runs,
+// so that the owner's cancellation is noticed without flooding the event trail
+// and the reaper does not take a slow chunk for abandoned.
 type heartbeat struct {
-	report func(jobs.Step) error
-	stop   context.CancelFunc
+	report    func(jobs.Step) error
+	keepAlive func() error
+	stop      context.CancelFunc
 
 	mu   sync.Mutex
 	step jobs.Step
@@ -474,10 +478,6 @@ func (h *heartbeat) send(step jobs.Step) error {
 
 	h.step = step
 
-	return h.deliver()
-}
-
-func (h *heartbeat) deliver() error {
 	if h.err == nil {
 		h.err = h.report(h.step)
 		if h.err != nil {
@@ -488,7 +488,39 @@ func (h *heartbeat) deliver() error {
 	return h.err
 }
 
-// beat repeats the last step until ctx ends.
+// ping checks liveness without recording a new progress event. A transient
+// store error on a heartbeat tick does not kill an in-flight transcription;
+// only an explicit cancellation does.
+func (h *heartbeat) ping() error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	if h.err != nil {
+		return h.err
+	}
+
+	var err error
+	if h.keepAlive != nil {
+		err = h.keepAlive()
+	} else {
+		err = h.report(h.step)
+	}
+
+	if err == nil {
+		return nil
+	}
+
+	if convErr, ok := errors.AsType[*jobs.ConversionError](err); ok && convErr.Type == jobs.CancelledByUser {
+		h.err = err
+		h.stop()
+
+		return h.err
+	}
+
+	return nil
+}
+
+// beat refreshes liveness until ctx ends.
 func (h *heartbeat) beat(ctx context.Context, every time.Duration) {
 	ticker := time.NewTicker(every)
 	defer ticker.Stop()
@@ -498,11 +530,7 @@ func (h *heartbeat) beat(ctx context.Context, every time.Duration) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			h.mu.Lock()
-			err := h.deliver()
-			h.mu.Unlock()
-
-			if err != nil {
+			if err := h.ping(); err != nil {
 				return
 			}
 		}

@@ -114,7 +114,7 @@ func speechApp(t *testing.T, speak voice) *vukemtest.App {
 			FFmpeg:    ffmpeg.Engine{FFmpeg: "ffmpeg", FFprobe: "ffprobe"},
 			Runner:    splitter{chunks: 2},
 			Models:    installed{"tiny", "base"},
-			Provider:  func(string) (transcribe.Provider, error) { return speak, nil },
+			Provider:  func(_, _ string) (transcribe.Provider, error) { return speak, nil },
 			Heartbeat: 20 * time.Millisecond,
 		})}
 	})

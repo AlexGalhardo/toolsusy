@@ -273,6 +273,21 @@ func (s *Store) Advance(ctx context.Context, id string, step Step) (bool, error)
 	})
 }
 
+// Touch updates the conversion's liveness timestamp without appending to the
+// event trail or broadcasting SSE. It reports whether the conversion is still
+// running: false means the owner cancelled it.
+func (s *Store) Touch(ctx context.Context, id string) (bool, error) {
+	n, err := orm.QueryOf[models.Conversion](s.db).
+		Where("id", id).
+		Where("status", string(Running)).
+		Update(ctx, orm.Set{"updated_at": s.now().UTC()})
+	if err != nil {
+		return false, fmt.Errorf("jobs: touch %s: %w", id, err)
+	}
+
+	return n > 0, nil
+}
+
 // Outcome is what a finished conversion produced.
 type Outcome struct {
 	BytesOut int64
