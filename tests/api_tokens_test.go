@@ -1,6 +1,9 @@
 package tests
 
 import (
+	"fmt"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -84,4 +87,57 @@ func TestTokenLifecycle(t *testing.T) {
 
 	api.Delete("/api/v1/tokens/current").AssertNoContent()
 	app.Client(t).WithToken(token).GetJSON("/api/v1/me").AssertUnauthorized()
+}
+
+// Passwords longer than 256 characters must be refused at validation before
+// Argon2id runs.
+func TestIssueTokenRejectsOverlongPassword(t *testing.T) {
+	t.Parallel()
+
+	app := vukemtest.New(t, bootstrap.New)
+	createAPIUser(t, app, "longpw@example.com", true)
+
+	app.Client(t).PostJSON("/api/v1/tokens", map[string]any{
+		"email":       "longpw@example.com",
+		"password":    strings.Repeat("a", 257),
+		"device_name": "cli",
+		"abilities":   []string{abilities.ImageConvert},
+	}).AssertUnprocessable().AssertJSONValidationErrors("password")
+
+	vukemtest.AssertDatabaseCount(t, app, "access_tokens", 0)
+}
+
+// Distributed password guessing across distinct IPs must hit the per-account
+// limiter on POST /api/v1/tokens (20 attempts per 10 minutes per normalized
+// email).
+func TestIssueTokenPerAccountThrottleAcrossIPs(t *testing.T) {
+	t.Parallel()
+
+	app := vukemtest.New(t, bootstrap.New)
+	createAPIUser(t, app, "target@example.com", true)
+
+	emails := []string{"target@example.com", " TARGET@example.com ", "Target@Example.com"}
+
+	// 20 attempts spread across 20 distinct IPs: each IP is well under the
+	// 5/min per-IP cap, so only the per-account limiter can stop attempt 21.
+	for i := range 20 {
+		ip := fmt.Sprintf("203.0.113.%d", i+1)
+		res := app.Client(t).WithIP(ip).PostJSON("/api/v1/tokens", map[string]any{
+			"email":       emails[i%len(emails)],
+			"password":    "wrong-password",
+			"device_name": "cli",
+			"abilities":   []string{abilities.ImageConvert},
+		})
+
+		if res.Status() == http.StatusTooManyRequests {
+			t.Fatalf("attempt %d from %s was throttled early (429)", i+1, ip)
+		}
+	}
+
+	app.Client(t).WithIP("198.51.100.99").PostJSON("/api/v1/tokens", map[string]any{
+		"email":       "target@example.com",
+		"password":    "wrong-password",
+		"device_name": "cli",
+		"abilities":   []string{abilities.ImageConvert},
+	}).AssertStatus(http.StatusTooManyRequests)
 }

@@ -14,7 +14,7 @@ type Login struct {
 // LoginSchema validates Login.
 var LoginSchema = z.Struct[Login](z.Shape{
 	"email":    z.String().Trim().Email(),
-	"password": z.String().Min(1),
+	"password": z.String().Min(1).Max(256),
 	"remember": z.Bool().Optional(),
 })
 
@@ -107,7 +107,7 @@ type ChangePassword struct {
 // this is: a session can be a borrowed laptop, and a password change takes
 // over the account.
 var ChangePasswordSchema = z.Struct[ChangePassword](z.Shape{
-	"current_password":      z.String().Min(1),
+	"current_password":      z.String().Min(1).Max(256),
 	"password":              z.String().Min(PasswordMinLength).Max(PasswordMaxLength),
 	"password_confirmation": z.String(),
 }).Refine(func(r ChangePassword) error {

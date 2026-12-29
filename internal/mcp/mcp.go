@@ -11,6 +11,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -63,6 +64,10 @@ type Tool struct {
 type Server struct {
 	runner  *toolkit.Runner
 	version string
+	// AuthToken is the bearer token required on local HTTP requests served by
+	// Handler and Listen. When empty, HTTP requests are rejected with 401
+	// Unauthorized (fail closed).
+	AuthToken string
 }
 
 // New returns a server. version is reported to clients in initialize.
@@ -510,16 +515,25 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /tools", func(w http.ResponseWriter, r *http.Request) {
-		if !local(w, r) {
+		if !local(w, r) || !s.authorized(w, r) {
+			return
+		}
+
+		raw, err := json.Marshal(struct {
+			Tools []Tool `json:"tools"`
+		}{Tools: Tools()})
+		if err != nil {
+			http.Error(w, "could not encode tools", http.StatusInternalServerError)
+
 			return
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"tools": Tools()})
+		_, _ = w.Write(append(raw, '\n'))
 	})
 
 	mux.HandleFunc("POST /mcp", func(w http.ResponseWriter, r *http.Request) {
-		if !local(w, r) {
+		if !local(w, r) || !s.authorized(w, r) {
 			return
 		}
 
@@ -543,11 +557,38 @@ func (s *Server) Handler() http.Handler {
 			return
 		}
 
+		raw, err := json.Marshal(resp)
+		if err != nil {
+			http.Error(w, "could not encode response", http.StatusInternalServerError)
+
+			return
+		}
+
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(resp)
+		_, _ = w.Write(append(raw, '\n'))
 	})
 
 	return mux
+}
+
+func (s *Server) authorized(w http.ResponseWriter, r *http.Request) bool {
+	if s.AuthToken == "" {
+		w.Header().Set("WWW-Authenticate", `Bearer realm="toolsusy-mcp"`)
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+
+		return false
+	}
+
+	scheme, token, ok := strings.Cut(r.Header.Get("Authorization"), " ")
+	if !ok || !strings.EqualFold(scheme, "Bearer") ||
+		subtle.ConstantTimeCompare([]byte(token), []byte(s.AuthToken)) != 1 {
+		w.Header().Set("WWW-Authenticate", `Bearer realm="toolsusy-mcp"`)
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+
+		return false
+	}
+
+	return true
 }
 
 func local(w http.ResponseWriter, r *http.Request) bool {

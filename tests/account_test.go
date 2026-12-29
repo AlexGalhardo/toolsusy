@@ -264,3 +264,59 @@ func TestANewKeyIsFlashedWhereThePageReadsIt(t *testing.T) {
 		t.Error("the plaintext key is a page prop, so the back button can show it again")
 	}
 }
+
+// An unverified account in hosted mode must not be able to mint an API key via
+// POST /account/keys, matching POST /api/v1/tokens and POST /account/link.
+// Local mode has no mailbox, so accounts there are allowed.
+func TestUnverifiedAccountCannotCreateAPIKeyInHostedMode(t *testing.T) {
+	t.Parallel()
+
+	createUnverified := func(t *testing.T, app *vukemtest.App, email string) models.User {
+		t.Helper()
+
+		acc, err := accounts.New(app.App)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		h, err := acc.Hasher.Make(accountPassword)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		u := models.User{Name: "Unverified Owner", Email: email, Password: h}
+		if err := orm.Create(t.Context(), acc.DB, &u); err != nil {
+			t.Fatal(err)
+		}
+
+		return u
+	}
+
+	t.Run("hosted refuses unverified", func(t *testing.T) {
+		t.Parallel()
+
+		app := vukemtest.New(t, bootstrap.New)
+		user := createUnverified(t, app, "unverified@example.com")
+
+		app.Client(t).ActingAs("web", user).PostForm("/account/keys", url.Values{
+			"device_name": {"squatter"},
+			"abilities":   {"pixels:svg"},
+		})
+
+		vukemtest.AssertDatabaseCount(t, app, "access_tokens", 0)
+	})
+
+	t.Run("local allows unverified", func(t *testing.T) {
+		t.Parallel()
+
+		app, _ := localAccountsApp(t)
+		user := createUnverified(t, app, "local-unverified@example.com")
+
+		app.Client(t).ActingAs("web", user).PostForm("/account/keys", url.Values{
+			"device_name": {"local-key"},
+			"abilities":   {"pixels:svg"},
+		})
+
+		vukemtest.AssertDatabaseCount(t, app, "access_tokens", 1)
+	})
+}

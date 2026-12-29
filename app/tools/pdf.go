@@ -2,6 +2,7 @@ package tools
 
 import (
 	"context"
+	"encoding/json"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -95,7 +96,7 @@ const (
 func pdfTools(f *files.Store, e Engines) []jobs.Tool {
 	deps := newPDFDeps(f, e)
 
-	return slices.Concat(
+	all := slices.Concat(
 		pdfStructureTools(deps),
 		pdfConversionTools(deps),
 		pdfOptimiseTools(deps),
@@ -105,7 +106,42 @@ func pdfTools(f *files.Store, e Engines) []jobs.Tool {
 		pdfFormTools(deps),
 		pdfSignTools(deps),
 	)
+
+	for i, tool := range all {
+		if tool.Name() == NamePDFProtect || tool.Name() == NamePDFUnlock {
+			all[i] = wrapSecretPDFTool(tool)
+		}
+	}
+
+	return all
 }
+
+// secretPDFTool marks a PDF tool whose options carry passwords as a
+// jobs.SecretBearer while preserving its OptionsValidator and Accepter
+// contracts.
+type secretPDFTool struct {
+	jobs.Tool
+	validator jobs.OptionsValidator
+	accepter  jobs.Accepter
+}
+
+func wrapSecretPDFTool(tool jobs.Tool) jobs.Tool {
+	v, _ := tool.(jobs.OptionsValidator)
+	a, _ := tool.(jobs.Accepter)
+
+	return &secretPDFTool{Tool: tool, validator: v, accepter: a}
+}
+
+// SecretOptions implements jobs.SecretBearer.
+func (*secretPDFTool) SecretOptions() bool { return true }
+
+// ValidateOptions implements jobs.OptionsValidator.
+func (t *secretPDFTool) ValidateOptions(raw json.RawMessage) (json.RawMessage, error) {
+	return t.validator.ValidateOptions(raw)
+}
+
+// Accepted implements jobs.Accepter.
+func (t *secretPDFTool) Accepted() []string { return t.accepter.Accepted() }
 
 // ---------------------------------------------------------------------------
 // S6.1 Structure

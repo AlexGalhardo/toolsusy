@@ -296,7 +296,10 @@ func TestErrorsAreToolResultsWithCodesAndNoKey(t *testing.T) {
 				t.Fatalf("code = %v, want %s: %v", code, tc.want, res)
 			}
 
-			text, _ := json.Marshal(res)
+			text, err := json.Marshal(res)
+			if err != nil {
+				t.Fatalf("marshal result: %v", err)
+			}
 			for _, k := range []string{secret, env.Key} {
 				if strings.Contains(string(text), k) {
 					t.Fatalf("the answer shows the key: %s", text)
@@ -309,19 +312,34 @@ func TestErrorsAreToolResultsWithCodesAndNoKey(t *testing.T) {
 func TestTheLocalAdapterAnswersOnlyLocalPrograms(t *testing.T) {
 	t.Parallel()
 
+	const token = "test-mcp-bearer-token-secret"
+
 	srv := mcp.New(toolkit.NewRunner(toolkit.Config{BaseURL: "http://127.0.0.1:1"}, nil), "x")
+	srv.AuthToken = token
 	h := srv.Handler()
 
-	do := func(host, origin, contentType string) int {
-		req := httptest.NewRequest(http.MethodPost, "http://"+host+"/mcp",
-			strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"ping"}`))
+	do := func(method, path, host, origin, authHeader, contentType string) int {
+		var body *strings.Reader
+		if method == http.MethodPost {
+			body = strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"ping"}`)
+		} else {
+			body = strings.NewReader("")
+		}
+
+		req := httptest.NewRequest(method, "http://"+host+path, body)
 		req.Host = host
 
 		if origin != "" {
 			req.Header.Set("Origin", origin)
 		}
 
-		req.Header.Set("Content-Type", contentType)
+		if authHeader != "" {
+			req.Header.Set("Authorization", authHeader)
+		}
+
+		if contentType != "" {
+			req.Header.Set("Content-Type", contentType)
+		}
 
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
@@ -329,19 +347,92 @@ func TestTheLocalAdapterAnswersOnlyLocalPrograms(t *testing.T) {
 		return rec.Code
 	}
 
-	if code := do("127.0.0.1:8787", "", "application/json"); code != http.StatusOK {
-		t.Errorf("a local program got %d", code)
+	if code := do(
+		http.MethodPost,
+		"/mcp",
+		"127.0.0.1:8787",
+		"",
+		"Bearer "+token,
+		"application/json",
+	); code != http.StatusOK {
+		t.Errorf("a local authenticated POST /mcp got %d, want 200", code)
 	}
 
-	if code := do("127.0.0.1:8787", "https://evil.example", "application/json"); code != http.StatusForbidden {
+	if code := do(http.MethodGet, "/tools", "127.0.0.1:8787", "", "Bearer "+token, ""); code != http.StatusOK {
+		t.Errorf("a local authenticated GET /tools got %d, want 200", code)
+	}
+
+	if code := do(
+		http.MethodPost,
+		"/mcp",
+		"127.0.0.1:8787",
+		"",
+		"",
+		"application/json",
+	); code != http.StatusUnauthorized {
+		t.Errorf("unauthenticated POST /mcp got %d, want 401", code)
+	}
+
+	if code := do(
+		http.MethodPost,
+		"/mcp",
+		"127.0.0.1:8787",
+		"",
+		"Bearer wrong-token",
+		"application/json",
+	); code != http.StatusUnauthorized {
+		t.Errorf("wrong token POST /mcp got %d, want 401", code)
+	}
+
+	if code := do(http.MethodGet, "/tools", "127.0.0.1:8787", "", "", ""); code != http.StatusUnauthorized {
+		t.Errorf("unauthenticated GET /tools got %d, want 401", code)
+	}
+
+	if code := do(
+		http.MethodPost,
+		"/mcp",
+		"127.0.0.1:8787",
+		"https://evil.example",
+		"Bearer "+token,
+		"application/json",
+	); code != http.StatusForbidden {
 		t.Errorf("a browser page got %d, want 403", code)
 	}
 
-	if code := do("evil.example:8787", "", "application/json"); code != http.StatusForbidden {
+	if code := do(
+		http.MethodPost,
+		"/mcp",
+		"evil.example:8787",
+		"",
+		"Bearer "+token,
+		"application/json",
+	); code != http.StatusForbidden {
 		t.Errorf("a rebound host got %d, want 403", code)
 	}
 
-	if code := do("127.0.0.1:8787", "", "text/plain"); code != http.StatusUnsupportedMediaType {
+	if code := do(
+		http.MethodPost,
+		"/mcp",
+		"127.0.0.1:8787",
+		"",
+		"Bearer "+token,
+		"text/plain",
+	); code != http.StatusUnsupportedMediaType {
 		t.Errorf("a non-JSON body got %d, want 415", code)
+	}
+
+	// Failing closed: a server with no AuthToken configured rejects every HTTP request.
+	unconfigured := mcp.New(toolkit.NewRunner(toolkit.Config{BaseURL: "http://127.0.0.1:1"}, nil), "x")
+	req := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:8787/mcp",
+		strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"ping"}`))
+	req.Host = "127.0.0.1:8787"
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer anything")
+
+	rec := httptest.NewRecorder()
+	unconfigured.Handler().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusUnauthorized {
+		t.Errorf("empty AuthToken got %d, want 401", rec.Code)
 	}
 }

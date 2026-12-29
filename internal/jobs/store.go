@@ -7,8 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
+	"sync"
 	"time"
 
+	"github.com/AlexGalhardo/vukem/crypt"
 	"github.com/AlexGalhardo/vukem/database"
 	"github.com/AlexGalhardo/vukem/orm"
 	"github.com/AlexGalhardo/vukem/ulid"
@@ -31,12 +34,16 @@ var ErrNotFound = orm.ErrNotFound
 // silently undo the earlier one. The condition is in the UPDATE instead, and
 // the row count says whether this caller was the one that moved it.
 type Store struct {
-	db  *database.DB
-	ids *ulid.Generator
-	now func() time.Time
-	ttl time.Duration
-	pub Publisher
-	log *slog.Logger
+	db          *database.DB
+	ids         *ulid.Generator
+	now         func() time.Time
+	ttl         time.Duration
+	pub         Publisher
+	crypt       *crypt.Encrypter
+	log         *slog.Logger
+	mu          sync.RWMutex
+	secretTools map[string]struct{}
+	finalizers  map[string]func(context.Context, string) error
 }
 
 // StoreOptions configures a Store. DB, IDs and ResultTTL are required.
@@ -48,6 +55,14 @@ type StoreOptions struct {
 	// Publisher broadcasts progress. Optional: without one, progress is
 	// still recorded, and only the live stream is missing.
 	Publisher Publisher
+	// Crypt encrypts secret-bearing conversion options at rest while a
+	// conversion is pending or running. Required whenever a secret-bearing
+	// tool is registered.
+	Crypt *crypt.Encrypter
+	// SecretTools names tools whose options hold secrets (such as PDF
+	// passwords) and must be encrypted while queued and blanked on terminal
+	// states. Pipeline also registers any SecretBearer tool automatically.
+	SecretTools []string
 	// Now is the clock. Optional (time.Now).
 	Now func() time.Time
 	Log *slog.Logger
@@ -72,7 +87,178 @@ func NewStore(o StoreOptions) (*Store, error) {
 		o.Log = slog.Default()
 	}
 
-	return &Store{db: o.DB, ids: o.IDs, now: o.Now, ttl: o.ResultTTL, pub: o.Publisher, log: o.Log}, nil
+	s := &Store{
+		db:          o.DB,
+		ids:         o.IDs,
+		now:         o.Now,
+		ttl:         o.ResultTTL,
+		pub:         o.Publisher,
+		crypt:       o.Crypt,
+		log:         o.Log,
+		secretTools: make(map[string]struct{}, len(o.SecretTools)),
+		finalizers:  make(map[string]func(context.Context, string) error),
+	}
+
+	s.AddSecretTools(o.SecretTools...)
+
+	return s, nil
+}
+
+// AddSecretTools marks tools whose options carry secrets: their options are
+// encrypted at rest while queued or running and scrubbed to "{}" as soon as
+// the conversion reaches a final state.
+func (s *Store) AddSecretTools(names ...string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	for _, name := range names {
+		if name != "" {
+			s.secretTools[name] = struct{}{}
+		}
+	}
+}
+
+// RegisterFinalizer registers a cleanup hook that runs whenever a conversion
+// for tool reaches a final state (finished, errored, or cancelled).
+func (s *Store) RegisterFinalizer(tool string, fn func(context.Context, string) error) {
+	if tool == "" || fn == nil {
+		return
+	}
+
+	s.mu.Lock()
+	s.finalizers[tool] = fn
+	s.mu.Unlock()
+}
+
+func (s *Store) isSecretTool(tool string) bool {
+	s.mu.RLock()
+	_, ok := s.secretTools[tool]
+	s.mu.RUnlock()
+
+	return ok
+}
+
+func (s *Store) secretToolList() []string {
+	s.mu.RLock()
+	out := make([]string, 0, len(s.secretTools))
+	for name := range s.secretTools {
+		out = append(out, name)
+	}
+	s.mu.RUnlock()
+
+	slices.Sort(out)
+
+	return out
+}
+
+// encryptedOptionsKey is the JSON field name used when secret-bearing
+// conversion options are sealed in conversions.options.
+const encryptedOptionsKey = "__enc"
+
+func optionsAD(conversionID, tool string) []byte {
+	return []byte("conversions.options:" + conversionID + ":" + tool)
+}
+
+func (s *Store) sealOptions(id, tool string, raw json.RawMessage) (json.RawMessage, error) {
+	if s.crypt == nil {
+		return nil, fmt.Errorf("jobs: encrypt options for %s: %w", tool, crypt.ErrNoKey)
+	}
+
+	token := s.crypt.Seal(raw, optionsAD(id, tool))
+
+	encoded, err := json.Marshal(map[string]string{encryptedOptionsKey: token})
+	if err != nil {
+		return nil, fmt.Errorf("jobs: encode sealed options for %s: %w", tool, err)
+	}
+
+	return encoded, nil
+}
+
+// OpenOptions returns the plaintext options for a conversion, decrypting
+// sealed options for secret-bearing tools. Plaintext JSON is accepted as a
+// fallback so conversions queued before encryption was enabled still complete
+// during a rolling upgrade.
+func (s *Store) OpenOptions(c models.Conversion) (json.RawMessage, error) {
+	if !s.isSecretTool(c.Tool) || len(c.Options.V) == 0 {
+		return c.Options.V, nil
+	}
+
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(c.Options.V, &fields); err != nil {
+		return nil, fmt.Errorf("jobs: decode options envelope for %s: %w", c.ID, err)
+	}
+
+	rawToken, hasEnc := fields[encryptedOptionsKey]
+	if !hasEnc || len(fields) != 1 {
+		return c.Options.V, nil
+	}
+
+	var token string
+	if err := json.Unmarshal(rawToken, &token); err != nil || token == "" {
+		return nil, fmt.Errorf("jobs: malformed sealed options for %s", c.ID)
+	}
+
+	if s.crypt == nil {
+		return nil, fmt.Errorf("jobs: decrypt options for %s: %w", c.ID, crypt.ErrNoKey)
+	}
+
+	plain, err := s.crypt.Open(token, optionsAD(c.ID, c.Tool))
+	if err != nil {
+		return nil, fmt.Errorf("jobs: decrypt options for %s: %w", c.ID, err)
+	}
+
+	return json.RawMessage(plain), nil
+}
+
+func (s *Store) scrubSecrets(ctx context.Context, id string) error {
+	tools := s.secretToolList()
+	if len(tools) == 0 {
+		return nil
+	}
+
+	args := make([]any, len(tools))
+	for i, name := range tools {
+		args[i] = name
+	}
+
+	_, err := orm.QueryOf[models.Conversion](s.db).
+		Where("id", id).
+		WhereIn("tool", args...).
+		Update(ctx, orm.Set{"options": orm.JSON[json.RawMessage]{V: json.RawMessage("{}")}})
+	if err != nil {
+		return fmt.Errorf("jobs: scrub secret options for %s: %w", id, err)
+	}
+
+	return nil
+}
+
+func (s *Store) runFinalizer(ctx context.Context, id string) {
+	s.mu.RLock()
+	hasFinalizers := len(s.finalizers) > 0
+	s.mu.RUnlock()
+
+	if !hasFinalizers {
+		return
+	}
+
+	c, err := orm.QueryOf[models.Conversion](s.db).Where("id", id).First(ctx)
+	if err != nil {
+		s.log.ErrorContext(ctx, "jobs: load conversion for finalizer", "conversion", id, "err", err)
+
+		return
+	}
+
+	s.mu.RLock()
+	fn := s.finalizers[c.Tool]
+	s.mu.RUnlock()
+
+	if fn == nil {
+		return
+	}
+
+	if err := fn(ctx, id); err != nil {
+		s.log.ErrorContext(ctx, "jobs: finalize conversion", "conversion", id, "tool", c.Tool, "err", err)
+	}
 }
 
 // Submission is a request to convert something.
@@ -111,9 +297,19 @@ func (s *Store) Create(ctx context.Context, ex database.Executor, in Submission)
 	}
 
 	at := s.now().UTC()
+	id := s.ids.At(at)
+
+	if s.isSecretTool(in.Tool) {
+		var err error
+
+		options, err = s.sealOptions(id, in.Tool, options)
+		if err != nil {
+			return models.Conversion{}, err
+		}
+	}
 
 	c := models.Conversion{
-		ID:        s.ids.At(at),
+		ID:        id,
 		UserID:    in.UserID,
 		Tool:      in.Tool,
 		Status:    string(Pending),
@@ -335,6 +531,12 @@ func (s *Store) Finish(ctx context.Context, id string, out Outcome) (bool, error
 		return false, nil
 	}
 
+	if err := s.scrubSecrets(ctx, id); err != nil {
+		return true, err
+	}
+
+	s.runFinalizer(ctx, id)
+
 	// The tool's own sentence where it had one, so a client watching the
 	// stream reads the same thing a client that reloads the page reads.
 	return true, s.record(ctx, id, Event{
@@ -381,6 +583,12 @@ func (s *Store) Failure(ctx context.Context, id string, cause error) (bool, erro
 		return false, nil
 	}
 
+	if err := s.scrubSecrets(ctx, id); err != nil {
+		return true, err
+	}
+
+	s.runFinalizer(ctx, id)
+
 	return true, s.record(ctx, id, Event{Status: Errored, ErrorType: kind, Message: message})
 }
 
@@ -425,6 +633,12 @@ func (s *Store) Cancel(ctx context.Context, userID, id string) (bool, error) {
 		// to render it anyway.
 		return false, nil
 	}
+
+	if err := s.scrubSecrets(ctx, id); err != nil {
+		return true, err
+	}
+
+	s.runFinalizer(ctx, id)
 
 	return true, s.record(ctx, id, Event{
 		Status:    Cancelled,

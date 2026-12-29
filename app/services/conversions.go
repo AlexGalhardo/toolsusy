@@ -250,6 +250,7 @@ func (c *Conversions) build(app *vukem.App) error {
 		IDs:       ulid.NewGenerator(),
 		ResultTTL: ttl,
 		Publisher: jobs.NewHubPublisher(c.hub),
+		Crypt:     app.Crypt,
 		Now:       app.Now,
 		Log:       app.Log,
 	})

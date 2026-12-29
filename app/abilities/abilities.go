@@ -26,6 +26,10 @@ const (
 	// creating and extracting are one family: a key minted to zip files up is
 	// a key minted to work with archives.
 	Archive = "archive:files"
+	// TokensManage allows listing and revoking API keys on the account. Held
+	// back from narrow tool keys so a compromised worker key cannot enumerate
+	// or revoke other keys.
+	TokensManage = "tokens:manage"
 )
 
 // all is the closed set, built from one slice per domain so that a domain can
@@ -46,6 +50,7 @@ var coreAbilities = []string{
 	VideoTranscribe,
 	SpriteSheet,
 	Archive,
+	TokensManage,
 }
 
 // All returns every ability a key may be granted, in a stable order.

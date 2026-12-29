@@ -9,6 +9,8 @@ package cli
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -25,6 +27,10 @@ import (
 	"github.com/AlexGalhardo/toolsusy/internal/mcp"
 	"github.com/AlexGalhardo/toolsusy/internal/toolkit"
 )
+
+// EnvServeAuth is the environment variable that configures the bearer token
+// required by `toolsusy serve`.
+const EnvServeAuth = "TOOLSUSY_MCP_HTTP_TOKEN"
 
 // Options are the process's surroundings, so tests can run a command without
 // touching the real environment.
@@ -149,8 +155,8 @@ Usage:
   toolsusy run <tool> ...      the same, by tool name
   toolsusy <area>              list the tools of an area
   toolsusy tools               list every tool as JSON
-  toolsusy mcp                 serve every tool over MCP on stdin and stdout
-  toolsusy serve [--addr A]    serve MCP over local HTTP
+  toolsusy mcp                                    serve every tool over MCP on stdin and stdout
+  toolsusy serve [--addr A] [--auth-token T]      serve MCP over local HTTP
   toolsusy version
 
 Areas: %s
@@ -207,13 +213,41 @@ func (c *command) serve(args []string) int {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	addr := fs.String("addr", "127.0.0.1:8787", "listen address")
+	authToken := fs.String(
+		"auth-token",
+		"",
+		"bearer token for HTTP requests (default: "+EnvServeAuth+" or generated)",
+	)
 
 	if err := fs.Parse(args); err != nil {
 		return c.fail(&toolkit.Error{Code: toolkit.CodeInvalidInput, Message: err.Error()}, 2)
 	}
 
-	err := mcp.New(c.runner(), c.opt.Version).Listen(c.ctx, *addr, func(a net.Addr) {
+	token := strings.TrimSpace(*authToken)
+	if token == "" {
+		token = strings.TrimSpace(c.opt.Getenv(EnvServeAuth))
+	}
+
+	generated := false
+
+	if token == "" {
+		var buf [32]byte
+		if _, err := rand.Read(buf[:]); err != nil {
+			return c.fail(toolkit.AsError(err), 1)
+		}
+
+		token = hex.EncodeToString(buf[:])
+		generated = true
+	}
+
+	srv := mcp.New(c.runner(), c.opt.Version)
+	srv.AuthToken = token
+
+	err := srv.Listen(c.ctx, *addr, func(a net.Addr) {
 		_, _ = fmt.Fprintln(c.stderr, "listening on", a.String())
+		if generated {
+			_, _ = fmt.Fprintf(c.stderr, "Authorization: Bearer %s\n", token)
+		}
 	})
 	if errors.Is(err, mcp.ErrNotLoopback) {
 		return c.fail(&toolkit.Error{Code: toolkit.CodeInvalidInput, Message: err.Error()}, 2)
