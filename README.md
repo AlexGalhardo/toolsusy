@@ -30,12 +30,12 @@ Free, open source, and private for **Windows, macOS, Linux, and self-hosted Dock
 
 </div>
 
-## Home — all 56 local file and developer tools
+## Home — all 57 local file, API and developer tools
 
 Stop uploading private documents, recordings and images to random converter websites. Drop any file on Home and Toolsusy shows the exact tools that read it — all running locally on your computer with Go and the [Vukem](https://alexgalhardo.github.io/vukem) framework.
 
 <p align="center">
-  <img src="site/public/screens/desktop-home.webp" alt="Toolsusy native desktop Home screen listing all 56 local tools, quick search, drag-and-drop card, and favourites" width="100%">
+  <img src="site/public/screens/desktop-home.webp" alt="Toolsusy native desktop Home screen listing all 57 local tools, quick search, drag-and-drop card, and favourites" width="100%">
 </p>
 
 ## Images — convert, compress, OCR, vectorize and sprite sheets
@@ -78,12 +78,20 @@ Paste a link, pick video or audio quality, and save straight to your local outpu
   <img src="site/public/screens/desktop-download.webp" alt="Toolsusy Download media screen for YouTube, Instagram, X and TikTok" width="100%">
 </p>
 
-## Developer, Brazil & LLM tools — 17 instant offline utilities
+## Developer, Brazil & LLM tools — 18 instant offline utilities
 
 Format, validate and convert JSON, YAML, CSV and XML, check JSON Schema, diff text and JSON, compute hashes and HMACs, decode JWTs, generate passwords and UUIDs/ULIDs, validate CPF/CNPJ, count tokens and estimate LLM costs — without sending a byte anywhere.
 
 <p align="center">
   <img src="site/public/screens/desktop-dev.webp" alt="Toolsusy Developer tools category listing all offline developer, Brazil and LLM utilities" width="100%">
+</p>
+
+## API Client — pure-Go REST, GraphQL, JSON-RPC, gRPC, WebSocket & SSE
+
+Test APIs locally without cloud accounts or Electron bloat: 3-pane workbench with collections, encrypted `{{var}}` environments, GraphQL `__schema` introspection, dynamic gRPC reflection / `.proto`, live WebSocket & SSE streams, cURL / Postman v2.1 / OpenAPI 3.x import, and CI collection runs via `toolsusy collection run`.
+
+<p align="center">
+  <img src="site/public/screens/desktop-apiclient.webp" alt="Toolsusy API Client workbench supporting REST, GraphQL, JSON-RPC, gRPC, WebSocket and SSE" width="100%">
 </p>
 
 ## Transcription — 1-click whisper.cpp install & local speech-to-text
@@ -94,12 +102,12 @@ Install the official `whisper.cpp` binary automatically in one click with SHA-25
   <img src="site/public/screens/desktop-transcribe.webp" alt="Toolsusy Transcription screen with 1-click whisper.cpp install, downloadable speech models and TXT, SRT and VTT options" width="100%">
 </p>
 
-## Queue & history — local SQLite run log
+## Queue & history — rich local SQLite run log
 
-Track every finished or failed conversion locally, filter runs by filename or tool, and open the output folder in one click.
+Track every finished or failed conversion and API call locally with exact timestamps, actor attribution (`Human`, `Agent`, `RPA`, `CLI`), duration, size delta, validated `http(s)` Copy/Open Link buttons, and one-click output folder access.
 
 <p align="center">
-  <img src="site/public/screens/desktop-history.webp" alt="Toolsusy Queue and history screen tracking completed and failed runs locally" width="100%">
+  <img src="site/public/screens/desktop-history.webp" alt="Toolsusy Queue and history screen with exact timestamps, actor badges, duration and size delta" width="100%">
 </p>
 
 ## Learn — plain-language format & privacy guides
@@ -138,12 +146,12 @@ Every open-source conversion engine, Go library, UI framework and OFL typeface u
   <img src="site/public/screens/desktop-licenses.webp" alt="Toolsusy Licenses screen listing open-source engines, libraries and fonts with credits" width="100%">
 </p>
 
-## Settings — theme, language, CPU cores, updates & two-factor auth
+## Settings — theme, language, CPU cores, updates, error reports & 2FA
 
-Switch Light or Dark mode, pick English, Portuguese or Spanish, bound CPU cores for parallel batches, check GitHub Releases for updates, and protect your account with TOTP two-factor authentication and recovery codes.
+Switch Light or Dark mode, pick English, Portuguese or Spanish, bound CPU cores for parallel batches, inspect or copy privacy-sanitized local error reports (and optionally file GitHub `auto-report` issues), check GitHub Releases for updates, and protect your account with TOTP two-factor authentication and recovery codes.
 
 <p align="center">
-  <img src="site/public/screens/desktop-settings.webp" alt="Toolsusy Settings screen showing theme, language, CPU core budget, updates, and two-factor authentication" width="100%">
+  <img src="site/public/screens/desktop-settings.webp" alt="Toolsusy Settings screen showing theme, language, CPU core budget, error reports, updates, and two-factor authentication" width="100%">
 </p>
 
 ## Self-hosting & licences
