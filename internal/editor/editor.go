@@ -293,24 +293,16 @@ func (e *Editor) cutLandsOnAKeyframe(ctx context.Context, in TrimRequest) bool {
 //
 // -ss before -i is the fast seek: ffmpeg jumps in the container instead of
 // decoding from the start, which is what makes a copy cheap and a re-encode
-// of a late segment bearable. -nostdin matters because ffmpeg reads stdin for
-// keyboard commands by default, and an engine that consumes the worker's
-// stdin is an engine that can hang it.
+// of a late segment bearable. Base supplies -nostdin, -protocol_whitelist file
+// and the decoder and filter thread bounds.
 func (e *Editor) trimArgs(in TrimRequest, out string, reEncode bool) []string {
-	args := []string{
-		"-hide_banner",
-		"-nostdin",
-		"-nostats",
-		"-loglevel", "error",
-		"-y",
-		"-progress", "pipe:1",
-	}
+	args := ffmpeg.Base()
 
 	if in.Start > 0 {
 		args = append(args, "-ss", seconds(in.Start))
 	}
 
-	args = append(args, "-i", in.Input)
+	args = append(args, "-i", in.Input, "-progress", "pipe:1")
 
 	if in.Duration > 0 {
 		args = append(args, "-t", seconds(in.Duration))
@@ -475,15 +467,7 @@ func (e *Editor) segmentPass(
 	limit time.Duration,
 	forceKeyframes bool,
 ) ([]Clip, error) {
-	args := []string{
-		"-hide_banner",
-		"-nostdin",
-		"-nostats",
-		"-loglevel", "error",
-		"-y",
-		"-progress", "pipe:1",
-		"-i", in.Input,
-	}
+	args := append(ffmpeg.Base(), "-i", in.Input, "-progress", "pipe:1")
 
 	if forceKeyframes {
 		// A keyframe is forced at every boundary, so the muxer has one to

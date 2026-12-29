@@ -596,6 +596,10 @@ func extractZip(ctx context.Context, destDir string, r io.ReaderAt, size int64) 
 			continue
 		}
 
+		if !f.Mode().IsRegular() {
+			return ExtractResult{}, specialEntryError(f.Name)
+		}
+
 		files = append(files, f)
 
 		declared += f.UncompressedSize64

@@ -626,3 +626,46 @@ func TestExtractRefusesABareGzipThatExpandsTooFar(t *testing.T) {
 // detail of when the ratio starts being judged, not part of the contract,
 // and the test only needs an order of magnitude.
 const ratioFloorForTest = 1 << 20
+
+// A symlink or special-file entry in a ZIP must be refused just like in a TAR,
+// 7z or RAR archive.
+func TestExtractRefusesAZipSymlinkEntry(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+
+	fh := &zip.FileHeader{Name: "escape-link"}
+	fh.SetMode(os.ModeSymlink | 0o777)
+
+	w, err := zw.CreateHeader(fh)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := w.Write([]byte("/etc/passwd")); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	src := filepath.Join(dir, "symlink.zip")
+	if err := os.WriteFile(src, buf.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = archive.Extract(t.Context(), t.TempDir(), src)
+
+	member, ok := errors.AsType[*archive.MemberError](err)
+	if !ok {
+		t.Fatalf("err = %v, want a *MemberError", err)
+	}
+
+	if !strings.Contains(member.Message(), "escape-link") || !strings.Contains(member.Message(), "link or a device") {
+		t.Errorf("unexpected message: %q", member.Message())
+	}
+}

@@ -188,11 +188,15 @@ func (e *Engines) ToMarkdown(ctx context.Context, req MarkdownRequest) (Markdown
 	}
 
 	name := raw.Name()
-
-	defer func() {
-		_ = raw.Close()
+	// Close before pdftotext runs. On Windows a file this process still holds
+	// open cannot be replaced or removed by the subprocess.
+	if err := raw.Close(); err != nil {
 		_ = os.Remove(name)
-	}()
+
+		return MarkdownResult{}, fmt.Errorf("pdf: close the text file: %w", err)
+	}
+
+	defer func() { _ = os.Remove(name) }()
 
 	err = e.ExtractText(ctx, TextRequest{
 		Dir:         req.Dir,

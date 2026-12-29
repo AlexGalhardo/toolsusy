@@ -528,3 +528,91 @@ func TestTheReEncodingCutIsBoundedInThreads(t *testing.T) {
 		t.Fatalf("-threads %s, want at most %d", args[last+i+1], ffmpeg.MaxThreads)
 	}
 }
+
+func assertProtocolWhitelistFile(t *testing.T, args []string) {
+	t.Helper()
+
+	i := slices.Index(args, "-protocol_whitelist")
+	if i < 0 || i+1 >= len(args) || args[i+1] != "file" {
+		t.Errorf("missing -protocol_whitelist file in %v", args)
+	}
+}
+
+func assertDecoderThreadBounds(t *testing.T, args []string) {
+	t.Helper()
+
+	inputIdx := slices.Index(args, "-i")
+	if inputIdx < 0 {
+		t.Fatalf("missing -i in %v", args)
+	}
+
+	beforeInput := args[:inputIdx]
+	for _, flag := range []string{"-filter_threads", "-filter_complex_threads", "-threads"} {
+		i := slices.Index(beforeInput, flag)
+		if i < 0 || i+1 >= len(beforeInput) {
+			t.Errorf("missing %s before -i in %v", flag, args)
+
+			continue
+		}
+
+		if n, err := strconv.Atoi(beforeInput[i+1]); err != nil || n < 1 || n > ffmpeg.MaxThreads {
+			t.Errorf("%s %s, want 1..%d", flag, beforeInput[i+1], ffmpeg.MaxThreads)
+		}
+	}
+}
+
+func TestEveryEditorInvocationEnforcesProtocolWhitelistAndThreadBounds(t *testing.T) {
+	t.Parallel()
+
+	t.Run("trim invokes probe, keyframe probe and ffmpeg with whitelist", func(t *testing.T) {
+		t.Parallel()
+
+		runner := &fakeRunner{handle: probeAnd(probeJSON(1280, 720, 60), keyframeJSON(10), "out.mp4", 2048)}
+		e := newEditor(t, runner, 0)
+		dir := t.TempDir()
+
+		if _, err := e.Trim(t.Context(), editor.TrimRequest{
+			Dir: dir, Input: writeInput(t, dir), Output: "out.mp4",
+			Start: 10 * time.Second, Duration: 5 * time.Second,
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		if len(runner.calls) != 3 {
+			t.Fatalf("got %d calls (probe, keyframe, trim), want 3", len(runner.calls))
+		}
+
+		for _, call := range runner.calls {
+			assertProtocolWhitelistFile(t, call.Args)
+			if call.Path == ffmpegPath {
+				assertDecoderThreadBounds(t, call.Args)
+			}
+		}
+	})
+
+	t.Run("segment invokes probe and ffmpeg passes with whitelist", func(t *testing.T) {
+		t.Parallel()
+
+		fake := &segmenter{copied: []float64{75, 75}, encoded: []float64{60, 60, 30}}
+		runner := &fakeRunner{handle: fake.handle}
+		e := newEditor(t, runner, 0)
+		dir := t.TempDir()
+
+		if _, err := e.Segment(t.Context(), editor.SegmentRequest{
+			Dir: dir, Input: writeInput(t, dir),
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		if len(runner.ffmpegCalls()) != 2 {
+			t.Fatalf("got %d ffmpeg calls, want 2", len(runner.ffmpegCalls()))
+		}
+
+		for _, call := range runner.calls {
+			assertProtocolWhitelistFile(t, call.Args)
+			if call.Path == ffmpegPath {
+				assertDecoderThreadBounds(t, call.Args)
+			}
+		}
+	})
+}

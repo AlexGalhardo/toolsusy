@@ -115,11 +115,15 @@ func (e *Engines) comparePages(ctx context.Context, dir, path, side string) ([][
 	}
 
 	name := text.Name()
-
-	defer func() {
-		_ = text.Close()
+	// Close before pdftotext runs. On Windows a file this process still holds
+	// open cannot be replaced or removed by the subprocess.
+	if err := text.Close(); err != nil {
 		_ = os.Remove(name)
-	}()
+
+		return nil, fmt.Errorf("pdf: close a text file: %w", err)
+	}
+
+	defer func() { _ = os.Remove(name) }()
 
 	err = e.ExtractText(ctx, TextRequest{
 		Dir:         dir,

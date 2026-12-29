@@ -1,20 +1,23 @@
 package tools
 
 import (
+	"context"
 	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/AlexGalhardo/toolsusy/app/abilities"
 	"github.com/AlexGalhardo/toolsusy/app/catalog"
 	"github.com/AlexGalhardo/toolsusy/internal/detect"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
 	"github.com/AlexGalhardo/toolsusy/internal/jobs"
 )
 
 // pdfRegistered returns the PDF tools. They need no file store to be
 // inspected: nothing is read until a conversion runs.
-func pdfRegistered() []jobs.Tool { return pdfTools(nil) }
+func pdfRegistered() []jobs.Tool { return pdfTools(nil, Engines{}) }
 
 func TestEveryPDFToolIsCoherentlyDeclared(t *testing.T) {
 	t.Parallel()
@@ -357,5 +360,80 @@ func TestValidatedOptionsAreWhatTheWorkerWillRead(t *testing.T) {
 			t.Errorf("%s: normalising is not idempotent\nfirst  %s\nsecond %s",
 				tool.Name(), stored, again)
 		}
+	}
+}
+
+func TestPDFToolsWithoutConfiguredEnginesFailCleanly(t *testing.T) {
+	t.Parallel()
+
+	var merge jobs.Tool
+	for _, tool := range pdfTools(nil, Engines{}) {
+		if tool.Name() == NamePDFMerge {
+			merge = tool
+			break
+		}
+	}
+
+	if merge == nil {
+		t.Fatal("pdf-merge was not registered")
+	}
+
+	_, err := merge.Run(t.Context(), jobs.Work{Dir: t.TempDir()})
+	if err == nil {
+		t.Fatal("Run succeeded without configured engines")
+	}
+
+	if got := jobs.Classify(err); got != jobs.Internal {
+		t.Errorf("classified as %q, want %q", got, jobs.Internal)
+	}
+}
+
+// PDF tools must use the injected Registry and Runner directly rather than
+// resolving binaries lazily via os.Getenv or caching a failed sync.Once from
+// a cancelled context.
+func TestPDFToolsUseInjectedEnginesAndIgnoreEnvOrCancelledFirstRun(t *testing.T) {
+	t.Setenv("APP_ENV", "production")
+
+	registry, err := engine.Resolve(t.Context(), mapLookup{}, nil)
+	if err != nil {
+		t.Fatalf("resolve empty registry: %v", err)
+	}
+
+	runner, err := engine.NewRunner(engine.RunnerOptions{
+		Limits: engine.Limits{Timeout: time.Minute},
+	})
+	if err != nil {
+		t.Fatalf("new runner: %v", err)
+	}
+
+	var merge jobs.Tool
+	for _, tool := range pdfTools(nil, Engines{Registry: registry, Runner: runner}) {
+		if tool.Name() == NamePDFMerge {
+			merge = tool
+			break
+		}
+	}
+
+	if merge == nil {
+		t.Fatal("pdf-merge was not registered")
+	}
+
+	// First call with an already-cancelled context must not poison later runs.
+	cancelledCtx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	for range 2 {
+		_, runErr := merge.Run(cancelledCtx, jobs.Work{Dir: t.TempDir()})
+		if got := jobs.Classify(runErr); got != jobs.EngineFailure {
+			t.Fatalf("cancelled run classified as %q, want %q (%v)", got, jobs.EngineFailure, runErr)
+		}
+	}
+
+	// Subsequent call with a live context still sees the injected registry
+	// (where qpdf is absent -> EngineFailure, not Internal from a cached error
+	// or from APP_ENV=production sandbox resolution).
+	_, runErr := merge.Run(t.Context(), jobs.Work{Dir: t.TempDir()})
+	if got := jobs.Classify(runErr); got != jobs.EngineFailure {
+		t.Fatalf("live run classified as %q, want %q (%v)", got, jobs.EngineFailure, runErr)
 	}
 }

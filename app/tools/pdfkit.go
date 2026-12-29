@@ -6,129 +6,56 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/AlexGalhardo/vukem/z"
 
 	"github.com/AlexGalhardo/toolsusy/app/models"
 	"github.com/AlexGalhardo/toolsusy/internal/detect"
-	"github.com/AlexGalhardo/toolsusy/internal/engine"
 	"github.com/AlexGalhardo/toolsusy/internal/files"
 	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
 	"github.com/AlexGalhardo/toolsusy/internal/jobs"
 	"github.com/AlexGalhardo/toolsusy/internal/pdf"
 )
 
-// pdfDeps is what every PDF tool shares: the file store and the engines.
-//
-// The engines are resolved on first use rather than at construction, and that
-// is a workaround rather than a design. tools.All is handed a *files.Store and
-// nothing else, so there is no way for the resolved engine registry — which
-// the application builds at boot, logs the versions of, and fails the deploy
-// over — to reach a tool. Resolving them here means the versions are not in
-// the boot log and a missing engine is found at the first conversion instead
-// of at startup.
-//
-// The fix is one line in app/tools/tools.go and one in app/services: pass the
-// registry and the runner into All. That file belongs to the whole
-// application rather than to this domain, so it is asked for rather than
-// taken.
-//
-// workaround(toolsusy): tools.All cannot reach the resolved engine registry.
+// pdfDeps is what every PDF tool shares: the file store and the boot-resolved
+// PDF engine set built from tools.Engines.
 type pdfDeps struct {
-	files *files.Store
-
-	once    sync.Once
+	files   *files.Store
 	engines *pdf.Engines
 	err     error
 }
 
-// newPDFDeps returns the shared dependencies for the PDF tools. Nothing is
-// resolved until a conversion runs.
-func newPDFDeps(f *files.Store) *pdfDeps { return &pdfDeps{files: f} }
+// newPDFDeps returns the shared dependencies for the PDF tools, wired to the
+// application's resolved engine registry and runner.
+func newPDFDeps(f *files.Store, e Engines) *pdfDeps {
+	if e.Registry == nil || e.Runner == nil {
+		return &pdfDeps{files: f}
+	}
 
-// pdfBinaries are the engines the PDF tools use, with the same settings and
-// version arguments app/services/engines.go declares. They are repeated here
-// only because of the workaround above; when the registry is passed in, this
-// goes.
-var pdfBinaries = []engine.Binary{
-	{Name: pdf.EngineQPDF, EnvVar: "QPDF_PATH", VersionArgs: []string{"--version"}},
-	{Name: pdf.EngineGhostscript, EnvVar: "GHOSTSCRIPT_PATH", VersionArgs: []string{"--version"}},
-	{Name: pdf.EnginePDFToPPM, EnvVar: "PDFTOPPM_PATH", VersionArgs: []string{"-v"}},
-	{Name: pdf.EnginePDFToText, EnvVar: "PDFTOTEXT_PATH", VersionArgs: []string{"-v"}},
-	{Name: pdf.EngineVips, EnvVar: "VIPS_PATH", VersionArgs: []string{"--version"}},
-	{Name: pdf.EngineLibreOffice, EnvVar: "SOFFICE_PATH", VersionArgs: []string{"--version"}},
-	{Name: pdf.EngineOCRmyPDF, EnvVar: "OCRMYPDF_PATH", VersionArgs: []string{"--version"}},
-	{Name: pdf.EngineVipsHeader, EnvVar: "VIPSHEADER_PATH", VersionArgs: []string{"--vips-version"}},
-	{Name: pdf.EngineTesseract, EnvVar: "TESSERACT_PATH", VersionArgs: []string{"--version"}},
+	engines, err := pdf.NewEngines(e.Registry, e.Runner)
+
+	return &pdfDeps{files: f, engines: engines, err: err}
 }
 
-// The engine limits the PDF tools run under.
-//
-// They mirror app/services/engines.go for the same reason pdfBinaries does.
-// The address space is what stops a malformed document from being a container
-// outage: Ghostscript asks for its memory before it does the work, so a
-// document claiming an impossible page size fails its allocation and exits.
-const (
-	pdfAddressSpace = 3 << 30
-	pdfFileSize     = 2 << 30
-	pdfProcesses    = 64
-	pdfOpenFiles    = 512
-	pdfEngineClock  = 20 * time.Minute
-	pdfEngineCPU    = 15 * time.Minute
-)
+// resolved returns the configured PDF engine set, or an error when the tools
+// were constructed without a registry or runner.
+func (d *pdfDeps) resolved() (*pdf.Engines, error) {
+	if d.err != nil {
+		return nil, d.err
+	}
 
-// resolve builds the engine set once.
-func (d *pdfDeps) resolve(ctx context.Context) (*pdf.Engines, error) {
-	d.once.Do(func() {
-		registry, err := engine.Resolve(ctx, osLookup{}, pdfBinaries)
-		if err != nil {
-			d.err = fmt.Errorf("tools: resolve the PDF engines: %w", err)
+	if d.engines == nil {
+		return nil, errors.New("tools: PDF engines are not configured")
+	}
 
-			return
-		}
-
-		runner, err := engine.NewRunner(engine.RunnerOptions{
-			Limits: engine.Limits{
-				Timeout:      pdfEngineClock,
-				AddressSpace: pdfAddressSpace,
-				CPU:          pdfEngineCPU,
-				FileSize:     pdfFileSize,
-				Processes:    pdfProcesses,
-				OpenFiles:    pdfOpenFiles,
-			},
-			// Production is read from the environment rather than from the
-			// application's config, which this layer cannot see. It defaults
-			// to on: a runner that silently skipped its limits because a
-			// variable was unset would be the wrong failure.
-			Production:           os.Getenv("APP_ENV") != "local" && os.Getenv("APP_ENV") != "testing",
-			InsecureAllowNetwork: os.Getenv("ENGINE_INSECURE_ALLOW_NETWORK") == "true",
-			Log:                  slog.Default(),
-		})
-		if err != nil {
-			d.err = fmt.Errorf("tools: the PDF engine runner: %w", err)
-
-			return
-		}
-
-		d.engines, d.err = pdf.NewEngines(registry, runner)
-	})
-
-	return d.engines, d.err
+	return d.engines, nil
 }
-
-// osLookup reads an engine path from the process environment.
-type osLookup struct{}
-
-// Get implements engine.Lookup.
-func (osLookup) Get(key string) string { return os.Getenv(key) }
 
 // pdfOptions is what a PDF tool's options must be able to do: normalise
 // themselves, filling in defaults and refusing a value the tool cannot act
@@ -276,7 +203,7 @@ func (t *pdfTool[O]) Run(ctx context.Context, w jobs.Work) (jobs.Outcome, error)
 		return jobs.Outcome{}, jobs.Fail(jobs.UnsupportedInput, err, "the stored options are not valid for this tool")
 	}
 
-	engines, err := t.deps.resolve(ctx)
+	engines, err := t.deps.resolved()
 	if err != nil {
 		return jobs.Outcome{}, jobs.Fail(jobs.Internal, err, "resolve the PDF engines")
 	}
