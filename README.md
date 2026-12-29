@@ -4,6 +4,7 @@
   <a href="https://alexgalhardo.github.io/toolsusy" target="_blank" rel="noopener noreferrer">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark-theme.png">
+      <source media="(prefers-color-scheme: light)" srcset="assets/brand/logo-light-theme.png">
       <img src="assets/brand/logo-light-theme.png" alt="Toolsusy" width="320">
     </picture>
   </a>
