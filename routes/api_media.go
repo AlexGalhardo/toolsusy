@@ -149,6 +149,16 @@ func Media(c *services.Conversions) func(r *router.Router, app *vukem.App) error
 					Security: []string{SchemeBearer},
 				}, h.ImageCompress).Use(submit)
 
+				api.Register(p, "POST /tools/image-vectorize", api.Op{
+					Name:    "tools.image-vectorize",
+					Summary: "Vectorize a colour raster image into SVG with vtracer",
+					Description: "Traces photos, logos and illustrations into colour SVG vector " +
+						"paths using vtracer. Every option is optional; choose a preset (poster, " +
+						"photo or bw) or fine-tune curve mode, colour precision and speckle filtering.",
+					Tags:     []string{tagMedia},
+					Security: []string{SchemeBearer},
+				}, h.ImageVectorize).Use(submit)
+
 				api.Register(p, "POST /tools/video-convert", api.Op{
 					Name:    "tools.video-convert",
 					Summary: "Convert a video between containers and codecs",

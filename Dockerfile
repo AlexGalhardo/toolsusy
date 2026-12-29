@@ -60,6 +60,19 @@ RUN apt-get update \
 	&& echo "${YTDLP_SHA256}  /tmp/yt-dlp" | sha256sum -c - \
 	&& chmod 0755 /tmp/yt-dlp
 
+# vtracer (colour raster image to SVG) is fetched as a prebuilt static musl
+# binary in its own stage, pinned by version and SHA-256.
+FROM debian:trixie-slim@sha256:a29215f6a35e51e22adffa17f89e9d2ef06214e64a2bad10d765c46aea49f11f AS vtracer
+ARG VTRACER_VERSION=1.1.0
+ARG VTRACER_SHA256=e1551c28b94a617b865b9cacb2c155e8ef6015c5298b1754cf8762feff13d6d5
+RUN apt-get update \
+	&& apt-get install -y --no-install-recommends ca-certificates curl \
+	&& curl -fsSLo /tmp/vtracer.tar.gz \
+		"https://github.com/visioncortex/vtracer/releases/download/${VTRACER_VERSION}/vtracer-x86_64-unknown-linux-musl.tar.gz" \
+	&& echo "${VTRACER_SHA256}  /tmp/vtracer.tar.gz" | sha256sum -c - \
+	&& tar -xzf /tmp/vtracer.tar.gz -C /tmp \
+	&& chmod 0755 /tmp/vtracer
+
 # whisper.cpp is not packaged by Debian at the version wanted, so it is built
 # from the release's source tarball, pinned by checksum, on the same base as
 # the runtime so the libraries match.
@@ -159,6 +172,7 @@ RUN apt-get update \
 	&& chown app:app /app/storage /app/work
 
 COPY --from=ytdlp /tmp/yt-dlp /usr/local/bin/yt-dlp
+COPY --from=vtracer /tmp/vtracer /usr/local/bin/vtracer
 
 # Speech to text. The models are not in the image: install one into the storage
 # volume with `app transcribe:model base`.

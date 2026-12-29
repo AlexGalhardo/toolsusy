@@ -10,6 +10,7 @@ import (
 	"github.com/AlexGalhardo/transylo/internal/pdf"
 	"github.com/AlexGalhardo/transylo/internal/transcribe"
 	"github.com/AlexGalhardo/transylo/internal/video"
+	"github.com/AlexGalhardo/transylo/internal/vtracer"
 )
 
 // toolSpec is what the generic screen needs to know about one pipeline tool
@@ -48,6 +49,7 @@ const (
 	engineFFprobe    = "ffprobe"
 	engineYTDLP      = "yt-dlp"
 	engineWhisper    = "whisper-cli"
+	engineVTracer    = "vtracer"
 
 	maxArchiveFiles = 64
 )
@@ -60,6 +62,7 @@ var engineTitles = map[string]string{
 	engineFFprobe:         "FFmpeg",
 	engineYTDLP:           "yt-dlp",
 	engineWhisper:         "whisper.cpp (whisper-cli)",
+	engineVTracer:         "vtracer",
 	pdf.EngineQPDF:        "qpdf",
 	pdf.EngineGhostscript: "Ghostscript (gs)",
 	pdf.EnginePDFToPPM:    "Poppler (pdftoppm)",
@@ -95,6 +98,14 @@ var toolSpecs = map[string]toolSpec{
 	tools.NameImageCompress: {
 		engines: vipsEngines, min: 1, max: 1, options: tools.ImageCompressOptions{},
 		choices: map[string][]string{"mode": withDefaultChoice(tools.ImageCompressModes())},
+	},
+	tools.NameImageVectorize: {
+		engines: []string{engineVTracer}, min: 1, max: 1, options: tools.ImageToSVGOptions{},
+		choices: map[string][]string{
+			"preset":       withDefaultChoice(vtracer.Presets()),
+			"mode":         withDefaultChoice(vtracer.Modes()),
+			"hierarchical": withDefaultChoice(vtracer.Hierarchicals()),
+		},
 	},
 	tools.NameSpriteSplit: {
 		min: 1, max: 1, options: tools.SpriteSplitOptions{},

@@ -44,6 +44,7 @@ func All(f *files.Store, e Engines, m *Media) []jobs.Tool {
 		spriteTools(f),
 		archiveTools(f),
 		transcribeTools(f, e, m),
+		vtracerTools(f, e),
 	)
 }
 

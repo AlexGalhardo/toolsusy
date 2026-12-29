@@ -342,6 +342,67 @@
 		}
 	},
 	{
+		"name": "image-vectorize",
+		"title": "Vectorize an image",
+		"summary": "Traces a colour photo, illustration or logo into clean SVG vector paths with vtracer.",
+		"description": "Traces photos, logos and illustrations into colour SVG vector paths using vtracer. Every option is optional; choose a preset (poster, photo or bw) or fine-tune curve mode, colour precision and speckle filtering.",
+		"group": "Images",
+		"kind": "pipeline",
+		"area": "image",
+		"command": "vectorize",
+		"operation": "tools.image-vectorize",
+		"files": {
+			"field": "file_id",
+			"min": 1,
+			"max": 1
+		},
+		"options": {
+			"description": "Vectorization options. Every field is optional.",
+			"properties": {
+				"color_precision": {
+					"description": "Significant bits per RGB channel (1 to 8). Zero uses the default.",
+					"maximum": 8,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"filter_speckle": {
+					"description": "Discard patches smaller than this size in pixels (0 to 128).",
+					"maximum": 128,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"gradient_step": {
+					"description": "Colour difference between gradient layers (0 to 255).",
+					"maximum": 255,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"hierarchical": {
+					"description": "Layer hierarchy: stacked (default) or cutout.",
+					"maxLength": 16,
+					"type": "string"
+				},
+				"max_colors": {
+					"description": "Auto-quantize to at most N colours (0 for automatic, up to 256).",
+					"maximum": 256,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"mode": {
+					"description": "Curve-fitting mode: spline, polygon, pixel or lineart.",
+					"maxLength": 16,
+					"type": "string"
+				},
+				"preset": {
+					"description": "Starting preset: poster, photo or bw. Empty uses vtracer's defaults.",
+					"maxLength": 16,
+					"type": "string"
+				}
+			},
+			"type": "object"
+		}
+	},
+	{
 		"name": "images-to-pdf",
 		"title": "Images to PDF",
 		"summary": "Binds JPEG, PNG, WebP, TIFF and AVIF into one PDF, one image per page. A JPEG is embedded without being re-encoded.",

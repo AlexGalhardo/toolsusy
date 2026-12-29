@@ -37,4 +37,15 @@ var imageCatalog = []Tool{
 		Status:   Live,
 		Keywords: []string{"optimise", "optimize", "smaller", "lossless", "tinypng", "shrink"},
 	},
+	{
+		Name:     "image-vectorize",
+		Title:    "Vectorize an image",
+		Summary:  "Traces a colour photo, illustration or logo into clean SVG vector paths with vtracer.",
+		In:       []string{"PNG", "JPEG", "WebP", "GIF", "BMP", "TIFF"},
+		Out:      []string{"SVG"},
+		Group:    GroupImages,
+		Icon:     "svg",
+		Status:   Live,
+		Keywords: []string{"vectorize", "vectorise", "trace", "vtracer", "svg", "photo to svg", "logo to svg"},
+	},
 }
