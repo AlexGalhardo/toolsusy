@@ -14,7 +14,30 @@ type scenario struct {
 var scenarios = []scenario{
 	{"first-run", func(r *robot) error {
 		return steps(
-			r.fillStep("Name", "Robot"),
+			// Centered auth card: left marketing panel must not be present.
+			r.absentStep("Your files stay on this computer."),
+			// Toggle theme from the auth form footer and back to Dark.
+			r.pressStep("Toggle theme"),
+			r.captureStep("01-create-account-light"),
+			r.pressStep("Toggle theme"),
+			// Exercise DoClip validation rules: reject short name (<4 chars) first.
+			r.fillStep("Name", "ab!"),
+			r.fillStep("Email", robotEmail),
+			r.fillStep("Password", robotPassword),
+			r.fillStep("Confirm password", robotPassword),
+			r.pressStep("Create account"),
+			r.seeStep("The name field must be at least 4 characters."),
+			// Reject special characters in name.
+			r.fillStep("Name", "alex!"),
+			r.pressStep("Create account"),
+			r.seeStep("Name must use only lowercase letters and digits (no spaces or special characters)."),
+			// Reject short email (<12 chars).
+			r.fillStep("Name", robotName),
+			r.fillStep("Email", "a@b.co"),
+			r.pressStep("Create account"),
+			r.seeStep("The email field must be at least 12 characters."),
+			// Valid DoClip-compliant signup succeeds.
+			r.fillStep("Name", robotName),
 			r.fillStep("Email", robotEmail),
 			r.fillStep("Password", robotPassword),
 			r.fillStep("Confirm password", robotPassword),
@@ -25,9 +48,16 @@ var scenarios = []scenario{
 		)
 	}},
 	{"theme", func(r *robot) error {
-		return steps(r.pressStep("Light theme"), r.captureStep("03-home-light"), r.pressStep("Dark theme"))
+		return steps(
+			r.pressStep("Light theme"),
+			r.captureStep("03-home-light"),
+			r.pressStep("Dark theme"),
+			// Exercise fullscreen toggle button and exit back to normal window.
+			r.pressStep("Toggle fullscreen"),
+			r.pressStep("Toggle fullscreen"),
+		)
 	}},
-	{"settings", func(r *robot) error {
+	{"navigation", func(r *robot) error {
 		return steps(
 			r.pressStep("Archives"),
 			r.captureStep("cat-archives"),
@@ -35,9 +65,6 @@ var scenarios = []scenario{
 			r.captureStep("screen-download"),
 			r.pressStep("Transcription"),
 			r.captureStep("screen-transcribe"),
-			r.pressStep("API Client"),
-			r.seeStep("Copy as cURL"),
-			r.captureStep("screen-apiclient"),
 			r.pressStep("Learn"),
 			r.captureStep("screen-learn"),
 			r.pressStep("Agents"),
@@ -46,14 +73,53 @@ var scenarios = []scenario{
 			r.captureStep("screen-changelog"),
 			r.pressStep("Licenses"),
 			r.captureStep("screen-licenses"),
+		)
+	}},
+	{"api-client", func(r *robot) error {
+		return steps(
+			r.pressStep("API Client"),
+			r.seeStep("Copy as cURL"),
+			r.captureStep("screen-apiclient"),
+			// Execute a real offline loopback REST GET request and verify 200 OK.
+			r.writeStep("Request URL", r.apiURL+"/ping"),
+			r.pressStep("Send"),
+			r.seeStep("200 OK"),
+			r.captureStep("screen-apiclient-response"),
+			// Switch across all 5 protocol tabs.
+			r.pressAnyStep("GraphQL"),
+			r.pressAnyStep("JSON-RPC"),
+			r.pressAnyStep("gRPC"),
+			r.pressAnyStep("WS / SSE"),
+			r.pressAnyStep("REST"),
+			// Switch environment pills and back to No Env.
+			r.pressAnyStep("Local"),
+			r.pressAnyStep("No Env"),
+		)
+	}},
+	{"settings", func(r *robot) error {
+		return steps(
 			r.pressStep("Settings"),
 			r.seeStep("CPU cores for parallel work"),
+			r.seeStep("Interface zoom"),
+			r.seeStep("Error reports"),
 			r.captureStep("04-settings"),
+			// Exercise DoClip-style Zoom 80% -> 120% -> 100% default.
+			r.pressAnyStep("80%"),
+			r.captureStep("04-settings-zoom-80"),
+			r.pressAnyStep("120%"),
+			r.captureStep("04-settings-zoom-120"),
+			r.pressAnyStep("100%"),
+			// Exercise live language switch PT-BR -> English.
+			r.pressAnyStep("Português (BR)"),
+			r.seeStep("Zoom da interface"),
+			r.pressAnyStep("English"),
+			r.seeStep("Interface zoom"),
 		)
 	}},
 	{"sign-in", func(r *robot) error {
 		return steps(
 			r.pressStep("Sign out"),
+			r.absentStep("Your files stay on this computer."),
 			r.fillStep("Email", robotEmail),
 			r.fillStep("Password", "not the password"),
 			r.pressStep("Sign in"),
@@ -170,6 +236,10 @@ var scenarios = []scenario{
 			r.pressStep("Queue & history"),
 			r.seeStep("sprite.png"),
 			r.captureStep("21-history"),
+			// Exercise actor filter & status filter buttons.
+			r.pressAnyStep("RPA"),
+			r.seeStep("sprite.png"),
+			r.pressAnyStep("All actors"),
 			r.pressStep("Light theme"),
 			r.pressStep("Images"),
 			r.pressStep("Pixel art to SVG"),
@@ -203,7 +273,15 @@ func (r *robot) fillStep(label, text string) func() error {
 
 func (r *robot) pressStep(label string) func() error { return func() error { return r.press(label) } }
 
+func (r *robot) pressAnyStep(label string) func() error {
+	return func() error { return r.pressAny(label) }
+}
+
 func (r *robot) seeStep(label string) func() error { return func() error { return r.see(label) } }
+
+func (r *robot) absentStep(label string) func() error {
+	return func() error { return r.absent(label) }
+}
 
 // addStep adds one of the seed files to the generic tool screen.
 func (r *robot) addStep(name string) func() error {

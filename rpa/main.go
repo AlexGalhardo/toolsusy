@@ -15,6 +15,8 @@ import (
 	"flag"
 	"fmt"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -27,6 +29,7 @@ const (
 	startTimeout = 60 * time.Second
 	stepTimeout  = 15 * time.Second
 
+	robotName     = "robot"
 	robotEmail    = "robot@example.com"
 	robotPassword = "Correct-Horse-Battery-9"
 )
@@ -120,19 +123,62 @@ func run(out string) (err error) {
 		return err
 	}
 
+	// Local loopback server for offline API Client RPA testing.
+	apiSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"ok":     true,
+			"method": req.Method,
+			"path":   req.URL.Path,
+			"app":    "toolsusy-rpa",
+		})
+	}))
+	defer apiSrv.Close()
+	r.apiURL = apiSrv.URL
+
 	if err := r.waitVisible(); err != nil {
 		return err
 	}
 
-	for _, s := range scenarios {
-		if err := s.run(r); err != nil {
-			_ = r.capture("failed-" + s.name)
-			return fmt.Errorf("%s: %w (see %s)", s.name, err, out)
-		}
-
-		fmt.Println("ok  ", s.name)
+	report := qaReport{
+		StartedAt: time.Now().Format(time.RFC3339),
+		OutDir:    out,
+		Scenarios: make([]qaScenarioResult, 0, len(scenarios)),
 	}
 
+	var runErr error
+	for _, s := range scenarios {
+		start := time.Now()
+		err := s.run(r)
+		dur := time.Since(start)
+		rec := qaScenarioResult{
+			Name:       s.name,
+			Passed:     err == nil,
+			DurationMS: dur.Milliseconds(),
+		}
+		if err != nil {
+			rec.Error = err.Error()
+			_ = r.capture("failed-" + s.name)
+			report.Scenarios = append(report.Scenarios, rec)
+			report.Failed++
+			runErr = fmt.Errorf("%s: %w (see %s)", s.name, err, out)
+			break
+		}
+
+		report.Scenarios = append(report.Scenarios, rec)
+		report.Passed++
+		fmt.Printf("ok   %-16s (%d ms)\n", s.name, dur.Milliseconds())
+	}
+
+	report.Total = len(scenarios)
+	report.FinishedAt = time.Now().Format(time.RFC3339)
+	_ = writeQAReport(out, report)
+
+	if runErr != nil {
+		return runErr
+	}
+
+	fmt.Println("QA report in", filepath.Join(out, "report.md"))
 	fmt.Println("screenshots in", out)
 
 	return nil
@@ -176,8 +222,59 @@ type robot struct {
 	dec  *json.Decoder
 	out  string
 	// dir is the throwaway folder, where the files to convert are.
-	dir string
-	id  int
+	dir    string
+	apiURL string
+	id     int
+}
+
+type qaScenarioResult struct {
+	Name       string `json:"name"`
+	Passed     bool   `json:"passed"`
+	DurationMS int64  `json:"duration_ms"`
+	Error      string `json:"error,omitempty"`
+}
+
+type qaReport struct {
+	StartedAt  string             `json:"started_at"`
+	FinishedAt string             `json:"finished_at"`
+	OutDir     string             `json:"out_dir"`
+	Total      int                `json:"total"`
+	Passed     int                `json:"passed"`
+	Failed     int                `json:"failed"`
+	Scenarios  []qaScenarioResult `json:"scenarios"`
+}
+
+func writeQAReport(out string, rep qaReport) error {
+	raw, err := json.MarshalIndent(rep, "", "  ")
+	if err != nil {
+		return err
+	}
+
+	if err := os.WriteFile(filepath.Join(out, "report.json"), raw, 0o600); err != nil {
+		return err
+	}
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "# Toolsusy Desktop RPA QA Report\n\n")
+	fmt.Fprintf(&b, "- **Started:** %s\n", rep.StartedAt)
+	fmt.Fprintf(&b, "- **Finished:** %s\n", rep.FinishedAt)
+	fmt.Fprintf(&b, "- **Result:** %d/%d passed (%d failed)\n\n", rep.Passed, rep.Total, rep.Failed)
+	fmt.Fprintf(&b, "## Checklist\n\n")
+	for _, sc := range rep.Scenarios {
+		box := "x"
+		if !sc.Passed {
+			box = " "
+		}
+
+		fmt.Fprintf(&b, "- [%s] **%s** (%d ms)", box, sc.Name, sc.DurationMS)
+		if sc.Error != "" {
+			fmt.Fprintf(&b, " — FAIL: %s", sc.Error)
+		}
+
+		b.WriteByte('\n')
+	}
+
+	return os.WriteFile(filepath.Join(out, "report.md"), []byte(b.String()), 0o600)
 }
 
 // process is the running app: done closes when it ends, err says how.
@@ -329,6 +426,33 @@ func (r *robot) press(label string) error {
 	}
 
 	return r.call("act", map[string]any{"id": n.ID, "action": "press"}, nil)
+}
+
+// pressAny clicks the first accessible element with label regardless of role
+// (for segmented controls, radio options, tabs, or custom buttons).
+func (r *robot) pressAny(label string) error {
+	n, err := r.find("", label)
+	if err != nil {
+		return err
+	}
+
+	return r.call("act", map[string]any{"id": n.ID, "action": "press"}, nil)
+}
+
+// absent asserts that no node currently carries label on screen.
+func (r *robot) absent(label string) error {
+	nodes, err := r.tree()
+	if err != nil {
+		return err
+	}
+
+	for _, n := range nodes {
+		if n.Label == label {
+			return fmt.Errorf("unexpected element %q present on screen", label)
+		}
+	}
+
+	return nil
 }
 
 func (r *robot) fill(label, text string) error {
