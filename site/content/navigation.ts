@@ -31,7 +31,7 @@ export const navigation: NavCategory[] = [
 	{
 		dir: "guide",
 		title: "Guides",
-		pages: ["web", "pdf-crop", "desktop"],
+		pages: ["web", "pdf-crop", "desktop", "api-client"],
 	},
 	{
 		dir: "agents",

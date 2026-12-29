@@ -1,0 +1,57 @@
+---
+title: "API Client"
+description: "Test REST, GraphQL, JSON-RPC, gRPC, WebSocket and SSE endpoints from the desktop app, web app, CLI or opt-in MCP server."
+---
+
+Toolsusy includes a pure-Go, zero-bloat **API Client** across the native desktop app, the self-hosted web app, the `toolsusy` CLI and opt-in MCP tools.
+
+## Supported protocols
+
+- **REST (HTTP/1.1 & HTTP/2):** GET, POST, PUT, PATCH, DELETE, HEAD and OPTIONS with query params, headers, Bearer / Basic / API Key auth, JSON / raw / form / multipart bodies, phase-level timings (DNS, TCP, TLS, TTFB, total) and cURL export.
+- **GraphQL:** query and mutation runner with JSON variables, operation names and built-in `__schema` introspection explorer.
+- **JSON-RPC 2.0:** single and batch calls with standard error classification and built-in MCP presets (`initialize`, `tools/list`, `tools/call`).
+- **gRPC:** dynamic unary and server-streaming calls using Server Reflection (`v1` / `v1alpha`), compiled `.pb` descriptor sets or `.proto` source files, with metadata, trailers and status codes.
+- **WebSocket & SSE:** live streaming message logs with pause, filter, clear and export controls.
+
+## Collections, environments and import
+
+- Organize saved requests into **Collections** and switch **Environments** (`Local`, `Staging`, `Prod`) using `{{variable}}` templates.
+- Environment variables marked as secret are sealed at rest and masked on read.
+- Import requests and collections directly from **cURL**, **Postman Collection v2.1**, **OpenAPI 3.x** (JSON/YAML) or **Toolsusy JSON** exports (secrets are blanked by default on export).
+
+## Web relay security (SSRF boundary)
+
+In the web app (`/tools/api-client`), requests run directly in your browser by default (zero server egress). For endpoints that require a server relay, self-hosted operators can opt in by setting `APICLIENT_RELAY=on` and granting an API key the `apiclient:send` ability. The relay fails closed against loopback, RFC1918 private ranges, link-local / cloud metadata (`169.254.169.254`), IPv6 ULA and unsafe redirects.
+
+## Command line (`toolsusy`)
+
+Run requests directly from a terminal or CI pipeline without starting a server:
+
+```bash
+toolsusy http POST http://localhost:3000/api/v1/items \
+  -H "X-Trace: 1" --bearer "$TOKEN" -d '{"name":"widget"}'
+
+toolsusy graphql http://localhost:3000/graphql --introspect
+toolsusy graphql http://localhost:3000/graphql \
+  --query query.graphql --vars '{"id":"1"}'
+
+toolsusy jsonrpc http://127.0.0.1:8787/mcp tools/list
+toolsusy grpc 127.0.0.1:50051 pkg.Echo/Say \
+  --proto echo.proto --plaintext -d '{"text":"hi"}'
+
+toolsusy collection run ./smoke.json --env ./staging.json --bail
+```
+
+Add `--json` to any command for machine-readable output. `toolsusy collection run` exits with code `1` if any request fails, making it ready for CI checks.
+
+## Opt-in MCP tools
+
+Outbound API client tools (`api-http`, `api-graphql`, `api-jsonrpc`, `api-grpc`) are **disabled by default** in `toolsusy mcp` and `toolsusy serve`. Pass `--allow-network` (and optionally `--allow-hosts` to restrict target hostnames) to expose them to an AI agent:
+
+```bash
+toolsusy mcp --allow-network --allow-hosts "localhost,127.0.0.1"
+```
+
+## Next step
+
+Check [CLI reference](/docs/reference/cli) for all flags, or [Desktop app](/docs/guide/desktop) for local data storage and history.

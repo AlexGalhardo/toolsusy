@@ -10,7 +10,7 @@ The desktop app is a native Go application built with MyGo (`cmd/desktop`) — n
 When you open it:
 
 1. It opens your local SQLite database and boots the conversion pipeline, worker and local account store directly in-process, without opening a network port.
-2. It renders all 56 tools natively: every pipeline tool (PDF, image, vectorization, video, audio, transcription, archives, downloader) and all 17 offline developer, Brazil and LLM utilities.
+2. It renders all 57 tools natively: every pipeline tool (PDF, image, vectorization, video, audio, transcription, archives, downloader), the pure-Go [API Client](/docs/guide/api-client) workbench (REST, GraphQL, JSON-RPC, gRPC, WebSocket, SSE), and all 18 offline developer, Brazil and LLM utilities.
 3. Parallel batch work stays bounded by the CPU core budget you set in **Settings**.
 
 ## Built-in desktop features

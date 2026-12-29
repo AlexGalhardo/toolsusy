@@ -22,8 +22,13 @@ The program was called `transylo` (0.11.0) and `vukem-tools` (up to 0.10.0) befo
 | `toolsusy run <tool> [flags]` | The same, by the tool's name, for example `run pdf-crop`. |
 | `toolsusy <area>` | Lists the tools of an area, with a summary of each. |
 | `toolsusy tools` | Prints every tool as JSON: `{"tools": [...]}`. |
-| `toolsusy mcp` | Serves every tool over MCP on standard input and output. See [Connect](/docs/mcp/connect). |
-| `toolsusy serve [--addr host:port]` | Serves MCP over local HTTP. Default `127.0.0.1:8787`. See [Protocol](/docs/mcp/connect#local-http). |
+| `toolsusy http <METHOD> <URL>` | Runs a REST/HTTP request with `-H`, `-d`, `--bearer`, `--basic`, `--json`. |
+| `toolsusy graphql <URL>` | Runs a GraphQL query (`--query`, `--vars`) or `--introspect`. |
+| `toolsusy jsonrpc <URL> <method>` | Runs a JSON-RPC 2.0 call (`--params`, `--id`). |
+| `toolsusy grpc <HOST:PORT> <service/method>` | Invokes a dynamic gRPC RPC (`--proto`, `--plaintext`, `--list`). |
+| `toolsusy collection run <file.json>` | Runs a Toolsusy, Postman v2.1 or OpenAPI collection in CI (`--env`, `--bail`). |
+| `toolsusy mcp [--allow-network]` | Serves every tool over MCP on standard input and output. See [Connect](/docs/mcp/connect). |
+| `toolsusy serve [--addr host:port]` | Serves MCP over local HTTP (`--allow-network`, `--allow-hosts`). Default `127.0.0.1:8787`. |
 | `toolsusy version` | Prints the version. Also `--version`. |
 | `toolsusy help` | Prints the usage. Also `--help` and `-h`. |
 
@@ -73,7 +78,7 @@ An error goes to standard error. With `--json` it is a JSON object with a stable
 
 ## Browser tools
 
-Seventeen tools run in the browser on the site and have no command: `base64`, `data-convert`, `diff`, `hash`, `json-format`, `json-schema`, `jwt-decode`, `password`, `uuid`, `cep-lookup`, `cnpj-lookup`, `cpf-cnpj`, `fake-person`, `chat-template`, `llm-clean`, `llm-cost` and `token-count`. `toolsusy run <name>` for one of them exits with `2` and the code `browser_only`.
+Eighteen tools run in the browser on the site and have no pipeline conversion command: `api-client`, `base64`, `data-convert`, `diff`, `hash`, `json-format`, `json-schema`, `jwt-decode`, `password`, `uuid`, `cep-lookup`, `cnpj-lookup`, `cpf-cnpj`, `fake-person`, `chat-template`, `llm-clean`, `llm-cost` and `token-count`. Use `toolsusy http`, `graphql`, `jsonrpc`, `grpc` or `collection run` for API testing from the terminal (see [API Client guide](/docs/guide/api-client)). `toolsusy run <name>` for a browser tool exits with `2` and the code `browser_only`.
 
 ## Next step
 

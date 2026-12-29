@@ -3,7 +3,7 @@ title: "MCP"
 description: "Connect an agent to toolsusy mcp and let it run the server tools."
 ---
 
-`toolsusy mcp` is a Model Context Protocol server. It reads one JSON-RPC message per line on standard input, writes one per line on standard output, and opens no port. `tools/list` returns the 56 tools of the catalogue and `tools/call` runs the 39 that work on files, through the HTTP API of a Toolsusy server.
+`toolsusy mcp` is a Model Context Protocol server. It reads one JSON-RPC message per line on standard input, writes one per line on standard output, and opens no port. `tools/list` returns the 57 tools of the catalogue and `tools/call` runs the 39 that work on files, through the HTTP API of a Toolsusy server. Pass `--allow-network` (and optionally `--allow-hosts`) to opt in to outbound API client tools (`api-http`, `api-graphql`, `api-jsonrpc`, `api-grpc`).
 
 Add it to Claude Code as a local server:
 
