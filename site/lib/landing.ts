@@ -162,9 +162,9 @@ export const landing = {
 			},
 			{
 				id: "assistants",
-				label: "Assistants",
+				label: "Agents",
 				image: "/screens/desktop-assistants.png",
-				alt: "Transylo Assistants screen generating scoped API keys and ready-to-paste MCP configs",
+				alt: "Transylo Agents screen generating scoped API keys and ready-to-paste MCP configs",
 				caption:
 					"Mint a scoped API key in one click and copy ready-to-paste MCP configs for Claude Desktop, Claude Code, Cursor or Gemini CLI.",
 			},
@@ -175,6 +175,14 @@ export const landing = {
 				alt: "Transylo Changelog screen showing recent releases and improvements inside the desktop app",
 				caption:
 					"Inspect release notes and newly shipped tools straight inside the app without opening a browser.",
+			},
+			{
+				id: "licenses",
+				label: "Licenses",
+				image: "/screens/desktop-licenses.png",
+				alt: "Transylo Open-source licenses and credits screen listing all engines, libraries and fonts",
+				caption:
+					"Every open-source engine, library and typeface Transylo relies on — with exact SPDX licences and direct project credits.",
 			},
 			{
 				id: "settings",
@@ -359,10 +367,10 @@ export const landing = {
 		},
 		{
 			id: "assistants-screen",
-			nav: "Assistants",
+			nav: "Agents",
 			eyebrow: "MCP setup inside the app",
-			title: "Generate a scoped API key and connect your AI assistant in seconds.",
-			text: "The Assistants screen detects your local transylo CLI binary, mints a scoped API key, and fills ready-to-paste snippets for Claude Desktop, Claude Code, Cursor and Gemini CLI.",
+			title: "Generate a scoped API key and connect your AI agent in seconds.",
+			text: "The Agents screen detects your local transylo CLI binary, mints a scoped API key, and fills ready-to-paste snippets for Claude Desktop, Claude Code, Cursor and Gemini CLI.",
 			points: [
 				"One-click API key generation — shown once, never written to preferences.",
 				"Tabbed configs tailored for Claude Desktop, Claude Code, Cursor and Gemini CLI.",
@@ -374,7 +382,23 @@ export const landing = {
 			],
 			image: screen(
 				"/screens/desktop-assistants.png",
-				"Transylo Assistants screen generating scoped API keys and MCP configurations for Claude, Cursor and Gemini CLI.",
+				"Transylo Agents screen generating scoped API keys and MCP configurations for Claude, Cursor and Gemini CLI.",
+			),
+		},
+		{
+			id: "licenses-screen",
+			nav: "Licenses",
+			eyebrow: "Open-source credits",
+			title: "Every open-source engine, library and font credited in full.",
+			text: "Transylo's own code is MIT. The built-in Licenses screen lists every open-source conversion engine, Go library, UI framework and OFL typeface with exact SPDX identifiers and project links.",
+			points: [
+				"Transparent copyleft notice covering FFmpeg, Ghostscript, Poppler and ClamAV.",
+				"Credits Vukem, MyGo, vtracer, whisper.cpp, qpdf, libvips, Inter, Liberation Mono and Lucide Icons.",
+			],
+			links: [{ label: "Licences guide", href: "/docs/self-hosting/licences/" }],
+			image: screen(
+				"/screens/desktop-licenses.png",
+				"Transylo Open-source licenses and credits screen listing all engines, libraries and fonts.",
 			),
 		},
 		{

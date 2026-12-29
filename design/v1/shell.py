@@ -52,8 +52,9 @@ NAV_TOOLS = [
 NAV_APP = [
 	("history", "Queue & history", "history"),
 	("learn", "Learn", "book-open"),
-	("assistants", "Assistants", "bot"),
+	("assistants", "Agents", "bot"),
 	("changelog", "Changelog", "sparkles"),
+	("licenses", "Licenses", "shield-check"),
 	("settings", "Settings", "settings"),
 ]
 
@@ -96,14 +97,15 @@ def sidebar(v: View, active: str, queue: int = 0, update: bool = False) -> list[
 				out += [R(14, y, 44, 38, "soft", 8), R(0, y + 8, 3, 22, "acc", 1.5)]
 			out.append(I(26, y + 9, icon, 20, "acc" if on else "muted"))
 			y += 42
-		out.append(hr(16, y + 6, side - 32))
-		y += 18
+		ry = max(y + 6, v.h - 108 - len(NAV_APP) * 40 - 16)
+		out.append(hr(16, ry, side - 32))
+		ry += 12
 		for key, _label, icon in NAV_APP:
 			on = key == active
 			if on:
-				out += [R(14, y, 44, 38, "soft", 8), R(0, y + 8, 3, 22, "acc", 1.5)]
-			out.append(I(26, y + 9, icon, 20, "acc" if on else "muted"))
-			y += 42
+				out += [R(14, ry, 44, 38, "soft", 8), R(0, ry + 8, 3, 22, "acc", 1.5)]
+			out.append(I(26, ry + 9, icon, 20, "acc" if on else "muted"))
+			ry += 40
 		out += iconbtn(16, v.h - 100, "moon" if light else "sun", 40, "muted", None, "line")
 		out += [
 			M(0, v.h - 40, VERSION, 12, "dim", 0, side, "center"),
@@ -142,17 +144,18 @@ def sidebar(v: View, active: str, queue: int = 0, update: bool = False) -> list[
 	out.append(T(24, y, "TOOLS", 12, "dim", 1))
 	y += 24
 	for key, label, icon, badge in NAV_TOOLS:
-		item(y, key, label, icon, badge, "Soon" if key == "transcribe" else None)
-		y += 38
-	y += 8
-	out.append(hr(16, y, side - 32))
-	y += 10
-	for key, label, icon in NAV_APP:
-		item(y, key, label, icon, str(queue) if key == "history" and queue else None)
+		item(y, key, label, icon, badge)
 		y += 38
 
-	# Foot: theme toggle, then the local account with the version under the name.
+	# Foot: utility links pinned above the theme toggle and local account + version.
 	fy = v.h - 108
+	ay = max(y + 8, fy - len(NAV_APP) * 36 - 14)
+	out.append(hr(16, ay, side - 32))
+	ay += 8
+	for key, label, icon in NAV_APP:
+		item(ay, key, label, icon, str(queue) if key == "history" and queue else None)
+		ay += 36
+
 	out.append(hr(12, fy, side - 24))
 	half = (side - 30) / 2
 	out.append(R(12, fy + 12, side - 24, 34, "bg", 8, "line", name="theme toggle"))

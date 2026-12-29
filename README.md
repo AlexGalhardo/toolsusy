@@ -85,12 +85,12 @@ Format, validate and convert JSON, YAML, CSV and XML, check JSON Schema, diff te
   <img src="site/public/screens/desktop-dev.png" alt="Transylo Developer tools category listing all offline developer, Brazil and LLM utilities" width="100%">
 </p>
 
-## Transcription — local speech-to-text with whisper.cpp
+## Transcription — 1-click whisper.cpp install & local speech-to-text
 
-Download SHA-256 verified `whisper.cpp` speech models (`tiny` through `large-v3-turbo`) with live progress and transcribe audio or video recordings offline to TXT, SRT and VTT subtitles.
+Install the official `whisper.cpp` binary automatically in one click with SHA-256 verification, download speech models (`tiny` through `large-v3-turbo`) with live progress, and transcribe audio or video recordings offline to TXT, SRT and VTT subtitles.
 
 <p align="center">
-  <img src="site/public/screens/desktop-transcribe.png" alt="Transylo Transcription screen with downloadable whisper.cpp speech models and TXT, SRT and VTT options" width="100%">
+  <img src="site/public/screens/desktop-transcribe.png" alt="Transylo Transcription screen with 1-click whisper.cpp install, downloadable speech models and TXT, SRT and VTT options" width="100%">
 </p>
 
 ## Queue & history — local SQLite run log
@@ -109,12 +109,12 @@ Understand video, audio, image and PDF formats without jargon, directly inside t
   <img src="site/public/screens/desktop-learn.png" alt="Transylo Learn screen with built-in format and privacy guides" width="100%">
 </p>
 
-## Assistants — one-click API keys & MCP setup
+## Agents — one-click API keys & MCP setup
 
-Every pipeline tool is also available through the [CLI](https://alexgalhardo.github.io/transylo/docs/agents/cli/), the [REST API](https://alexgalhardo.github.io/transylo/docs/api/overview/) (`/docs`), a Telegram bot, and a built-in [MCP server](https://alexgalhardo.github.io/transylo/docs/mcp/overview/) scoped by API key abilities. Generate a key and copy ready-to-paste snippets for Claude Desktop, Claude Code, Cursor and Gemini CLI straight from the app.
+Every pipeline tool is also available through the [CLI](https://alexgalhardo.github.io/transylo/docs/agents/cli/), the [REST API](https://alexgalhardo.github.io/transylo/docs/api/overview/) (`/docs`), a Telegram bot, and a built-in [MCP server](https://alexgalhardo.github.io/transylo/docs/mcp/overview/) scoped by API key abilities. Generate a key and copy ready-to-paste snippets for Claude Desktop, Claude Code, Cursor and Gemini CLI straight from the **Agents** screen.
 
 <p align="center">
-  <img src="site/public/screens/desktop-assistants.png" alt="Transylo Assistants screen minting scoped API keys and MCP configs" width="100%">
+  <img src="site/public/screens/desktop-assistants.png" alt="Transylo Agents screen minting scoped API keys and MCP configs" width="100%">
 </p>
 
 ```bash
@@ -127,6 +127,14 @@ Inspect every new tool, engine upgrade and bug fix directly inside the desktop a
 
 <p align="center">
   <img src="site/public/screens/desktop-changelog.png" alt="Transylo Changelog screen showing recent releases inside the desktop app" width="100%">
+</p>
+
+## Licenses — open-source credits
+
+Every open-source conversion engine, Go library, UI framework and OFL typeface used by Transylo is listed with its exact SPDX licence and project website inside the app.
+
+<p align="center">
+  <img src="site/public/screens/desktop-licenses.png" alt="Transylo Licenses screen listing open-source engines, libraries and fonts with credits" width="100%">
 </p>
 
 ## Settings — theme, language, CPU cores, updates & two-factor auth
