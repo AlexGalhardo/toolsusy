@@ -29,55 +29,113 @@ Free, open source, and private for **Windows, macOS, Linux, and self-hosted Dock
 
 </div>
 
-## 56 file and developer tools in one private workspace
+## Home — all 56 local file and developer tools
 
 Stop uploading private documents, recordings and images to random converter websites. Drop any file on Home and Transylo shows the exact tools that read it — all running locally on your computer with Go and the [Vukem](https://alexgalhardo.github.io/vukem) framework.
 
 <p align="center">
-  <img src="site/public/screens/desktop-home.png" alt="Transylo native desktop home screen showing 56 local tools, quick search, drag-and-drop card, and favourites" width="100%">
+  <img src="site/public/screens/desktop-home.png" alt="Transylo native desktop Home screen listing all 56 local tools, quick search, drag-and-drop card, and favourites" width="100%">
 </p>
 
-## 24 PDF tools without leaving your machine
+## Images — convert, compress, OCR, vectorize and sprite sheets
+
+Convert and compress PNG, JPEG, WebP, AVIF, GIF, TIFF, BMP and SVG, trace pixel art to SVG, vectorize colour photos and logos to SVG with `vtracer 1.1.0`, OCR images with Tesseract, and split or build sprite sheets.
+
+<p align="center">
+  <img src="site/public/screens/desktop-images.png" alt="Transylo Images category listing conversion, compression, pixel art to SVG, vtracer colour vectorization and sprite sheet tools" width="100%">
+</p>
+
+## Video & audio — convert, compress, cut, crop and GIF
+
+Convert video between MP4, WebM, MKV and GIF, convert audio across MP3, WAV, FLAC, Ogg, AAC, M4A, AIFF, AMR and WMA, trim and crop clips, or compress heavy recordings locally with FFmpeg.
+
+<p align="center">
+  <img src="site/public/screens/desktop-media.png" alt="Transylo Video and audio category showing conversion, GIF, audio, transcription, downloader, clip and compress tools" width="100%">
+</p>
+
+## PDF tools — 24 local PDF operations
 
 Merge, split, extract, remove, organise, rotate and crop pages. Compress, repair, protect, unlock, OCR, fill forms and sign PDFs, or convert Word, PowerPoint, Excel and images into PDF.
 
 <p align="center">
-  <img src="site/public/screens/desktop-pdf.png" alt="Transylo Merge PDFs workbench combining documents locally with qpdf" width="100%">
+  <img src="site/public/screens/desktop-pdf.png" alt="Transylo PDF tools category listing all 24 local PDF tools" width="100%">
 </p>
 
-## Images, sprites, vectorization, audio, video and local transcription
+## Archives — pack and extract safely
 
-- **Images:** convert and compress PNG, JPEG, WebP, AVIF, GIF, TIFF, BMP and SVG, trace pixel art to SVG, vectorize colour photos and logos to SVG with `vtracer`, OCR images with Tesseract, and split or build sprite sheets.
-- **Video & audio:** convert, compress, trim and crop, turn clips into GIFs, extract audio (including M4A, AIFF, AMR and WMA), download from YouTube, Instagram, X and TikTok, and transcribe speech locally with `whisper.cpp` to TXT, SRT and VTT.
-- **Archives:** create ZIP, TAR, TAR.GZ and GZ archives, and extract ZIP, TAR, 7z and RAR 5 safely.
+Create ZIP, TAR, TAR.GZ and GZ archives, and safely extract ZIP, TAR, 7z (up to 64 MiB dictionary) and RAR 5 with path-traversal and decompression-bomb limits.
 
 <p align="center">
-  <img src="site/public/screens/desktop-images.png" alt="Transylo Pixel art to SVG workbench showing finished conversion results and CPU core budget" width="100%">
+  <img src="site/public/screens/desktop-archives.png" alt="Transylo Archives category showing Create an archive and Extract an archive tools" width="100%">
 </p>
 
-## Offline developer, Brazil and LLM utilities
+## Download media — YouTube, Instagram, X and TikTok
+
+Paste a link, pick video or audio quality, and save straight to your local output folder using `yt-dlp`.
+
+<p align="center">
+  <img src="site/public/screens/desktop-download.png" alt="Transylo Download media screen for YouTube, Instagram, X and TikTok" width="100%">
+</p>
+
+## Developer, Brazil & LLM tools — 17 instant offline utilities
 
 Format, validate and convert JSON, YAML, CSV and XML, check JSON Schema, diff text and JSON, compute hashes and HMACs, decode JWTs, generate passwords and UUIDs/ULIDs, validate CPF/CNPJ, count tokens and estimate LLM costs — without sending a byte anywhere.
 
 <p align="center">
-  <img src="site/public/screens/desktop-data.png" alt="Transylo Format, validate and convert data workbench for JSON, YAML, CSV and XML" width="100%">
+  <img src="site/public/screens/desktop-dev.png" alt="Transylo Developer tools category listing all offline developer, Brazil and LLM utilities" width="100%">
 </p>
 
-## Queue, history, two-factor auth and local controls
+## Transcription — local speech-to-text with whisper.cpp
 
-Control how many CPU cores parallel batches may use, track every finished or failed run in local SQLite history, protect your account with TOTP two-factor authentication and recovery codes, and check for new releases straight from Settings.
+Download SHA-256 verified `whisper.cpp` speech models (`tiny` through `large-v3-turbo`) with live progress and transcribe audio or video recordings offline to TXT, SRT and VTT subtitles.
 
 <p align="center">
-  <img src="site/public/screens/desktop-settings.png" alt="Transylo Settings screen showing theme, language, CPU core budget, updates, and two-factor authentication" width="100%">
+  <img src="site/public/screens/desktop-transcribe.png" alt="Transylo Transcription screen with downloadable whisper.cpp speech models and TXT, SRT and VTT options" width="100%">
 </p>
 
-## Works with your AI assistant
+## Queue & history — local SQLite run log
 
-Every pipeline tool is also available through the [CLI](https://alexgalhardo.github.io/transylo/docs/agents/cli/), the [REST API](https://alexgalhardo.github.io/transylo/docs/api/overview/) (`/docs`), a Telegram bot, and a built-in [MCP server](https://alexgalhardo.github.io/transylo/docs/mcp/overview/) scoped by API key abilities.
+Track every finished or failed conversion locally, filter runs by filename or tool, and open the output folder in one click.
+
+<p align="center">
+  <img src="site/public/screens/desktop-history.png" alt="Transylo Queue and history screen tracking completed and failed runs locally" width="100%">
+</p>
+
+## Learn — plain-language format & privacy guides
+
+Understand video, audio, image and PDF formats without jargon, directly inside the desktop app in English, Portuguese and Spanish.
+
+<p align="center">
+  <img src="site/public/screens/desktop-learn.png" alt="Transylo Learn screen with built-in format and privacy guides" width="100%">
+</p>
+
+## Assistants — one-click API keys & MCP setup
+
+Every pipeline tool is also available through the [CLI](https://alexgalhardo.github.io/transylo/docs/agents/cli/), the [REST API](https://alexgalhardo.github.io/transylo/docs/api/overview/) (`/docs`), a Telegram bot, and a built-in [MCP server](https://alexgalhardo.github.io/transylo/docs/mcp/overview/) scoped by API key abilities. Generate a key and copy ready-to-paste snippets for Claude Desktop, Claude Code, Cursor and Gemini CLI straight from the app.
+
+<p align="center">
+  <img src="site/public/screens/desktop-assistants.png" alt="Transylo Assistants screen minting scoped API keys and MCP configs" width="100%">
+</p>
 
 ```bash
 claude mcp add transylo -e TRANSYLO_API_KEY=your-key -- transylo mcp
 ```
+
+## Changelog — in-app release notes
+
+Inspect every new tool, engine upgrade and bug fix directly inside the desktop app.
+
+<p align="center">
+  <img src="site/public/screens/desktop-changelog.png" alt="Transylo Changelog screen showing recent releases inside the desktop app" width="100%">
+</p>
+
+## Settings — theme, language, CPU cores, updates & two-factor auth
+
+Switch Light or Dark mode, pick English, Portuguese or Spanish, bound CPU cores for parallel batches, check GitHub Releases for updates, and protect your account with TOTP two-factor authentication and recovery codes.
+
+<p align="center">
+  <img src="site/public/screens/desktop-settings.png" alt="Transylo Settings screen showing theme, language, CPU core budget, updates, and two-factor authentication" width="100%">
+</p>
 
 ## Self-hosting & licences
 

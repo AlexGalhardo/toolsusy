@@ -13,11 +13,11 @@ export async function ChangelogPage(): Promise<React.ReactElement> {
 		.map((h) => ({ ...h, text: h.text.replace(/^\[([^\]]+)\]\s+-\s+/, "$1 — ") }));
 	return (
 		// Same frame as the docs (DocsFrame): the release index sits where the docs sidebar does.
-		<div className="mx-auto flex max-w-site px-4 sm:px-6">
-			<aside className="sticky top-(--header-h) hidden h-[calc(100dvh-var(--header-h))] w-64 shrink-0 overflow-y-auto py-8 pr-6 scroll-slim lg:block">
+		<div className="mx-auto flex w-full max-w-site px-4 sm:px-6">
+			<aside className="sticky top-(--header-h) hidden h-[calc(100dvh-var(--header-h))] w-60 shrink-0 overflow-y-auto py-8 pr-5 scroll-slim lg:block">
 				<Toc headings={releases} label={t.releases} />
 			</aside>
-			<main id="content" className="min-w-0 flex-1 py-10 lg:pl-8 xl:max-w-4xl">
+			<main id="content" className="min-w-0 flex-1 py-10 lg:pl-6 xl:max-w-4xl">
 				<header className="mb-10">
 					<h1 className="text-3xl font-semibold tracking-tight text-fg sm:text-[2.125rem]">
 						{t.changelogTitle}

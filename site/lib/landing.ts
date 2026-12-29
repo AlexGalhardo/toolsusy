@@ -1,4 +1,5 @@
 /** Copy of the landing page (English only). Every claim here is backed by the catalogue or the code. */
+import rootPkg from "../../package.json";
 
 export type Link = { label: string; href: string; external?: boolean };
 
@@ -36,6 +37,11 @@ export type Section = {
 const screen = (src: string, alt: string) => ({ src, alt, width: 1366, height: 840 });
 const releasesUrl = "https://github.com/AlexGalhardo/transylo/releases/latest";
 
+const releaseVersion = rootPkg.version ?? "0.10.0";
+const releaseTag = `v${releaseVersion}`;
+const releaseSlug = releaseVersion.replaceAll(".", "-");
+const releaseDownloadBase = `https://github.com/AlexGalhardo/transylo/releases/download/${releaseTag}`;
+
 export const landing = {
 	title: "Transylo: convert, compress, transcribe and edit files on your own machine",
 	description:
@@ -50,57 +56,131 @@ export const landing = {
 		download: { label: "Download", href: releasesUrl, external: true },
 		docs: { label: "Read the docs", href: "/docs/getting-started/quick-start/" },
 		osDownloads: [
-			{ id: "windows", label: "Windows", meta: ".exe · .zip", href: releasesUrl, external: true },
-			{ id: "macos", label: "macOS", meta: ".dmg · arm64", href: releasesUrl, external: true },
-			{ id: "linux", label: "Linux", meta: ".AppImage", href: releasesUrl, external: true },
+			{
+				id: "windows",
+				label: "Windows",
+				meta: ".exe",
+				href: `${releaseDownloadBase}/transylo-${releaseSlug}-windows-amd64-setup.exe`,
+				external: true,
+			},
+			{
+				id: "macos",
+				label: "macOS",
+				meta: ".dmg",
+				href: `${releaseDownloadBase}/transylo-${releaseSlug}-darwin-arm64.dmg`,
+				external: true,
+			},
+			{
+				id: "linux",
+				label: "Linux",
+				meta: ".AppImage",
+				href: `${releaseDownloadBase}/transylo-${releaseSlug}-linux-amd64.AppImage`,
+				external: true,
+			},
 		] satisfies OSDownload[],
 		dockerLink: { label: "Self-host with Docker", href: "/docs/self-hosting/docker/" },
 		stageTabs: [
 			{
 				id: "home",
-				label: "56 Tools",
+				label: "Home (56)",
 				image: "/screens/desktop-home.png",
-				alt: "Transylo desktop Home screen listing 56 tools with search, drag-and-drop card, and favourites",
+				alt: "Transylo desktop Home screen listing all 56 tools with search, drag-and-drop card, and favourites",
 				caption:
 					"Drop any file on Home to see the tools that read it, or search all 56 image, PDF, media, archive and developer tools in one place.",
 			},
 			{
-				id: "pdf",
-				label: "PDF Workbench",
-				image: "/screens/desktop-pdf.png",
-				alt: "Transylo Merge PDFs workbench combining local PDF documents with qpdf",
-				caption:
-					"24 PDF tools — merge, split, rotate, crop, compress, OCR, protect, unlock, fill forms, sign, and Office-to-PDF — running locally.",
-			},
-			{
 				id: "images",
-				label: "Images & SVG",
+				label: "Images",
 				image: "/screens/desktop-images.png",
-				alt: "Transylo Pixel art to SVG conversion workbench with results and CPU core meter",
+				alt: "Transylo Images category showing pixel art to SVG, image conversion, compression, colour vectorization with vtracer, and sprite sheet tools",
 				caption:
 					"Convert, compress, OCR, trace pixel art to SVG, vectorize colour photos with vtracer, and split or build sprite sheets.",
 			},
 			{
-				id: "data",
-				label: "JSON & Data",
-				image: "/screens/desktop-data.png",
-				alt: "Transylo Format, validate and convert data screen for JSON, YAML, CSV and XML",
+				id: "media",
+				label: "Video & Audio",
+				image: "/screens/desktop-media.png",
+				alt: "Transylo Video and audio category listing video conversion, GIF, audio conversion, local speech transcription, downloader, clip and compress tools",
+				caption:
+					"Convert and compress video or audio, cut clips, make GIFs, download media, and transcribe speech locally.",
+			},
+			{
+				id: "pdf",
+				label: "PDF (24)",
+				image: "/screens/desktop-pdf.png",
+				alt: "Transylo PDF tools category listing all 24 local PDF tools",
+				caption:
+					"24 PDF tools — merge, split, rotate, crop, compress, OCR, protect, unlock, fill forms, sign, and Office-to-PDF — running locally.",
+			},
+			{
+				id: "archives",
+				label: "Archives",
+				image: "/screens/desktop-archives.png",
+				alt: "Transylo Archives category showing archive creation and safe extraction for ZIP, TAR, 7z and RAR 5",
+				caption:
+					"Pack ZIP, TAR, TAR.GZ and GZ archives and safely extract ZIP, TAR, 7z and RAR 5 under strict size and memory limits.",
+			},
+			{
+				id: "download",
+				label: "Downloader",
+				image: "/screens/desktop-download.png",
+				alt: "Transylo Download media screen for YouTube, Instagram, X and TikTok",
+				caption:
+					"Download video or audio from YouTube, Instagram, X and TikTok directly to your local folder with yt-dlp.",
+			},
+			{
+				id: "dev",
+				label: "Developer (17)",
+				image: "/screens/desktop-dev.png",
+				alt: "Transylo Developer tools category listing JSON, JSON Schema, YAML/CSV/XML conversion, diff, hashes, passwords, UUID/ULID, Base64 and JWT tools",
 				caption:
 					"17 instant offline utilities: JSON, YAML, CSV, XML, JSON Schema, diffs, hashes, passwords, JWTs, CPF/CNPJ and LLM cost estimation.",
+			},
+			{
+				id: "transcribe",
+				label: "Transcription",
+				image: "/screens/desktop-transcribe.png",
+				alt: "Transylo Transcription screen with local whisper.cpp speech model downloads and TXT/SRT/VTT output",
+				caption:
+					"Transcribe audio and video locally with whisper.cpp to TXT, SRT and VTT subtitles, with SHA-256 verified model downloads.",
 			},
 			{
 				id: "history",
 				label: "Queue & History",
 				image: "/screens/desktop-history.png",
-				alt: "Transylo Queue and history screen listing completed conversions locally",
+				alt: "Transylo Queue and history screen tracking completed conversions locally",
 				caption:
-					"Every batch runs in the background within your CPU core budget and stays searchable in your local SQLite history.",
+					"Every batch runs in the background within your CPU core budget and stays searchable in local SQLite history.",
+			},
+			{
+				id: "learn",
+				label: "Learn",
+				image: "/screens/desktop-learn.png",
+				alt: "Transylo Learn screen explaining formats, engines and offline privacy",
+				caption:
+					"Built-in plain-language guides explaining formats, codecs, lossless vs lossy compression and local privacy.",
+			},
+			{
+				id: "assistants",
+				label: "Assistants",
+				image: "/screens/desktop-assistants.png",
+				alt: "Transylo Assistants screen generating scoped API keys and ready-to-paste MCP configs",
+				caption:
+					"Mint a scoped API key in one click and copy ready-to-paste MCP configs for Claude Desktop, Claude Code, Cursor or Gemini CLI.",
+			},
+			{
+				id: "changelog",
+				label: "Changelog",
+				image: "/screens/desktop-changelog.png",
+				alt: "Transylo Changelog screen showing recent releases and improvements inside the desktop app",
+				caption:
+					"Inspect release notes and newly shipped tools straight inside the app without opening a browser.",
 			},
 			{
 				id: "settings",
-				label: "Security & Controls",
+				label: "Settings & 2FA",
 				image: "/screens/desktop-settings.png",
-				alt: "Transylo Settings screen with theme, language, CPU core budget, updates, and two-factor authentication",
+				alt: "Transylo Settings screen with theme, language, CPU core budget, release updates, and two-factor authentication",
 				caption:
 					"Pick Light or Dark mode, choose English, Portuguese or Spanish, bound CPU cores, enable 2FA, and check GitHub releases.",
 			},
@@ -110,7 +190,7 @@ export const landing = {
 		licenceLink: { label: "Every engine and its licence", href: "/docs/self-hosting/licences/" },
 		image: screen(
 			"/screens/desktop-home.png",
-			"Transylo desktop Home screen listing 56 tools with search, drag-and-drop card, and favourites.",
+			"Transylo desktop Home screen listing all 56 tools with search, drag-and-drop card, and favourites.",
 		),
 	},
 	sections: [
@@ -129,7 +209,7 @@ export const landing = {
 			links: [{ label: "PDF crop guide", href: "/docs/guide/pdf-crop/" }],
 			image: screen(
 				"/screens/desktop-pdf.png",
-				"Transylo Merge PDFs workbench combining local PDF documents with qpdf.",
+				"Transylo PDF tools category listing all 24 local PDF tools.",
 			),
 		},
 		{
@@ -140,30 +220,76 @@ export const landing = {
 			text: "From libvips format conversion and lossless compression to pixel-art SVG tracing, full-colour vectorization with vtracer, and Tesseract image OCR.",
 			points: [
 				"Convert and compress PNG, JPEG, WebP, AVIF, GIF, TIFF, BMP and SVG.",
-				"Vectorize colour photos and logos to SVG with vtracer, or trace pixel art cleanly.",
+				"Vectorize colour photos and logos to SVG with vtracer 1.1.0, or trace pixel art cleanly.",
 				"Split a sprite sheet into frames and an atlas, or pack frames into one sheet.",
-				"Pack ZIP, TAR.GZ, TAR and GZ archives, and extract ZIP, TAR, 7z and RAR 5.",
 			],
 			image: screen(
 				"/screens/desktop-images.png",
-				"Transylo Pixel art to SVG workbench showing finished results and CPU core budget.",
+				"Transylo Images category listing conversion, compression, pixel art to SVG, vtracer colour vectorization and sprite sheet tools.",
 			),
 		},
 		{
 			id: "media",
 			nav: "Video & audio",
-			eyebrow: "Video, audio and transcription",
-			title: "Convert, cut, download and transcribe locally.",
-			text: "Video and audio conversion runs on FFmpeg under resource limits, and local speech-to-text runs on whisper.cpp with downloadable, SHA-256 verified models.",
+			eyebrow: "Video & audio",
+			title: "Convert, cut, compress and turn clips into GIFs.",
+			text: "Video and audio conversion runs on FFmpeg under resource limits, supporting modern and legacy formats alike.",
 			points: [
-				"Convert video between MP4, WebM, MKV and GIF, and audio from MP3, WAV, FLAC, Ogg, AAC, M4A, AIFF, AMR and WMA.",
-				"Transcribe audio and video locally to TXT, SRT and VTT subtitles with whisper.cpp.",
-				"Cut, crop or split a recording into clips, compress a file, or make a GIF.",
-				"Download from YouTube, Instagram, X or TikTok as video or audio.",
+				"Convert video between MP4, WebM, MKV and GIF with codec and resolution control.",
+				"Convert audio across MP3, WAV, FLAC, Ogg, AAC, M4A, AIFF, AMR and WMA.",
+				"Trim, crop or split a recording into clips, or compress large recordings cleanly.",
 			],
 			image: screen(
-				"/screens/desktop-history.png",
-				"Transylo Queue and history screen tracking completed conversions locally.",
+				"/screens/desktop-media.png",
+				"Transylo Video and audio category listing video conversion, GIF, audio conversion, transcription, downloader, clip and compress tools.",
+			),
+		},
+		{
+			id: "transcribe",
+			nav: "Transcription",
+			eyebrow: "whisper.cpp · Local speech-to-text",
+			title: "Transcribe audio and video completely offline.",
+			text: "Download SHA-256 verified whisper.cpp speech models once with live progress and turn recordings into plain text, SRT, and WebVTT subtitles on your own CPU.",
+			points: [
+				"Supports MP3, WAV, FLAC, OGG, AAC, M4A, AIFF, AMR, WMA, MP4, WebM, MKV, MOV and AVI.",
+				"Download tiny, base, small, medium or large-v3-turbo models directly inside the tool.",
+				"Auto-detect spoken language or specify any BCP-47 tag such as en, pt-BR or es.",
+			],
+			image: screen(
+				"/screens/desktop-transcribe.png",
+				"Transylo Transcription screen with downloadable whisper.cpp speech models and TXT, SRT and VTT options.",
+			),
+		},
+		{
+			id: "download",
+			nav: "Downloader",
+			eyebrow: "Media downloader · yt-dlp",
+			title: "Save videos and audio from YouTube, X, Instagram and TikTok.",
+			text: "Paste a link, pick video or audio quality, and save directly to your local folder with zero ad-ridden websites.",
+			points: [
+				"Clearly marked Online so you always know which tools touch the network.",
+				"Saves finished downloads straight into your local output directory and history.",
+				"Works identically from the desktop app, web app, CLI and MCP server.",
+			],
+			image: screen(
+				"/screens/desktop-download.png",
+				"Transylo Download media screen saving videos and audio from YouTube, Instagram, X and TikTok.",
+			),
+		},
+		{
+			id: "archives",
+			nav: "Archives",
+			eyebrow: "Safe archives",
+			title: "Pack and extract ZIP, TAR, 7z and RAR 5 safely.",
+			text: "Create standard archives and extract compressed packages with strict decompression-bomb, path-traversal and memory guards.",
+			points: [
+				"Create ZIP, TAR, TAR.GZ and GZ archives from any set of files.",
+				"Extract ZIP, TAR, TAR.GZ, GZ, 7z (up to 64 MiB dictionary) and RAR 5 safely.",
+				"Rejects zip-slip paths and runaway memory allocations before writing a byte.",
+			],
+			image: screen(
+				"/screens/desktop-archives.png",
+				"Transylo Archives category showing Create an archive and Extract an archive tools.",
 			),
 		},
 		{
@@ -179,49 +305,89 @@ export const landing = {
 				"Count tokens, clean LLM output, convert OpenAI/Anthropic chat logs and estimate LLM cost.",
 			],
 			image: screen(
-				"/screens/desktop-diff.png",
-				"Transylo Diff JSON and text screen highlighting added and removed lines locally.",
+				"/screens/desktop-dev.png",
+				"Transylo Developer tools category listing JSON, YAML, CSV, XML, JSON Schema, diff, hashes, passwords, UUID/ULID, Base64 and JWT utilities.",
 			),
 		},
 		{
-			id: "agents",
-			nav: "Agents",
-			eyebrow: "CLI · REST API · MCP",
-			title: "Your AI assistant uses the same tools you do.",
-			text: "Every pipeline tool is also a CLI command, a typed REST endpoint and an MCP tool under the same name. Scoped API keys grant only the abilities you choose.",
+			id: "history",
+			nav: "History",
+			eyebrow: "Queue & local history",
+			title: "Track every batch in searchable SQLite history.",
+			text: "Every conversion runs inside your CPU core budget, logs its exact inputs and outputs locally, and opens the output folder in one click.",
 			points: [
-				"Generate an API key and copy ready-to-paste MCP configs for Claude Desktop, Claude Code, Cursor or Gemini CLI.",
-				"The CLI uploads the file, runs the tool and saves the output from any terminal.",
-				"The REST API publishes a live OpenAPI 3.1 reference at /docs with generated Go and TypeScript clients.",
-			],
-			code: {
-				label: "Connect Claude Code in one command",
-				lines: [
-					"claude mcp add transylo -e TRANSYLO_API_KEY=your-key -- transylo mcp",
-					"transylo image vectorize --input logo.png --output logo.svg",
-					"transylo misc transcribe --input talk.m4a --output transcript.srt",
-				],
-			},
-			links: [
-				{ label: "Agents overview", href: "/docs/agents/overview/" },
-				{ label: "REST API", href: "/docs/api/overview/" },
-				{ label: "MCP", href: "/docs/mcp/overview/" },
+				"Filter runs by filename, tool name, or status without leaving the app.",
+				"Inspect errors with plain-English causes instead of raw subprocess dumps.",
+				"Everything stays stored in your local SQLite database.",
 			],
 			image: screen(
-				"/screens/api-reference.webp",
-				"The generated OpenAPI reference for Transylo's JSON API.",
+				"/screens/desktop-history.png",
+				"Transylo Queue and history screen tracking completed and failed conversions locally.",
+			),
+		},
+		{
+			id: "learn",
+			nav: "Learn",
+			eyebrow: "Built-in guides & changelog",
+			title: "Learn which format to pick, right beside the tools.",
+			text: "Plain-language reference cards explain containers, codecs, vector vs raster formats, and every engine's trade-offs — plus an in-app Changelog to see what shipped.",
+			points: [
+				"Zero jargon: practical guidance on WebP vs AVIF, MP4 vs WebM, PDF/A and audio bitrates.",
+				"Available offline inside the desktop app in English, Portuguese and Spanish.",
+				"Read full release history anytime from the built-in Changelog screen.",
+			],
+			image: screen(
+				"/screens/desktop-learn.png",
+				"Transylo Learn screen with plain-language format and privacy guides.",
+			),
+		},
+		{
+			id: "changelog",
+			nav: "Changelog",
+			eyebrow: "In-app release notes",
+			title: "See every new tool and fix from inside the app.",
+			text: "The Changelog screen shows what changed in every release alongside automatic GitHub update checks in Settings.",
+			points: [
+				"Readable release notes bundled right inside the desktop app.",
+				"Pair with automatic update checks so you always know when a new release lands.",
+			],
+			links: [{ label: "Full changelog", href: "/changelog" }],
+			image: screen(
+				"/screens/desktop-changelog.png",
+				"Transylo Changelog screen displaying release history inside the desktop app.",
+			),
+		},
+		{
+			id: "assistants-screen",
+			nav: "Assistants",
+			eyebrow: "MCP setup inside the app",
+			title: "Generate a scoped API key and connect your AI assistant in seconds.",
+			text: "The Assistants screen detects your local transylo CLI binary, mints a scoped API key, and fills ready-to-paste snippets for Claude Desktop, Claude Code, Cursor and Gemini CLI.",
+			points: [
+				"One-click API key generation — shown once, never written to preferences.",
+				"Tabbed configs tailored for Claude Desktop, Claude Code, Cursor and Gemini CLI.",
+				"Every pipeline tool shares the exact same schema across UI, CLI, REST API and MCP.",
+			],
+			links: [
+				{ label: "MCP guide", href: "/docs/mcp/overview/" },
+				{ label: "REST API", href: "/docs/api/overview/" },
+			],
+			image: screen(
+				"/screens/desktop-assistants.png",
+				"Transylo Assistants screen generating scoped API keys and MCP configurations for Claude, Cursor and Gemini CLI.",
 			),
 		},
 		{
 			id: "self-host",
-			nav: "Self-host",
+			nav: "Settings & 2FA",
 			eyebrow: "Native desktop · Docker · 2FA · MIT code",
-			title: "Run it natively on your desktop, or self-host on your server.",
+			title: "Theme, language, CPU budget, updates and two-factor auth.",
 			text: "The native Go desktop app runs locally on SQLite with no WebView, optional two-factor authentication, and automatic release checks. For teams, deploy the Docker image with Postgres and ClamAV.",
 			points: [
-				"Native desktop builds for Windows, macOS and Linux on GitHub Releases.",
-				"Full two-factor authentication (TOTP + recovery codes) on both web and desktop.",
-				"Not for commercial use: FFmpeg, Ghostscript and Poppler are GPL or AGPL, listed in full on /licenses.",
+				"Switch Light or Dark theme and English, Portuguese or Spanish instantaneously.",
+				"Enrol TOTP two-factor authentication with a native SVG QR code and 8 recovery codes.",
+				"Bound CPU cores for parallel batches and check GitHub Releases for updates.",
+				"Not for commercial use: FFmpeg, Ghostscript and Poppler are GPL or AGPL, listed on /licenses.",
 			],
 			links: [
 				{ label: "Installation", href: "/docs/getting-started/installation/" },
