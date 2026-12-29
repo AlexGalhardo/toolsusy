@@ -146,15 +146,59 @@ func (a *App) settingsView() {
 				})
 
 				settingsCard(iconRefresh, a.t("settings.updates_title"), func() {
-					ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
-						ui.Column().Style(s.Gap(2)).Children(func() {
-							ui.Text(a.t("settings.version_installed", a.Version())).
-								Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
-							ui.Text(a.t("settings.auto_updates_unavailable")).
-								Style(s.FontSize(12), s.TextColor(colorDim))
+					ui.Row().
+						Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center), s.Gap(8)).
+						Children(func() {
+							ui.Column().Style(s.Gap(2), s.Grow(1), s.MinWidth(0)).Children(func() {
+								ui.Text(a.t("settings.version_installed", a.Version())).
+									Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
+								ui.Text(func() string {
+									if a.updates.busy.Get() {
+										return a.t("settings.update_checking")
+									}
+									switch a.updates.status.Get() {
+									case UpdateAvailable:
+										return a.t("settings.update_available", a.updates.latest.Get())
+									case UpdateUpToDate:
+										return a.t("settings.update_up_to_date")
+									case UpdateError:
+										return a.updates.err.Get()
+									default:
+										return a.t("settings.update_idle")
+									}
+								}).Style(s.FontSize(12), s.Dynamic(func() s.Attr {
+									switch a.updates.status.Get() {
+									case UpdateAvailable:
+										return s.TextColor(colorAccent)
+									case UpdateUpToDate:
+										return s.TextColor(colorOk)
+									case UpdateError:
+										return s.TextColor(colorDanger)
+									default:
+										return s.TextColor(colorDim)
+									}
+								}))
+							})
+
+							ui.Row().Style(s.Gap(6), s.NoShrink(true)).Children(func() {
+								ui.Show(func() bool { return a.updates.status.Get() == UpdateAvailable }, func() {
+									ActionButton(
+										a.t("settings.update_download"),
+										iconDownload,
+										"primary",
+										a.OpenUpdateDownload,
+									)
+								})
+								ActionButton(
+									a.t("settings.update_check_btn"),
+									iconRefresh,
+									"secondary",
+									a.CheckForUpdates,
+								).
+									Disabled(a.updates.busy)
+								ActionButton(a.t("settings.changelog"), iconSparkles, "quiet", a.OpenChangelog)
+							})
 						})
-						ActionButton(a.t("settings.changelog"), iconSparkles, "secondary", a.OpenChangelog)
-					})
 
 					ui.Divider().Style(s.Background(colorLine))
 

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -109,6 +110,12 @@ type BackendOptions struct {
 	Secrets SecretStore
 	// Now is the clock of the remember tokens; time.Now when nil.
 	Now func() time.Time
+	// UpdateEndpoint overrides the GitHub Releases API URL in tests.
+	UpdateEndpoint string
+	// UpdateHTTP overrides the HTTP client for update checks in tests.
+	UpdateHTTP *http.Client
+	// DisableAutoUpdateCheck skips the startup network check (also skipped when FastHash is true).
+	DisableAutoUpdateCheck bool
 }
 
 // Backend owns Transylo's real local SQLite database, vukem auth/accounts
@@ -123,11 +130,14 @@ type Backend struct {
 	claim   *desktop.Claim
 	onFocus atomic.Pointer[func()]
 
-	secrets      SecretStore
-	remembers    *auth.RememberStore
-	now          func() time.Time
-	loginClient  ratelimit.Limiter
-	loginAccount ratelimit.Limiter
+	secrets            SecretStore
+	remembers          *auth.RememberStore
+	now                func() time.Time
+	loginClient        ratelimit.Limiter
+	loginAccount       ratelimit.Limiter
+	updateEndpoint     string
+	updateHTTP         *http.Client
+	disableUpdateCheck bool
 
 	mu    sync.RWMutex
 	prefs Prefs
@@ -239,6 +249,8 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (_ *Backend, err erro
 
 	b.app, b.accounts, b.version = app, acc, version
 	b.secrets, b.now = opts.Secrets, opts.Now
+	b.updateEndpoint, b.updateHTTP = opts.UpdateEndpoint, opts.UpdateHTTP
+	b.disableUpdateCheck = opts.DisableAutoUpdateCheck || opts.FastHash
 	if b.now == nil {
 		b.now = time.Now
 	}

@@ -252,6 +252,10 @@ func (*mygoHost) OpenFolder(path string) error {
 	return mygo.Shell.OpenPath(path)
 }
 
+func (*mygoHost) OpenURL(url string) error {
+	return mygo.Shell.OpenExternal(url)
+}
+
 func (h *mygoHost) ToggleFullScreen() bool {
 	win := h.window()
 	if win == nil {

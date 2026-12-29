@@ -240,18 +240,6 @@ func (a *App) learnView() {
 
 // --- Assistants / MCP (screen 52) ---
 
-const mcpConfigSnippet = `{
-  "mcpServers": {
-    "transylo": {
-      "command": "transylo",
-      "args": ["mcp"],
-      "env": {
-        "TRANSYLO_API_KEY": "paste-your-key-here"
-      }
-    }
-  }
-}`
-
 func (a *App) assistantsView() {
 	exampleAsks := []string{
 		a.t("assistants.ask1"),
@@ -272,7 +260,21 @@ func (a *App) assistantsView() {
 			// Left setup guide & copyable transylo mcp config
 			ui.Column().Style(stylePanel, s.Grow(1), s.MinWidth(420), s.Padding(20), s.Gap(18)).Children(func() {
 				mcpStep("1", a.t("assistants.step1_title"), a.t("assistants.step1_subtitle"))
+
+				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+					ActionButton(a.t("assistants.generate_key"), iconLock, "primary", a.GenerateMCPKey).
+						Disabled(a.AssistantsBusy)
+					ui.Show(func() bool { return a.AssistantsKey.Get() != "" }, func() {
+						ActionButton(a.t("assistants.clear_key"), nil, "quiet", func() {
+							a.AssistantsKey.Set("")
+						})
+					})
+				})
+
 				mcpStep("2", a.t("assistants.step2_title"), a.t("assistants.step2_subtitle"))
+
+				ui.Segmented(a.AssistantsClient, "Claude Desktop", "Claude Code", "Cursor", "Gemini CLI").
+					Label(a.t("assistants.client_label"))
 
 				// Copyable config block
 				ui.Column().Style(
@@ -285,19 +287,28 @@ func (a *App) assistantsView() {
 					s.Gap(8),
 				).Children(func() {
 					ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
-						ui.Text("mcp.json").Style(styleMono, s.FontSize(12), s.TextColor(colorDim))
+						ui.Text(func() string {
+							name, _ := mcpSnippetFor(MCPClient(a.AssistantsClient.Get()), a.AssistantsKey.Get())
+							return name
+						}).Style(styleMono, s.FontSize(12), s.TextColor(colorDim))
 						ActionButton(a.t("assistants.copy_config"), iconCopy, "secondary", func() {
-							ui.Current().WriteClipboard(mcpConfigSnippet)
+							_, snippet := mcpSnippetFor(MCPClient(a.AssistantsClient.Peek()), a.AssistantsKey.Peek())
+							ui.Current().WriteClipboard(snippet)
 							a.AssistantsCopied.Set(a.t("assistants.config_copied"))
 						})
 					})
-					ui.Text(mcpConfigSnippet).
+					ui.Text(func() string {
+						_, snippet := mcpSnippetFor(MCPClient(a.AssistantsClient.Get()), a.AssistantsKey.Get())
+						return snippet
+					}).
 						Selectable().
 						Style(styleMono, s.FontSize(12), s.TextColor(colorText), s.LineHeight(1.5))
 				})
 
 				ui.Show(func() bool { return a.AssistantsCopied.Get() != "" }, func() {
-					StateTag(a.AssistantsCopied.Peek(), ToneOk, iconCircleCheck)
+					ui.Dynamic(func() {
+						StateTag(a.AssistantsCopied.Get(), ToneOk, iconCircleCheck)
+					})
 				})
 
 				mcpStep("3", a.t("assistants.step3_title"), a.t("assistants.step3_subtitle"))
@@ -309,7 +320,21 @@ func (a *App) assistantsView() {
 					ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
 						ui.Text(a.t("assistants.server_heading")).
 							Style(s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(colorText))
-						StateTag(a.t("assistants.server_ready"), ToneOk, iconCircleCheck)
+						ui.DynamicOn(func() bool { return a.AssistantsCLIPath.Get() != "" }, func(found bool) {
+							if found {
+								StateTag(a.t("assistants.server_ready"), ToneOk, iconCircleCheck)
+							} else {
+								StateTag(a.t("assistants.cli_missing"), ToneWarn, iconCircleAlert)
+							}
+						})
+					})
+					ui.Show(func() bool { return a.AssistantsCLIPath.Get() != "" }, func() {
+						ui.Text(a.AssistantsCLIPath).
+							Style(styleMono, s.FontSize(11), s.TextColor(colorDim), s.SingleLine(true))
+					})
+					ui.Show(func() bool { return a.AssistantsCLIPath.Get() == "" }, func() {
+						ui.Text(a.t("assistants.cli_missing_hint")).
+							Style(s.FontSize(12), s.TextColor(colorMuted), s.LineHeight(1.45))
 					})
 					ui.Text(a.t("assistants.server_transport")).
 						Style(s.FontSize(12), s.TextColor(colorMuted), s.LineHeight(1.45))
