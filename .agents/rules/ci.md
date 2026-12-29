@@ -14,3 +14,9 @@
   lower the level and do not drop the step: ignore that one advisory by its GHSA id, with a comment
   saying what it is, why it is acceptable here (what reaches it, and whether it ships), and when to
   remove the ignore. Re-check on every dependency bump.
+- **Pre-release dependency freshness check (mandatory):** before cutting any release (`vX.Y.Z`),
+  audit direct dependencies across `go.mod` (`go list -u -m`), root `package.json` (`bun outdated`),
+  `site/package.json` (`bun outdated`), `Dockerfile` pinned digests, and GitHub Actions commit SHAs.
+  Bump compatible latest stable versions (keeping pinned runtime/compatibility constraints such as
+  `typescript` in `site/` for `typescript-eslint` and `mygo` at its approved pin), re-run
+  `go tool govulncheck ./...` and `bun audit --audit-level=high`, and verify all test gates pass.

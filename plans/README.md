@@ -37,11 +37,11 @@ and update your row when done.
 | [014](014-core-api-client-engine-rest-graphql-jsonrpc.md) | Core pure-Go API client engine for REST, GraphQL (with introspection), JSON-RPC 2.0, and cURL import/export | P1 | M | feature | `v0.12.0` on `main` | DONE |
 | [015](015-grpc-websocket-sse-clients.md) | Add minimalist gRPC (reflection + `.proto`), WebSocket, and SSE live-stream clients | P1 | L | feature | 014 | DONE |
 | [016](016-collections-environments-history-and-secrets.md) | Add Collections, Environments (`{{var}}` + encrypted secrets), History, and Postman/OpenAPI/cURL import-export | P1 | M | feature | 014 | DONE |
-| [017](017-desktop-mygo-api-client-workbench.md) | Build native MyGo Desktop API Client Workbench (REST, GraphQL, JSON-RPC, gRPC, WS/SSE) with EN/PT-BR/ES i18n | P1 | L | ui | 014, 015, 016 | TODO |
-| [018](018-web-api-client-workbench-and-ssrf-boundary.md) | Build Web API Client Workbench + SSRF-hardened server relay & direct browser execution | P2 | L | ui | 014, 016 | TODO |
-| [019](019-cli-mcp-docs-and-openapi-parity.md) | Expose `toolsusy` CLI commands, collection runner, opt-in MCP support, brand/screenshots refresh, dependency bump & permanent release rules | P2 | M | dx | 015, 016, 017, 018, 020, 021 | TODO |
-| [020](020-rich-history-datetime-actor-and-links.md) | Upgrade History with exact date/time, actor attribution (Human / Agent / RPA), Copy/Open Link buttons, and run telemetry | P1 | M | feature | 014, 016 | TODO |
-| [021](021-error-reporting-telemetry-and-github-issues.md) | Add privacy-safe error-reporting telemetry, sanitized logs, Copy Report & GitHub `auto-report` issues (DoClip pattern) | P1 | M | feature | `v0.12.0` on `main` | IN PROGRESS |
+| [017](017-desktop-mygo-api-client-workbench.md) | Build native MyGo Desktop API Client Workbench (REST, GraphQL, JSON-RPC, gRPC, WS/SSE) with EN/PT-BR/ES i18n | P1 | L | ui | 014, 015, 016 | DONE |
+| [018](018-web-api-client-workbench-and-ssrf-boundary.md) | Build Web API Client Workbench + SSRF-hardened server relay & direct browser execution | P2 | L | ui | 014, 016 | DONE |
+| [019](019-cli-mcp-docs-and-openapi-parity.md) | Expose `toolsusy` CLI commands, collection runner, opt-in MCP support, brand/screenshots refresh, dependency bump & permanent release rules | P2 | M | dx | 015, 016, 017, 018, 020, 021 | DONE |
+| [020](020-rich-history-datetime-actor-and-links.md) | Upgrade History with exact date/time, actor attribution (Human / Agent / RPA), Copy/Open Link buttons, and run telemetry | P1 | M | feature | 014, 016 | DONE |
+| [021](021-error-reporting-telemetry-and-github-issues.md) | Add privacy-safe error-reporting telemetry, sanitized logs, Copy Report & GitHub `auto-report` issues (DoClip pattern) | P1 | M | feature | `v0.12.0` on `main` | DONE |
 
 Status values: `TODO` | `IN PROGRESS` | `DONE` | `BLOCKED` (with one-line reason) | `REJECTED` (with one-line rationale)
 
