@@ -550,7 +550,7 @@ func (a *App) pdfRunBar() {
 						n := len(a.PDFFiles.Get())
 						return a.t("pdf.merge_count", n)
 					}, a.t("pdf.merge_action"), iconCombine, "primary", a.StartPDFMerge).Disabled(func() bool {
-						return len(a.PDFFiles.Get()) < 2
+						return a.PDFProbing.Get() || len(a.PDFFiles.Get()) < 2
 					})
 				case BatchRunning:
 					ActionButton(a.t("common.cancel"), iconX, "danger", a.CancelPDFMerge)
@@ -558,7 +558,8 @@ func (a *App) pdfRunBar() {
 					ActionButton(a.t("pdf.merge_more"), iconPlus, "secondary", a.ClearPDFs)
 					ActionButton(a.t("common.open_folder"), iconFolderOpen, "primary", a.OpenOutputFolder)
 				case BatchError:
-					ActionButton(a.t("common.try_again"), iconRefresh, "primary", a.StartPDFMerge)
+					ActionButton(a.t("common.try_again"), iconRefresh, "primary", a.StartPDFMerge).
+						Disabled(a.PDFProbing.Get)
 				}
 			})
 		})

@@ -278,10 +278,9 @@ func TestI18nReactiveLanguageSwitchAndPersistence(t *testing.T) {
 	}
 
 	app1.OpenTool("json-format")
-	tt.Frame()
-	if !tt.HasText("Formatar, validar e converter dados") || !tt.HasText("JSON válido") {
-		t.Fatalf("expected Portuguese Data tool texts, texts=%q", tt.Texts())
-	}
+	waitFor(t, tt, "Portuguese Data tool texts", func() bool {
+		return tt.HasText("Formatar, validar e converter dados") && tt.HasText("JSON válido")
+	})
 
 	app1.OpenHistory()
 	tt.Frame()

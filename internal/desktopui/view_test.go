@@ -319,15 +319,9 @@ func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 
 	// 1. Data / JSON / YAML / CSV / XML tool (valid + error + YAML conversion + Copy)
 	app.OpenTool("json-format")
-	tt.Frame()
-	if !tt.HasText("Valid JSON") {
-		t.Fatalf("expected Valid JSON badge, texts=%q", tt.Texts())
-	}
+	waitFor(t, tt, "Valid JSON badge", func() bool { return tt.HasText("Valid JSON") })
 	app.DataTo.Set(string(DataYAML))
-	tt.Frame()
-	if !tt.HasText("tool: image-convert") {
-		t.Fatalf("expected YAML conversion output, texts=%q", tt.Texts())
-	}
+	waitFor(t, tt, "YAML conversion output", func() bool { return tt.HasText("tool: image-convert") })
 	if err := tt.Click("Copy output"); err != nil {
 		t.Fatalf("click Copy output: %v", err)
 	}
@@ -338,10 +332,7 @@ func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 	app.DataFrom.Set(string(DataJSON))
 	app.DataTo.Set(string(DataJSON))
 	app.DataInput.Set("{\n  \"bad\": true,\n}")
-	tt.Frame()
-	if !tt.HasText("Invalid JSON: line 2") {
-		t.Fatalf("expected line 2 error badge, texts=%q", tt.Texts())
-	}
+	waitFor(t, tt, "line 2 error badge", func() bool { return tt.HasText("Invalid JSON: line 2") })
 
 	// 2. PDF Merge (empty -> add 2 PDFs -> reorder -> merge -> finished!)
 	app.OpenTool("pdf-merge")
@@ -355,10 +346,9 @@ func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 	_ = os.WriteFile(p1, []byte(minimalPDF), 0o600)
 	_ = os.WriteFile(p2, []byte(minimalPDF), 0o600)
 	app.AddPDFPaths([]string{p1, p2})
-	tt.Frame()
-	if app.PDFStatus.Peek() != BatchFiles || !tt.HasText("2 PDFs") {
-		t.Fatalf("expected 2 PDFs queued, status=%q texts=%q", app.PDFStatus.Peek(), tt.Texts())
-	}
+	waitFor(t, tt, "2 PDFs queued", func() bool {
+		return !app.PDFProbing.Peek() && app.PDFStatus.Peek() == BatchFiles && tt.HasText("2 PDFs")
+	})
 	// Reorder second PDF up
 	app.MovePDF(1, -1)
 	tt.Frame()
@@ -386,10 +376,9 @@ func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 	}
 	wav := writeSeedWAV(t, t.TempDir(), "memo.wav")
 	app.AddMediaPaths([]string{wav})
-	tt.Frame()
-	if app.VideoStatus.Peek() != BatchFiles || !tt.HasText("memo.wav") {
-		t.Fatalf("expected memo.wav queued, status=%q err=%q", app.VideoStatus.Peek(), app.VideoError.Peek())
-	}
+	waitFor(t, tt, "memo.wav queued", func() bool {
+		return !app.VideoProbing.Peek() && app.VideoStatus.Peek() == BatchFiles && tt.HasText("memo.wav")
+	})
 	if b.Media().Available() {
 		if err := tt.Click("Compress media"); err != nil {
 			t.Fatalf("click Compress media: %v", err)
