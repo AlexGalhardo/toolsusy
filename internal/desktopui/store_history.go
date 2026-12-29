@@ -9,6 +9,23 @@ import (
 	"time"
 )
 
+const maxRecentRuns = 25
+
+// RecentRun records one completed or failed desktop conversion for the Home
+// recent list and Queue & history screen.
+type RecentRun struct {
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	Tool      string    `json:"tool"`
+	ToolName  string    `json:"tool_name"`
+	RouteSrc  string    `json:"route_src,omitempty"`
+	RouteDst  string    `json:"route_dst,omitempty"`
+	Detail    string    `json:"detail"`
+	OutputDir string    `json:"output_dir"`
+	Success   bool      `json:"success"`
+	At        time.Time `json:"at"`
+}
+
 // historyTable is the desktop app's own: what a run was called and where its
 // results went, which the conversions table does not record. It is created here
 // rather than by a migration, so that the web-view app, which shares the

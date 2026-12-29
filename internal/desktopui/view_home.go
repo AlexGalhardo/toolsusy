@@ -1,7 +1,6 @@
 package desktopui
 
 import (
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -459,8 +458,4 @@ func (a *App) relativeAge(t time.Time) string {
 	default:
 		return t.Format("Jan 2")
 	}
-}
-
-func containsString(list []string, target string) bool {
-	return slices.Contains(list, target)
 }

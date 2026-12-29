@@ -1077,4 +1077,11 @@ var messagesES = map[string]string{
 	"devmsg.chat_object":                 "se esperaba un objeto con la lista messages",
 	"devmsg.chat_role":                   "cada mensaje necesita role",
 	"devmsg.chat_arguments":              "los argumentos de la llamada %s no son JSON válido",
+	"devmsg.data_csv_null":               "null se escribe como una celda vacía.",
+	"devmsg.data_csv_missing_key":        "Una clave ausente se escribe como una celda vacía.",
+	"devmsg.data_csv_nested":             "Los valores anidados se escriben como texto JSON.",
+	"devmsg.data_xml_comments":           "Los comentarios XML no se conservan.",
+	"devmsg.data_xml_no_types":           "XML no tiene números, booleanos, null ni listas: al leerlo de nuevo, todo es texto.",
+	"devmsg.data_yaml_comments":          "Los comentarios YAML no se conservan.",
+	"devmsg.data_yaml_aliases":           "Los alias YAML se escriben completos.",
 }

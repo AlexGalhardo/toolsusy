@@ -60,7 +60,7 @@ func (a *App) devView(name string) {
 		a.t("dev.subtitle."+name),
 		func() {
 			a.offlineBadge(entry.Online)
-			a.favouriteButton(name)
+			a.benchFavouriteButton(name, a.t("common.toggle_favourite"))
 		},
 	)
 

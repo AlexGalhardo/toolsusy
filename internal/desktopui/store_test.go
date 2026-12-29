@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -214,7 +215,7 @@ func TestPrefsPersistAcrossReopen(t *testing.T) {
 	if p.OutputDir != dir {
 		t.Errorf("OutputDir = %q, want %q", p.OutputDir, dir)
 	}
-	if !containsString(p.Favorites, "pdf-split") {
+	if !slices.Contains(p.Favorites, "pdf-split") {
 		t.Errorf("expected pdf-split in persisted favorites, got %v", p.Favorites)
 	}
 	if runs := b2.RecentRuns(); len(runs) != 1 || runs[0].Name != "photo.png" {

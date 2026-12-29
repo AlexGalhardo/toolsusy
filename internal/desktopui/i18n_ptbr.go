@@ -1077,4 +1077,11 @@ var messagesPTBR = map[string]string{
 	"devmsg.chat_object":                 "esperava um objeto com a lista messages",
 	"devmsg.chat_role":                   "toda mensagem precisa de role",
 	"devmsg.chat_arguments":              "os argumentos da chamada %s não são JSON válido",
+	"devmsg.data_csv_null":               "null é gravado como célula vazia.",
+	"devmsg.data_csv_missing_key":        "Uma chave ausente é gravada como célula vazia.",
+	"devmsg.data_csv_nested":             "Valores aninhados são gravados como texto JSON.",
+	"devmsg.data_xml_comments":           "Comentários XML não são mantidos.",
+	"devmsg.data_xml_no_types":           "XML não tem números, booleanos, null nem listas: ao ler de volta, tudo vira texto.",
+	"devmsg.data_yaml_comments":          "Comentários YAML não são mantidos.",
+	"devmsg.data_yaml_aliases":           "Aliases YAML são expandidos por completo.",
 }

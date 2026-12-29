@@ -1,4 +1,4 @@
-package desktopui
+package dataconvert
 
 import (
 	"encoding/json"
@@ -11,17 +11,14 @@ import (
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/AlexGalhardo/toolsusy/internal/devtools"
 )
 
 // Aliases repeat what they name, so a few lines can stand for billions of
 // values. maxYAMLExpanded bounds the document with every alias written out,
 // counted as one unit per value plus the bytes of its keys and scalars.
 const maxYAMLExpanded = maxDataOutput
-
-const (
-	yamlCommentsLost    = "YAML comments are not kept."
-	yamlAliasesExpanded = "YAML aliases are written out in full."
-)
 
 var (
 	yamlDecimal  = regexp.MustCompile(`^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$`)
@@ -55,7 +52,7 @@ var yamlErrorLine = regexp.MustCompile(`^yaml: line (\d+): `)
 func yamlSyntax(err error) error {
 	msg := err.Error()
 	if strings.Contains(msg, "exceeded max depth") {
-		return screenError(yamlTooDeep)
+		return errors.New(yamlTooDeep)
 	}
 
 	if m := yamlErrorLine.FindStringSubmatch(msg); m != nil {
@@ -65,7 +62,7 @@ func yamlSyntax(err error) error {
 		}
 	}
 
-	return screenError(strings.TrimPrefix(msg, "yaml: ") + ".")
+	return errors.New(strings.TrimPrefix(msg, "yaml: ") + ".")
 }
 
 // parseYAML reads one YAML 1.2 document into the values the writers take. It
@@ -115,7 +112,7 @@ func parseYAML(input string, out *limited) (any, error) {
 
 func (r *yamlReader) node(n *yaml.Node, depth int) (yamlValue, error) {
 	if n.HeadComment != "" || n.LineComment != "" || n.FootComment != "" {
-		r.out.warn(yamlCommentsLost)
+		r.out.warn(WarnYAMLComments)
 	}
 
 	switch n.Kind {
@@ -174,7 +171,7 @@ func (r *yamlReader) alias(n *yaml.Node, depth int) (yamlValue, error) {
 		return yamlValue{}, yamlAt(n, "%s", yamlTooDeep)
 	}
 
-	r.out.warn(yamlAliasesExpanded)
+	r.out.warn(WarnYAMLAliases)
 
 	return *got, nil
 }
@@ -223,7 +220,7 @@ func (r *yamlReader) mapping(n *yaml.Node, depth int) (yamlValue, error) {
 	}
 
 	got := yamlValue{size: 1, height: 1}
-	m := newOrderedMap()
+	m := devtools.NewObject()
 
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		keyNode := n.Content[i]
@@ -233,7 +230,7 @@ func (r *yamlReader) mapping(n *yaml.Node, depth int) (yamlValue, error) {
 			return yamlValue{}, err
 		}
 
-		if _, repeated := m.values[key]; repeated {
+		if _, repeated := m.Get(key); repeated {
 			return yamlValue{}, yamlAt(keyNode, "The key %q appears twice; one value would be lost.", key)
 		}
 
@@ -246,7 +243,7 @@ func (r *yamlReader) mapping(n *yaml.Node, depth int) (yamlValue, error) {
 			return yamlValue{}, err
 		}
 
-		m.set(key, child.value)
+		m.Set(key, child.value)
 	}
 
 	got.value = m

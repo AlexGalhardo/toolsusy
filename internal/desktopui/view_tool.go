@@ -1,7 +1,6 @@
 package desktopui
 
 import (
-	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -50,7 +49,7 @@ func (a *App) toolView(name string) {
 			a.offlineBadge(true)
 		}
 
-		a.favouriteButton(name)
+		a.benchFavouriteButton(name, a.t("common.toggle_favourite"))
 	})
 
 	ui.Row().Style(
@@ -67,31 +66,6 @@ func (a *App) toolView(name string) {
 	a.toolRunBar(b, ready)
 }
 
-func (a *App) favouriteButton(name string) {
-	label := func() string {
-		if a.IsFavorite(name) {
-			return a.t("common.favourited")
-		}
-
-		return a.t("common.favourite")
-	}
-
-	ui.Button("").Label(a.t("common.toggle_favourite")).Style(styleSecondaryBtn).OnClick(func() {
-		a.ToggleFavorite(name)
-	}).Children(func() {
-		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-			ui.Icon(func() *ui.SVG {
-				if a.IsFavorite(name) {
-					return iconStarFilled
-				}
-
-				return iconStar
-			}).Style(s.Width(14), s.Height(14), s.TextColor(colorAccent))
-			ui.Text(label).Style(s.FontSize(13), s.FontWeight(s.Semibold))
-		})
-	})
-}
-
 func (a *App) toolInputPanel(b *toolBench, entry ToolEntry) {
 	panel := ui.Column().Style(stylePanel, s.Grow(1), s.MinWidth(0), s.Height(s.Fill))
 	if b.spec.max > 0 {
@@ -99,9 +73,7 @@ func (a *App) toolInputPanel(b *toolBench, entry ToolEntry) {
 	}
 
 	panel.Children(func() {
-		ui.Show(func() bool { return b.errText.Get() != "" }, func() {
-			a.errorBanner(b.errText)
-		})
+		a.benchErrorBanner(b.errText, a.t("common.dismiss_error"))
 
 		ui.DynamicOn(b.status.Get, func(status BatchStatus) {
 			switch {
@@ -112,27 +84,6 @@ func (a *App) toolInputPanel(b *toolBench, entry ToolEntry) {
 			default:
 				a.toolFileList(b, status)
 			}
-		})
-	})
-}
-
-func (a *App) errorBanner(message *ui.Signal[string]) {
-	ui.Row().Style(
-		s.Width(s.Fill),
-		s.Padding(10, 14),
-		s.Gap(8),
-		s.Align(s.Center),
-		s.Background(colorDangerSoft),
-		s.BorderWidth(0, 0, 1, 0),
-		s.BorderColor(colorDanger),
-		s.NoShrink(true),
-	).Role(ui.RoleAlert).Children(func() {
-		ui.Icon(iconCircleAlert).Style(s.Width(15), s.Height(15), s.TextColor(colorDanger), s.NoShrink(true))
-		ui.Text(message).Style(s.Grow(1), s.MinWidth(0), s.FontSize(12), s.TextColor(colorDanger))
-		ui.Button("").Label(a.t("common.dismiss_error")).Style(styleIconBtn, s.Padding(3)).OnClick(func() {
-			message.Set("")
-		}).Children(func() {
-			ui.Icon(iconX).Style(s.Width(14), s.Height(14), s.TextColor(colorDanger))
 		})
 	})
 }
@@ -148,60 +99,21 @@ func (a *App) toolDropZone(b *toolBench, entry ToolEntry) {
 		accepts = a.t("tool.any_file")
 	}
 
-	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(16)).Children(func() {
-		ui.Column().Style(
-			s.Grow(1),
-			s.Width(s.Fill),
-			s.Radius(10),
-			s.Background(colorBg),
-			s.BorderWidth(1),
-			s.BorderStyle(s.Dashed),
-			s.Align(s.Center),
-			s.Justify(s.Center),
-			s.Gap(12),
-			s.Padding(24),
-			s.Dynamic(func() s.Attr {
-				if b.dropHover.Get() {
-					return s.Of(s.BorderColor(colorAccent), s.Background(colorAccentSoft))
-				}
+	hint, _ := lookup(a.localePeek(), "tool.input_hint."+b.name)
 
-				return s.BorderColor(colorField)
-			}),
-		).Children(func() {
-			ui.Box().Style(
-				s.Width(58),
-				s.Height(58),
-				s.Radius(14),
-				s.Background(colorAccentSoft),
-				s.Align(s.Center),
-				s.Justify(s.Center),
-			).Children(func() {
-				ui.Icon(toolIcon(b.name, entry.Group)).Style(s.Width(28), s.Height(28), s.TextColor(colorAccent))
-			})
-			ui.Text(title).Style(s.FontSize(19), s.FontWeight(s.Bold), s.TextColor(colorText))
-			ui.Text(a.t("tool.accepts", accepts)).Style(s.FontSize(13), s.TextColor(colorMuted), s.TextAlign(s.Center))
-
-			if hint, ok := lookup(a.localePeek(), "tool.input_hint."+b.name); ok {
-				ui.Text(hint).Style(s.FontSize(13), s.TextColor(colorMuted), s.TextAlign(s.Center))
-			}
-
-			ActionButton(choose, iconFolderOpen, "secondary", func() { a.PickToolFilesAsync(b.name) })
-
-			ui.Row().Style(s.Width(s.Fill), s.MaxWidth(440), s.Gap(8), s.Align(s.Center)).Children(func() {
-				add := func() { a.AddToolPathFromDraft(b.name) }
-				ui.TextInput(b.pathDraft).
-					Placeholder(a.t("tool.path_placeholder")).
-					OnSubmit(add).
-					Label(a.t("tool.path_label")).
-					Style(styleField, s.Grow(1), s.Background(colorSurface))
-				ActionButton(a.t("common.add_path"), iconPlus, "secondary", add)
-			})
-
-			ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-				ui.Icon(iconLock).Style(s.Width(13), s.Height(13), s.TextColor(colorDim))
-				ui.Text(a.t("common.files_stay_local")).Style(s.FontSize(12), s.TextColor(colorDim))
-			})
-		})
+	a.benchDropZone(benchDropZoneSpec{
+		hover:           b.dropHover,
+		icon:            toolIcon(b.name, entry.Group),
+		title:           title,
+		subtitle:        a.t("tool.accepts", accepts),
+		extraHint:       hint,
+		chooseLabel:     choose,
+		onChoose:        func() { a.PickToolFilesAsync(b.name) },
+		pathDraft:       b.pathDraft,
+		pathPlaceholder: a.t("tool.path_placeholder"),
+		pathLabel:       a.t("tool.path_label"),
+		addPathLabel:    a.t("common.add_path"),
+		onAddPath:       func() { a.AddToolPathFromDraft(b.name) },
 	})
 }
 
@@ -602,82 +514,49 @@ func numberRange(f optionField) string {
 }
 
 func (a *App) toolRunBar(b *toolBench, ready bool) {
-	ui.Row().Style(
-		stylePanel,
-		s.Width(s.Fill),
-		s.Padding(12, 16),
-		s.Align(s.Center),
-		s.Justify(s.SpaceBetween),
-		s.Gap(16),
-		s.NoShrink(true),
-	).Children(func() {
-		ui.Row().Style(s.Gap(14), s.Align(s.Center), s.Grow(1), s.MinWidth(0)).Children(func() {
-			a.coreMeter(func() int {
-				if b.status.Get() == BatchRunning {
-					return 1
-				}
-
-				return 0
-			}, a.TotalCores)
-			ui.Column().Style(s.Gap(2), s.MinWidth(0), s.Grow(1)).Children(func() {
-				ui.Text(func() string {
-					if b.status.Get() == BatchRunning {
-						return a.t("tool.using_one_core", a.TotalCores)
-					}
-
-					return a.t("tool.will_use_one_core", a.TotalCores)
-				}).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
-				ui.Text(func() string {
-					return a.t("common.saves_to", shortOutputDir(a.OutputDir.Get()))
-				}).Style(s.FontSize(12), s.TextColor(colorMuted), s.SingleLine(true))
-			})
-		})
-
-		ui.Show(func() bool { return b.status.Get() == BatchRunning }, func() {
-			ui.Row().Style(s.Gap(10), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				ui.ProgressBar(b.progress).
-					Label(a.t("tool.progress_label")).
-					Style(s.Width(160), s.Height(6), s.Radius(3))
-				ui.Text(func() string {
-					return fmt.Sprintf("%.0f%%", b.progress.Get()*100)
-				}).Style(styleMono, s.FontSize(12), s.TextColor(colorText))
-			})
-		})
-
-		ui.DynamicOn(b.status.Get, func(status BatchStatus) {
-			run := func() { a.RunTool(b.name) }
-			idle := func() bool {
-				if !ready {
-					return true
-				}
-
-				if b.spec.max == 0 {
-					return strings.TrimSpace(b.form.text[urlField].Get()) == ""
-				}
-
-				return len(b.files.Get()) < b.spec.min
+	run := func() { a.RunTool(b.name) }
+	a.benchRunBar(benchRunBarSpec{
+		status: b.status,
+		activeCores: func() int {
+			if b.status.Get() == BatchRunning {
+				return 1
 			}
 
-			ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				switch status {
-				case BatchEmpty, BatchFiles:
-					ActionButton(a.t("common.save_to"), iconFolder, "secondary", a.PickOutputDirAsync)
-					ActionButton(a.t("tool.start"), iconArrowRight, "primary", run).Disabled(idle)
-				case BatchRunning:
-					ActionButton(a.t("common.cancel"), iconX, "danger", func() { a.CancelTool(b.name) })
-				case BatchFinished:
-					if b.spec.max > 0 {
-						ActionButton(a.t("tool.start_over"), iconPlus, "secondary", func() { a.ClearTool(b.name) })
-					} else {
-						ActionButton(a.t("tool.start"), iconRefresh, "secondary", run).Disabled(idle)
-					}
+			return 0
+		},
+		coreTitle: func() string {
+			if b.status.Get() == BatchRunning {
+				return a.t("tool.using_one_core", a.TotalCores)
+			}
 
-					ActionButton(a.t("common.open_output_folder"), iconFolderOpen, "primary", a.OpenOutputFolder)
-				case BatchError:
-					ActionButton(a.t("common.save_to"), iconFolder, "secondary", a.PickOutputDirAsync)
-					ActionButton(a.t("common.try_again"), iconRefresh, "primary", run).Disabled(idle)
-				}
-			})
-		})
+			return a.t("tool.will_use_one_core", a.TotalCores)
+		},
+		coreSubtitle: func() string {
+			return a.t("common.saves_to", shortOutputDir(a.OutputDir.Get()))
+		},
+		progress:      b.progress,
+		progressLabel: a.t("tool.progress_label"),
+		engineReady:   ready,
+		startDisabled: func() bool {
+			if b.spec.max == 0 {
+				return strings.TrimSpace(b.form.text[urlField].Get()) == ""
+			}
+
+			return len(b.files.Get()) < b.spec.min
+		},
+		startLabel:          a.t("tool.start"),
+		startIcon:           iconArrowRight,
+		onStart:             run,
+		urlMode:             b.spec.max == 0,
+		cancelLabel:         a.t("common.cancel"),
+		onCancel:            func() { a.CancelTool(b.name) },
+		againLabel:          a.t("tool.start_over"),
+		onAgain:             func() { a.ClearTool(b.name) },
+		openFolderLabel:     a.t("common.open_output_folder"),
+		errorSecondaryLabel: a.t("common.save_to"),
+		errorSecondaryIcon:  iconFolder,
+		onErrorSecondary:    a.PickOutputDirAsync,
+		retryLabel:          a.t("common.try_again"),
+		onRetry:             run,
 	})
 }
