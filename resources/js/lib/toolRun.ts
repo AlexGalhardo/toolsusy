@@ -1,43 +1,328 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { type Job } from "../components/ConversionQueue";
-import { ApiError, final, show, uploads, watch, type Conversion, type Status } from "./conversions";
+import {
+  ApiError,
+  cancel,
+  final,
+  results,
+  show,
+  uploads,
+  watch,
+  type Conversion,
+  type ResultFile,
+  type Status,
+} from "./conversions";
 import { upload, UploadError } from "./upload";
 
 /**
  * useToolRuns is the upload, submit, watch and download flow every conversion
- * tool has.
+ * tool shares.
  *
- * It exists because that flow is about a hundred and fifty lines and is
- * identical for every tool: only the submit call and the option type differ.
- * The S4 media domain adds four pages at once, and four copies of this would
- * be four places for the "find the upload id again" workaround to drift, four
- * places to fix when the stream protocol changes, and four chances to forget
- * to tear a watcher down.
- *
- * The caller supplies one function, `submit`, which turns an upload id into a
- * conversion. Everything else — the rows, the progress, the error wording and
- * the signed download link — comes from the server, so a page cannot disagree
- * with the API about what happened.
- *
- * Tools/PixelsToSvg.tsx predates this and still has its own copy. It is not
- * refactored here because it belongs to another phase; adopting this would be
- * a small, separate change.
+ * The caller supplies a `submit` function turning an upload id into a
+ * conversion. Everything else — the rows, the upload abort controllers, the
+ * duplicate-upload-id exclusion, the progress stream, unmount cleanup, error
+ * wording and signed download links — lives here in one place.
  */
 export interface ToolRuns {
   /** jobs are the rows to render, newest first. */
   jobs: Job[];
-  /** start uploads one file and submits it. */
-  start: (file: File) => Promise<void>;
+  /** start uploads one file and submits it. A per-call submit override lets
+   *  callers like sprite pages bind options at click time. */
+  start: (
+    file: File,
+    submitOverride?: (fileID: string) => Promise<Conversion>,
+  ) => Promise<void>;
   /** patch updates one row, which ConversionQueue needs for its own controls. */
   patch: (key: string, changes: Partial<Job>) => void;
-  /** remove drops a row and stops watching it. */
+  /** remove drops a row, aborts any in-flight upload, and stops watching it. */
   remove: (key: string) => void;
+}
+
+export interface ToolRunOptions {
+  /** onResults receives all signed outputs for a finished conversion (for
+   *  multi-file tools such as split or sprite sheets). */
+  onResults?: (key: string, files: ResultFile[]) => void;
+  /** onRemove runs when a row is dismissed, letting callers drop side state
+   *  keyed by job key. */
+  onRemove?: (key: string) => void;
+  /** onError reports an upload or submission error message for callers that
+   *  also mirror the latest failure beside a submit button. */
+  onError?: (message: string) => void;
+}
+
+export interface ToolRunnerDeps {
+  tusPath: string;
+  submit: (fileID: string) => Promise<Conversion>;
+  fields: string[];
+  prepend: (job: Job) => void;
+  patch: (key: string, changes: Partial<Job>) => void;
+  drop: (key: string) => void;
+  onResults?: (key: string, files: ResultFile[]) => void;
+  onRemove?: (key: string) => void;
+  onError?: (message: string) => void;
+}
+
+export interface ToolRunner {
+  start: (
+    file: File,
+    submitOverride?: (fileID: string) => Promise<Conversion>,
+  ) => Promise<void>;
+  remove: (key: string) => void;
+  dispose: () => void;
+  isMounted: () => boolean;
 }
 
 /** nextKey gives each run its own row, so converting the same file twice is
  *  two rows rather than one that overwrites itself. */
 let nextKey = 0;
+
+/**
+ * createToolRunner holds the imperative lifecycle (upload AbortControllers,
+ * SSE watchers, claimed upload IDs, cancellation and unmount guards) outside
+ * React so it can be exercised directly in unit tests as well as by
+ * useToolRuns.
+ */
+export function createToolRunner(getDeps: () => ToolRunnerDeps): ToolRunner {
+  let mounted = true;
+  const uploadsInFlight = new Map<string, AbortController>();
+  const watchers = new Map<string, () => void>();
+  const cancelled = new Set<string>();
+  const claimedIds = new Set<string>();
+
+  const isActive = (key: string): boolean => mounted && !cancelled.has(key);
+
+  const safePatch = (key: string, changes: Partial<Job>): void => {
+    if (!mounted) {
+      return;
+    }
+
+    getDeps().patch(key, changes);
+  };
+
+  /** settle fetches the signed download links once a conversion has finished.
+   *  The link can only be signed by the server, and it is signed when asked,
+   *  so it is never older than the request. */
+  const settle = async (key: string, id: string, status: Status): Promise<void> => {
+    if (status !== "finished" || !isActive(key)) {
+      return;
+    }
+
+    try {
+      const body = await results(id);
+
+      if (!isActive(key)) {
+        return;
+      }
+
+      safePatch(key, { download: body.data[0]?.url });
+      getDeps().onResults?.(key, body.data);
+    } catch {
+      // The row still says "done" and a reload will fetch the link. A
+      // failure here must not claim the conversion failed.
+    }
+  };
+
+  /** follow subscribes to a conversion and keeps its row in step. */
+  const follow = (key: string, conversion: Conversion): void => {
+    if (!isActive(key)) {
+      return;
+    }
+
+    const stop = watch(
+      conversion.id,
+      (event) => {
+        if (!isActive(key)) {
+          stop();
+          watchers.delete(key);
+
+          return;
+        }
+
+        safePatch(key, {
+          stage: event.status,
+          conversion: {
+            ...conversion,
+            status: event.status,
+            progress: event.progress,
+            phase: event.phase,
+          },
+          // Only a running event's message is kept as note: the final event
+          // carries a generic status sentence that would otherwise overwrite
+          // the frame count or packing efficiency.
+          ...(event.status === "running" && event.message ? { note: event.message } : {}),
+          error: event.status === "error" ? event.message : undefined,
+        });
+
+        if (!final(event.status)) {
+          return;
+        }
+
+        watchers.delete(key);
+
+        // The stream carries progress, not sizes: re-read the conversion so
+        // the before and after figures and authoritative note are the server's.
+        void show(conversion.id)
+          .then((fresh) => {
+            if (!isActive(key)) {
+              return;
+            }
+
+            safePatch(key, {
+              conversion: fresh,
+              stage: fresh.status,
+              note: fresh.note || undefined,
+              error: fresh.error_message || undefined,
+            });
+
+            return settle(key, fresh.id, fresh.status);
+          })
+          .catch(() => undefined);
+      },
+      (err) => {
+        if (!isActive(key)) {
+          return;
+        }
+
+        safePatch(key, { error: err.message });
+      },
+    );
+
+    if (!isActive(key)) {
+      stop();
+
+      return;
+    }
+
+    watchers.set(key, stop);
+  };
+
+  const remove = (key: string): void => {
+    cancelled.add(key);
+    uploadsInFlight.get(key)?.abort();
+    uploadsInFlight.delete(key);
+    watchers.get(key)?.();
+    watchers.delete(key);
+
+    if (mounted) {
+      getDeps().drop(key);
+      getDeps().onRemove?.(key);
+    }
+  };
+
+  const start = async (
+    file: File,
+    submitOverride?: (fileID: string) => Promise<Conversion>,
+  ): Promise<void> => {
+    if (!mounted) {
+      return;
+    }
+
+    const { tusPath, submit, fields } = getDeps();
+    const runSubmit = submitOverride ?? submit;
+    const key = `job-${nextKey++}`;
+    const controller = new AbortController();
+    uploadsInFlight.set(key, controller);
+
+    getDeps().prepend({
+      key,
+      name: file.name,
+      sizeIn: file.size,
+      stage: "uploading",
+      sent: 0,
+      cancelUpload: () => {
+        cancelled.add(key);
+        controller.abort();
+      },
+    });
+
+    const uploadOutcome = await send(file, tusPath, controller, (sent) => {
+      if (isActive(key)) {
+        safePatch(key, { sent });
+      }
+    });
+
+    uploadsInFlight.delete(key);
+
+    if (!uploadOutcome.ok) {
+      if (uploadOutcome.cancelled) {
+        if (mounted) {
+          safePatch(key, { stage: "cancelled" });
+        }
+
+        return;
+      }
+
+      if (mounted) {
+        safePatch(key, { stage: "error", error: uploadOutcome.error });
+        getDeps().onError?.(uploadOutcome.error);
+      }
+
+      return;
+    }
+
+    if (!isActive(key)) {
+      return;
+    }
+
+    safePatch(key, { stage: "submitting" });
+
+    try {
+      const stored = await findUpload(file, claimedIds);
+
+      if (!isActive(key)) {
+        return;
+      }
+
+      if (!stored) {
+        const message = "The upload was stored but could not be found again.";
+        safePatch(key, { stage: "error", error: message });
+        getDeps().onError?.(message);
+
+        return;
+      }
+
+      const conversion = await runSubmit(stored);
+
+      if (!isActive(key)) {
+        if (cancelled.has(key)) {
+          void cancel(conversion.id).catch(() => undefined);
+        }
+
+        return;
+      }
+
+      safePatch(key, { stage: conversion.status, conversion });
+      follow(key, conversion);
+    } catch (err) {
+      if (!isActive(key)) {
+        return;
+      }
+
+      const message = startFailure(err, fields);
+      safePatch(key, { stage: "error", error: message });
+      getDeps().onError?.(message);
+    }
+  };
+
+  const dispose = (): void => {
+    mounted = false;
+
+    for (const controller of uploadsInFlight.values()) {
+      controller.abort();
+    }
+
+    uploadsInFlight.clear();
+
+    for (const stop of watchers.values()) {
+      stop();
+    }
+
+    watchers.clear();
+  };
+
+  return { start, remove, dispose, isMounted: () => mounted };
+}
 
 /**
  * useToolRuns wires the flow for one tool.
@@ -52,186 +337,111 @@ export function useToolRuns(
   tusPath: string,
   submit: (fileID: string) => Promise<Conversion>,
   fields: string[] = [],
+  options: ToolRunOptions = {},
 ): ToolRuns {
   const [jobs, setJobs] = useState<Job[]>([]);
 
-  // The watchers are side effects, not state: putting them in state would
-  // re-subscribe on every render.
-  const watchers = useRef(new Map<string, () => void>());
-
-  useEffect(
-    () => () => {
-      for (const stop of watchers.current.values()) {
-        stop();
-      }
-
-      watchers.current.clear();
-    },
-    [],
-  );
+  const prepend = useCallback((job: Job) => {
+    setJobs((current) => [job, ...current]);
+  }, []);
 
   const patch = useCallback((key: string, changes: Partial<Job>) => {
     setJobs((current) => current.map((job) => (job.key === key ? { ...job, ...changes } : job)));
   }, []);
 
-  const remove = useCallback((key: string) => {
-    watchers.current.get(key)?.();
-    watchers.current.delete(key);
+  const drop = useCallback((key: string) => {
     setJobs((current) => current.filter((job) => job.key !== key));
   }, []);
 
-  /** settle fetches the signed download link once a conversion has finished.
-   *  The link can only be signed by the server, and it is signed when asked,
-   *  so it is never older than the request. */
-  const settle = useCallback(
-    async (key: string, id: string, status: Status) => {
-      if (status !== "finished") {
-        return;
-      }
+  const depsRef = useRef<ToolRunnerDeps>({
+    tusPath,
+    submit,
+    fields,
+    prepend,
+    patch,
+    drop,
+    onResults: options.onResults,
+    onRemove: options.onRemove,
+    onError: options.onError,
+  });
 
-      try {
-        const response = await fetch(`/api/v1/conversions/${encodeURIComponent(id)}/result`, {
-          headers: { Accept: "application/json" },
-          credentials: "same-origin",
-        });
+  depsRef.current = {
+    tusPath,
+    submit,
+    fields,
+    prepend,
+    patch,
+    drop,
+    onResults: options.onResults,
+    onRemove: options.onRemove,
+    onError: options.onError,
+  };
 
-        if (response.ok) {
-          const body = (await response.json()) as { data: { url: string }[] };
-          patch(key, { download: body.data[0]?.url });
-        }
-      } catch {
-        // The row still says "done" and a reload will fetch the link. A
-        // failure here must not claim the conversion failed.
-      }
-    },
-    [patch],
-  );
+  const runnerRef = useRef<ToolRunner | null>(null);
 
-  /** follow subscribes to a conversion and keeps its row in step. */
-  const follow = useCallback(
-    (key: string, conversion: Conversion) => {
-      const stop = watch(
-        conversion.id,
-        (event) => {
-          patch(key, {
-            stage: event.status,
-            conversion: {
-              ...conversion,
-              status: event.status,
-              progress: event.progress,
-              phase: event.phase,
-            },
-            error: event.status === "error" ? event.message : undefined,
-          });
+  if (runnerRef.current === null || !runnerRef.current.isMounted()) {
+    runnerRef.current = createToolRunner(() => depsRef.current);
+  }
 
-          if (!final(event.status)) {
-            return;
-          }
+  useEffect(() => {
+    if (runnerRef.current === null || !runnerRef.current.isMounted()) {
+      runnerRef.current = createToolRunner(() => depsRef.current);
+    }
 
-          // The stream carries progress, not sizes: re-read the conversion so
-          // the before and after figures are the server's.
-          void show(conversion.id)
-            .then((fresh) => {
-              patch(key, {
-                conversion: fresh,
-                stage: fresh.status,
-                error: fresh.error_message || undefined,
-              });
+    const runner = runnerRef.current;
 
-              return settle(key, fresh.id, fresh.status);
-            })
-            .catch(() => undefined);
-        },
-        (err) => patch(key, { error: err.message }),
-      );
-
-      watchers.current.set(key, stop);
-    },
-    [patch, settle],
-  );
+    return () => {
+      runner.dispose();
+    };
+  }, []);
 
   const start = useCallback(
-    async (file: File) => {
-      const key = `job-${nextKey++}`;
-      const controller = new AbortController();
-
-      setJobs((current) => [
-        {
-          key,
-          name: file.name,
-          sizeIn: file.size,
-          stage: "uploading",
-          sent: 0,
-          cancelUpload: () => controller.abort(),
-        },
-        ...current,
-      ]);
-
-      if (!(await send(file, tusPath, controller, key, patch))) {
-        return;
-      }
-
-      patch(key, { stage: "submitting" });
-
-      try {
-        const stored = await findUpload(file);
-
-        if (!stored) {
-          patch(key, {
-            stage: "error",
-            error: "The upload was stored but could not be found again.",
-          });
-
-          return;
-        }
-
-        const conversion = await submit(stored);
-
-        patch(key, { stage: conversion.status, conversion });
-        follow(key, conversion);
-      } catch (err) {
-        patch(key, { stage: "error", error: startFailure(err, fields) });
-      }
-    },
-    [fields, follow, patch, submit, tusPath],
+    (file: File, submitOverride?: (fileID: string) => Promise<Conversion>) =>
+      runnerRef.current!.start(file, submitOverride),
+    [],
   );
+
+  const remove = useCallback((key: string) => {
+    runnerRef.current?.remove(key);
+  }, []);
 
   return { jobs, start, patch, remove };
 }
+
+type SendOutcome =
+  | { ok: true }
+  | { ok: false; cancelled: true }
+  | { ok: false; cancelled: false; error: string };
 
 /** send uploads the file and reports whether it got there. */
 async function send(
   file: File,
   tusPath: string,
   controller: AbortController,
-  key: string,
-  patch: (key: string, changes: Partial<Job>) => void,
-): Promise<boolean> {
+  onSent: (sent: number) => void,
+): Promise<SendOutcome> {
   try {
     await upload({
       endpoint: tusPath,
       file,
       signal: controller.signal,
-      onProgress: ({ sent }) => patch(key, { sent }),
+      onProgress: ({ sent }) => onSent(sent),
     });
 
-    return true;
+    return { ok: true };
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
-      patch(key, { stage: "cancelled" });
-
-      return false;
+      return { ok: false, cancelled: true };
     }
 
-    patch(key, {
-      stage: "error",
+    return {
+      ok: false,
+      cancelled: false,
       error:
         err instanceof UploadError
           ? err.message
           : "The upload did not finish. Check your connection and try again.",
-    });
-
-    return false;
+    };
   }
 }
 
@@ -243,13 +453,26 @@ async function send(
  * listing is newest first, and the server sanitises the name and forces the
  * extension to the type it detected, which is why the stem is compared rather
  * than the whole name.
+ *
+ * Passing a shared `claimedIds` set ensures two concurrent uploads of files
+ * with the same name and size never claim the same server upload id.
  */
-async function findUpload(file: File): Promise<string | undefined> {
+export async function findUpload(
+  file: Pick<File, "name" | "size">,
+  claimedIds?: Set<string>,
+): Promise<string | undefined> {
   const stem = stemOf(file.name);
 
   const mine = (await uploads()).data.find(
-    (candidate) => candidate.size_bytes === file.size && stemOf(candidate.name) === stem,
+    (candidate) =>
+      !claimedIds?.has(candidate.id) &&
+      candidate.size_bytes === file.size &&
+      stemOf(candidate.name) === stem,
   );
+
+  if (mine && claimedIds) {
+    claimedIds.add(mine.id);
+  }
 
   return mine?.id;
 }

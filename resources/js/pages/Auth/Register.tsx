@@ -102,7 +102,7 @@ export default function Register() {
 			<p className="mt-6 text-sm">
 				<Link
 					href="/login"
-					className="text-indigo-600 hover:underline dark:text-indigo-400"
+					className="text-signal hover:underline"
 				>
 					Already registered?
 				</Link>

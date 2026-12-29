@@ -38,7 +38,7 @@ export default function ResetPassword({
         />
         {codeFile ? (
           <>
-            <p className="text-zinc-600 dark:text-zinc-400">
+            <p className="text-ink-soft">
               This computer sends no email. If the address has an account, the reset code was saved
               in this file; open it and paste the code below:
               <br />

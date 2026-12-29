@@ -1,25 +1,17 @@
 import { Head } from "@inertiajs/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 
-import ConversionQueue, { type Job } from "../../components/ConversionQueue";
+import ConversionQueue from "../../components/ConversionQueue";
 import DropZone from "../../components/DropZone";
 import Icon from "../../components/Icon";
 import {
-  ApiError,
-  final,
   formatBytes,
-  results,
-  show,
   submitVideoClip,
   submitVideoCompress,
-  uploads,
-  watch,
   type ClipOptions,
-  type Conversion,
   type ResultFile,
-  type Status,
 } from "../../lib/conversions";
-import { upload, UploadError } from "../../lib/upload";
+import { useToolRuns } from "../../lib/toolRun";
 
 interface Props {
   tool: { name: string; title: string; summary: string; in: string[]; out: string[] };
@@ -33,9 +25,6 @@ interface Props {
   maxClipSeconds: number;
   maxOutputSeconds: number;
 }
-
-/** Each run gets its own key so a repeat of the same file is a new row. */
-let nextKey = 0;
 
 /**
  * The cut, crop and compress tools.
@@ -58,32 +47,23 @@ export default function VideoEdit({
   maxOutputSeconds,
 }: Props): React.ReactElement {
   const [options, setOptions] = useState<ClipOptions>({ mode: "trim" });
-  const [jobs, setJobs] = useState<Job[]>([]);
   const [extra, setExtra] = useState<Record<string, ResultFile[]>>({});
 
-  // The watchers are side effects, not state: holding them in state would
-  // re-subscribe on every render.
-  const watchers = useRef(new Map<string, () => void>());
-
-  useEffect(
-    () => () => {
-      for (const stop of watchers.current.values()) {
-        stop();
-      }
-
-      watchers.current.clear();
-    },
-    [],
+  const submit = useCallback(
+    (fileID: string) =>
+      mode === "compress" ? submitVideoCompress(fileID) : submitVideoClip(fileID, options),
+    [mode, options],
   );
 
-  const patch = useCallback((key: string, changes: Partial<Job>) => {
-    setJobs((current) => current.map((job) => (job.key === key ? { ...job, ...changes } : job)));
+  // The queue row carries one link. A split produces many, so the rest are
+  // listed below it rather than hidden.
+  const onResults = useCallback((key: string, files: ResultFile[]) => {
+    if (files.length > 1) {
+      setExtra((current) => ({ ...current, [key]: files }));
+    }
   }, []);
 
-  const remove = useCallback((key: string) => {
-    watchers.current.get(key)?.();
-    watchers.current.delete(key);
-    setJobs((current) => current.filter((job) => job.key !== key));
+  const onRemove = useCallback((key: string) => {
     setExtra((current) => {
       const { [key]: _dropped, ...rest } = current;
 
@@ -91,155 +71,11 @@ export default function VideoEdit({
     });
   }, []);
 
-  /** follow subscribes to a conversion and keeps the row in step with it. */
-  const follow = useCallback(
-    (key: string, conversion: Conversion) => {
-      const settle = async (status: Status) => {
-        if (status !== "finished") {
-          return;
-        }
-
-        try {
-          const body = await results(conversion.id);
-
-          // The queue row carries one link. A split produces many, so the
-          // rest are listed below it rather than hidden.
-          patch(key, { download: body.data[0]?.url });
-
-          if (body.data.length > 1) {
-            setExtra((current) => ({ ...current, [key]: body.data }));
-          }
-        } catch {
-          // The row still says done and a reload fetches the links; a
-          // failure here must not claim the conversion failed.
-        }
-      };
-
-      const stop = watch(
-        conversion.id,
-        (event) => {
-          patch(key, {
-            stage: event.status,
-            conversion: {
-              ...conversion,
-              status: event.status,
-              progress: event.progress,
-              phase: event.phase,
-            },
-            error: event.status === "error" ? event.message : undefined,
-          });
-
-          if (final(event.status)) {
-            // The stream carries progress, not sizes: re-read the conversion
-            // so the before and after figures are the server's.
-            void show(conversion.id)
-              .then((fresh) => {
-                patch(key, {
-                  conversion: fresh,
-                  stage: fresh.status,
-                  error: fresh.error_message || undefined,
-                });
-
-                return settle(fresh.status);
-              })
-              .catch(() => undefined);
-          }
-        },
-        (err) => patch(key, { error: err.message }),
-      );
-
-      watchers.current.set(key, stop);
-    },
-    [patch],
-  );
-
-  /** start uploads one file and submits it. */
-  const start = useCallback(
-    async (file: File) => {
-      const key = `job-${nextKey++}`;
-      const controller = new AbortController();
-
-      setJobs((current) => [
-        {
-          key,
-          name: file.name,
-          sizeIn: file.size,
-          stage: "uploading",
-          sent: 0,
-          cancelUpload: () => controller.abort(),
-        },
-        ...current,
-      ]);
-
-      try {
-        await upload({
-          endpoint: tusPath,
-          file,
-          signal: controller.signal,
-          onProgress: ({ sent }) => patch(key, { sent }),
-        });
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") {
-          patch(key, { stage: "cancelled" });
-
-          return;
-        }
-
-        patch(key, {
-          stage: "error",
-          error:
-            err instanceof UploadError
-              ? err.message
-              : "The upload did not finish. Check your connection and try again.",
-        });
-
-        return;
-      }
-
-      patch(key, { stage: "submitting" });
-
-      try {
-        // The tus protocol has no response body, so the stored id is read
-        // back: the newest unclaimed upload whose size and name stem match
-        // what was just sent. The server sanitises the name and forces the
-        // extension to the detected type, which is why the stem is compared
-        // rather than the whole name.
-        const stem = file.name.replace(/\.[^.]+$/, "");
-        const mine = (await uploads()).data.find(
-          (candidate) =>
-            candidate.size_bytes === file.size && candidate.name.replace(/\.[^.]+$/, "") === stem,
-        );
-
-        if (!mine) {
-          patch(key, {
-            stage: "error",
-            error: "The upload was stored but could not be found again.",
-          });
-
-          return;
-        }
-
-        const conversion =
-          mode === "compress"
-            ? await submitVideoCompress(mine.id)
-            : await submitVideoClip(mine.id, options);
-
-        patch(key, { stage: conversion.status, conversion });
-        follow(key, conversion);
-      } catch (err) {
-        patch(key, {
-          stage: "error",
-          error:
-            err instanceof ApiError
-              ? (err.first("file_id") ??
-                err.first("options.crop") ??
-                err.first("options.mode") ??
-                err.message)
-              : "The conversion could not be started.",
-        });
-      }
-    },
-    [follow, mode, options, patch, tusPath],
+  const { jobs, start, patch, remove } = useToolRuns(
+    tusPath,
+    submit,
+    ["options.crop", "options.mode"],
+    { onResults, onRemove },
   );
 
   return (

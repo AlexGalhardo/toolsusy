@@ -127,6 +127,7 @@ function Start({ passwordRequired }: { passwordRequired: boolean }): React.React
 							required
 							value={form.data.password}
 							onChange={(e) => form.setData("password", e.target.value)}
+							error={form.errors.password}
 						/>
 						<p className="text-sm text-ink-soft">
 							Signed up with Google and never chose a password? Sign out and use “Forgot your
@@ -134,7 +135,7 @@ function Start({ passwordRequired }: { passwordRequired: boolean }): React.React
 						</p>
 					</>
 				)}
-				{form.errors.password && (
+				{!passwordRequired && form.errors.password && (
 					<p role="alert" className="text-sm text-bad">
 						{form.errors.password}
 					</p>

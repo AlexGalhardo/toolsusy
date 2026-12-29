@@ -1,3 +1,5 @@
+import Icon from "./Icon";
+
 // These mirror the server policy in app/requests/password.go exactly: length
 // from PasswordMinLength to PasswordMaxLength, plus the four character
 // classes. A form that promises different rules than the server enforces is
@@ -73,25 +75,8 @@ function strength(password: string): number {
 }
 
 const labels = ["", "Weak", "Fair", "Good", "Strong"];
-const filled = ["", "bg-red-500", "bg-amber-500", "bg-lime-500", "bg-emerald-500"];
-const empty = "bg-zinc-200 dark:bg-zinc-800";
-
-function Mark({ ok }: { ok: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="mt-0.5 size-4 shrink-0"
-      aria-hidden="true"
-    >
-      {ok ? <path d="M3 8.5 6.5 12 13 4.5" /> : <circle cx="8" cy="8" r="5.5" />}
-    </svg>
-  );
-}
+const filled = ["", "bg-bad", "bg-warn", "bg-signal", "bg-ok"];
+const empty = "bg-edge";
 
 // PasswordStrength shows, while the user types, what the server requires and
 // how strong the password is.
@@ -106,7 +91,7 @@ export default function PasswordStrength({ password, confirmation }: Props) {
   return (
     <div className="mt-2 space-y-2 text-sm">
       <div>
-        <div className="flex items-center justify-between text-zinc-600 dark:text-zinc-400">
+        <div className="flex items-center justify-between text-ink-soft">
           <span>Strength</span>
           <span aria-live="polite">{labels[score]}</span>
         </div>
@@ -123,13 +108,9 @@ export default function PasswordStrength({ password, confirmation }: Props) {
         {rules.map((rule) => (
           <li
             key={rule.label}
-            className={`flex gap-1.5 ${
-              rule.ok
-                ? "text-emerald-700 dark:text-emerald-400"
-                : "text-zinc-600 dark:text-zinc-400"
-            }`}
+            className={`flex gap-1.5 ${rule.ok ? "text-ok" : "text-ink-soft"}`}
           >
-            <Mark ok={rule.ok} />
+            <Icon name={rule.ok ? "check" : "circle"} className="mt-0.5 size-4 shrink-0" />
             <span>{rule.label}</span>
           </li>
         ))}

@@ -212,7 +212,11 @@ function Result({
 /** RowAction is cancel while there is something to cancel, and dismiss once
  *  there is not. One button in one place, so the row does not reflow. */
 function RowAction({ job, onChange, onRemove }: { job: Job } & Omit<Props, "jobs">): React.ReactElement {
-  const running = job.stage === "uploading" || job.stage === "pending" || job.stage === "running";
+  const running =
+    job.stage === "uploading" ||
+    job.stage === "submitting" ||
+    job.stage === "pending" ||
+    job.stage === "running";
 
   if (!running) {
     return (
