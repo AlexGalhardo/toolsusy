@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/editor"
-	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/editor"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
 )
 
 func TestFFmpegFailuresAreClassifiedFromFixtures(t *testing.T) {

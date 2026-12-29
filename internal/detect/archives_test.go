@@ -3,7 +3,7 @@ package detect_test
 import (
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/detect"
+	"github.com/AlexGalhardo/toolsusy/internal/detect"
 )
 
 func TestSevenZipAndRarAreRecognisedFromTheirSignatures(t *testing.T) {

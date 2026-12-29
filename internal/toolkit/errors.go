@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/AlexGalhardo/transylo/clients/apiclient"
+	"github.com/AlexGalhardo/toolsusy/clients/apiclient"
 )
 
 // Codes an agent can branch on. They are part of the CLI and MCP contract:

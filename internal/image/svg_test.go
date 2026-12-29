@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
 )
 
 const svgOpen = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ` +

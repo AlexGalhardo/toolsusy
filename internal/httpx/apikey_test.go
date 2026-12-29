@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/httpx"
+	"github.com/AlexGalhardo/toolsusy/internal/httpx"
 )
 
 // seen records the Authorization header the wrapped handler received.

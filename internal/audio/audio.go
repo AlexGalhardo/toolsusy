@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/ffmpeg"
+	"github.com/AlexGalhardo/toolsusy/internal/ffmpeg"
 )
 
 // Format is an output audio format.

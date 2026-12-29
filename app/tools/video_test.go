@@ -4,9 +4,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/app/catalog"
-	"github.com/AlexGalhardo/transylo/app/tools"
-	"github.com/AlexGalhardo/transylo/internal/detect"
+	"github.com/AlexGalhardo/toolsusy/app/catalog"
+	"github.com/AlexGalhardo/toolsusy/app/tools"
+	"github.com/AlexGalhardo/toolsusy/internal/detect"
 )
 
 // A GIF becomes a video with the video converter. The GIF maker does not read

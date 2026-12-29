@@ -13,12 +13,12 @@ formatters:
     - golines
   settings:
     gofumpt:
-      module-path: github.com/AlexGalhardo/transylo
+      module-path: github.com/AlexGalhardo/toolsusy
     gci:
       sections:
         - standard
         - default
-        - prefix(github.com/AlexGalhardo/transylo)
+        - prefix(github.com/AlexGalhardo/toolsusy)
     golines:
       max-len: 120
       tab-len: 4

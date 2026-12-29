@@ -12,8 +12,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	"github.com/AlexGalhardo/transylo/internal/pdf"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/pdf"
 )
 
 func writeRealPDF(t *testing.T, dir, name string, pages int) string {

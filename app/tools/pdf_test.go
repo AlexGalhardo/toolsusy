@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/app/abilities"
-	"github.com/AlexGalhardo/transylo/app/catalog"
-	"github.com/AlexGalhardo/transylo/internal/detect"
-	"github.com/AlexGalhardo/transylo/internal/jobs"
+	"github.com/AlexGalhardo/toolsusy/app/abilities"
+	"github.com/AlexGalhardo/toolsusy/app/catalog"
+	"github.com/AlexGalhardo/toolsusy/internal/detect"
+	"github.com/AlexGalhardo/toolsusy/internal/jobs"
 )
 
 // pdfRegistered returns the PDF tools. They need no file store to be

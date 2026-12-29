@@ -13,10 +13,10 @@ import (
 
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/transylo/app/tools"
-	"github.com/AlexGalhardo/transylo/bootstrap"
-	"github.com/AlexGalhardo/transylo/internal/jobs"
-	"github.com/AlexGalhardo/transylo/internal/testenv"
+	"github.com/AlexGalhardo/toolsusy/app/tools"
+	"github.com/AlexGalhardo/toolsusy/bootstrap"
+	"github.com/AlexGalhardo/toolsusy/internal/jobs"
+	"github.com/AlexGalhardo/toolsusy/internal/testenv"
 )
 
 // The modes the interface offers have to be the modes the library implements.

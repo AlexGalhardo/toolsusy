@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/app/catalog"
-	"github.com/AlexGalhardo/transylo/internal/audio"
+	"github.com/AlexGalhardo/toolsusy/app/catalog"
+	"github.com/AlexGalhardo/toolsusy/internal/audio"
 )
 
 // audioNames is what the index calls each media type the audio converter

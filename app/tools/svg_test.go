@@ -5,10 +5,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/app/catalog"
-	"github.com/AlexGalhardo/transylo/app/licenses"
-	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
-	"github.com/AlexGalhardo/transylo/internal/jobs"
+	"github.com/AlexGalhardo/toolsusy/app/catalog"
+	"github.com/AlexGalhardo/toolsusy/app/licenses"
+	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
+	"github.com/AlexGalhardo/toolsusy/internal/jobs"
 )
 
 func TestTheImageConverterReadsSVGWhenTheBuildHasLibrsvg(t *testing.T) {

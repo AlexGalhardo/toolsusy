@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/app/services"
+	"github.com/AlexGalhardo/toolsusy/app/services"
 )
 
 // The scrape target is absent, not open, when no token is configured.

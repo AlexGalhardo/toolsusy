@@ -3,7 +3,7 @@ package desktopui
 import (
 	"strings"
 
-	"github.com/AlexGalhardo/transylo"
+	"github.com/AlexGalhardo/toolsusy"
 )
 
 // ChangelogNote is one item under a release section (Added, Changed, Fixed, Security).

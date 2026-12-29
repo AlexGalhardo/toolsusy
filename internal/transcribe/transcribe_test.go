@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/AlexGalhardo/transylo/internal/transcribe"
+	"github.com/AlexGalhardo/toolsusy/internal/transcribe"
 )
 
 const sec = time.Second

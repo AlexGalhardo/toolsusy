@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/archive"
+	"github.com/AlexGalhardo/toolsusy/internal/archive"
 )
 
 // write puts content at dir/name and returns the path, so a test reads as the

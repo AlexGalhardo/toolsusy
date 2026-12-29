@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
 )
 
 // Capability is what this build of libvips can do with one format.

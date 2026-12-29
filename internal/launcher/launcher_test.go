@@ -8,7 +8,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/launcher"
+	"github.com/AlexGalhardo/toolsusy/internal/launcher"
 )
 
 func TestSelectOnlyMovesForward(t *testing.T) {

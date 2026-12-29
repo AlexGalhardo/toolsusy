@@ -14,13 +14,13 @@ import (
 	"github.com/AlexGalhardo/vukem/router"
 	"github.com/AlexGalhardo/vukem/upload"
 
-	"github.com/AlexGalhardo/transylo/app/accounts"
-	"github.com/AlexGalhardo/transylo/app/controllers"
-	"github.com/AlexGalhardo/transylo/app/services"
-	"github.com/AlexGalhardo/transylo/internal/detect"
-	"github.com/AlexGalhardo/transylo/internal/files"
-	"github.com/AlexGalhardo/transylo/internal/httpx"
-	"github.com/AlexGalhardo/transylo/internal/ingest"
+	"github.com/AlexGalhardo/toolsusy/app/accounts"
+	"github.com/AlexGalhardo/toolsusy/app/controllers"
+	"github.com/AlexGalhardo/toolsusy/app/services"
+	"github.com/AlexGalhardo/toolsusy/internal/detect"
+	"github.com/AlexGalhardo/toolsusy/internal/files"
+	"github.com/AlexGalhardo/toolsusy/internal/httpx"
+	"github.com/AlexGalhardo/toolsusy/internal/ingest"
 )
 
 // TusPath is where resumable uploads are mounted. It is a subtree, so an

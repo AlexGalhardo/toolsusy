@@ -14,9 +14,9 @@ import (
 	"github.com/AlexGalhardo/vukem/orm"
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/transylo/app/accounts"
-	"github.com/AlexGalhardo/transylo/app/models"
-	"github.com/AlexGalhardo/transylo/bootstrap"
+	"github.com/AlexGalhardo/toolsusy/app/accounts"
+	"github.com/AlexGalhardo/toolsusy/app/models"
+	"github.com/AlexGalhardo/toolsusy/bootstrap"
 )
 
 const password = "Correct horse battery 1!"

@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/app/abilities"
-	"github.com/AlexGalhardo/transylo/clients/apiclient"
-	"github.com/AlexGalhardo/transylo/internal/bot"
+	"github.com/AlexGalhardo/toolsusy/app/abilities"
+	"github.com/AlexGalhardo/toolsusy/clients/apiclient"
+	"github.com/AlexGalhardo/toolsusy/internal/bot"
 )
 
 // ---------------------------------------------------------------------------

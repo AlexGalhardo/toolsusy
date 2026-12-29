@@ -22,12 +22,12 @@ import (
 	"github.com/AlexGalhardo/vukem/queue"
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/transylo/app/models"
-	"github.com/AlexGalhardo/transylo/app/services"
-	"github.com/AlexGalhardo/transylo/bootstrap"
-	"github.com/AlexGalhardo/transylo/internal/files"
-	"github.com/AlexGalhardo/transylo/internal/jobs"
-	"github.com/AlexGalhardo/transylo/routes"
+	"github.com/AlexGalhardo/toolsusy/app/models"
+	"github.com/AlexGalhardo/toolsusy/app/services"
+	"github.com/AlexGalhardo/toolsusy/bootstrap"
+	"github.com/AlexGalhardo/toolsusy/internal/files"
+	"github.com/AlexGalhardo/toolsusy/internal/jobs"
+	"github.com/AlexGalhardo/toolsusy/routes"
 )
 
 // sandbox gives the app its own directories for uploads, scratch space and

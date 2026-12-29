@@ -14,9 +14,9 @@ import (
 	"github.com/AlexGalhardo/vukem/queue"
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/transylo/app/models"
-	"github.com/AlexGalhardo/transylo/bootstrap"
-	"github.com/AlexGalhardo/transylo/internal/jobs"
+	"github.com/AlexGalhardo/toolsusy/app/models"
+	"github.com/AlexGalhardo/toolsusy/bootstrap"
+	"github.com/AlexGalhardo/toolsusy/internal/jobs"
 )
 
 // localApp boots the app in local mode: one SQLite file, the queue in the

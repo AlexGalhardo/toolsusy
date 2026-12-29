@@ -7,7 +7,7 @@ import (
 
 	vukem "github.com/AlexGalhardo/vukem"
 
-	"github.com/AlexGalhardo/transylo/bootstrap"
+	"github.com/AlexGalhardo/toolsusy/bootstrap"
 )
 
 func main() { os.Exit(vukem.Main(bootstrap.New)) }

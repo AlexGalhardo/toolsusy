@@ -11,10 +11,10 @@ import (
 	"github.com/AlexGalhardo/vukem/web"
 	"github.com/AlexGalhardo/vukem/z"
 
-	"github.com/AlexGalhardo/transylo/app/abilities"
-	"github.com/AlexGalhardo/transylo/app/models"
-	"github.com/AlexGalhardo/transylo/app/requests"
-	"github.com/AlexGalhardo/transylo/internal/quota"
+	"github.com/AlexGalhardo/toolsusy/app/abilities"
+	"github.com/AlexGalhardo/toolsusy/app/models"
+	"github.com/AlexGalhardo/toolsusy/app/requests"
+	"github.com/AlexGalhardo/toolsusy/internal/quota"
 )
 
 // Settings is the account area: the profile, the password, the API keys and

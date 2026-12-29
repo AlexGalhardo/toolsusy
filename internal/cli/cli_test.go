@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/cli"
-	"github.com/AlexGalhardo/transylo/internal/mcp"
-	"github.com/AlexGalhardo/transylo/internal/testenv"
-	"github.com/AlexGalhardo/transylo/internal/toolkit/toolkittest"
+	"github.com/AlexGalhardo/toolsusy/internal/cli"
+	"github.com/AlexGalhardo/toolsusy/internal/mcp"
+	"github.com/AlexGalhardo/toolsusy/internal/testenv"
+	"github.com/AlexGalhardo/toolsusy/internal/toolkit/toolkittest"
 )
 
 type run struct {

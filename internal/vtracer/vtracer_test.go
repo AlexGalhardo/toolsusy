@@ -10,8 +10,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	"github.com/AlexGalhardo/transylo/internal/vtracer"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/vtracer"
 )
 
 func TestOptionsArgsValidation(t *testing.T) {

@@ -10,11 +10,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/compressor"
-	"github.com/AlexGalhardo/transylo/internal/downloader"
-	"github.com/AlexGalhardo/transylo/internal/editor"
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	"github.com/AlexGalhardo/transylo/internal/jobs"
+	"github.com/AlexGalhardo/toolsusy/internal/compressor"
+	"github.com/AlexGalhardo/toolsusy/internal/downloader"
+	"github.com/AlexGalhardo/toolsusy/internal/editor"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/jobs"
 )
 
 // This is an internal test on purpose: the mapping from an engine package's

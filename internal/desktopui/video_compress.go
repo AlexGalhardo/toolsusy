@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/cpu"
+	"github.com/AlexGalhardo/toolsusy/internal/cpu"
 )
 
 // MediaFileInfo is the magic-byte- and ffprobe-verified metadata of a video or

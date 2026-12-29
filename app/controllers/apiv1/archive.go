@@ -3,7 +3,7 @@ package apiv1
 import (
 	"github.com/AlexGalhardo/vukem/web"
 
-	"github.com/AlexGalhardo/transylo/app/tools"
+	"github.com/AlexGalhardo/toolsusy/app/tools"
 )
 
 // The archive submit routes.

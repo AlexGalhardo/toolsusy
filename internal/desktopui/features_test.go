@@ -18,7 +18,7 @@ func TestCheckLatestReleaseAndSemverComparison(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{
 			"tag_name": "v0.12.0",
-			"html_url": "https://github.com/AlexGalhardo/transylo/releases/tag/v0.12.0",
+			"html_url": "https://github.com/AlexGalhardo/toolsusy/releases/tag/v0.12.0",
 		})
 	}))
 	defer srv.Close()

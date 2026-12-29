@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/jobs"
+	"github.com/AlexGalhardo/toolsusy/internal/jobs"
 )
 
 // Every code the migration's enum allows must be a Status the code knows,

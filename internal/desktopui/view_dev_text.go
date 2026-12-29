@@ -8,7 +8,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/AlexGalhardo/transylo/internal/devtools"
+	"github.com/AlexGalhardo/toolsusy/internal/devtools"
 )
 
 const (

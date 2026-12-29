@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/devtools"
-	brlookup "github.com/AlexGalhardo/transylo/internal/devtools/lookup"
+	"github.com/AlexGalhardo/toolsusy/internal/devtools"
+	brlookup "github.com/AlexGalhardo/toolsusy/internal/devtools/lookup"
 )
 
 func (f toolFixture) see(t *testing.T, texts ...string) {

@@ -35,7 +35,7 @@ func Project() Component {
 	return Component{
 		Name: "Transylo",
 		SPDX: "MIT",
-		URL:  "https://github.com/AlexGalhardo/transylo",
+		URL:  "https://github.com/AlexGalhardo/toolsusy",
 		Role: "This service",
 	}
 }

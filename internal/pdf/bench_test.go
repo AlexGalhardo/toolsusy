@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	"github.com/AlexGalhardo/transylo/internal/pdf"
-	"github.com/AlexGalhardo/transylo/internal/testenv"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/pdf"
+	"github.com/AlexGalhardo/toolsusy/internal/testenv"
 )
 
 // benchEngines is testEngines for a benchmark, which has no *testing.T.

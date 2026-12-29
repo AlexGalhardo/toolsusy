@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/cpu"
-	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/cpu"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
 )
 
 // Errors of the local engine.

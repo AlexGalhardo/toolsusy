@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/downloader"
-	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/downloader"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
 )
 
 // fakeRunner stands in for engine.Runner. The real one is tested in

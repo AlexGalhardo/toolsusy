@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
+	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
 )
 
 // TestTheFormatMatrixConvertsAndDecodes is the S4.1 matrix assert: a fixture

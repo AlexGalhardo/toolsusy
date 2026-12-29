@@ -7,7 +7,7 @@ import (
 	"github.com/AlexGalhardo/vukem"
 	"github.com/AlexGalhardo/vukem/schedule"
 
-	"github.com/AlexGalhardo/transylo/app/services"
+	"github.com/AlexGalhardo/toolsusy/app/services"
 )
 
 // Schedule declares the scheduled tasks. "vukem serve" runs them in process;

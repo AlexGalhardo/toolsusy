@@ -12,12 +12,12 @@ import (
 	"github.com/AlexGalhardo/vukem/ratelimit"
 	"github.com/AlexGalhardo/vukem/router"
 
-	"github.com/AlexGalhardo/transylo/app/accounts"
-	"github.com/AlexGalhardo/transylo/app/catalog"
-	"github.com/AlexGalhardo/transylo/app/controllers"
-	"github.com/AlexGalhardo/transylo/app/services"
-	"github.com/AlexGalhardo/transylo/internal/httpx"
-	"github.com/AlexGalhardo/transylo/resources"
+	"github.com/AlexGalhardo/toolsusy/app/accounts"
+	"github.com/AlexGalhardo/toolsusy/app/catalog"
+	"github.com/AlexGalhardo/toolsusy/app/controllers"
+	"github.com/AlexGalhardo/toolsusy/app/services"
+	"github.com/AlexGalhardo/toolsusy/internal/httpx"
+	"github.com/AlexGalhardo/toolsusy/resources"
 )
 
 // Web registers the browser routes. vukem route:list shows them.

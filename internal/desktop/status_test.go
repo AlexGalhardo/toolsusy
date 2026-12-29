@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/desktop"
+	"github.com/AlexGalhardo/toolsusy/internal/desktop"
 )
 
 func TestReleaseLabel(t *testing.T) {

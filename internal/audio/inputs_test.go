@@ -7,10 +7,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/audio"
-	"github.com/AlexGalhardo/transylo/internal/detect"
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	"github.com/AlexGalhardo/transylo/internal/ffmpeg"
+	"github.com/AlexGalhardo/toolsusy/internal/audio"
+	"github.com/AlexGalhardo/toolsusy/internal/detect"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/ffmpeg"
 )
 
 // recording writes one second of sound in the given encoding.

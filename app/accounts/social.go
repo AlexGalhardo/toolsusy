@@ -13,7 +13,7 @@ import (
 	"github.com/AlexGalhardo/vukem/orm"
 	"github.com/AlexGalhardo/vukem/social"
 
-	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/toolsusy/app/models"
 )
 
 // NewSocial configures the providers listed in names from

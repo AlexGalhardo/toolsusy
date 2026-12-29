@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/desktop"
+	"github.com/AlexGalhardo/toolsusy/internal/desktop"
 )
 
 // The port is chosen at start, so every absolute URL the app prints (the API

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/ffmpeg"
+	"github.com/AlexGalhardo/toolsusy/internal/ffmpeg"
 )
 
 // These tests need no ffmpeg. They cover the codec tables and the argument

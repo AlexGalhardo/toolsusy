@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
+	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
 )
 
 // sizeOf is the file's size in bytes.

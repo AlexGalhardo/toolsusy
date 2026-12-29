@@ -5,7 +5,7 @@ import (
 
 	"github.com/AlexGalhardo/vukem/web"
 
-	"github.com/AlexGalhardo/transylo/app/tools"
+	"github.com/AlexGalhardo/toolsusy/app/tools"
 )
 
 // MediaCapabilities is what the server can actually convert.

@@ -7,7 +7,7 @@ import (
 	"github.com/AlexGalhardo/vukem/social"
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/transylo/bootstrap"
+	"github.com/AlexGalhardo/toolsusy/bootstrap"
 )
 
 // signIn follows redirect → fake provider → callback. Google is the only

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/ffmpeg"
+	"github.com/AlexGalhardo/toolsusy/internal/ffmpeg"
 )
 
 // Result is what a conversion produced.

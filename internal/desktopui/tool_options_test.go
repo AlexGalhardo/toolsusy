@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/app/catalog"
+	"github.com/AlexGalhardo/toolsusy/app/catalog"
 )
 
 // pipelineEntries are the catalogue tools the conversion pipeline runs.

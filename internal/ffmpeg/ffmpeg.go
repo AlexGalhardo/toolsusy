@@ -19,8 +19,8 @@ import (
 	"context"
 	"strings"
 
-	"github.com/AlexGalhardo/transylo/internal/cpu"
-	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/cpu"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
 )
 
 // Runner runs one engine subprocess under limits. engine.Runner satisfies it.

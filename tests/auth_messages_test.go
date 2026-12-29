@@ -6,9 +6,9 @@ import (
 	"github.com/AlexGalhardo/vukem/i18n"
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/transylo/app/accounts"
-	"github.com/AlexGalhardo/transylo/app/mail"
-	"github.com/AlexGalhardo/transylo/bootstrap"
+	"github.com/AlexGalhardo/toolsusy/app/accounts"
+	"github.com/AlexGalhardo/toolsusy/app/mail"
+	"github.com/AlexGalhardo/toolsusy/bootstrap"
 )
 
 // The app ships English only (docs/brainstorming.md, 3.6), so every auth

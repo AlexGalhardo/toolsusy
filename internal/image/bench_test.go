@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
+	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
 )
 
 // PeakRSSCeiling2K is the recorded ceiling for a 2K conversion, in bytes.

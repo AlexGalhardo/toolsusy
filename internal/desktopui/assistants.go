@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/app/abilities"
+	"github.com/AlexGalhardo/toolsusy/app/abilities"
 )
 
 // MCPClient selects which AI assistant's configuration snippet to render.

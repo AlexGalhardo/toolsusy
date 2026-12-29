@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	"github.com/AlexGalhardo/transylo/internal/pdf"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/pdf"
 )
 
 // ROADMAP S6.5, first assert: "A protected file cannot be opened by

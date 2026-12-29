@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
 )
 
 // Errors returned by the vtracer subprocess wrapper.

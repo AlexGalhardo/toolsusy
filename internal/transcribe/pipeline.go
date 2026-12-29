@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/cpu"
-	"github.com/AlexGalhardo/transylo/internal/ffmpeg"
+	"github.com/AlexGalhardo/toolsusy/internal/cpu"
+	"github.com/AlexGalhardo/toolsusy/internal/ffmpeg"
 )
 
 // Errors of a file.

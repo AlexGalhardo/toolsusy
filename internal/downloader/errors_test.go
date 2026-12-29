@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/downloader"
-	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/downloader"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
 )
 
 // stderrFixtures are yt-dlp's own messages, one per reason the ROADMAP names.

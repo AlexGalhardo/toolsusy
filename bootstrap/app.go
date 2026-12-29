@@ -11,13 +11,13 @@ import (
 	"github.com/AlexGalhardo/vukem/inertia"
 	"github.com/AlexGalhardo/vukem/queue"
 
-	"github.com/AlexGalhardo/transylo/app/jobs"
-	"github.com/AlexGalhardo/transylo/app/listeners"
-	"github.com/AlexGalhardo/transylo/app/services"
-	"github.com/AlexGalhardo/transylo/database/migrations"
-	"github.com/AlexGalhardo/transylo/database/seeders"
-	"github.com/AlexGalhardo/transylo/resources"
-	"github.com/AlexGalhardo/transylo/routes"
+	"github.com/AlexGalhardo/toolsusy/app/jobs"
+	"github.com/AlexGalhardo/toolsusy/app/listeners"
+	"github.com/AlexGalhardo/toolsusy/app/services"
+	"github.com/AlexGalhardo/toolsusy/database/migrations"
+	"github.com/AlexGalhardo/toolsusy/database/seeders"
+	"github.com/AlexGalhardo/toolsusy/resources"
+	"github.com/AlexGalhardo/toolsusy/routes"
 )
 
 // New builds the application; cmd/app and the tests call it.

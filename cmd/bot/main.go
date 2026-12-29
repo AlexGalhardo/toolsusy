@@ -31,7 +31,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/AlexGalhardo/transylo/internal/bot"
+	"github.com/AlexGalhardo/toolsusy/internal/bot"
 )
 
 func main() {

@@ -18,8 +18,8 @@ import (
 	"github.com/AlexGalhardo/vukem/web"
 	"github.com/egoist/mygo"
 
-	"github.com/AlexGalhardo/transylo/app/models"
-	"github.com/AlexGalhardo/transylo/app/requests"
+	"github.com/AlexGalhardo/toolsusy/app/models"
+	"github.com/AlexGalhardo/toolsusy/app/requests"
 )
 
 // rememberFor is how long a remembered sign-in lasts without use, as in the web

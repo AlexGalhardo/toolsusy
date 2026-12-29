@@ -3,7 +3,7 @@ package tests
 import (
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/spritesheet"
+	"github.com/AlexGalhardo/toolsusy/internal/spritesheet"
 )
 
 // The shared table.

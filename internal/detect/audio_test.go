@@ -7,7 +7,7 @@ import (
 	"io"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/detect"
+	"github.com/AlexGalhardo/toolsusy/internal/detect"
 )
 
 // The first bytes ffmpeg writes for each of these, with the sizes a muxer

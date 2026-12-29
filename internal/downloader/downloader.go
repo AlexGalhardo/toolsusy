@@ -26,7 +26,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
 )
 
 // Runner runs one engine under its limits. *engine.Runner satisfies it; a

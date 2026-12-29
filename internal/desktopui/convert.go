@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/app/tools"
-	"github.com/AlexGalhardo/transylo/internal/cpu"
-	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
+	"github.com/AlexGalhardo/toolsusy/app/tools"
+	"github.com/AlexGalhardo/toolsusy/internal/cpu"
+	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
 )
 
 // ImageFileInfo is the magic-byte-verified metadata of a queued input image.

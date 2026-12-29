@@ -13,7 +13,7 @@ import (
 	"github.com/AlexGalhardo/vukem/orm"
 	"github.com/AlexGalhardo/vukem/ulid"
 
-	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/toolsusy/app/models"
 )
 
 // ErrNotFound is returned when no conversion matches. It is deliberately the

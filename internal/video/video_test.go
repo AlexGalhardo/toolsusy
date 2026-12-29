@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	"github.com/AlexGalhardo/transylo/internal/ffmpeg"
-	"github.com/AlexGalhardo/transylo/internal/testenv"
-	"github.com/AlexGalhardo/transylo/internal/video"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/ffmpeg"
+	"github.com/AlexGalhardo/toolsusy/internal/testenv"
+	"github.com/AlexGalhardo/toolsusy/internal/video"
 )
 
 // engines finds ffmpeg and ffprobe, or skips with a reason that says where to

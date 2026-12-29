@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/downloader"
+	"github.com/AlexGalhardo/toolsusy/internal/downloader"
 )
 
 // An unvalidated URL reaching yt-dlp is a request forger running inside this

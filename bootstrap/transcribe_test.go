@@ -10,7 +10,7 @@ import (
 	vukem "github.com/AlexGalhardo/vukem"
 	"github.com/AlexGalhardo/vukem/config"
 
-	"github.com/AlexGalhardo/transylo/internal/transcribe"
+	"github.com/AlexGalhardo/toolsusy/internal/transcribe"
 )
 
 func modelApp(t *testing.T) (*vukem.App, *bytes.Buffer) {

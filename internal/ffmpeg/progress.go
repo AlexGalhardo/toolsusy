@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
 )
 
 // Progress is one report from a running conversion.

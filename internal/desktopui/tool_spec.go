@@ -5,12 +5,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/AlexGalhardo/transylo/app/tools"
-	"github.com/AlexGalhardo/transylo/internal/audio"
-	"github.com/AlexGalhardo/transylo/internal/pdf"
-	"github.com/AlexGalhardo/transylo/internal/transcribe"
-	"github.com/AlexGalhardo/transylo/internal/video"
-	"github.com/AlexGalhardo/transylo/internal/vtracer"
+	"github.com/AlexGalhardo/toolsusy/app/tools"
+	"github.com/AlexGalhardo/toolsusy/internal/audio"
+	"github.com/AlexGalhardo/toolsusy/internal/pdf"
+	"github.com/AlexGalhardo/toolsusy/internal/transcribe"
+	"github.com/AlexGalhardo/toolsusy/internal/video"
+	"github.com/AlexGalhardo/toolsusy/internal/vtracer"
 )
 
 // toolSpec is what the generic screen needs to know about one pipeline tool

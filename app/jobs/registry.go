@@ -5,7 +5,7 @@ import (
 	vukem "github.com/AlexGalhardo/vukem"
 	"github.com/AlexGalhardo/vukem/queue"
 
-	"github.com/AlexGalhardo/transylo/app/services"
+	"github.com/AlexGalhardo/toolsusy/app/services"
 )
 
 // All lists the job handlers. It takes the resolved conversion pipeline

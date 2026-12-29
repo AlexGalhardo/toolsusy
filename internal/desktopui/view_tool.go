@@ -9,7 +9,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/AlexGalhardo/transylo/app/tools"
+	"github.com/AlexGalhardo/toolsusy/app/tools"
 )
 
 // urlField is the option that takes the place of the file zone.

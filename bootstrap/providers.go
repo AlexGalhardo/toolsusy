@@ -3,7 +3,7 @@ package bootstrap
 import (
 	vukem "github.com/AlexGalhardo/vukem"
 
-	"github.com/AlexGalhardo/transylo/app/services"
+	"github.com/AlexGalhardo/toolsusy/app/services"
 )
 
 // Providers lists the application providers in registration order;

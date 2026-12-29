@@ -2,6 +2,6 @@
 
 package main
 
-import "github.com/AlexGalhardo/transylo/internal/desktopui"
+import "github.com/AlexGalhardo/toolsusy/internal/desktopui"
 
 func secretStore() desktopui.SecretStore { return desktopui.SystemSecrets{} }

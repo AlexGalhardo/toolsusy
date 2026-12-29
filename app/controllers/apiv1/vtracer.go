@@ -5,7 +5,7 @@ import (
 
 	"github.com/AlexGalhardo/vukem/web"
 
-	"github.com/AlexGalhardo/transylo/app/tools"
+	"github.com/AlexGalhardo/toolsusy/app/tools"
 )
 
 // SubmitImageVectorize is the body of POST /api/v1/tools/image-vectorize.

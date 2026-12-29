@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/pdf"
+	"github.com/AlexGalhardo/toolsusy/internal/pdf"
 )
 
 func TestAWatermarkReachesEveryPageAndKeepsTheirContent(t *testing.T) {

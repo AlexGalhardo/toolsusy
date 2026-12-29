@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/archive"
+	"github.com/AlexGalhardo/toolsusy/internal/archive"
 )
 
 // The text every fixture's b.txt holds; see testdata/7z/README.md.

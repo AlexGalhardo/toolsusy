@@ -10,8 +10,8 @@ import (
 	"github.com/AlexGalhardo/vukem/orm"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/AlexGalhardo/transylo/app/accounts"
-	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/toolsusy/app/accounts"
+	"github.com/AlexGalhardo/toolsusy/app/models"
 )
 
 var (

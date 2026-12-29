@@ -3,7 +3,7 @@ package desktopui
 import (
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/app/catalog"
+	"github.com/AlexGalhardo/toolsusy/app/catalog"
 )
 
 func TestCatalogLoadsRealToolsAndMetadata(t *testing.T) {

@@ -77,7 +77,7 @@ func NewMetrics(mp metric.MeterProvider) (*Metrics, error) {
 		mp = noop.NewMeterProvider()
 	}
 
-	meter := mp.Meter("github.com/AlexGalhardo/transylo")
+	meter := mp.Meter("github.com/AlexGalhardo/toolsusy")
 
 	duration, err := meter.Float64Histogram(
 		MetricConversionDuration,
