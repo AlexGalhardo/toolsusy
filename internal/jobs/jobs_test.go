@@ -540,11 +540,12 @@ func TestATransientFailureIsRetriedUntilItSucceeds(t *testing.T) {
 
 	c := r.submit(t, jobs.Submission{})
 
-	// The first attempt fails and the message is released with a backoff.
+	// The first attempt fails and the conversion is released back to pending
+	// while the message waits out its backoff.
 	r.work(t)
 
-	if got := jobs.Status(r.reload(t, c.ID).Status); got != jobs.Running {
-		t.Fatalf("after a retryable failure the status is %q, want running", got)
+	if got := jobs.Status(r.reload(t, c.ID).Status); got != jobs.Pending {
+		t.Fatalf("after a retryable failure the status is %q, want pending", got)
 	}
 
 	// Nothing is available until the backoff has passed.
@@ -1120,11 +1121,11 @@ func TestConcurrencyIsAtLeastOne(t *testing.T) {
 	}
 }
 
-// A failure with attempts still to come must leave the conversion running, so
-// settling on the last attempt did not turn a transient failure into a
-// single-shot one. It is the other half of
-// TestTheLastAttemptSettlesAConversionThatKeepsFailing.
-func TestAFailureWithRetriesLeftLeavesTheConversionRunning(t *testing.T) {
+// A failure with attempts still to come must release the conversion back to
+// pending rather than settle it, so the next attempt can claim it cleanly
+// while Claim continues to reject concurrent redeliveries of a running job.
+// It is the other half of TestTheLastAttemptSettlesAConversionThatKeepsFailing.
+func TestAFailureWithRetriesLeftReleasesTheConversionToPending(t *testing.T) {
 	t.Parallel()
 
 	tl := newTool(func(context.Context, jobs.Work) (jobs.Outcome, error) {
@@ -1141,8 +1142,8 @@ func TestAFailureWithRetriesLeftLeavesTheConversionRunning(t *testing.T) {
 		t.Fatalf("the tool ran %d times, want 1", n)
 	}
 
-	if got := jobs.Status(r.reload(t, c.ID).Status); got != jobs.Running {
-		t.Errorf("status = %q, want running: there are attempts left, so nothing should be settled yet",
+	if got := jobs.Status(r.reload(t, c.ID).Status); got != jobs.Pending {
+		t.Errorf("status = %q, want pending: there are attempts left, so it should be released for retry",
 			got)
 	}
 }
@@ -1226,5 +1227,144 @@ func TestASubmissionPastTheBudgetCreatesNothing(t *testing.T) {
 		Scan(&rows); err != nil ||
 		rows != 2 {
 		t.Errorf("%d conversion rows after a refused submission, want 2 (%v)", rows, err)
+	}
+}
+
+// Claim must only accept pending conversions so a redelivered queue message
+// cannot run concurrently alongside a worker still executing the job. Release
+// moves running back to pending so a subsequent retry can claim it.
+func TestClaimRejectsConcurrentRedeliveryAndReleaseAllowsReclaim(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t, newTool(ok))
+	c := r.submit(t, jobs.Submission{})
+
+	first, err := r.store.Claim(t.Context(), c.ID)
+	if err != nil {
+		t.Fatalf("first claim: %v", err)
+	}
+
+	if !first {
+		t.Fatal("first claim returned false, want true")
+	}
+
+	second, err := r.store.Claim(t.Context(), c.ID)
+	if err != nil {
+		t.Fatalf("second claim: %v", err)
+	}
+
+	if second {
+		t.Fatal("second claim on an already-running conversion returned true, want false")
+	}
+
+	if err := r.store.Release(t.Context(), c.ID); err != nil {
+		t.Fatalf("release: %v", err)
+	}
+
+	if got := jobs.Status(r.reload(t, c.ID).Status); got != jobs.Pending {
+		t.Fatalf("status after Release = %q, want pending", got)
+	}
+
+	third, err := r.store.Claim(t.Context(), c.ID)
+	if err != nil {
+		t.Fatalf("claim after release: %v", err)
+	}
+
+	if !third {
+		t.Fatal("claim after Release returned false, want true")
+	}
+}
+
+// Each retry attempt must receive its own working directory so overlapping
+// attempts can never delete or overwrite each other's files.
+func TestRetryAttemptsUseDistinctWorkingDirectories(t *testing.T) {
+	t.Parallel()
+
+	var (
+		mu   sync.Mutex
+		dirs []string
+	)
+
+	tl := newTool(func(_ context.Context, w jobs.Work) (jobs.Outcome, error) {
+		mu.Lock()
+		dirs = append(dirs, w.Dir)
+		attempt := len(dirs)
+		mu.Unlock()
+
+		if attempt == 1 {
+			return jobs.Outcome{}, jobs.Failf(jobs.DiskFull, "transient disk pressure")
+		}
+
+		return jobs.Outcome{BytesOut: 1}, nil
+	})
+	r := newRig(t, tl)
+
+	c := r.submit(t, jobs.Submission{})
+
+	r.work(t)
+	r.clock.Advance(time.Minute)
+	r.work(t)
+
+	if got := jobs.Status(r.reload(t, c.ID).Status); got != jobs.Finished {
+		t.Fatalf("status = %q, want finished", got)
+	}
+
+	if len(dirs) != 2 {
+		t.Fatalf("recorded %d attempt dirs, want 2: %v", len(dirs), dirs)
+	}
+
+	if dirs[0] == dirs[1] {
+		t.Fatalf("two attempts shared the same workdir %q", dirs[0])
+	}
+}
+
+// Snapshot must preserve a custom ErrorMessage on failures (falling back to
+// the taxonomy sentence when empty) and the tool's Note on finished jobs, so a
+// stream snapshot matches what the REST view returns.
+func TestSnapshotPreservesCustomErrorMessageAndNote(t *testing.T) {
+	t.Parallel()
+
+	errType := string(jobs.UnsupportedInput)
+	customMsg := "This PDF is password-protected."
+	emptyMsg := ""
+	note := "Already optimal: saved 0 bytes."
+
+	withCustomErr := jobs.Snapshot(models.Conversion{
+		ID:           "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
+		Status:       string(jobs.Errored),
+		ErrorType:    &errType,
+		ErrorMessage: &customMsg,
+	})
+	if withCustomErr.ErrorType != jobs.UnsupportedInput || withCustomErr.Message != customMsg {
+		t.Errorf("custom error snapshot = %+v, want message %q", withCustomErr, customMsg)
+	}
+
+	fallbackErr := jobs.Snapshot(models.Conversion{
+		ID:           "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
+		Status:       string(jobs.Errored),
+		ErrorType:    &errType,
+		ErrorMessage: &emptyMsg,
+	})
+	if want := jobs.Describe(jobs.UnsupportedInput).Message; fallbackErr.Message != want {
+		t.Errorf("fallback error snapshot message = %q, want %q", fallbackErr.Message, want)
+	}
+
+	finishedWithNote := jobs.Snapshot(models.Conversion{
+		ID:       "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
+		Status:   string(jobs.Finished),
+		Progress: 100,
+		Note:     &note,
+	})
+	if finishedWithNote.Message != note {
+		t.Errorf("finished snapshot message = %q, want %q", finishedWithNote.Message, note)
+	}
+
+	runningWithNote := jobs.Snapshot(models.Conversion{
+		ID:     "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
+		Status: string(jobs.Running),
+		Note:   &note,
+	})
+	if runningWithNote.Message != "" {
+		t.Errorf("running snapshot leaked note %q", runningWithNote.Message)
 	}
 }

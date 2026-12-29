@@ -1,7 +1,9 @@
 package jobs
 
 import (
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/AlexGalhardo/vukem/queue"
@@ -39,5 +41,49 @@ func TestTheJobDirectoryIsAbsoluteEvenWhenTheWorkRootIsNot(t *testing.T) {
 	if !filepath.IsAbs(dir) {
 		t.Errorf("the job directory is %q: an engine given that as its working directory would "+
 			"resolve its own arguments against it a second time", dir)
+	}
+}
+
+// Two attempts for the same conversion id must receive distinct per-attempt
+// directories under WorkRoot so overlapping attempts cannot remove or corrupt
+// each other's files.
+func TestWorkdirCreatesDistinctPerAttemptDirectories(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+
+	p, err := NewPipeline(PipelineOptions{
+		Store:    &Store{},
+		Queue:    func() (*queue.Queue, error) { return nil, nil },
+		WorkRoot: root,
+	})
+	if err != nil {
+		t.Fatalf("pipeline: %v", err)
+	}
+
+	const id = "01M5AZGCP5H9HTJ3NYSKY17SAN"
+
+	first, err := p.workdir(id)
+	if err != nil {
+		t.Fatalf("first workdir: %v", err)
+	}
+
+	second, err := p.workdir(id)
+	if err != nil {
+		t.Fatalf("second workdir: %v", err)
+	}
+
+	if first == second {
+		t.Fatalf("two workdir calls returned the same path %q", first)
+	}
+
+	for _, dir := range []string{first, second} {
+		if !strings.HasPrefix(filepath.Base(dir), id+"-") {
+			t.Errorf("workdir %q does not start with %q", dir, id+"-")
+		}
+
+		if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+			t.Errorf("workdir %q does not exist as a directory: %v", dir, err)
+		}
 	}
 }

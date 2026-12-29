@@ -9,6 +9,7 @@ import (
 
 	"github.com/AlexGalhardo/toolsusy/internal/cpu"
 	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/ffmpeg"
 	"github.com/AlexGalhardo/toolsusy/internal/transcribe"
 )
 
@@ -75,13 +76,15 @@ const (
 	// unbounded.
 	engineProcesses = 512
 	engineOpenFiles = 512
-	// engineTimeout is the default wall clock for one program. A tool with a
-	// different shape (a long video, a short thumbnail) passes its own.
-	engineTimeout = 15 * time.Minute
-	// engineCPU is below the timeout on purpose: a program spinning in a loop
-	// is caught by processor time sooner, and with less wasted work, than by
-	// the clock. The margin covers a conversion that genuinely waits on I/O.
-	engineCPU = 10 * time.Minute
+	// engineTimeout is the wall-clock ceiling of the shared runner. It matches
+	// the longest tool on the shared runner (VideoConvert, 30m); shorter tools
+	// still enforce their own tighter timeout through the request context.
+	engineTimeout = 30 * time.Minute
+	// engineCPU caps RLIMIT_CPU across every thread the process spawns. Because
+	// the kernel sums CPU time across threads (see transcribe.EngineLimits), a
+	// multi-threaded ffmpeg encode at ffmpeg.MaxThreads can burn up to
+	// MaxThreads * wall-clock seconds before the timeout elapses.
+	engineCPU = ffmpeg.MaxThreads * engineTimeout
 )
 
 // resolveEngines finds every engine, logs each one's version, and fails when a

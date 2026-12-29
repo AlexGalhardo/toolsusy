@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -253,10 +255,7 @@ func (r *Runner) Run(ctx context.Context, cmd Command) (Result, error) {
 	stderr := &tailWriter{limit: stderrTail}
 	proc.Stderr = stderr
 
-	progress, waitProgress, err := r.attachStdout(proc, cmd)
-	if err != nil {
-		return Result{}, err
-	}
+	progress := attachStdout(proc, cmd)
 
 	r.sandbox.isolate(proc, cmd.Network)
 	detach(proc)
@@ -268,10 +267,8 @@ func (r *Runner) Run(ctx context.Context, cmd Command) (Result, error) {
 	waitErr := proc.Wait()
 
 	if progress != nil {
-		_ = progress.Close()
+		progress.Flush()
 	}
-
-	waitProgress()
 
 	result := Result{Stderr: stderr.String()}
 	if proc.ProcessState != nil {
@@ -292,35 +289,32 @@ func (r *Runner) Run(ctx context.Context, cmd Command) (Result, error) {
 	}
 
 	if waitErr != nil {
+		if isCPULimitSignal(proc.ProcessState) {
+			return result, ErrTimeout
+		}
+
 		return result, &ExitError{Code: result.ExitCode, Status: exitStatus(proc.ProcessState), Stderr: result.Stderr}
 	}
 
 	return result, nil
 }
 
-// attachStdout wires Stdout and the progress reader, and returns a closer for
-// the pipe plus a function that waits for the reader to finish.
-func (r *Runner) attachStdout(proc *exec.Cmd, cmd Command) (io.Closer, func(), error) {
+// attachStdout wires Stdout and, when cmd.Progress is set, returns a
+// line-splitting writer assigned directly to proc.Stdout. Because os/exec
+// drains an io.Writer assigned to Cmd.Stdout before Wait returns (bounded by
+// WaitDelay), no lines are lost at process exit and a failed Start leaks no
+// goroutine.
+func attachStdout(proc *exec.Cmd, cmd Command) *lineWriter {
 	if cmd.Progress == nil {
 		proc.Stdout = cmd.Stdout
 
-		return nil, func() {}, nil
+		return nil
 	}
 
-	pipe, err := proc.StdoutPipe()
-	if err != nil {
-		return nil, nil, fmt.Errorf("engine: progress pipe: %w", err)
-	}
+	lw := &lineWriter{fn: cmd.Progress, limit: maxProgressLine}
+	proc.Stdout = lw
 
-	done := make(chan struct{})
-
-	go func() {
-		defer close(done)
-
-		scanLines(pipe, cmd.Progress)
-	}()
-
-	return pipe, func() { <-done }, nil
+	return lw
 }
 
 // killGrace is how long Wait waits after the kill for the program's pipes to
@@ -356,46 +350,76 @@ func (w *tailWriter) Write(p []byte) (int, error) {
 
 func (w *tailWriter) String() string { return strings.TrimSpace(string(w.buf)) }
 
-// scanLines calls fn for each line in r, without a line-length limit that a
-// long progress line could trip.
-func scanLines(r io.Reader, fn func(string)) {
-	buf := make([]byte, 4096)
+// maxProgressLine caps the bytes buffered for a single progress line so a
+// misbehaving engine writing megabytes without a newline cannot grow the
+// worker's memory without bound.
+const maxProgressLine = 64 << 10
 
-	var pending []byte
+// lineWriter splits bytes written to it on '\n' and calls fn for each line
+// (with any trailing '\r' stripped).
+type lineWriter struct {
+	mu        sync.Mutex
+	fn        func(string)
+	limit     int
+	pending   []byte
+	truncated bool
+}
 
-	for {
-		n, err := r.Read(buf)
+func (w *lineWriter) Write(p []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
 
-		if n > 0 {
-			pending = append(pending, buf[:n]...)
+	total := len(p)
 
-			for {
-				index := indexByte(pending, '\n')
-				if index < 0 {
-					break
-				}
+	for len(p) > 0 {
+		idx := bytes.IndexByte(p, '\n')
+		if idx < 0 {
+			w.appendChunk(p)
 
-				fn(strings.TrimRight(string(pending[:index]), "\r"))
-				pending = pending[index+1:]
-			}
+			break
 		}
 
-		if err != nil {
-			if len(pending) > 0 {
-				fn(strings.TrimRight(string(pending), "\r"))
-			}
+		w.appendChunk(p[:idx])
+		w.emit()
 
-			return
-		}
+		p = p[idx+1:]
+	}
+
+	return total, nil
+}
+
+// Flush delivers any trailing partial line that did not end with '\n'.
+func (w *lineWriter) Flush() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
+	if len(w.pending) > 0 || w.truncated {
+		w.emit()
 	}
 }
 
-func indexByte(b []byte, c byte) int {
-	for i := range b {
-		if b[i] == c {
-			return i
-		}
+func (w *lineWriter) appendChunk(chunk []byte) {
+	if w.truncated {
+		return
 	}
 
-	return -1
+	if w.limit > 0 && len(w.pending)+len(chunk) > w.limit {
+		room := w.limit - len(w.pending)
+		if room > 0 {
+			w.pending = append(w.pending, chunk[:room]...)
+		}
+
+		w.truncated = true
+
+		return
+	}
+
+	w.pending = append(w.pending, chunk...)
+}
+
+func (w *lineWriter) emit() {
+	line := strings.TrimRight(string(w.pending), "\r")
+	w.pending = w.pending[:0]
+	w.truncated = false
+	w.fn(line)
 }

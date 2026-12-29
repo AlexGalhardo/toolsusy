@@ -188,6 +188,102 @@ func TestTheDeepCheckLeavesNoProbeObject(t *testing.T) {
 	}
 }
 
+// scriptedReader replays a predetermined sequence of Read results so a test
+// can exercise partial reads and (n, io.EOF) responses the way S3 HTTP bodies
+// deliver them.
+type scriptedReader struct {
+	steps []readStep
+	idx   int
+}
+
+type readStep struct {
+	data []byte
+	err  error
+}
+
+func (r *scriptedReader) Read(p []byte) (int, error) {
+	if r.idx >= len(r.steps) {
+		return 0, io.EOF
+	}
+
+	step := r.steps[r.idx]
+	r.idx++
+
+	n := copy(p, step.data)
+
+	return n, step.err
+}
+
+func (*scriptedReader) Close() error { return nil }
+
+type scriptedReadDisk struct {
+	*memDisk
+	open func([]byte) io.ReadCloser
+}
+
+func (d *scriptedReadDisk) Open(_ context.Context, p string) (io.ReadCloser, error) {
+	b, ok := d.objects[p]
+	if !ok {
+		return nil, storage.ErrNotFound
+	}
+
+	return d.open(b), nil
+}
+
+// S3 object readers routinely return a short read or (n, io.EOF) on the final
+// chunk. checkStorage must use io.ReadFull so neither triggers a false 503.
+func TestStorageHealthCheckHandlesShortReadsAndEOFWithData(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]func([]byte) io.ReadCloser{
+		"short read then byte with EOF": func(b []byte) io.ReadCloser {
+			return &scriptedReader{steps: []readStep{
+				{data: b[:1], err: nil},
+				{data: b[1:], err: io.EOF},
+			}}
+		},
+		"full payload with immediate EOF": func(b []byte) io.ReadCloser {
+			return &scriptedReader{steps: []readStep{
+				{data: b, err: io.EOF},
+			}}
+		},
+	}
+
+	for name, openFn := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			disk := &scriptedReadDisk{
+				memDisk: &memDisk{objects: map[string][]byte{}},
+				open:    openFn,
+			}
+			h := controllers.NewHealth(controllers.HealthOptions{
+				DB:   openDB(t),
+				Disk: disk,
+			})
+
+			rec, err := call(h.Deep, "/health/deep")
+			if err != nil {
+				t.Fatalf("handler: %v", err)
+			}
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
+			}
+
+			var body struct {
+				Checks map[string]map[string]any `json:"checks"`
+			}
+
+			decode(t, rec, &body)
+
+			if got := body.Checks["storage"]["status"]; got != "ok" {
+				t.Fatalf("storage check = %v, want ok", got)
+			}
+		})
+	}
+}
+
 // A missing optional engine is a feature that is not ready, not a broken
 // deploy. Failing the health check for it would take a working service out of
 // rotation because one planned tool has no binary yet.

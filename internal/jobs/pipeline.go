@@ -418,8 +418,9 @@ func (p *Pipeline) execute(ctx context.Context, c models.Conversion, tool Tool) 
 	dir, err := p.workdir(c.ID)
 	if err != nil {
 		// No working directory is a disk problem, which is worth retrying on
-		// another worker.
-		return Fail(DiskFull, err, "create the working directory")
+		// another worker. Route through settle so the claimed row is released
+		// to pending (or settled on the last attempt) rather than left running.
+		return p.settle(ctx, c.ID, c.UserID, Outcome{}, Fail(DiskFull, err, "create the working directory"))
 	}
 
 	defer p.removeWorkdir(ctx, dir)
@@ -573,9 +574,14 @@ func (p *Pipeline) settle(ctx context.Context, id, userID string, out Outcome, r
 			return runErr
 		}
 
-		// Leave the row running and let the queue retry. The next attempt
-		// claims it again; the reaper is the backstop for a worker that dies
-		// without ever reaching this function.
+		// Release the row back to pending so the next attempt can claim it
+		// cleanly, while Claim continues to reject concurrent redeliveries of a
+		// still-running attempt. The reaper remains the backstop for a worker
+		// that dies without ever reaching this function.
+		if err := p.store.Release(settleCtx, id); err != nil {
+			log.ErrorContext(ctx, "jobs: could not release a conversion for retry", "err", err)
+		}
+
 		log.WarnContext(ctx, "jobs: attempt failed, will be retried", "err", DetailOf(runErr))
 
 		return runErr
@@ -656,9 +662,11 @@ func (p *Pipeline) workdir(conversionID string) (string, error) {
 	}
 
 	// The id is a ULID, so it holds no separator and cannot escape the root.
-	dir := filepath.Join(p.root, conversionID)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return "", fmt.Errorf("jobs: prepare %s: %w", dir, err)
+	// Each attempt gets a unique directory so even a crash/reclaim overlap can
+	// never clobber another attempt's files.
+	dir, err := os.MkdirTemp(p.root, conversionID+"-*")
+	if err != nil {
+		return "", fmt.Errorf("jobs: prepare %s: %w", filepath.Join(p.root, conversionID), err)
 	}
 
 	return dir, nil
