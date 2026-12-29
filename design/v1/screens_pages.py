@@ -30,7 +30,7 @@ from ds import (
 from screens_tools import tool_screen
 from shell import CATALOG, CPU_TOTAL, View, base, header, scrim
 
-NEXT = "v0.12.0"
+NEXT = "v0.13.0"
 
 
 # ---------------------------------------------------------------- download ----
@@ -276,7 +276,7 @@ def developer(v: View, bad: bool) -> list[Node]:
 	tone, icon = ("danger", "circle-alert") if bad else ("ok", "circle-check")
 	out += tag(v.right - tag_width(status, 13, icon) - 4, y + 4, status, tone, icon, 13, 26)
 	y += 48
-	eh = v.bottom - y - (76 if bad else 0)
+	eh = v.bottom - y - (76 if bad else 48)
 	half = (w - 16) / 2
 	out += editor(
 		x,
@@ -316,6 +316,21 @@ def developer(v: View, bad: bool) -> list[Node]:
 		out += button(x + w - 146, by + 14, "Go to the error", "arrow-right", "secondary", 34, 13, 132)
 	else:
 		out += editor(x + half + 16, y, half, eh, "Result", JSON_OUT, [("Copy", "copy"), ("Save", "download")])
+		by = v.bottom - 38
+		out += [
+			R(x, by, w, 38, "soft", 8, "line", name="preview banner"),
+			I(x + 14, by + 11, "info", 16, "acc"),
+			M(
+				x + 38,
+				by + 19,
+				"Preview capped at 16 KB to keep the UI responsive · Copy or Save exports the full output · localized notices active",
+				12,
+				"muted",
+				0,
+				w - 170,
+			),
+		]
+		out += tag(x + w - tag_width("16 KB cap", 12) - 10, by + 8, "16 KB cap", "acc")
 	return out
 
 
@@ -547,28 +562,28 @@ def transcribe_result(v: View) -> list[Node]:
 
 # ---------------------------------------------------------------- history -----
 
+# name, src, dst, actor_kind, actor_label, status, telemetry, saved, dt_exact, rel, has_link
 HISTORY = [
-	("lecture-week-3.mp4", "MP4", "MP4", "Done", "610 MB to 274 MB", "55% smaller", "Today 14:32"),
-	("8 images", "PNG", "WEBP", "Done", "31.6 MB to 6.4 MB", "80% smaller", "Today 14:09"),
-	("invoices-q3.pdf", "PDF", "PDF", "Done", "31 pages, text layer added", "", "Today 13:11"),
-	("voice-note.wav", "WAV", "MP3", "Done", "61 MB to 5.8 MB", "90% smaller", "Today 11:40"),
-	("report-annex.pdf", "PDF", "PDF", "Failed", "Password protected", "", "Yesterday 18:02"),
-	("sprites.zip", "ZIP", "PNG", "Done", "48 frames packed", "1 atlas", "Yesterday 16:45"),
-	("site-backup", "ANY", "ZIP", "Done", "212 files, 1.4 GB to 890 MB", "36% smaller", "Yesterday 09:20"),
-	("contract.docx", "DOCX", "PDF", "Done", "12 pages", "", "Dec 26, 17:31"),
-	("intro.mov", "MOV", "GIF", "Cancelled", "Stopped at 40%", "", "Dec 26, 15:04"),
-	("logo-16px.png", "PNG", "SVG", "Done", "4 KB to 2 KB", "", "Dec 26, 14:58"),
-	("podcast-12.mp3", "MP3", "SRT", "Done", "48:10 transcribed", "", "Dec 23, 10:12"),
-	("scan-pack.pdf", "PDF", "JPEG", "Done", "14 images at 150 DPI", "", "Dec 23, 09:47"),
-	("manual.pdf", "PDF", "PDF", "Done", "18 MB to 4.2 MB", "77% smaller", "Dec 22, 18:20"),
-	("holiday-photos", "JPEG", "AVIF", "Done", "64 files, 210 MB to 58 MB", "72% smaller", "Dec 22, 17:02"),
-	("webinar.mkv", "MKV", "MP4", "Done", "1.9 GB to 640 MB", "66% smaller", "Dec 21, 10:44"),
-	("slides.pptx", "PPTX", "PDF", "Done", "24 pages", "", "Dec 20, 09:15"),
-	("icons.zip", "ZIP", "ANY", "Done", "36 files extracted", "", "Dec 19, 15:30"),
-	("song-demo.flac", "FLAC", "OGG", "Done", "38 MB to 9 MB", "76% smaller", "Dec 18, 20:11"),
-	("broken-scan.pdf", "PDF", "PDF", "Failed", "The structure could not be rebuilt", "", "Dec 18, 19:58"),
-	("budget.xlsx", "XLSX", "PDF", "Done", "6 pages", "", "Dec 17, 11:06"),
+	("https://api.acme.dev/v1/invoices", "POST", "200", "human", "Human", "Done", "142 ms · 4.2 KB", "", "2026-12-29 15:28:14", "2m ago", True),
+	("lecture-week-3.mp4", "MP4", "MP4", "human", "Human", "Done", "18.4 s · 610→274 MB", "-55%", "2026-12-29 15:11:02", "19m ago", False),
+	("8 product images", "PNG", "WEBP", "agent", "Agent", "Done", "2.1 s · 31.6→6.4 MB", "-80%", "2026-12-29 14:49:33", "41m ago", False),
+	("youtube.com/watch?v=4k-timelapse", "URL", "MP4", "human", "Human", "Done", "11.2 s · 86.0 MB", "", "2026-12-29 14:22:09", "1h ago", True),
+	("invoices-q3.pdf", "PDF", "PDF", "rpa", "RPA", "Done", "6.8 s · 31 pages OCR", "", "2026-12-29 13:11:45", "2h ago", False),
+	("brand-mark.png", "PNG", "SVG", "cli", "CLI", "Done", "0.4 s · 42→8 KB", "-81%", "2026-12-29 12:30:18", "3h ago", False),
+	("report-annex.pdf", "PDF", "PDF", "human", "Human", "Failed", "0.2 s · Password protected", "", "2026-12-28 18:02:51", "1d ago", False),
+	("api.acme.dev/graphql", "GQL", "200", "agent", "Agent", "Done", "89 ms · 11.8 KB", "", "2026-12-28 17:19:04", "1d ago", True),
+	("sprites.zip", "ZIP", "PNG", "rpa", "RPA", "Done", "1.9 s · 48 frames packed", "1 atlas", "2026-12-28 16:45:12", "1d ago", False),
+	("voice-note.wav", "WAV", "MP3", "human", "Human", "Done", "3.4 s · 61→5.8 MB", "-90%", "2026-12-28 11:40:27", "1d ago", False),
+	("intro.mov", "MOV", "GIF", "cli", "CLI", "Cancelled", "4.1 s · Stopped at 40%", "", "2026-12-27 15:04:00", "2d ago", False),
+	("contract.docx", "DOCX", "PDF", "human", "Human", "Done", "2.7 s · 12 pages", "", "2026-12-26 17:31:09", "3d ago", False),
 ]
+
+ACTOR_STYLE = {
+	"human": ("user", "acc"),
+	"agent": ("bot", "ok"),
+	"rpa": ("zap", "warn"),
+	"cli": ("terminal", "muted"),
+}
 
 
 def history(v: View) -> list[Node]:
@@ -576,22 +591,22 @@ def history(v: View) -> list[Node]:
 	out += header(
 		v,
 		"Queue & history",
-		"Jobs run in the background: you can leave this screen. History is kept in the local database.",
+		"Exact timestamps, actor attribution (Human, Agent, RPA, CLI), run telemetry, and quick link actions.",
 	)
 	y = 108
-	out.append(panel(v.x, y, v.cw, 150))
-	out += [T(v.x + 18, y + 16, "Running now", 15, "text", 1)]
+	out.append(panel(v.x, y, v.cw, 140))
+	out += [T(v.x + 18, y + 14, "Running now", 15, "text", 1)]
 	label = f"Using 6 of {CPU_TOTAL} CPU cores"
 	lx = v.right - 18 - tw(label, 13, 1)
-	out.append(T(lx, y + 17, label, 13, "text", 1))
-	out += cores(lx - 98, y + 17, 6, CPU_TOTAL)
+	out.append(T(lx, y + 15, label, 13, "text", 1))
+	out += cores(lx - 98, y + 15, 6, CPU_TOTAL)
 	for i, (name, src, dst, part, note) in enumerate(
 		[
 			("screen-recording.mov and 4 more", "MOV", "MP4", 0.29, "about 12 min left"),
 			("Sample: city lights at night", "URL", "MP4", 0.62, "20 s left"),
 		]
 	):
-		ry = y + 54 + i * 44
+		ry = y + 48 + i * 42
 		name_w = v.cw * 0.28
 		out.append(M(v.x + 18, ry + 14, name, 13, "text", 0, name_w))
 		out += route(v.x + 30 + name_w, ry + 3, src, dst)
@@ -603,42 +618,69 @@ def history(v: View) -> list[Node]:
 			M(px + pw + 58, ry + 14, note, 12, "muted", 0, 132),
 		]
 		out += iconbtn(v.right - 46, ry - 1, "x", 30)
-	y += 166
+	y += 154
 	h = v.bottom - y
 	out.append(panel(v.x, y, v.cw, h))
-	out += segmented(v.x + 14, y + 14, ["All 128", "Finished 119", "Failed 6", "Cancelled 3"], 0, None, 34, 13)
-	out += field(v.right - 18 - 300, y + 14, 300, None, "Search by file or tool", "search", 34, 13, placeholder=True)
-	out += button(v.right - 18 - 300 - 10 - 132, y + 14, "Clear history", "trash-2", "quiet", 34, 13, 132)
-	cols = [("File", 0.0), ("Route", 0.27), ("Status", 0.40), ("Result", 0.52), ("", 0.73), ("When", 0.83)]
-	inner = v.cw - 36 - 90
-	cy = y + 66
-	for label, frac in cols:
-		if label:
-			out.append(T(v.x + 18 + inner * frac, cy, label.upper(), 12, "dim", 1))
-	cy += 24
+	out += segmented(v.x + 14, y + 14, ["All 128", "Done 119", "Failed 6", "Cancelled 3"], 0, None, 34, 13)
+	search_w = 220 if v.compact else 260
+	out += field(v.right - 18 - search_w, y + 14, search_w, None, "Search file, URL or tool", "search", 34, 13, placeholder=True)
+	out += button(v.right - 18 - search_w - 10 - 118, y + 14, "Clear", "trash-2", "quiet", 34, 13, 118)
+	# Actor filter row
+	ay = y + 58
+	out.append(M(v.x + 18, ay + 15, "Actor:", 12, "dim", 1))
+	out += ds.chips(
+		v.x + 68,
+		ay,
+		["All actors", "Human", "Agent", "RPA", "CLI"],
+		0,
+		28,
+		12,
+		8,
+		limit=v.right - 18,
+	)
+	actions_w = 132
+	inner = v.cw - 36 - actions_w
+	cols = [
+		("Item / URL", 0.0),
+		("Route", 0.25),
+		("Actor", 0.36),
+		("Status", 0.46),
+		("Telemetry", 0.55),
+		("Date & time", 0.78),
+	]
+	cy = y + 100
+	for col_label, frac in cols:
+		out.append(T(v.x + 18 + inner * frac, cy, col_label.upper(), 12, "dim", 1))
+	cy += 22
 	shown = 0
-	for name, src, dst, status, result, saved, when in HISTORY:
-		if cy + 42 > v.bottom - 34:
+	for name, src, dst, akind, alabel, status, telem, saved, dt_exact, rel, has_link in HISTORY:
+		if cy + 44 > v.bottom - 34:
 			break
 		out.append(hr(v.x + 18, cy, v.cw - 36))
 		xs = [v.x + 18 + inner * f for _, f in cols]
-		out.append(M(xs[0], cy + 21, name, 13, "text", 1, inner * 0.25))
-		out += route(xs[1], cy + 10, src, dst)
+		out.append(M(xs[0], cy + 22, name, 13, "text", 1, inner * 0.235, mono=has_link))
+		out += route(xs[1], cy + 11, src, dst)
+		aicon, atone = ACTOR_STYLE[akind]
+		out += tag(xs[2], cy + 11, alabel, atone, aicon, 12, 22)
 		tone, icon = {
 			"Done": ("ok", "circle-check"),
 			"Failed": ("danger", "circle-alert"),
 			"Cancelled": ("muted", "ban"),
 		}[status]
-		out += [I(xs[2], cy + 13, icon, 16, tone), M(xs[2] + 22, cy + 21, status, 13, tone, 1)]
-		out.append(M(xs[3], cy + 21, result, 13, "muted", 0, inner * 0.2))
-		if saved:
-			out.append(M(xs[4], cy + 21, saved, 13, "ok" if "smaller" in saved else "muted", 0, inner * 0.09))
-		out.append(M(xs[5], cy + 21, when, 12, "dim", 0, inner * 0.17))
-		out += iconbtn(v.right - 90, cy + 6, "folder-open" if status == "Done" else "refresh-cw", 30)
-		out += iconbtn(v.right - 52, cy + 6, "ellipsis", 30)
-		cy += 42
+		out += [I(xs[3], cy + 14, icon, 15, tone), M(xs[3] + 20, cy + 22, status, 12, tone, 1)]
+		telem_text = f"{telem} · {saved}" if saved else telem
+		out.append(M(xs[4], cy + 22, telem_text, 12, "ok" if saved.startswith("-") else "muted", 0, inner * 0.215))
+		dt_str = dt_exact if v.compact else f"{dt_exact} · {rel}"
+		out.append(M(xs[5], cy + 22, dt_str, 12, "dim", 0, inner * 0.21, mono=True))
+		if has_link:
+			out += iconbtn(v.right - 134, cy + 7, "copy", 30, "acc", "soft")
+			out += iconbtn(v.right - 96, cy + 7, "external-link", 30, "acc", "soft")
+		else:
+			out += iconbtn(v.right - 96, cy + 7, "folder-open" if status == "Done" else "refresh-cw", 30)
+		out += iconbtn(v.right - 58, cy + 7, "ellipsis", 30)
+		cy += 44
 		shown += 1
-	out += [hr(v.x + 18, cy, v.cw - 36), M(v.x + 18, cy + 18, f"Showing {shown} of 128", 12, "dim")]
+	out += [hr(v.x + 18, cy, v.cw - 36), M(v.x + 18, cy + 18, f"Showing {shown} of 128 · Copy link & Open site validate http(s) only", 12, "dim")]
 	return out
 
 
@@ -757,49 +799,77 @@ CONFIG = [
 	'      "command": "toolsusy",',
 	'      "args": ["mcp"],',
 	'      "env": {',
-	'        "TOOLSUSY_API_KEY": "paste-your-key-here"',
+	'        "TOOLSUSY_URL": "http://127.0.0.1:8080",',
+	'        "TOOLSUSY_API_KEY": "vk_live_paste_your_scoped_key"',
 	"      }",
 	"    }",
 	"  }",
 	"}",
 ]
 ASKS = [
+	"Vectorize this PNG logo to clean SVG with vtracer.",
 	"Convert every PNG in this folder to WebP at quality 82.",
 	"Merge these PDFs and then compress the result.",
 	"Transcribe this recording and save it as SRT.",
-	"Cut this video into 60-second clips.",
+]
+AGENT_SCOPES = [
+	("images", True),
+	("media", True),
+	("pdf", True),
+	("archives", True),
+	("devtools", True),
+	("transcribe", False),
+	("apiclient:send", False),
 ]
 
 
 def assistants(v: View) -> list[Node]:
 	out = base(v, "assistants")
 	out += header(
-		v, "Agents (MCP)", "Let an AI agent use the same tools you do, through the Model Context Protocol (MCP)."
+		v, "Agents (MCP)", "Let an AI agent use scoped Toolsusy tools over local loopback via the Model Context Protocol (MCP)."
 	)
 	y = 108
-	w = round((v.cw - 16) * 0.55)
+	w = round((v.cw - 16) * 0.56)
 	h = v.bottom - y
 	x = v.x
 	out.append(panel(x, y, w, h))
 	cy = y + 20
 	steps = [
-		("1", "Create a key for the assistant", "It can only use the tool families you allow."),
-		("2", "Add Toolsusy to your assistant", "Paste this into its MCP settings file."),
-		("3", "Ask for something", "Toolsusy has to be open while the assistant works."),
+		("1", "Create a scoped key for the agent", "Pick only the ability scopes it needs. tokens:manage is never granted."),
+		("2", "Add Toolsusy to your MCP client", "Select a client and paste this snippet into its MCP config."),
+		("3", "Ask for something", "Uses TOOLSUSY_URL on local loopback while Toolsusy or its server is running."),
 	]
 	for n, title, sub in steps:
 		out += [
 			R(x + 20, cy, 28, 28, "soft", 14),
 			M(x + 20, cy + 14, n, 13, "acc", 1, 28, "center"),
-			T(x + 62, cy, title, 15, "text", 1, w - 80),
-			T(x + 62, cy + 23, sub, 12, "muted", 0, w - 80),
+			T(x + 62, cy, title, 15, "text", 1, w - 82),
+			T(x + 62, cy + 23, sub, 12, "muted", 0, w - 82),
 		]
-		cy += 52
+		cy += 50
 		if n == "1":
-			out += button(x + 62, cy, "New key", "key-round", "secondary", 34, 13, 110)
-			out += [T(x + 186, cy + 9, "1 key: “assistant”, images and PDF only", 12, "dim", 0, w - 206)]
-			cy += 54
+			# 7 ability scope checkboxes in 2 neat rows
+			col_w = (w - 86) / 4
+			for idx, (scope_name, checked) in enumerate(AGENT_SCOPES):
+				sx = x + 62 + (idx % 4) * col_w
+				sy = cy + (idx // 4) * 28
+				out += checkbox(sx, sy + 2, checked, 16)
+				out.append(M(sx + 24, sy + 10, scope_name, 12, "text" if checked else "muted", 0, col_w - 28, mono=True))
+			cy += 64
+			out += button(x + 62, cy, "New scoped key", "key-round", "secondary", 34, 13, 146)
+			out += [T(x + 220, cy + 9, "1 active key: “desktop-mcp” (5 scopes)", 12, "dim", 0, w - 240)]
+			cy += 52
 		if n == "2":
+			out += segmented(
+				x + 62,
+				cy,
+				["Claude Desktop", "Claude Code", "Cursor", "Gemini CLI"],
+				0,
+				w - 82,
+				32,
+				12,
+			)
+			cy += 42
 			bh = 16 + 20 * len(CONFIG)
 			out.append(R(x + 62, cy, w - 82, bh, "bg", 8, "line", name="code"))
 			for i, line in enumerate(CONFIG):
@@ -807,14 +877,27 @@ def assistants(v: View) -> list[Node]:
 				indent = (len(line) - len(stripped)) * tw("0", 12, 0, True)
 				out.append(T(x + 76 + indent, cy + 8 + i * 20, stripped, 12, "text", 0, w - 110 - indent, mono=True))
 			out += button(x + w - 20 - 86, cy + 8, "Copy", "copy", "secondary", 30, 12, 78)
-			cy += bh + 24
+			cy += bh + 12
+			out += [
+				I(x + 62, cy + 2, "info", 14, "acc"),
+				T(
+					x + 82,
+					cy + 1,
+					"TOOLSUSY_URL points to your running local instance (default http://127.0.0.1:8080).",
+					12,
+					"dim",
+					0,
+					w - 104,
+				),
+			]
+			cy += 28
 	rx = x + w + 16
 	rw = v.right - rx
 	out += [panel(rx, y, rw, 118), T(rx + 20, y + 18, "Server", 15, "text", 1)]
 	out += tag(rx + rw - 20 - tag_width("Ready", 12, "circle-check"), y + 16, "Ready", "ok", "circle-check")
 	out += [
-		T(rx + 20, y + 50, "stdio: started by the assistant when it needs it", 13, "muted", 0, rw - 40),
-		T(rx + 20, y + 76, "Offers what the key allows · last call 2 min ago", 13, "muted", 0, rw - 40),
+		T(rx + 20, y + 50, "stdio: started by the agent · loopback TOOLSUSY_URL", 13, "muted", 0, rw - 40),
+		T(rx + 20, y + 76, "Enforces key scopes · tokens:manage excluded · last call 2m ago", 13, "muted", 0, rw - 40),
 	]
 	yy = y + 134
 	out += [panel(rx, yy, rw, 56 + 44 * len(ASKS)), T(rx + 20, yy + 18, "Things you can ask", 15, "text", 1)]
@@ -832,11 +915,11 @@ def assistants(v: View) -> list[Node]:
 		out += [panel(rx, yy, rw, rest), T(rx + 20, yy + 18, "Recent calls", 15, "text", 1)]
 		cy = yy + 50
 		for name, when, ok in [
-			("image_convert", "2 min ago", True),
-			("pdf_merge", "2 min ago", True),
-			("pdf_compress", "3 min ago", True),
-			("video_compress", "Yesterday", False),
-			("image_compress", "Yesterday", True),
+			("image_vectorize", "2 min ago", True),
+			("image_convert", "5 min ago", True),
+			("pdf_merge", "12 min ago", True),
+			("apiclient_send", "Yesterday", False),
+			("json_format", "Yesterday", True),
 		]:
 			if cy + 30 > v.bottom - 8:
 				break
@@ -856,22 +939,31 @@ def assistants(v: View) -> list[Node]:
 RELEASES = [
 	(
 		NEXT,
-		"Dec 28, 2026",
+		"Dec 29, 2026",
 		"Available",
 		[
-			("Added", "Transcription of audio and video, on this computer or with an API"),
-			("Added", "Choose how many CPU cores a batch may use"),
-			("Fixed", "Large videos no longer stall near the end of compression"),
+			("Added", "Minimalist API Client workbench (REST, GraphQL, JSON-RPC 2.0, gRPC, WebSocket & SSE)"),
+			("Added", "Rich History with exact date/time, actor badges (Human / Agent / RPA / CLI), and Copy/Open links"),
+			("Added", "Privacy-safe Error Reports with sanitized logs, Copy Report, and GitHub auto-report issues"),
 		],
 	),
 	(
 		VERSION,
-		"Dec 20, 2026",
+		"Dec 29, 2026",
 		"Installed",
 		[
-			("Added", "New name and desktop interface"),
-			("Changed", "Results are saved straight to a folder you choose"),
-			("Fixed", "JSON errors now point at the exact character"),
+			("Added", "Scoped Agents (MCP) keys (7 abilities, tokens:manage excluded) and vtracer SVG vectorization"),
+			("Changed", "Windows installer migrated to Inno Setup 7.1.1 x64; updater now compares semantic versions"),
+			("Fixed", "Offloaded Data tool & probes off the UI thread with 16 KB preview cap and hardened sandboxes"),
+		],
+	),
+	(
+		"v0.11.0",
+		"Dec 22, 2026",
+		"",
+		[
+			("Added", "New Toolsusy name, Suzy brand identity and native MyGo desktop interface"),
+			("Added", "Local transcription (Whisper) and configurable CPU core parallelism"),
 		],
 	),
 	(
@@ -879,17 +971,8 @@ RELEASES = [
 		"Nov 22, 2026",
 		"",
 		[
-			("Added", "New icon for the app and the desktop builds"),
-			("Fixed", "The app keeps running when one engine fails its check"),
-		],
-	),
-	(
-		"v0.9.0",
-		"Nov 22, 2026",
-		"",
-		[
 			("Added", "Everything runs in one process on SQLite in local mode"),
-			("Added", "Every tool can be driven from the CLI and MCP"),
+			("Fixed", "The app keeps running when one engine fails its check"),
 		],
 	),
 ]
@@ -1082,22 +1165,69 @@ def settings(v: View) -> list[Node]:
 		]
 		return o
 
+	def error_reports(x: float, y: float) -> list[Node]:
+		o = card(x, y, cw, 318, "triangle-alert", "Error reports")
+		o += switch(x + cw - 20 - 36, y + 18, True)
+		o.append(
+			T(
+				x + 20,
+				y + 48,
+				"Sanitizes secrets, paths & PII locally.",
+				12,
+				"muted",
+				0,
+				iw,
+			)
+		)
+		o.append(hr(x + 20, y + 74, iw))
+		o.append(T(x + 20, y + 84, "Recent sanitized errors (2)", 12, "dim", 1))
+		for idx, (area, summary) in enumerate(
+			[
+				("pdf-repair · 14m ago", "qpdf exit 2 · fp:9c4a12"),
+				("grpc-reflect · 2h ago", "deadline exceeded · fp:3e81f0"),
+			]
+		):
+			ry = y + 108 + idx * 46
+			o += [
+				R(x + 20, ry, iw, 38, "bg", 7, "line"),
+				T(x + 30, ry + 5, area, 12, "text", 1, iw - 124),
+				T(x + 30, ry + 21, summary, 12, "dim", 0, iw - 124, mono=True),
+			]
+			o += iconbtn(x + cw - 20 - 70, ry + 4, "copy", 30, "muted", "raised")
+			o += iconbtn(x + cw - 20 - 34, ry + 4, "external-link", 30, "acc", "soft")
+		o.append(hr(x + 20, y + 208, iw))
+		o += field(
+			x + 20,
+			y + 218,
+			iw - 126,
+			"Optional GitHub token (Issues: R/W)",
+			"github_pat_••••8a2f",
+			None,
+			34,
+			12,
+			mono=True,
+		)
+		o += button(x + cw - 20 - 118, y + 240, "Save", None, "secondary", 34, 12, 56)
+		o += button(x + cw - 20 - 56, y + 240, "Test", None, "secondary", 34, 12, 56)
+		o.append(T(x + 20, y + 286, "Stored in 0600 file, never in prefs · labels=auto-report", 12, "dim", 0, iw))
+		return o
+
 	blocks = [
 		[(language, 130), (appearance, 130), (performance, 166), (updates, 176)],
 		[(keys, 268), (account, 236)],
-		[(folders, 236)],
+		[(folders, 236), (error_reports, 318)],
 	]
 	if cols == 2:
 		blocks = [
 			[(language, 130), (appearance, 130), (performance, 166), (folders, 236), (updates, 176)],
-			[(keys, 268), (account, 236)],
+			[(keys, 268), (account, 236), (error_reports, 318)],
 		]
 	if cols == 4:
 		blocks = [
 			[(language, 130), (appearance, 130), (performance, 166)],
 			[(keys, 268)],
 			[(account, 236), (updates, 176)],
-			[(folders, 236)],
+			[(folders, 236), (error_reports, 318)],
 		]
 	hidden = 0
 	for i, stack in enumerate(blocks):

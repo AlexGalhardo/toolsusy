@@ -7,6 +7,7 @@ ICONS = {
 	"pixels-to-svg": "pen-tool",
 	"image-convert": "image",
 	"image-compress": "shrink",
+	"image-vectorize": "wand-sparkles",
 	"video-convert": "film",
 	"video-to-gif": "file-video",
 	"audio-convert": "audio-lines",
@@ -92,16 +93,8 @@ def formats(tool: dict) -> tuple[str, str]:
 
 def tools(query: str = "") -> list[tuple[str, list[dict]]]:
 	found = []
-	extra = {
-		"name": "transcribe",
-		"title": "Transcribe audio or video",
-		"in": ["MP3", "MP4", "WAV", "M4A"],
-		"out": ["TXT", "SRT", "VTT"],
-		"group": "Video and audio",
-		"summary": "speech to text",
-	}
 	for group, label in GROUPS:
-		rows = [t for t in [*CATALOG, extra] if t["group"] == group]
+		rows = [t for t in CATALOG if t["group"] == group]
 		if query:
 			rows = [t for t in rows if query in " ".join([t["title"], t["name"], *t["in"], *t["out"]]).lower()]
 		if rows:
@@ -231,7 +224,7 @@ def home_screen(v: View, query: str = "") -> list[Node]:
 	out += header(
 		v,
 		"What do you need to do?",
-		f"{len(CATALOG) + 1} tools. Everything runs on this computer, except the ones marked with a globe.",
+		f"{len(CATALOG)} tools. Everything runs on this computer, except the ones marked with a globe.",
 	)
 	rail = 0 if v.compact else 360 if v.large else 320
 	iw = v.cw - (rail + 20 if rail else 0)
