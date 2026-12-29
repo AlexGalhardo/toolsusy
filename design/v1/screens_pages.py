@@ -774,7 +774,7 @@ ASKS = [
 def assistants(v: View) -> list[Node]:
 	out = base(v, "assistants")
 	out += header(
-		v, "Assistants", "Let an AI assistant use the same tools you do, through the Model Context Protocol (MCP)."
+		v, "Agents (MCP)", "Let an AI agent use the same tools you do, through the Model Context Protocol (MCP)."
 	)
 	y = 108
 	w = round((v.cw - 16) * 0.55)

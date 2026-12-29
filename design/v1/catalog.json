@@ -17,12 +17,14 @@
 	{
 		"name": "archive-extract",
 		"title": "Extract an archive",
-		"summary": "Unpacks a ZIP, TAR, TAR.GZ or GZ into its files, each one a download of its own.",
+		"summary": "Unpacks a ZIP, TAR, TAR.GZ, GZ, 7z or RAR 5 into its files, each one a download of its own.",
 		"in": [
 			"ZIP",
 			"TAR",
 			"TAR.GZ",
-			"GZ"
+			"GZ",
+			"7z",
+			"RAR"
 		],
 		"out": [
 			"Any file"
@@ -32,13 +34,22 @@
 	{
 		"name": "audio-convert",
 		"title": "Convert audio",
-		"summary": "Between MP3, WAV, FLAC, Ogg and AAC, with the bitrate under your control.",
+		"summary": "To MP3, WAV, FLAC, Ogg or AAC from any audio recording, or takes the audio out of a video, with the bitrate under your control.",
 		"in": [
 			"MP3",
 			"WAV",
 			"FLAC",
 			"OGG",
-			"AAC"
+			"AAC",
+			"M4A",
+			"AIFF",
+			"AMR",
+			"WMA",
+			"MP4",
+			"WebM",
+			"MKV",
+			"MOV",
+			"AVI"
 		],
 		"out": [
 			"MP3",
@@ -46,6 +57,33 @@
 			"FLAC",
 			"OGG",
 			"AAC"
+		],
+		"group": "Video and audio"
+	},
+	{
+		"name": "transcribe",
+		"title": "Transcribe audio and video",
+		"summary": "Writes down what is said in an audio or video file, as plain text or as SRT and VTT subtitles. It runs on this server: the recording is not sent anywhere else.",
+		"in": [
+			"MP3",
+			"WAV",
+			"FLAC",
+			"OGG",
+			"AAC",
+			"M4A",
+			"AIFF",
+			"AMR",
+			"WMA",
+			"MP4",
+			"WebM",
+			"MKV",
+			"MOV",
+			"AVI"
+		],
+		"out": [
+			"TXT",
+			"SRT",
+			"VTT"
 		],
 		"group": "Video and audio"
 	},
@@ -344,7 +382,8 @@
 			"AVIF",
 			"GIF",
 			"TIFF",
-			"BMP"
+			"BMP",
+			"SVG"
 		],
 		"out": [
 			"PNG",
@@ -369,6 +408,23 @@
 			"JPEG",
 			"WebP",
 			"GIF"
+		],
+		"group": "Images"
+	},
+	{
+		"name": "image-vectorize",
+		"title": "Vectorize an image",
+		"summary": "Traces a colour photo, illustration or logo into clean SVG vector paths with vtracer.",
+		"in": [
+			"PNG",
+			"JPEG",
+			"WebP",
+			"GIF",
+			"BMP",
+			"TIFF"
+		],
+		"out": [
+			"SVG"
 		],
 		"group": "Images"
 	},
@@ -580,13 +636,21 @@
 	},
 	{
 		"name": "pdf-ocr",
-		"title": "OCR a PDF",
-		"summary": "Recognises the text of a scanned PDF and adds it as a hidden layer, so it can be searched and copied. English and Portuguese.",
+		"title": "OCR a PDF or picture",
+		"summary": "Recognises the text of a scanned PDF and adds it as a hidden layer, so it can be searched and copied, or reads a photo or screenshot into a text file. English and Portuguese.",
 		"in": [
-			"PDF"
+			"PDF",
+			"JPEG",
+			"PNG",
+			"WebP",
+			"TIFF",
+			"AVIF",
+			"GIF",
+			"BMP"
 		],
 		"out": [
-			"PDF"
+			"PDF",
+			"TXT"
 		],
 		"group": "PDF tools"
 	},
@@ -710,13 +774,14 @@
 	{
 		"name": "video-convert",
 		"title": "Convert a video",
-		"summary": "Between MP4, WebM and MKV, with the codec and the resolution under your control.",
+		"summary": "Between MP4, WebM and MKV, or from an animated GIF, with the codec and the resolution under your control.",
 		"in": [
 			"MP4",
 			"WebM",
 			"MKV",
 			"MOV",
-			"AVI"
+			"AVI",
+			"GIF"
 		],
 		"out": [
 			"MP4",
