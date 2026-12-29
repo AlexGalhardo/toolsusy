@@ -85,6 +85,7 @@ var messagesEN = map[string]string{
 	"auth.err_bad_credentials":         "Invalid email or password.",
 	"auth.err_account_exists":          "An account with that email already exists. Sign in instead.",
 	"auth.err_throttled":               "Too many attempts. Try again in %d seconds.",
+	"auth.err_two_factor":              "This account uses two-factor authentication, which the desktop app cannot ask for yet. Sign in from the web app.",
 	"auth.err_sign_out_cleanup":        "Signed out, but the saved sign-in could not be removed: %s",
 
 	// Shell & sidebar
@@ -756,6 +757,7 @@ var messagesEN = map[string]string{
 	"dev.file_too_large":                 "The file is over the 2 MB limit of this tool.",
 	"dev.file_not_text":                  "The file is not UTF-8 text.",
 	"dev.not_a_file":                     "That path is not a regular file.",
+	"dev.file_unreadable":                "The file could not be opened.",
 	"dev.in_field":                       "%s: %s",
 	"dev.line_column":                    "Line %d, column %d: %s",
 	"dev.subtitle.json-schema":           "Checks a JSON document against a JSON Schema, or an LLM tool definition against the shape agents expect.",

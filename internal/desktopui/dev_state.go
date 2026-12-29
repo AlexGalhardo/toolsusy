@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -163,6 +164,8 @@ func (a *App) devError(err error) string {
 		errDevTooLarge:          "dev.file_too_large",
 		errDevNotText:           "dev.file_not_text",
 		errDevNotFile:           "dev.not_a_file",
+		fs.ErrNotExist:          "dev.file_unreadable",
+		fs.ErrPermission:        "dev.file_unreadable",
 		brlookup.ErrNotFound:    "lookup.not_found",
 		brlookup.ErrUnreachable: "lookup.unreachable",
 		brlookup.ErrFailed:      "lookup.failed",
@@ -245,7 +248,10 @@ func (a *App) loadDevFile(at, path string, use func(name string, data []byte) er
 				return
 			}
 
-			dev.notice.Set(devNotice{})
+			// Another field's failure stays.
+			if dev.notice.Peek().at == at {
+				dev.notice.Set(devNotice{})
+			}
 		})
 	})
 }
@@ -274,12 +280,18 @@ func (a *App) pickDevFile(use func(path string)) {
 		post(func() {
 			switch {
 			case err != nil:
-				a.dev.notice.Set(devNotice{text: a.t("image.picker_failed", err.Error()), failed: true})
+				a.pickDevFileFailed(err)
 			case len(paths) > 0:
 				use(paths[0])
 			}
 		})
 	}()
+}
+
+// pickDevFileFailed says that the file dialog did not work. The message has no
+// field: the developer screens and Home both show it.
+func (a *App) pickDevFileFailed(err error) {
+	a.dev.notice.Set(devNotice{text: a.t("image.picker_failed", err.Error()), failed: true})
 }
 
 // saveText asks where to save content, or writes it under name in the output

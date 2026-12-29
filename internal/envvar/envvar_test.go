@@ -21,7 +21,8 @@ func TestGetFallsBackToTheNameUsedBeforeTheRename(t *testing.T) {
 		{"tool", envvar.Tool, map[string]string{"VUKEM_TOOLS_TOOL": "old"}, "old"},
 		{
 			"the new name wins", envvar.URL,
-			map[string]string{"TRANSYLO_URL": "new", "VUKEM_TOOLS_URL": "old"}, "new",
+			map[string]string{"TRANSYLO_URL": "new", "VUKEM_TOOLS_URL": "old"},
+			"new",
 		},
 		{"neither is set", envvar.APIKey, nil, ""},
 	} {

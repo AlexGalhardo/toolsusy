@@ -2,6 +2,7 @@ package desktopui
 
 import (
 	"encoding/base64"
+	"errors"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -456,4 +457,42 @@ func TestEveryDeveloperMessageIsTranslated(t *testing.T) {
 			t.Errorf("%s has no text", key)
 		}
 	}
+}
+
+// A load that fails says so where the person is looking.
+func TestAFileThatCannotBeLoadedIsNeverSilent(t *testing.T) {
+	f := newToolFixture(t, nil)
+	path := writeFile(t, "data.json", []byte(`{"a":1}`))
+
+	f.app.HandleHomeDrop([]string{path})
+	waitFor(t, f.tt, "the drop", func() bool { return len(f.app.dev.drop.Peek().paths) == 1 })
+
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+
+	f.app.openDropped("data-convert")
+	f.see(t, "The file could not be opened.")
+
+	// A second field loading does not erase the first one's failure.
+	f.app.OpenTool("diff")
+	f.tt.Frame()
+	f.app.loadDevText("Left", path, f.app.dev.diff.left)
+	f.app.loadDevText("Right", writeFile(t, "right.txt", []byte("right")), f.app.dev.diff.right)
+	waitFor(t, f.tt, "both loads", func() bool { return f.app.dev.diff.right.Peek() == "right" })
+	f.see(t, "The file could not be opened.")
+
+	// A message of one screen does not follow to the next.
+	f.app.OpenTool("base64")
+	f.tt.Frame()
+
+	if f.app.dev.notice.Peek().text != "" {
+		t.Errorf("notice = %+v", f.app.dev.notice.Peek())
+	}
+
+	f.app.pickDevFileFailed(errors.New("no dialog"))
+	f.app.ActiveRoute.Set(RouteHome)
+	f.see(t, "Could not open file picker: no dialog")
+
+	checkHygiene(t, f.tt)
 }

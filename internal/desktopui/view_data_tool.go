@@ -102,6 +102,7 @@ func (a *App) dataToolView() {
 					ui.Text(a.DataFrom).
 						Style(styleMono, s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
 					ui.Text(a.t("data.input_heading")).Style(s.FontSize(12), s.TextColor(colorDim))
+					a.devNoticeText(dataToolNotice)
 				})
 				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 					ActionButton(a.t("data.sample"), iconSparkles, "quiet", func() {

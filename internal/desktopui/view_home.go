@@ -283,6 +283,7 @@ func (a *App) homeRightRail() {
 					s.TextAlign(s.Center),
 				)
 				ActionButton(a.t("home.choose_file"), iconFolderOpen, "secondary", a.pickHomeFile)
+				a.devNoticeText("")
 			})
 
 		// Favourites panel
