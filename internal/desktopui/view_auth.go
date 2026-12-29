@@ -63,7 +63,8 @@ func (a *App) authFormFooter() {
 	).Children(func() {
 		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 			ui.Icon(iconLock).Style(s.Width(13), s.Height(13), s.TextColor(colorDim))
-			ui.Text(a.t("auth.open_source_version", a.Version())).Style(
+			ui.Text(a.Version()).Style(
+				styleMono,
 				s.FontSize(12),
 				s.TextColor(colorDim),
 			)

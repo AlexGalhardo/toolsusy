@@ -333,7 +333,7 @@ func (a *App) pdfOptionsPanel() {
 		s.Gap(14),
 	).Children(func() {
 		if !a.backend.PDFs().Available() {
-			a.engineMissing(a.t("pdf.engine_missing_reason"))
+			a.engineMissingFor(a.t("pdf.engine_missing_reason"), []string{"qpdf"})
 		}
 
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {

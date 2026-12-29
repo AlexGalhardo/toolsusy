@@ -264,8 +264,13 @@ func (a *App) coreMeter(used func() int, total int) {
 	CoreMeterLabeled(used, total, a.t("common.cpu_core_meter"))
 }
 
-func (a *App) engineMissing(reason string) {
-	EngineMissingLabeled(a.t("common.engine_missing"), reason)
+func (a *App) engineMissingFor(reason string, missing []string) {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(6), s.Padding(10, 12), s.Radius(8), s.Background(colorRaised),
+		s.BorderWidth(1), s.BorderColor(colorLine)).Children(func() {
+		StateTag(a.t("common.engine_missing"), ToneWarn, iconLock)
+		ui.Text(reason).Style(s.FontSize(12), s.TextColor(colorMuted))
+		a.engineInstallControls(missing)
+	})
 }
 
 func (a *App) offlineBadge(online bool) {

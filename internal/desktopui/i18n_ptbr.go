@@ -106,7 +106,7 @@ var messagesPTBR = map[string]string{
 	"shell.nav_transcribe":            "Transcrição",
 	"shell.transcribe_soon_detail":    "A transcrição local com whisper.cpp e provedores de API está planejada para uma próxima etapa.",
 	"shell.soon":                      "Em breve",
-	"shell.nav_history":               "Fila e histórico",
+	"shell.nav_history":               "Histórico",
 	"shell.nav_learn":                 "Aprender",
 	"shell.nav_assistants":            "Agentes",
 	"shell.nav_changelog":             "Novidades",
@@ -355,8 +355,8 @@ var messagesPTBR = map[string]string{
 	"data.line_col_detail":     "Linha %d, coluna %d — %s",
 
 	// Queue & history
-	"history.crumb":              "Fila e histórico",
-	"history.title":              "Fila e histórico",
+	"history.crumb":              "Histórico",
+	"history.title":              "Histórico",
 	"history.subtitle":           "As tarefas rodam em segundo plano: você pode sair desta tela. O histórico fica salvo localmente neste computador.",
 	"history.running_now":        "Em execução",
 	"history.job_images":         "Lote de conversão de imagens",
@@ -577,6 +577,14 @@ var messagesPTBR = map[string]string{
 	"whisper_install.installed_restart":  "whisper.cpp instalado! Reinicie o Toolsusy para começar a transcrever.",
 	"whisper_install.macos_brew_running": "Instalando whisper-cpp via Homebrew…",
 	"whisper_install.macos_open_hint":    "Releases do whisper.cpp abertos no navegador.",
+
+	// Instalador 1-click de motores externos (libvips, FFmpeg, qpdf, Poppler, etc.)
+	"engine_install.button":            "Instalar %s",
+	"engine_install.downloading":       "Baixando %s…",
+	"engine_install.pkg_running":       "Instalando %s…",
+	"engine_install.installed_restart": "%s instalado! Reinicie o Toolsusy para começar a usar.",
+	"engine_install.opened_page":       "Página oficial de download do %s aberta no navegador.",
+	"engine_install.progress_label":    "Progresso da instalação do motor",
 
 	// Licenses
 	"licenses.crumb":              "Licenças",

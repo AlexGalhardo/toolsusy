@@ -399,9 +399,9 @@ func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 		}
 	}
 
-	// 4. Queue & History (shows recorded runs, filter & search, clear history)
-	if err := tt.Click("Queue & history"); err != nil {
-		t.Fatalf("click Queue & history: %v", err)
+	// 4. History (shows recorded runs, filter & search, clear history)
+	if err := tt.Click("History"); err != nil {
+		t.Fatalf("click History: %v", err)
 	}
 	if !tt.HasText("Merge PDFs") {
 		t.Fatalf("expected recorded Merge PDFs in history, texts=%q", tt.Texts())

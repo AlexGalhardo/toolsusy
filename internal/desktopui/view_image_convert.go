@@ -418,7 +418,7 @@ func (a *App) imageOptionsPanel() {
 		})
 
 		if !a.backend.Images().Available() {
-			a.engineMissing(a.t("image.engine_missing_reason"))
+			a.engineMissingFor(a.t("image.engine_missing_reason"), []string{engineVips})
 		}
 
 		ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
