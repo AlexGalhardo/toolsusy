@@ -148,8 +148,8 @@ jobs:
           push-to-registry: true
 
 
-  # The CLI and every desktop target are cross-built with CGO_ENABLED=0. Linux and macOS use the
-  # purego Wails backend so the build does not need GTK or WebKit headers.
+  # The CLI and every desktop target are cross-built with CGO_ENABLED=0 using
+  # MyGo's native UI (no WebView, no C compiler or GTK/WebKit headers required).
   cli:
     name: CLI (windows/amd64, linux/amd64, linux/arm64, darwin/arm64)
     needs: [meta, test]
@@ -255,7 +255,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          CGO_ENABLED=0 go build -tags purego -trimpath -ldflags "-s -w -X main.version=${{ needs.meta.outputs.version }}" -o out/transylo ./cmd/desktop
+          CGO_ENABLED=0 go build -tags mygo_nowebview,mygo_noinspector -trimpath -ldflags "-s -w -X main.version=${{ needs.meta.outputs.version }}" -o out/transylo ./cmd/desktop
       - name: Build the AppImage
         run: bash desktop/packaging/linux/build-appimage.sh out/transylo "${{ needs.meta.outputs.version }}" dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -282,7 +282,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          CGO_ENABLED=0 GOARCH=arm64 go build -tags purego -trimpath -ldflags "-s -w -X main.version=${{ needs.meta.outputs.version }}" -o out/transylo ./cmd/desktop
+          CGO_ENABLED=0 GOARCH=arm64 go build -tags mygo_nowebview,mygo_noinspector -trimpath -ldflags "-s -w -X main.version=${{ needs.meta.outputs.version }}" -o out/transylo ./cmd/desktop
       - name: Build the disk image
         run: bash desktop/packaging/macos/build-dmg.sh out/transylo "${{ needs.meta.outputs.version }}" arm64 dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

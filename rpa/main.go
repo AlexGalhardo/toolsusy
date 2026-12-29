@@ -68,7 +68,7 @@ func run(out string) (err error) {
 		"rpa",
 		"-o",
 		exe,
-		"./cmd/transylo-desktop",
+		"./cmd/desktop",
 	)
 	if b, err := build.CombinedOutput(); err != nil {
 		return fmt.Errorf("build: %w\n%s", err, b)
