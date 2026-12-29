@@ -5,7 +5,7 @@ import Icon from "./Icon";
 // classes. A form that promises different rules than the server enforces is
 // worse than no hint at all, so a change there is a change here.
 const MIN_LENGTH = 8;
-const MAX_LENGTH = 64;
+const MAX_LENGTH = 32;
 
 // The server counts runes: z.String().Min/.Max use utf8.RuneCountInString,
 // while JavaScript's String.length counts UTF-16 code units. They disagree for

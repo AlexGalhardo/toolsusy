@@ -39,23 +39,35 @@ export default function Register() {
 			)}
 			{passwords && (
 				<form onSubmit={submit} className="space-y-4">
-					<Field
-						label="Name"
-						autoComplete="name"
-						required
-						value={form.data.name}
-						onChange={(e) => form.setData("name", e.target.value)}
-						error={form.errors.name}
-					/>
-					<Field
-						label="Email"
-						type="email"
-						autoComplete="email"
-						required
-						value={form.data.email}
-						onChange={(e) => form.setData("email", e.target.value)}
-						error={form.errors.email}
-					/>
+					<div>
+						<Field
+							label="Name"
+							autoComplete="username"
+							required
+							minLength={4}
+							maxLength={16}
+							value={form.data.name}
+							onChange={(e) => form.setData("name", e.target.value.toLowerCase())}
+							error={form.errors.name}
+						/>
+						<p className="mt-1 text-xs text-ink-soft">
+							4 to 16 lowercase letters or digits (no spaces or special characters).
+						</p>
+					</div>
+					<div>
+						<Field
+							label="Email"
+							type="email"
+							autoComplete="email"
+							required
+							minLength={12}
+							maxLength={64}
+							value={form.data.email}
+							onChange={(e) => form.setData("email", e.target.value)}
+							error={form.errors.email}
+						/>
+						<p className="mt-1 text-xs text-ink-soft">12 to 64 characters.</p>
+					</div>
 					<div>
 						<PasswordField
 							label="Password"

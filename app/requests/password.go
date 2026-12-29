@@ -12,12 +12,39 @@ import (
 // there: a form that promises different rules than the server enforces is
 // worse than no hint at all.
 const (
+	// NameMinLength is the shortest account name accepted (DoClip rule).
+	NameMinLength = 4
+	// NameMaxLength is the longest account name accepted (DoClip rule).
+	NameMaxLength = 16
+	// EmailMinLength is the shortest email accepted (DoClip rule).
+	EmailMinLength = 12
+	// EmailMaxLength is the longest email accepted (DoClip rule).
+	EmailMaxLength = 64
 	// PasswordMinLength is the shortest password accepted.
 	PasswordMinLength = 8
 	// PasswordMaxLength is the longest. A cap belongs on any input that
 	// reaches a hashing function, because Argon2id cost grows with length.
-	PasswordMaxLength = 64
+	PasswordMaxLength = 32
 )
+
+// ValidateName enforces the account name policy: 4 to 16 lowercase ASCII
+// letters or digits, with no spaces or special characters.
+func ValidateName(name string) error {
+	if len(name) < NameMinLength || len(name) > NameMaxLength {
+		return z.FieldError("name", "Name must be between 4 and 16 characters.")
+	}
+
+	for _, r := range name {
+		if (r < 'a' || r > 'z') && (r < '0' || r > '9') {
+			return z.FieldError(
+				"name",
+				"Name must use only lowercase letters and digits (no spaces or special characters).",
+			)
+		}
+	}
+
+	return nil
+}
 
 // classes reports which of the four required character classes a password has.
 // Unicode-aware on purpose: "Ä" is an upper-case letter and "ß" a lower-case

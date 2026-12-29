@@ -79,7 +79,7 @@ func TestLocalFirstAccountSignsUpVerifiedAndGetsAKey(t *testing.T) {
 	app, fake := localAccountsApp(t)
 	web := app.Client(t).Inertia("").WithHeader("Referer", "/register")
 
-	web.PostJSON("/register", signUpForm("Ana", "ana@example.com", testPassword)).AssertRedirect("/dashboard")
+	web.PostJSON("/register", signUpForm("anauser", "ana@example.com", testPassword)).AssertRedirect("/dashboard")
 	web.Get("/dashboard").AssertInertia("Dashboard").PropEquals("auth.user.email", "ana@example.com")
 
 	db, err := app.DB()
@@ -116,11 +116,11 @@ func TestLocalSecondAccountStaysUnverifiedAndGetsNoKey(t *testing.T) {
 
 	app, fake := localAccountsApp(t)
 
-	app.Client(t).Inertia("").PostJSON("/register", signUpForm("Ana", "ana@example.com", testPassword)).
+	app.Client(t).Inertia("").PostJSON("/register", signUpForm("anauser", "ana@example.com", testPassword)).
 		AssertRedirect("/dashboard")
 
 	bea := app.Client(t).Inertia("").WithHeader("Referer", "/login")
-	bea.PostJSON("/register", signUpForm("Bea", "bea@example.com", otherPassword)).AssertRedirect("/dashboard")
+	bea.PostJSON("/register", signUpForm("beauser", "bea@example.com", otherPassword)).AssertRedirect("/dashboard")
 
 	vukemtest.AssertDatabaseHas(t, app, "users", map[string]any{"email": "bea@example.com", "email_verified_at": nil})
 	requestKey(app.Client(t), "bea@example.com", otherPassword).AssertStatus(http.StatusForbidden)
@@ -139,11 +139,11 @@ func TestLocalSignUpWithATakenEmailIsRefusedWithoutMail(t *testing.T) {
 
 	app, fake := localAccountsApp(t)
 
-	app.Client(t).Inertia("").PostJSON("/register", signUpForm("Ana", "ana@example.com", testPassword)).
+	app.Client(t).Inertia("").PostJSON("/register", signUpForm("anauser", "ana@example.com", testPassword)).
 		AssertRedirect("/dashboard")
 
 	app.Client(t).Inertia("").WithHeader("Referer", "/register").
-		PostJSON("/register", signUpForm("Mallory", "ANA@example.com", otherPassword)).
+		PostJSON("/register", signUpForm("mallory", "ANA@example.com", otherPassword)).
 		AssertRedirect("/register")
 
 	vukemtest.AssertDatabaseCount(t, app, "users", 1)
@@ -200,7 +200,7 @@ func TestLocalPasswordResetWritesTheCodeToAFileAndNeverAnswersWithIt(t *testing.
 
 	app, fake := localAccountsApp(t)
 
-	app.Client(t).Inertia("").PostJSON("/register", signUpForm("Ana", "ana@example.com", testPassword)).
+	app.Client(t).Inertia("").PostJSON("/register", signUpForm("anauser", "ana@example.com", testPassword)).
 		AssertRedirect("/dashboard")
 
 	unknown := forgot(t, app, "nobody@example.com")
@@ -276,7 +276,7 @@ func TestLocalPasswordResetWithTheCodeFromTheFileWorksOnce(t *testing.T) {
 
 	app, _ := localAccountsApp(t)
 
-	app.Client(t).Inertia("").PostJSON("/register", signUpForm("Ana", "ana@example.com", testPassword)).
+	app.Client(t).Inertia("").PostJSON("/register", signUpForm("anauser", "ana@example.com", testPassword)).
 		AssertRedirect("/dashboard")
 
 	forgot(t, app, "ana@example.com").AssertRedirect("/reset-password")
@@ -307,7 +307,7 @@ func TestLocalPasswordResetIsInvalidatedAfterFiveWrongCodes(t *testing.T) {
 
 	app, _ := localAccountsApp(t)
 
-	app.Client(t).Inertia("").PostJSON("/register", signUpForm("Ana", "ana@example.com", testPassword)).
+	app.Client(t).Inertia("").PostJSON("/register", signUpForm("anauser", "ana@example.com", testPassword)).
 		AssertRedirect("/dashboard")
 
 	forgot(t, app, "ana@example.com").AssertRedirect("/reset-password")
@@ -332,7 +332,7 @@ func TestLocalPasswordResetSurvivesFourWrongCodes(t *testing.T) {
 
 	app, _ := localAccountsApp(t)
 
-	app.Client(t).Inertia("").PostJSON("/register", signUpForm("Ana", "ana@example.com", testPassword)).
+	app.Client(t).Inertia("").PostJSON("/register", signUpForm("anauser", "ana@example.com", testPassword)).
 		AssertRedirect("/dashboard")
 
 	forgot(t, app, "ana@example.com").AssertRedirect("/reset-password")
@@ -376,7 +376,7 @@ func TestHostedFirstAccountStaysUnverifiedAndGetsNoKey(t *testing.T) {
 	app, fake := hostedAccountsApp(t)
 
 	web := app.Client(t).Inertia("").WithHeader("Referer", "/login")
-	web.PostJSON("/register", signUpForm("Ana", "ana@example.com", testPassword)).
+	web.PostJSON("/register", signUpForm("anauser", "ana@example.com", testPassword)).
 		AssertRedirect("/register/check-email")
 
 	vukemtest.AssertDatabaseHas(t, app, "users", map[string]any{"email": "ana@example.com", "email_verified_at": nil})
