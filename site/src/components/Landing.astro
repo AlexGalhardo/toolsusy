@@ -13,10 +13,12 @@ const dots = [
 ];
 
 const primary =
-	"inline-flex h-11 items-center rounded-lg bg-[#6446f0] px-5 text-sm font-semibold text-white hover:bg-[#5a3be6]";
+	"inline-flex h-11 items-center rounded-lg bg-[#2450c4] px-5 text-sm font-semibold text-white hover:bg-[#1e43a8] dark:bg-[#86abff] dark:text-[#0a1430] dark:hover:bg-[#9bb9ff]";
 const secondary =
 	"inline-flex h-11 items-center rounded-lg border border-border-strong px-5 text-sm font-semibold text-fg hover:bg-hover";
 const textLink = "font-medium text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent";
+
+const firstTab = copy.hero.stageTabs[0]!;
 ---
 
 <nav aria-label={copy.sectionsLabel} class="landing-dots hidden lg:block">
@@ -33,31 +35,73 @@ const textLink = "font-medium text-accent underline decoration-accent/40 underli
 </nav>
 
 <main id="content" data-landing>
-	<section id={copy.hero.id} aria-labelledby="hero-title" class="landing-section">
-		<div class="landing-grid">
-			<div class="landing-copy">
-				<p class="landing-eyebrow">{copy.hero.eyebrow}</p>
-				<h1 id="hero-title" class="landing-title landing-title-hero">{copy.hero.title}</h1>
-				<p class="landing-text">{copy.hero.lead}</p>
-				<div class="mt-6 flex flex-wrap items-center gap-3">
-					<a href={href(copy.hero.download)} rel={rel(copy.hero.download)} class={primary}>{copy.hero.download.label} &rarr;</a>
-					<a href={href(copy.hero.docs)} class={secondary}>{copy.hero.docs.label}</a>
-				</div>
-				<p class="mt-5 max-w-[34rem] text-[0.8rem] leading-relaxed text-faint">
-					{copy.hero.licence} <a href={href(copy.hero.licenceLink)} class={textLink}>{copy.hero.licenceLink.label}</a>.
+	<!-- Doclip-inspired centered Hero + OS Download buttons + Interactive Workbench Stage -->
+	<section id={copy.hero.id} aria-labelledby="hero-title" class="landing-hero px-4 pt-10 pb-14 sm:px-6 lg:px-14">
+		<div class="mx-auto max-w-[54rem] text-center">
+			<p class="landing-eyebrow">{copy.hero.eyebrow}</p>
+			<h1 id="hero-title" class="landing-title landing-title-hero mx-auto mt-3">{copy.hero.title}</h1>
+			<p class="mx-auto mt-4 max-w-[40rem] text-[0.95rem] leading-relaxed text-muted">{copy.hero.lead}</p>
+
+			<div class="mx-auto mt-7 grid max-w-[40rem] grid-cols-2 gap-2.5 sm:grid-cols-4">
+				{copy.hero.osDownloads.map((os) => (
+					<a
+						href={os.external ? os.href : withBase(os.href)}
+						rel={os.external ? "noopener noreferrer" : undefined}
+						class="os-btn flex items-center justify-center gap-2.5 rounded-lg border border-border-strong bg-subtle px-3.5 py-2.5 text-left transition-colors hover:border-accent hover:bg-hover"
+					>
+						<span class="flex flex-col leading-tight">
+							<span class="text-sm font-semibold text-fg">{os.label}</span>
+							<span class="font-mono text-[0.7rem] text-faint">{os.meta}</span>
+						</span>
+					</a>
+				))}
+			</div>
+
+			<div class="mt-4 flex flex-wrap items-center justify-center gap-4 text-xs text-faint">
+				<a href={href(copy.hero.docs)} class={textLink}>{copy.hero.docs.label} &rarr;</a>
+				<span>{copy.hero.licence} <a href={href(copy.hero.licenceLink)} class={textLink}>{copy.hero.licenceLink.label}</a>.</span>
+			</div>
+		</div>
+
+		<!-- Interactive Tabbed Workbench Showcase -->
+		<div class="mx-auto mt-9 max-w-[60rem]">
+			<div class="mb-4 flex flex-wrap justify-center gap-1.5" role="tablist" aria-label="Transylo desktop screens">
+				{copy.hero.stageTabs.map((tab, i) => (
+					<button
+						type="button"
+						role="tab"
+						id={`stage-tab-${tab.id}`}
+						aria-selected={i === 0 ? "true" : "false"}
+						aria-controls="stage-panel"
+						data-stage-tab
+						data-image={withBase(tab.image)}
+						data-alt={tab.alt}
+						data-caption={tab.caption}
+						class="stage-tab rounded-lg border border-border-strong px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:text-fg"
+					>
+						{tab.label}
+					</button>
+				))}
+			</div>
+
+			<div id="stage-panel" role="tabpanel" aria-labelledby={`stage-tab-${firstTab.id}`}>
+				<figure class="landing-shot">
+					<img
+						id="stage-image"
+						src={withBase(firstTab.image)}
+						alt={firstTab.alt}
+						width={1366}
+						height={840}
+						loading="eager"
+						fetchpriority="high"
+						decoding="async"
+						class="mx-auto w-full cursor-zoom-in"
+					/>
+				</figure>
+				<p id="stage-caption" class="mx-auto mt-3 max-w-[44rem] text-center text-xs leading-relaxed text-muted">
+					{firstTab.caption}
 				</p>
 			</div>
-			<figure class="landing-shot">
-				<img
-					src={withBase(copy.hero.image.src)}
-					alt={copy.hero.image.alt}
-					width={copy.hero.image.width}
-					height={copy.hero.image.height}
-					loading="eager"
-					fetchpriority="high"
-					decoding="async"
-				/>
-			</figure>
 		</div>
 	</section>
 
@@ -121,9 +165,42 @@ const textLink = "font-medium text-accent underline decoration-accent/40 underli
 	</section>
 </main>
 
+<!-- Click-to-zoom lightbox for the hero stage screenshot -->
+<dialog id="stage-lightbox" class="m-auto max-h-[92vh] max-w-[94vw] rounded-xl border border-border-strong bg-transparent p-0 backdrop:bg-black/80">
+	<img id="stage-lightbox-img" src="" alt="" class="max-h-[90vh] max-w-[92vw] rounded-xl object-contain" />
+</dialog>
+
 <script>
-	// Marks the section dot of the section that fills the viewport. Plain progressive enhancement:
-	// without it the dots are still working anchors.
+	// Interactive hero stage tabs
+	const stageTabs = [...document.querySelectorAll<HTMLButtonElement>("[data-stage-tab]")];
+	const stageImage = document.getElementById("stage-image") as HTMLImageElement | null;
+	const stageCaption = document.getElementById("stage-caption");
+	const stagePanel = document.getElementById("stage-panel");
+	const lightbox = document.getElementById("stage-lightbox") as HTMLDialogElement | null;
+	const lightboxImg = document.getElementById("stage-lightbox-img") as HTMLImageElement | null;
+
+	for (const tab of stageTabs) {
+		tab.addEventListener("click", () => {
+			for (const t of stageTabs) t.setAttribute("aria-selected", t === tab ? "true" : "false");
+			if (stageImage && tab.dataset.image) {
+				stageImage.src = tab.dataset.image;
+				stageImage.alt = tab.dataset.alt ?? "";
+			}
+			if (stageCaption && tab.dataset.caption) stageCaption.textContent = tab.dataset.caption;
+			if (stagePanel) stagePanel.setAttribute("aria-labelledby", tab.id);
+		});
+	}
+
+	if (stageImage && lightbox && lightboxImg) {
+		stageImage.addEventListener("click", () => {
+			lightboxImg.src = stageImage.src;
+			lightboxImg.alt = stageImage.alt;
+			lightbox.showModal();
+		});
+		lightbox.addEventListener("click", () => lightbox.close());
+	}
+
+	// Marks the section dot of the section that fills the viewport.
 	const dots = [...document.querySelectorAll<HTMLAnchorElement>("[data-dot]")];
 	const sections = dots
 		.map((dot) => document.getElementById(dot.dataset.dot ?? ""))
@@ -147,7 +224,12 @@ const textLink = "font-medium text-accent underline decoration-accent/40 underli
 </script>
 
 <style is:global>
-	/* Snap only where a section can fit the viewport; proximity so a tall section is never a trap. */
+	.stage-tab[aria-selected="true"] {
+		border-color: var(--accent);
+		background: color-mix(in srgb, var(--accent) 14%, transparent);
+		color: var(--fg);
+	}
+
 	@media (min-width: 64rem) and (min-height: 36rem) {
 		html:has(main[data-landing]) {
 			scroll-snap-type: y proximity;
@@ -157,7 +239,6 @@ const textLink = "font-medium text-accent underline decoration-accent/40 underli
 		}
 	}
 
-	/* The sticky header covers the top of the viewport, so a section aligns right under it. */
 	html:has(main[data-landing]) {
 		scroll-padding-top: var(--header-h);
 	}
@@ -213,7 +294,7 @@ const textLink = "font-medium text-accent underline decoration-accent/40 underli
 	}
 	.landing-title {
 		margin-top: 0.5rem;
-		max-width: 22ch;
+		max-width: 24ch;
 		font-size: clamp(1.5rem, 1rem + 1.4vw, 2rem);
 		font-weight: 600;
 		line-height: 1.12;
@@ -222,7 +303,7 @@ const textLink = "font-medium text-accent underline decoration-accent/40 underli
 		color: var(--fg);
 	}
 	.landing-title-hero {
-		max-width: 18ch;
+		max-width: 22ch;
 		font-size: clamp(1.9rem, 1.1rem + 2.4vw, 2.9rem);
 	}
 	.landing-title:focus-visible {
@@ -237,36 +318,24 @@ const textLink = "font-medium text-accent underline decoration-accent/40 underli
 		color: var(--muted);
 	}
 
-	/* The screenshots are dark: a hairline and a soft shadow keep them framed on the light theme. */
 	.landing-shot {
 		margin: 0;
 		min-width: 0;
 	}
 	.landing-shot img {
 		display: block;
-		/* 1.6 is the screenshots' aspect ratio: never taller than the viewport minus the header. */
-		width: min(100%, calc((100svh - var(--header-h) - 4rem) * 1.6));
+		width: min(100%, calc((100svh - var(--header-h) - 4rem) * 1.65));
 		height: auto;
 		border-radius: 0.75rem;
 		border: 1px solid var(--border-strong);
-		background: #08090c;
-		box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.35);
-	}
-	@media (max-width: 63.99rem) {
-		.landing-shot img {
-			width: 100%;
-		}
+		box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.45);
 	}
 
 	.landing-dots {
 		position: fixed;
-		inset-inline-end: 0.75rem;
+		right: 1rem;
 		top: 50%;
-		z-index: 30;
+		z-index: 20;
 		transform: translateY(-50%);
-	}
-	.landing-dots a:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 </style>
