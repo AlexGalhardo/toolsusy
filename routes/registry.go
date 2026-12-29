@@ -31,5 +31,7 @@ func All(
 		Sprites(conversions),
 		Downloads(conversions),
 		Uploads(conversions),
+		APIClient,
+		TelemetryAPI,
 	}
 }

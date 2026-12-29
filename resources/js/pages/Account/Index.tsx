@@ -1,9 +1,12 @@
 import { Head, Link, useForm, usePage } from "@inertiajs/react";
 import { useEffect, useState } from "react";
 
+import ErrorReportsCard from "../../components/ErrorReportsCard";
+import HistorySection from "../../components/HistorySection";
 import PasswordField from "../../components/PasswordField";
 import PasswordStrength from "../../components/PasswordStrength";
 import { englishDateTime } from "../../lib/english";
+import type { HistoryItem } from "../../lib/history";
 import type { SharedProps } from "../../types";
 
 interface Profile {
@@ -37,6 +40,7 @@ interface Props {
 	// section is omitted rather than shown wrong.
 	usage?: Usage;
 	two_factor?: boolean;
+	history?: HistoryItem[];
 }
 
 /**
@@ -53,6 +57,7 @@ export default function AccountIndex({
 	abilities,
 	usage,
 	two_factor: twoFactor,
+	history = [],
 }: Props): React.ReactElement {
 	const page = usePage<SharedProps>();
 	// The key is flashed, so it lives on the page object next to the props, not
@@ -82,6 +87,11 @@ export default function AccountIndex({
 				<TwoFactorSection enabled={twoFactor === true} />
 				<KeysSection keys={keys} abilities={abilities} />
 				{usage && <UsageSection usage={usage} />}
+				<ErrorReportsCard />
+			</div>
+
+			<div className="max-w-4xl">
+				<HistorySection items={history} />
 			</div>
 		</>
 	);

@@ -24,6 +24,7 @@ const documentationURL = "https://alexgalhardo.github.io/toolsusy/docs/";
 /** The tools and the account: what somebody comes to the app to use. */
 export const mainPages: Page[] = [
   { href: "/", label: "All tools", icon: "grid" },
+  { href: "/tools/api-client", label: "API Client", icon: "send" },
   { href: "/account", label: "Account", icon: "user" },
 ];
 

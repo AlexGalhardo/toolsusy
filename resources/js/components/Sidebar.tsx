@@ -145,7 +145,11 @@ export default function Sidebar(): React.ReactElement {
         </div>
 
         <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 py-1">
-          <NavLink item={mainPages[0]!} path={path} exact />
+          <div className="space-y-0.5">
+            {mainPages.slice(0, 2).map((item) => (
+              <NavLink key={item.href} item={item} path={path} exact={item.href === "/"} />
+            ))}
+          </div>
 
           <div className="mt-3 space-y-0.5">
             <p className="label px-3 pb-1">Tools</p>
@@ -156,7 +160,7 @@ export default function Sidebar(): React.ReactElement {
         </nav>
 
         <div className="space-y-1 border-t border-edge px-3 py-3">
-          {mainPages.slice(1).map((item) => (
+          {mainPages.slice(2).map((item) => (
             <NavLink key={item.href} item={item} path={path} compact />
           ))}
           {footerPages.map((item) => (

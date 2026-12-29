@@ -28,6 +28,15 @@ func TestEveryClientToolHasAnInterface(t *testing.T) {
 			t.Errorf("%s is a client tool that is not live; a client tool has no pipeline to wait for", tool.Name)
 		}
 
+		if tool.Name == "api-client" {
+			if _, err := os.Stat("../resources/js/pages/Tools/ApiClient.tsx"); err != nil {
+				t.Errorf("%s is in the catalogue but resources/js/pages/Tools/ApiClient.tsx is missing: %v",
+					tool.Name, err)
+			}
+
+			continue
+		}
+
 		if !strings.Contains(string(src), "\""+tool.Name+"\":") &&
 			!strings.Contains(string(src), "\n  "+tool.Name+":") {
 			t.Errorf("%s is in the catalogue but has no entry in resources/js/pages/Tools/Dev.tsx", tool.Name)
