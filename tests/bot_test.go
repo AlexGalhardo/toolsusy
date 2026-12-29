@@ -1,11 +1,14 @@
 package tests
 
 import (
+	"context"
 	"net/http"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/AlexGalhardo/vukem/api"
 	"github.com/AlexGalhardo/vukem/openapi"
@@ -13,10 +16,11 @@ import (
 
 	"github.com/AlexGalhardo/toolsusy/app/abilities"
 	"github.com/AlexGalhardo/toolsusy/app/services"
+	"github.com/AlexGalhardo/toolsusy/app/tools"
 	"github.com/AlexGalhardo/toolsusy/bootstrap"
 	"github.com/AlexGalhardo/toolsusy/internal/bot"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
 	"github.com/AlexGalhardo/toolsusy/internal/jobs"
-	"github.com/AlexGalhardo/toolsusy/internal/testenv"
 )
 
 // The bot holds an API key, and the point of that key is that it carries as
@@ -133,6 +137,73 @@ func TestEveryRouteTheBotCallsExistsInTheRouteTable(t *testing.T) {
 	}
 }
 
+// staticLookup satisfies engine.Lookup from an in-memory map.
+type staticLookup map[string]string
+
+func (s staticLookup) Get(key string) string { return s[key] }
+
+// allDeclaredTools constructs every tool from app/tools with a synthetic
+// engine registry (pointing at this test binary with no version probes) so
+// tests can inspect every tool's declared Ability without requiring external
+// binaries or speech models to be installed on the host.
+func allDeclaredTools(t *testing.T) map[string]jobs.Tool {
+	t.Helper()
+
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatalf("resolve test executable: %v", err)
+	}
+
+	engineNames := []string{
+		"ffmpeg", "ffprobe", "yt-dlp", "vips", "vipsheader",
+		"gs", "pdftoppm", "pdftotext", "qpdf", "soffice",
+		"ocrmypdf", "tesseract", "whisper-cli", "vtracer",
+	}
+
+	lookup := make(staticLookup, len(engineNames))
+	binaries := make([]engine.Binary, 0, len(engineNames))
+
+	for _, name := range engineNames {
+		envVar := "TEST_" + strings.ToUpper(strings.ReplaceAll(name, "-", "_"))
+		lookup[envVar] = self
+		binaries = append(binaries, engine.Binary{Name: name, EnvVar: envVar})
+	}
+
+	registry, err := engine.Resolve(context.Background(), lookup, binaries)
+	if err != nil {
+		t.Fatalf("resolve synthetic engine registry: %v", err)
+	}
+
+	runner, err := engine.NewRunner(engine.RunnerOptions{
+		Limits: engine.Limits{Timeout: time.Second},
+	})
+	if err != nil {
+		t.Fatalf("new runner: %v", err)
+	}
+
+	eng := tools.Engines{
+		Registry:     registry,
+		Runner:       runner,
+		SpeechRunner: runner,
+		Config:       lookup,
+	}
+	media := &tools.Media{Engines: registry, Runner: runner}
+
+	byName := make(map[string]jobs.Tool)
+	for _, tool := range tools.All(nil, eng, media) {
+		byName[tool.Name()] = tool
+	}
+
+	// Transcribe is omitted by tools.All when no speech model file is present
+	// on disk; include it directly so its declared ability is still verified.
+	if _, ok := byName[tools.NameTranscribe]; !ok {
+		transcribe := tools.NewTranscribe(nil, tools.Speech{})
+		byName[transcribe.Name()] = transcribe
+	}
+
+	return byName
+}
+
 func TestTheBotsKeyHasNoAbilityItDoesNotUse(t *testing.T) {
 	t.Parallel()
 
@@ -144,11 +215,14 @@ func TestTheBotsKeyHasNoAbilityItDoesNotUse(t *testing.T) {
 	}
 
 	pipeline := conversions.Pipeline()
+	declaredTools := allDeclaredTools(t)
 	operations := apiOperations(t, app)
 
 	// What the routes the bot calls actually demand, read off the tools
 	// rather than assumed: requireAbility asks the tool, so the tool is the
-	// authority on which ability a submit route needs.
+	// authority on which ability a submit route needs. When an engine is not
+	// installed on this host, read the ability off the tool's own constructor
+	// so the least-privilege check runs everywhere instead of skipping.
 	needed := map[string]string{}
 
 	for _, name := range botOperations(t) {
@@ -163,14 +237,11 @@ func TestTheBotsKeyHasNoAbilityItDoesNotUse(t *testing.T) {
 
 		tool, ok := pipeline.Tool(op.toolName)
 		if !ok {
-			// The engine is missing from this machine, so the tool is not
-			// registered. The ability it would need is still knowable, but
-			// not from here, and the test must not pass by finding nothing.
-			testenv.MissingEnginef(
-				t,
-				"the %s tool is not registered on this machine, so its ability cannot be read",
-				op.toolName,
-			)
+			tool, ok = declaredTools[op.toolName]
+		}
+
+		if !ok {
+			t.Fatalf("the %s tool has no live registration and no declared constructor in app/tools", op.toolName)
 		}
 
 		needed[tool.Ability()] = op.id

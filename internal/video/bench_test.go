@@ -35,7 +35,7 @@ const PeakRSSCeiling720p = 700 << 20
 func TestPeakMemoryForA720pTranscodeStaysUnderTheCeiling(t *testing.T) {
 	e, r, caps := engines(t)
 	dir := t.TempDir()
-	input := clip(t, e, r, dir, 6, 1280, 720)
+	input := clip(t, e, r, caps, dir, 6, 1280, 720)
 
 	got, err := video.Convert(context.Background(), e, r, caps, dir, input,
 		video.Options{Container: video.MP4}, nil)
@@ -71,7 +71,7 @@ func TestMemoryDoesNotGrowWithTheInputsLength(t *testing.T) {
 		t.Helper()
 
 		dir := t.TempDir()
-		input := clip(t, e, r, dir, seconds, 640, 360)
+		input := clip(t, e, r, caps, dir, seconds, 640, 360)
 
 		got, err := video.Convert(context.Background(), e, r, caps, dir, input,
 			video.Options{Container: video.MP4}, nil)
@@ -126,11 +126,9 @@ func BenchmarkPresets(b *testing.B) {
 
 	for _, c := range cases {
 		b.Run(c.name, func(b *testing.B) {
-			if encoder := encoderFor(c.opts); encoder != "" && !caps.Has(encoder) {
-				b.Skipf("this build has no %s encoder", encoder)
-			}
+			requireEncoder(b, caps, encoderFor(c.opts))
 
-			source := clip(b, e, r, b.TempDir(), seconds, width, height)
+			source := clip(b, e, r, caps, b.TempDir(), seconds, width, height)
 
 			var peak, bytes int64
 
@@ -156,8 +154,8 @@ func BenchmarkPresets(b *testing.B) {
 // BenchmarkGIF measures the two-pass palette path, which is the most
 // expensive thing per second of video this package does.
 func BenchmarkGIF(b *testing.B) {
-	e, r, _ := engines(b)
-	source := clip(b, e, r, b.TempDir(), 5, 640, 480)
+	e, r, caps := engines(b)
+	source := clip(b, e, r, caps, b.TempDir(), 5, 640, 480)
 
 	var peak, bytes int64
 
@@ -236,6 +234,7 @@ func TestALargeInputConvertsWithoutBeingKilled(t *testing.T) {
 	}
 
 	e, r, caps := engines(t)
+	requireEncoder(t, caps, "libx264")
 
 	got, err := video.Convert(context.Background(), e, r, caps, filepath.Dir(path), path,
 		video.Options{Container: video.MP4, Height: 720}, nil)

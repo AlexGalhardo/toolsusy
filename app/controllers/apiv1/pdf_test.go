@@ -164,12 +164,18 @@ func TestEveryPDFSubmitBodyNamesItsUploadTheSameWay(t *testing.T) {
 		reflect.TypeFor[SubmitPDFUnlock](),
 		reflect.TypeFor[SubmitPDFWatermark](),
 		reflect.TypeFor[SubmitPDFPageNumbers](),
+		reflect.TypeFor[SubmitWordToPDF](),
+		reflect.TypeFor[SubmitPowerPointToPDF](),
+		reflect.TypeFor[SubmitExcelToPDF](),
+		reflect.TypeFor[SubmitPDFOCR](),
+		reflect.TypeFor[SubmitPDFForms](),
 	}
 
 	many := []reflect.Type{
 		reflect.TypeFor[SubmitPDFMerge](),
 		reflect.TypeFor[SubmitPDFCompare](),
 		reflect.TypeFor[SubmitImagesToPDF](),
+		reflect.TypeFor[SubmitPDFSign](),
 	}
 
 	for _, structure := range single {
@@ -180,8 +186,8 @@ func TestEveryPDFSubmitBodyNamesItsUploadTheSameWay(t *testing.T) {
 		assertFields(t, structure, "file_ids", "idempotency_key", "options")
 	}
 
-	if len(single)+len(many) != 18 {
-		t.Errorf("%d submit bodies are checked, but 18 PDF tools have a route", len(single)+len(many))
+	if len(single)+len(many) != 24 {
+		t.Errorf("%d submit bodies are checked, but 24 PDF tools have a route", len(single)+len(many))
 	}
 }
 

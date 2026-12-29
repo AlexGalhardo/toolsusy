@@ -10,6 +10,7 @@ import (
 
 	"github.com/AlexGalhardo/toolsusy/internal/editor"
 	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	ffcaps "github.com/AlexGalhardo/toolsusy/internal/ffmpeg"
 	"github.com/AlexGalhardo/toolsusy/internal/testenv"
 )
 
@@ -27,7 +28,7 @@ import (
 func realEditor(t *testing.T) (*editor.Editor, string, string) {
 	t.Helper()
 
-	ffmpeg, err := exec.LookPath("ffmpeg")
+	ff, err := exec.LookPath("ffmpeg")
 	if err != nil {
 		testenv.MissingEngine(t, "ffmpeg is not installed; run this inside the image (docs/deployment.md)")
 	}
@@ -44,9 +45,18 @@ func realEditor(t *testing.T) (*editor.Editor, string, string) {
 		t.Fatalf("new runner: %v", err)
 	}
 
+	caps, err := ffcaps.ReadCapabilities(t.Context(), ffcaps.Engine{FFmpeg: ff, FFprobe: ffprobe}, runner, t.TempDir())
+	if err != nil {
+		t.Fatalf("read ffmpeg capabilities: %v", err)
+	}
+
+	if !caps.Has("libx264") {
+		testenv.MissingEngine(t, "ffmpeg build has no libx264 encoder; run this inside the image (docs/deployment.md)")
+	}
+
 	e, err := editor.New(editor.Options{
 		Runner:            runner,
-		FFmpeg:            ffmpeg,
+		FFmpeg:            ff,
 		FFprobe:           ffprobe,
 		MaxOutputDuration: 10 * time.Minute,
 	})
@@ -54,7 +64,7 @@ func realEditor(t *testing.T) (*editor.Editor, string, string) {
 		t.Fatalf("new editor: %v", err)
 	}
 
-	return e, ffmpeg, ffprobe
+	return e, ff, ffprobe
 }
 
 // sourceVideo generates a test clip with ffmpeg: no fixture to keep in the

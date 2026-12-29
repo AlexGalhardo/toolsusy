@@ -484,3 +484,52 @@ func TestEverySaveOptionIsBuiltFromATableOrAClampedInteger(t *testing.T) {
 		}
 	}
 }
+
+func TestCandidateSuffixClampsEffortToFormatsRange(t *testing.T) {
+	t.Parallel()
+
+	// WebP webpsave accepts 0..6; asking for effort=9 must clamp to 6 rather
+	// than passing effort=9 which libvips rejects.
+	webpCand := recipes[WebP].lossy[0]
+	got := candidateSuffix(WebP, webpCand, CompressOptions{Effort: 9})
+
+	if !strings.HasSuffix(got, ",effort=6]") {
+		t.Errorf("WebP effort=9 produced %q, want effort=6 at the end", got)
+	}
+
+	// PNG accepts 1..10, so effort=9 stays 9 and effort=15 clamps to 10.
+	pngCand := recipes[PNG].lossless[0]
+	if pngGot := candidateSuffix(PNG, pngCand, CompressOptions{Effort: 9}); !strings.HasSuffix(pngGot, ",effort=9]") {
+		t.Errorf("PNG effort=9 produced %q, want effort=9", pngGot)
+	}
+
+	if pngMax := candidateSuffix(PNG, pngCand, CompressOptions{Effort: 15}); !strings.HasSuffix(pngMax, ",effort=10]") {
+		t.Errorf("PNG effort=15 produced %q, want effort=10", pngMax)
+	}
+}
+
+func TestCompressModeErrorMessageMatchesTheRequestedMode(t *testing.T) {
+	t.Parallel()
+
+	lossyGIF := (&CompressModeError{
+		Format: GIF,
+		Mode:   CompressLossy,
+		Why:    "its encoder is palette-based already, so there is no quality to trade",
+	}).Message()
+
+	if !strings.Contains(lossyGIF, "cannot be compressed lossily") ||
+		!strings.Contains(lossyGIF, "Use lossless compression instead.") {
+		t.Errorf("lossy GIF error message is inverted: %q", lossyGIF)
+	}
+
+	losslessJPEG := (&CompressModeError{
+		Format: JPEG,
+		Mode:   CompressLossless,
+		Why:    "libvips has no lossless JPEG re-encode",
+	}).Message()
+
+	if !strings.Contains(losslessJPEG, "cannot be compressed losslessly") ||
+		!strings.Contains(losslessJPEG, "Use lossy compression instead.") {
+		t.Errorf("lossless JPEG error message is wrong: %q", losslessJPEG)
+	}
+}

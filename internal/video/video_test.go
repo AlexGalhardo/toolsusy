@@ -58,6 +58,18 @@ func engines(tb testing.TB) (ffmpeg.Engine, ffmpeg.Runner, ffmpeg.Capabilities) 
 	return e, runner, caps
 }
 
+// requireEncoder skips via testenv.MissingEngine when this ffmpeg build lacks
+// encoder (e.g. an LGPL build without libx264), while still failing when
+// REQUIRE_ENGINES=1.
+func requireEncoder(tb testing.TB, caps ffmpeg.Capabilities, encoder string) {
+	tb.Helper()
+
+	if encoder != "" && !caps.Has(encoder) {
+		testenv.MissingEnginef(tb, "ffmpeg build has no %s encoder; run this inside the production image "+
+			"(docs/deployment.md § Verifying the image)", encoder)
+	}
+}
+
 // clip writes a short test video into dir with ffmpeg's own synthetic
 // sources.
 //
@@ -65,8 +77,18 @@ func engines(tb testing.TB) (ffmpeg.Engine, ffmpeg.Runner, ffmpeg.Capabilities) 
 // can review, and the generator states exactly what is in the file — a
 // moving test pattern and a sine tone, both of which actually compress, which
 // a flat colour and silence would not.
-func clip(tb testing.TB, e ffmpeg.Engine, r ffmpeg.Runner, dir string, seconds int, w, h int) string {
+func clip(
+	tb testing.TB,
+	e ffmpeg.Engine,
+	r ffmpeg.Runner,
+	caps ffmpeg.Capabilities,
+	dir string,
+	seconds int,
+	w, h int,
+) string {
 	tb.Helper()
+
+	requireEncoder(tb, caps, "libx264")
 
 	path := filepath.Join(dir, "clip.mp4")
 
@@ -94,8 +116,17 @@ func clip(tb testing.TB, e ffmpeg.Engine, r ffmpeg.Runner, dir string, seconds i
 
 // silentClip writes a clip with no audio stream at all, for the paths that
 // have to cope with one.
-func silentClip(tb testing.TB, e ffmpeg.Engine, r ffmpeg.Runner, dir string, seconds int) string {
+func silentClip(
+	tb testing.TB,
+	e ffmpeg.Engine,
+	r ffmpeg.Runner,
+	caps ffmpeg.Capabilities,
+	dir string,
+	seconds int,
+) string {
 	tb.Helper()
+
+	requireEncoder(tb, caps, "libx264")
 
 	path := filepath.Join(dir, "silent.mp4")
 
@@ -120,7 +151,7 @@ func silentClip(tb testing.TB, e ffmpeg.Engine, r ffmpeg.Runner, dir string, sec
 // written, not predicted from what was asked for.
 func TestEveryConversionIsValidatedWithFFprobe(t *testing.T) {
 	e, r, caps := engines(t)
-	source := clip(t, e, r, t.TempDir(), 3, 320, 240)
+	source := clip(t, e, r, caps, t.TempDir(), 3, 320, 240)
 
 	cases := []struct {
 		name  string
@@ -151,9 +182,7 @@ func TestEveryConversionIsValidatedWithFFprobe(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if encoder := encoderFor(c.opts); encoder != "" && !caps.Has(encoder) {
-				t.Skipf("this build has no %s encoder", encoder)
-			}
+			requireEncoder(t, caps, encoderFor(c.opts))
 
 			dir := t.TempDir()
 			input := copyInto(t, source, dir)
@@ -256,7 +285,7 @@ func copyInto(tb testing.TB, from, dir string) string {
 func TestAnIncompatibleCodecIsRefusedBeforeAProcessStarts(t *testing.T) {
 	e, r, caps := engines(t)
 	dir := t.TempDir()
-	input := clip(t, e, r, dir, 1, 160, 120)
+	input := clip(t, e, r, caps, dir, 1, 160, 120)
 
 	_, err := video.Convert(context.Background(), e, r, caps, dir, input,
 		video.Options{Container: video.MOV, Video: video.VP9}, nil)
@@ -277,7 +306,7 @@ func TestAnIncompatibleCodecIsRefusedBeforeAProcessStarts(t *testing.T) {
 func TestProgressIsReportedFromTheStructuredStream(t *testing.T) {
 	e, r, caps := engines(t)
 	dir := t.TempDir()
-	input := clip(t, e, r, dir, 4, 320, 240)
+	input := clip(t, e, r, caps, dir, 4, 320, 240)
 
 	var (
 		reports []ffmpeg.Progress
@@ -328,7 +357,7 @@ func TestCancellingFromProgressStopsTheEngine(t *testing.T) {
 	dir := t.TempDir()
 
 	// Long enough that the cancellation lands while it is still encoding.
-	input := clip(t, e, r, dir, 20, 640, 480)
+	input := clip(t, e, r, caps, dir, 20, 640, 480)
 
 	stop := errors.New("the owner cancelled it")
 	started := time.Now()
@@ -382,9 +411,9 @@ func TestAFileWithNoVideoIsRefusedWithSomethingToDo(t *testing.T) {
 // than on the filter string: a GIF with 256 colours and the right size and
 // frame count is what the two passes are for.
 func TestVideoToGIFUsesTheTwoPassPaletteAndLoops(t *testing.T) {
-	e, r, _ := engines(t)
+	e, r, caps := engines(t)
 	dir := t.TempDir()
-	input := clip(t, e, r, dir, 3, 640, 480)
+	input := clip(t, e, r, caps, dir, 3, 640, 480)
 
 	got, err := video.ToGIF(context.Background(), e, r, dir, input,
 		video.GIFOptions{FPS: 10, Width: 160}, nil)
@@ -414,9 +443,9 @@ func TestVideoToGIFUsesTheTwoPassPaletteAndLoops(t *testing.T) {
 // TestAGIFLongerThanTheLimitIsRefusedWithBothFigures: a GIF grows linearly
 // with its duration, so the limit exists, and the refusal has to name it.
 func TestAGIFLongerThanTheLimitIsRefusedWithBothFigures(t *testing.T) {
-	e, r, _ := engines(t)
+	e, r, caps := engines(t)
 	dir := t.TempDir()
-	input := clip(t, e, r, dir, 20, 160, 120)
+	input := clip(t, e, r, caps, dir, 20, 160, 120)
 
 	_, err := video.ToGIF(context.Background(), e, r, dir, input, video.GIFOptions{}, nil)
 
@@ -434,9 +463,9 @@ func TestAGIFLongerThanTheLimitIsRefusedWithBothFigures(t *testing.T) {
 // TestAThumbnailIsNotTakenFromTheFirstFrame: the first frame of a video is
 // very often black, and a black thumbnail looks like a broken conversion.
 func TestAThumbnailIsNotTakenFromTheFirstFrame(t *testing.T) {
-	e, r, _ := engines(t)
+	e, r, caps := engines(t)
 	dir := t.TempDir()
-	input := clip(t, e, r, dir, 6, 320, 240)
+	input := clip(t, e, r, caps, dir, 6, 320, 240)
 
 	got, err := video.Thumbnail(context.Background(), e, r, dir, input,
 		video.ThumbnailOptions{Width: 160})
@@ -456,9 +485,9 @@ func TestAThumbnailIsNotTakenFromTheFirstFrame(t *testing.T) {
 // TestAThumbnailPastTheEndIsPulledBackRatherThanRefused: somebody asking for
 // the frame at ten seconds of a six-second clip means "near the end".
 func TestAThumbnailPastTheEndIsPulledBackRatherThanRefused(t *testing.T) {
-	e, r, _ := engines(t)
+	e, r, caps := engines(t)
 	dir := t.TempDir()
-	input := clip(t, e, r, dir, 3, 160, 120)
+	input := clip(t, e, r, caps, dir, 3, 160, 120)
 
 	got, err := video.Thumbnail(context.Background(), e, r, dir, input,
 		video.ThumbnailOptions{At: time.Minute})
@@ -475,9 +504,9 @@ func TestAThumbnailPastTheEndIsPulledBackRatherThanRefused(t *testing.T) {
 // from the duration: a fixed rate fills three cells of a short clip and would
 // need hundreds for a long one.
 func TestASpriteSheetCoversTheWholeVideo(t *testing.T) {
-	e, r, _ := engines(t)
+	e, r, caps := engines(t)
 	dir := t.TempDir()
-	input := clip(t, e, r, dir, 10, 320, 240)
+	input := clip(t, e, r, caps, dir, 10, 320, 240)
 
 	got, err := video.SpriteSheet(context.Background(), e, r, dir, input,
 		video.SpriteOptions{Columns: 3, Rows: 3, Width: 100}, nil)
@@ -503,7 +532,7 @@ func TestASpriteSheetCoversTheWholeVideo(t *testing.T) {
 func TestReplacingTheSoundtrackCopiesThePicture(t *testing.T) {
 	e, r, caps := engines(t)
 	dir := t.TempDir()
-	input := silentClip(t, e, r, dir, 4)
+	input := silentClip(t, e, r, caps, dir, 4)
 
 	newAudio := filepath.Join(dir, "tone.m4a")
 
