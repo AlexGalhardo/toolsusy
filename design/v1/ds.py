@@ -21,7 +21,7 @@ Node = dict[str, Any]
 
 FONT = "Inter"
 MONO = "Liberation Mono"
-VERSION = "v0.11.0"
+VERSION = "v0.12.0"
 
 # ---------------------------------------------------------------- colour ------
 
@@ -350,14 +350,36 @@ def I(x: float, y: float, name: str, size: float = 18, color: str = "text", sw: 
 
 # Three marks on a 32 grid. Each is a list of (path, stroke width); width 0 means a filled shape.
 LOGOS: dict[str, list[tuple[str, float]]] = {
-	# "Route": a T whose bar is an arrow, the file going from one format to another.
-	"route": [("M6 10 L25 10", 3.6), ("M20.5 4.8 L26 10 L20.5 15.2", 3.6), ("M13 10 L13 26", 3.6)],
-	# "Morph": a square half and a round half joined, one shape turning into another.
-	"morph": [("M7 7 L15 7 L15 25 L7 25 Z", 0), ("M17 7 C21.97 7 26 11.03 26 16 C26 20.97 21.97 25 17 25 Z", 0)],
-	# "Turn": two corners chasing each other, the cycle of a conversion.
-	"turn": [("M7 17 L7 7 L22 7", 3.6), ("M25 15 L25 25 L10 25", 3.6)],
+	# "Suzy": an AI agent visor with an open-end wrench antenna and a 4-point AI sparkle (tools + easy).
+	"suzy": [
+		("M13.5 12.2 L13.5 8.6", 2.5),
+		("M11.3 3.6 L12.0 6.5 L15.0 6.5 L15.7 3.6 C16.9 4.2 17.5 5.4 17.3 6.8 C17.0 8.3 15.6 9.3 13.5 9.3 C11.4 9.3 10.0 8.3 9.7 6.8 C9.5 5.4 10.1 4.2 11.3 3.6 Z", 0),
+		("M9.8 12.4 L20.2 12.4 C23.3 12.4 25.6 14.7 25.6 17.8 L25.6 20.8 C25.6 23.9 23.3 26.2 20.2 26.2 L9.8 26.2 C6.7 26.2 4.4 23.9 4.4 20.8 L4.4 17.8 C4.4 14.7 6.7 12.4 9.8 12.4 Z", 2.65),
+		("M11.0 17.6 L11.0 20.8", 2.9),
+		("M17.2 19.9 C18.1 17.5 20.5 17.5 21.4 19.9", 2.5),
+		("M25.4 3.4 C25.4 6.2 26.2 7.0 29.0 7.0 C26.2 7.0 25.4 7.8 25.4 10.6 C25.4 7.8 24.6 7.0 21.8 7.0 C24.6 7.0 25.4 6.2 25.4 3.4 Z", 0),
+	],
+	# "Bot": symmetric agent visor with wrench crown, headset nubs and a sparkle eye.
+	"bot": [
+		("M16.0 10.6 L16.0 7.8", 2.8),
+		("M13.0 3.8 C11.9 5.0 12.1 7.1 13.7 7.9 C15.1 8.6 16.9 8.6 18.3 7.9 C19.9 7.1 20.1 5.0 19.0 3.8 L17.4 5.9 L14.6 5.9 Z", 0),
+		("M4.2 17.2 L4.2 20.8", 2.6),
+		("M27.8 17.2 L27.8 20.8", 2.6),
+		("M11.2 11.2 L20.8 11.2 C23.6 11.2 25.6 13.2 25.6 16.0 L25.6 21.6 C25.6 24.4 23.6 26.4 20.8 26.4 L11.2 26.4 C8.4 26.4 6.4 24.4 6.4 21.6 L6.4 16.0 C6.4 13.2 8.4 11.2 11.2 11.2 Z", 2.8),
+		("M12.4 16.8 L12.4 20.4", 3.0),
+		("M19.8 15.2 C19.8 17.7 20.5 18.6 23.0 18.6 C20.5 18.6 19.8 19.5 19.8 22.0 C19.8 19.5 19.1 18.6 16.6 18.6 C19.1 18.6 19.8 17.7 19.8 15.2 Z", 0),
+	],
+	# "Spark": friendly agent visor with a centered AI sparkle antenna and smile.
+	"spark": [
+		("M16.0 10.8 L16.0 8.5", 2.4),
+		("M16.0 2.6 C16.0 5.3 16.8 6.1 19.5 6.1 C16.8 6.1 16.0 6.9 16.0 9.6 C16.0 6.9 15.2 6.1 12.5 6.1 C15.2 6.1 16.0 5.3 16.0 2.6 Z", 0),
+		("M10.5 11.0 L21.5 11.0 C24.6 11.0 27.0 13.4 27.0 16.5 L27.0 21.2 C27.0 24.3 24.6 26.7 21.5 26.7 L10.5 26.7 C7.4 26.7 5.0 24.3 5.0 21.2 L5.0 16.5 C5.0 13.4 7.4 11.0 10.5 11.0 Z", 2.8),
+		("M11.8 16.4 L11.8 18.8", 2.8),
+		("M20.2 16.4 L20.2 18.8", 2.8),
+		("M13.2 21.8 C14.6 23.4 17.4 23.4 18.8 21.8", 2.2),
+	],
 }
-LOGO_OF = {"cobalt": "route", "lagoon": "morph", "orchid": "turn"}
+LOGO_OF = {"cobalt": "suzy", "lagoon": "bot", "orchid": "spark"}
 
 
 def logo(x: float, y: float, size: float, accent: str = "", tile: bool = True) -> list[Node]:
