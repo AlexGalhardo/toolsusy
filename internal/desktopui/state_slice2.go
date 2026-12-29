@@ -55,37 +55,62 @@ type dataKey struct {
 	options  dataOptions
 }
 
-// CurrentDataResult converts what the Data tool holds. It reads the signals, so
-// a view that calls it follows them, and converts again only when one changed.
-func (a *App) CurrentDataResult() DataTransformResult {
-	return a.convertData(dataKey{
+// dataTaskResult carries the off-thread Data tool conversion result together
+// with the key that produced it.
+type dataTaskResult struct {
+	ready bool
+	key   dataKey
+	res   DataTransformResult
+}
+
+func computeDataTransform(_ context.Context, k dataKey) dataTaskResult {
+	return dataTaskResult{
+		ready: true,
+		key:   k,
+		res:   transform(k.input, k.from, k.to, k.options),
+	}
+}
+
+func (a *App) currentDataKey() dataKey {
+	return dataKey{
 		input: a.DataInput.Get(),
 		from:  DataFormat(a.DataFrom.Get()),
 		to:    DataFormat(a.DataTo.Get()),
 		options: dataOptions{
-			indent: IndentMode(a.DataIndentIdx.Get()), sortKeys: a.DataSortKeys.Get(), safeCSV: a.DataSafeCSV.Get(),
+			indent:   IndentMode(a.DataIndentIdx.Get()),
+			sortKeys: a.DataSortKeys.Get(),
+			safeCSV:  a.DataSafeCSV.Get(),
 		},
-	})
+	}
 }
 
-// peekDataResult is CurrentDataResult for an event handler.
-func (a *App) peekDataResult() DataTransformResult {
-	return a.convertData(dataKey{
+func (a *App) peekDataKey() dataKey {
+	return dataKey{
 		input: a.DataInput.Peek(),
 		from:  DataFormat(a.DataFrom.Peek()),
 		to:    DataFormat(a.DataTo.Peek()),
 		options: dataOptions{
-			indent: IndentMode(a.DataIndentIdx.Peek()), sortKeys: a.DataSortKeys.Peek(), safeCSV: a.DataSafeCSV.Peek(),
+			indent:   IndentMode(a.DataIndentIdx.Peek()),
+			sortKeys: a.DataSortKeys.Peek(),
+			safeCSV:  a.DataSafeCSV.Peek(),
 		},
-	})
+	}
 }
 
-func (a *App) convertData(k dataKey) DataTransformResult {
-	if k != a.dataKey {
-		a.dataKey, a.dataResult = k, transform(k.input, k.from, k.to, k.options)
+// CurrentDataResult returns the latest off-thread Data tool result signal.
+func (a *App) CurrentDataResult() DataTransformResult {
+	return a.dataTask.result.Get().res
+}
+
+// peekDataResult returns the full Data tool result for an event handler (Copy /
+// Save), reusing the off-thread result when it already matches the current key.
+func (a *App) peekDataResult() DataTransformResult {
+	k := a.peekDataKey()
+	if out := a.dataTask.result.Peek(); out.ready && out.key == k {
+		return out.res
 	}
 
-	return a.dataResult
+	return transform(k.input, k.from, k.to, k.options)
 }
 
 // SaveDataOutputAsync saves the formatted/converted text output to disk via
@@ -99,6 +124,108 @@ func (a *App) SaveDataOutputAsync() {
 	a.saveText(res.Output, "converted."+strings.ToLower(a.DataTo.Peek()), func(said string, _ bool) {
 		a.DataNotice.Set(said)
 	})
+}
+
+// probeTracker coordinates overlapping asynchronous file probes and
+// cancellation across resets and sign-outs.
+type probeTracker struct {
+	gen     uint64
+	nextID  uint64
+	cancels map[uint64]context.CancelFunc
+}
+
+func (p *probeTracker) register(cancel context.CancelFunc) (gen, id uint64) {
+	if p.cancels == nil {
+		p.cancels = map[uint64]context.CancelFunc{}
+	}
+
+	p.nextID++
+	id = p.nextID
+	p.cancels[id] = cancel
+
+	return p.gen, id
+}
+
+func (p *probeTracker) finish(gen, id uint64) (stale bool, remaining int) {
+	if p.gen != gen {
+		return true, len(p.cancels)
+	}
+
+	delete(p.cancels, id)
+
+	return false, len(p.cancels)
+}
+
+func (p *probeTracker) reset() []context.CancelFunc {
+	p.gen++
+	cancels := make([]context.CancelFunc, 0, len(p.cancels))
+	for _, cancel := range p.cancels {
+		cancels = append(cancels, cancel)
+	}
+	clear(p.cancels)
+
+	return cancels
+}
+
+func (a *App) cancelPDFProbes() {
+	a.mu.Lock()
+	cancels := a.pdfProbes.reset()
+	a.mu.Unlock()
+	for _, cancel := range cancels {
+		cancel()
+	}
+}
+
+func (a *App) cancelVideoProbes() {
+	a.mu.Lock()
+	cancels := a.videoProbes.reset()
+	a.mu.Unlock()
+	for _, cancel := range cancels {
+		cancel()
+	}
+}
+
+func (a *App) pdfProbeFunc() func(context.Context, string) (PDFFileInfo, error) {
+	a.mu.Lock()
+	fn := a.probePDF
+	a.mu.Unlock()
+	if fn != nil {
+		return fn
+	}
+
+	return a.backend.PDFs().ProbePDF
+}
+
+func (a *App) mediaProbeFunc() func(context.Context, string) (MediaFileInfo, error) {
+	a.mu.Lock()
+	fn := a.probeMedia
+	a.mu.Unlock()
+	if fn != nil {
+		return fn
+	}
+
+	return a.backend.Media().ProbeMedia
+}
+
+func normalizeProbePaths(paths []string, existing map[string]bool) []string {
+	seen := make(map[string]bool, len(paths))
+	candidates := make([]string, 0, len(paths))
+	for _, raw := range paths {
+		p := strings.TrimSpace(raw)
+		if p == "" {
+			continue
+		}
+		if abs, err := filepath.Abs(p); err == nil {
+			p = abs
+		}
+		if existing[p] || seen[p] {
+			continue
+		}
+		seen[p] = true
+		candidates = append(candidates, p)
+	}
+
+	return candidates
 }
 
 // --- PDF Merge actions ---
@@ -129,15 +256,15 @@ func (a *App) AddPDFPathFromDraft() {
 	a.AddPDFPaths([]string{raw})
 }
 
-// AddPDFPaths validates each PDF via magic bytes + %PDF- header and appends it
-// to the PDF Merge bench.
+// AddPDFPaths validates each PDF via magic bytes + %PDF- header off the UI
+// thread and appends valid entries to the PDF Merge bench.
 func (a *App) AddPDFPaths(paths []string) {
 	if a.PDFStatus.Peek() == BatchRunning {
 		return
 	}
 
 	a.PDFError.Set("")
-	current := slices.Clone(a.PDFFiles.Peek())
+	current := a.PDFFiles.Peek()
 	if a.PDFStatus.Peek() == BatchFinished {
 		current = nil
 	}
@@ -147,53 +274,98 @@ func (a *App) AddPDFPaths(paths []string) {
 		existing[item.Info.Path] = true
 	}
 
+	candidates := normalizeProbePaths(paths, existing)
+	if len(candidates) == 0 {
+		if a.PDFStatus.Peek() == BatchFinished {
+			a.PDFFiles.Set(nil)
+			a.PDFStatus.Set(BatchEmpty)
+		}
+		return
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
+	a.mu.Lock()
+	gen, probeID := a.pdfProbes.register(cancel)
+	a.mu.Unlock()
+	a.PDFProbing.Set(true)
 
-	var firstErr string
-	for _, raw := range paths {
-		p := strings.TrimSpace(raw)
-		if p == "" {
-			continue
-		}
-		if abs, err := filepath.Abs(p); err == nil {
-			p = abs
-		}
-		if existing[p] {
-			continue
-		}
+	post := a.sessionPost()
+	probe := a.pdfProbeFunc()
 
-		info, err := a.backend.PDFs().ProbePDF(ctx, p)
-		if err != nil {
-			if firstErr == "" {
-				firstErr = fmt.Sprintf("%s: %s", filepath.Base(p), err.Error())
+	a.run(func() {
+		defer cancel()
+
+		var (
+			probed   []PDFFileInfo
+			firstErr string
+		)
+		for _, p := range candidates {
+			if ctx.Err() != nil {
+				break
 			}
-			continue
+			info, err := probe(ctx, p)
+			if err != nil {
+				if ctx.Err() != nil {
+					break
+				}
+				if firstErr == "" {
+					firstErr = fmt.Sprintf("%s: %s", filepath.Base(p), err.Error())
+				}
+				continue
+			}
+			probed = append(probed, info)
 		}
 
-		a.mu.Lock()
-		a.nextID++
-		id := a.nextID
-		a.mu.Unlock()
+		post(func() {
+			a.mu.Lock()
+			stale, remaining := a.pdfProbes.finish(gen, probeID)
+			a.mu.Unlock()
+			if stale {
+				return
+			}
+			a.PDFProbing.Set(remaining > 0)
 
-		current = append(current, QueuedPDF{
-			ID:     id,
-			Info:   info,
-			Status: FileReady,
+			if a.PDFStatus.Peek() == BatchRunning {
+				return
+			}
+
+			merged := slices.Clone(a.PDFFiles.Peek())
+			if a.PDFStatus.Peek() == BatchFinished {
+				merged = nil
+			}
+			seen := make(map[string]bool, len(merged))
+			for _, item := range merged {
+				seen[item.Info.Path] = true
+			}
+
+			for _, info := range probed {
+				if seen[info.Path] {
+					continue
+				}
+				a.mu.Lock()
+				a.nextID++
+				id := a.nextID
+				a.mu.Unlock()
+				merged = append(merged, QueuedPDF{
+					ID:     id,
+					Info:   info,
+					Status: FileReady,
+				})
+				seen[info.Path] = true
+			}
+
+			if firstErr != "" {
+				a.PDFError.Set(firstErr)
+			}
+
+			a.PDFFiles.Set(merged)
+			if len(merged) > 0 {
+				a.PDFStatus.Set(BatchFiles)
+			} else {
+				a.PDFStatus.Set(BatchEmpty)
+			}
 		})
-		existing[p] = true
-	}
-
-	if firstErr != "" {
-		a.PDFError.Set(firstErr)
-	}
-
-	a.PDFFiles.Set(current)
-	if len(current) > 0 {
-		a.PDFStatus.Set(BatchFiles)
-	} else {
-		a.PDFStatus.Set(BatchEmpty)
-	}
+	})
 }
 
 // MovePDF reorders the PDF at index by delta (-1 up, +1 down).
@@ -230,6 +402,8 @@ func (a *App) ClearPDFs() {
 	if a.PDFStatus.Peek() == BatchRunning {
 		return
 	}
+	a.cancelPDFProbes()
+	a.PDFProbing.Set(false)
 	a.PDFFiles.Set(nil)
 	a.PDFStatus.Set(BatchEmpty)
 	a.PDFProgress.Set(0)
@@ -240,7 +414,7 @@ func (a *App) ClearPDFs() {
 // StartPDFMerge runs internal/pdf.Engines.Merge off the main thread with
 // progress updates and context cancellation.
 func (a *App) StartPDFMerge() {
-	if a.PDFStatus.Peek() == BatchRunning {
+	if a.PDFStatus.Peek() == BatchRunning || a.PDFProbing.Peek() {
 		return
 	}
 
@@ -402,71 +576,117 @@ func (a *App) AddMediaPathFromDraft() {
 	a.AddMediaPaths([]string{raw})
 }
 
-// AddMediaPaths probes video/audio files via magic bytes + ffprobe and queues them.
+// AddMediaPaths probes video/audio files via magic bytes + ffprobe off the UI
+// thread and queues valid entries.
 func (a *App) AddMediaPaths(paths []string) {
 	if a.VideoStatus.Peek() == BatchRunning {
 		return
 	}
 
 	a.VideoError.Set("")
-	current := slices.Clone(a.VideoFiles.Peek())
+	current := a.VideoFiles.Peek()
 	if a.VideoStatus.Peek() == BatchFinished {
 		current = nil
 	}
 
 	existing := make(map[string]bool, len(current))
 	for i := range current {
-		item := current[i]
-		existing[item.Info.Path] = true
+		existing[current[i].Info.Path] = true
+	}
+
+	candidates := normalizeProbePaths(paths, existing)
+	if len(candidates) == 0 {
+		if a.VideoStatus.Peek() == BatchFinished {
+			a.VideoFiles.Set(nil)
+			a.VideoStatus.Set(BatchEmpty)
+		}
+		return
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
+	a.mu.Lock()
+	gen, probeID := a.videoProbes.register(cancel)
+	a.mu.Unlock()
+	a.VideoProbing.Set(true)
 
-	var firstErr string
-	for _, raw := range paths {
-		p := strings.TrimSpace(raw)
-		if p == "" {
-			continue
-		}
-		if abs, err := filepath.Abs(p); err == nil {
-			p = abs
-		}
-		if existing[p] {
-			continue
-		}
+	post := a.sessionPost()
+	probe := a.mediaProbeFunc()
 
-		info, err := a.backend.Media().ProbeMedia(ctx, p)
-		if err != nil {
-			if firstErr == "" {
-				firstErr = fmt.Sprintf("%s: %s", filepath.Base(p), err.Error())
+	a.run(func() {
+		defer cancel()
+
+		var (
+			probed   []MediaFileInfo
+			firstErr string
+		)
+		for _, p := range candidates {
+			if ctx.Err() != nil {
+				break
 			}
-			continue
+			info, err := probe(ctx, p)
+			if err != nil {
+				if ctx.Err() != nil {
+					break
+				}
+				if firstErr == "" {
+					firstErr = fmt.Sprintf("%s: %s", filepath.Base(p), err.Error())
+				}
+				continue
+			}
+			probed = append(probed, info)
 		}
 
-		a.mu.Lock()
-		a.nextID++
-		id := a.nextID
-		a.mu.Unlock()
+		post(func() {
+			a.mu.Lock()
+			stale, remaining := a.videoProbes.finish(gen, probeID)
+			a.mu.Unlock()
+			if stale {
+				return
+			}
+			a.VideoProbing.Set(remaining > 0)
 
-		current = append(current, QueuedMedia{
-			ID:     id,
-			Info:   info,
-			Status: FileReady,
+			if a.VideoStatus.Peek() == BatchRunning {
+				return
+			}
+
+			merged := slices.Clone(a.VideoFiles.Peek())
+			if a.VideoStatus.Peek() == BatchFinished {
+				merged = nil
+			}
+			seen := make(map[string]bool, len(merged))
+			for i := range merged {
+				seen[merged[i].Info.Path] = true
+			}
+
+			for i := range probed {
+				info := probed[i]
+				if seen[info.Path] {
+					continue
+				}
+				a.mu.Lock()
+				a.nextID++
+				id := a.nextID
+				a.mu.Unlock()
+				merged = append(merged, QueuedMedia{
+					ID:     id,
+					Info:   info,
+					Status: FileReady,
+				})
+				seen[info.Path] = true
+			}
+
+			if firstErr != "" {
+				a.VideoError.Set(firstErr)
+			}
+
+			a.VideoFiles.Set(merged)
+			if len(merged) > 0 {
+				a.VideoStatus.Set(BatchFiles)
+			} else {
+				a.VideoStatus.Set(BatchEmpty)
+			}
 		})
-		existing[p] = true
-	}
-
-	if firstErr != "" {
-		a.VideoError.Set(firstErr)
-	}
-
-	a.VideoFiles.Set(current)
-	if len(current) > 0 {
-		a.VideoStatus.Set(BatchFiles)
-	} else {
-		a.VideoStatus.Set(BatchEmpty)
-	}
+	})
 }
 
 // RemoveMedia removes one media row by ID.
@@ -492,6 +712,8 @@ func (a *App) ClearMedia() {
 	if a.VideoStatus.Peek() == BatchRunning {
 		return
 	}
+	a.cancelVideoProbes()
+	a.VideoProbing.Set(false)
 	a.VideoFiles.Set(nil)
 	a.VideoStatus.Set(BatchEmpty)
 	a.VideoProgress.Set(0)
@@ -502,7 +724,7 @@ func (a *App) ClearMedia() {
 
 // StartVideoCompress runs bounded concurrent media compression off the main thread.
 func (a *App) StartVideoCompress(retryOnly bool) {
-	if a.VideoStatus.Peek() == BatchRunning {
+	if a.VideoStatus.Peek() == BatchRunning || a.VideoProbing.Peek() {
 		return
 	}
 

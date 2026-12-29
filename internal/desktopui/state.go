@@ -238,13 +238,12 @@ type App struct {
 	DataSortKeys  *ui.Signal[bool]
 	DataNotice    *ui.Signal[string]
 	DataSafeCSV   *ui.Signal[bool]
-	// dataKey and dataResult keep the view from converting once per reader.
-	dataKey    dataKey
-	dataResult DataTransformResult
+	dataTask      *devTask[dataKey, dataTaskResult]
 
 	// PDF Merge workbench signals
 	PDFStatus     *ui.Signal[BatchStatus]
 	PDFFiles      *ui.Signal[[]QueuedPDF]
+	PDFProbing    *ui.Signal[bool]
 	PDFPathDraft  *ui.Signal[string]
 	PDFError      *ui.Signal[string]
 	PDFDropHover  *ui.Signal[bool]
@@ -256,6 +255,7 @@ type App struct {
 	// Video & Audio Compress workbench signals
 	VideoStatus     *ui.Signal[BatchStatus]
 	VideoFiles      *ui.Signal[[]QueuedMedia]
+	VideoProbing    *ui.Signal[bool]
 	VideoPathDraft  *ui.Signal[string]
 	VideoError      *ui.Signal[string]
 	VideoDropHover  *ui.Signal[bool]
@@ -287,6 +287,10 @@ type App struct {
 	runCancel   context.CancelFunc
 	pdfCancel   context.CancelFunc
 	videoCancel context.CancelFunc
+	pdfProbes   probeTracker
+	videoProbes probeTracker
+	probePDF    func(context.Context, string) (PDFFileInfo, error)
+	probeMedia  func(context.Context, string) (MediaFileInfo, error)
 
 	// session changes on every sign-in and sign-out; work started under an
 	// earlier one may no longer touch the screen or the account's data.
@@ -439,6 +443,7 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 
 		PDFStatus:     ui.NewSignal(BatchStatus("")),
 		PDFFiles:      ui.NewSignalFunc([]QueuedPDF(nil), nil),
+		PDFProbing:    ui.NewSignal(false),
 		PDFPathDraft:  ui.NewSignal(""),
 		PDFError:      ui.NewSignal(""),
 		PDFDropHover:  ui.NewSignal(false),
@@ -449,6 +454,7 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 
 		VideoStatus:     ui.NewSignal(BatchStatus("")),
 		VideoFiles:      ui.NewSignalFunc([]QueuedMedia(nil), nil),
+		VideoProbing:    ui.NewSignal(false),
 		VideoPathDraft:  ui.NewSignal(""),
 		VideoError:      ui.NewSignal(""),
 		VideoDropHover:  ui.NewSignal(false),
@@ -554,11 +560,13 @@ func (a *App) resetAccountState(format string) {
 	a.DataIndentIdx.Set(int(Indent2Spaces))
 	a.DataSortKeys.Set(false)
 	a.DataSafeCSV.Set(false)
-	a.dataKey, a.dataResult = dataKey{}, DataTransformResult{}
+	a.dataTask = newDevTask[dataKey, dataTaskResult]()
 	a.DataNotice.Set("")
 
+	a.cancelPDFProbes()
 	a.PDFStatus.Set(BatchEmpty)
 	a.PDFFiles.Set(nil)
+	a.PDFProbing.Set(false)
 	a.PDFPathDraft.Set("")
 	a.PDFError.Set("")
 	a.PDFDropHover.Set(false)
@@ -567,8 +575,10 @@ func (a *App) resetAccountState(format string) {
 	a.PDFActiveCore.Set(0)
 	a.PDFResult.Set(PDFMergeOutcome{})
 
+	a.cancelVideoProbes()
 	a.VideoStatus.Set(BatchEmpty)
 	a.VideoFiles.Set(nil)
+	a.VideoProbing.Set(false)
 	a.VideoPathDraft.Set("")
 	a.VideoError.Set("")
 	a.VideoDropHover.Set(false)
@@ -598,6 +608,8 @@ func (a *App) endSession() {
 	a.CancelBatch()
 	a.CancelPDFMerge()
 	a.CancelVideoCompress()
+	a.cancelPDFProbes()
+	a.cancelVideoProbes()
 	a.cancelTools()
 	a.dev.cancel()
 	a.speechModels.cancelActive()

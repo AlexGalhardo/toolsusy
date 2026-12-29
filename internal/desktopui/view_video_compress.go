@@ -474,7 +474,7 @@ func (a *App) videoRunBar() {
 						return a.t("video.compress_many", n)
 					}, a.t("video.compress_btn_label"), iconShrink, "primary", func() {
 						a.StartVideoCompress(false)
-					})
+					}).Disabled(a.VideoProbing.Get)
 				case BatchRunning:
 					ActionButton(a.t("common.cancel_all"), iconX, "danger", a.CancelVideoCompress)
 				case BatchFinished:
@@ -484,7 +484,7 @@ func (a *App) videoRunBar() {
 					ActionButton(a.t("common.open_folder"), iconFolderOpen, "secondary", a.OpenOutputFolder)
 					ActionButton(a.t("common.retry_failed"), iconRefresh, "primary", func() {
 						a.StartVideoCompress(true)
-					})
+					}).Disabled(a.VideoProbing.Get)
 				}
 			})
 		})

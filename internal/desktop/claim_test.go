@@ -16,6 +16,17 @@ import (
 	"github.com/AlexGalhardo/toolsusy/internal/desktop"
 )
 
+func dataDir(t *testing.T) string {
+	t.Helper()
+
+	dir := filepath.Join(t.TempDir(), "data")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	return dir
+}
+
 func claim(t *testing.T, dir string, onFocus func()) *desktop.Claim {
 	t.Helper()
 
@@ -38,9 +49,9 @@ func runningOrigin(t *testing.T, err error) string {
 	return running.Origin
 }
 
-// The native app and the web-view app share one database, so neither may start
-// while the other holds it.
-func TestAClaimedDirectoryIsClosedToBothApps(t *testing.T) {
+// One database, one process: a second start against the same data directory
+// receives *desktop.RunningError and can focus the running instance.
+func TestAClaimedDirectoryRefusesASecondClaimAndFocusesTheHolder(t *testing.T) {
 	t.Parallel()
 
 	dir := dataDir(t)
@@ -50,11 +61,11 @@ func TestAClaimedDirectoryIsClosedToBothApps(t *testing.T) {
 	c := claim(t, dir, func() { focused.Add(1) })
 	t.Cleanup(c.Release)
 
-	_, err := desktop.StartLocal(t.Context(), dir)
+	_, err := desktop.ClaimDataDir(t.Context(), dir, nil)
 	origin := runningOrigin(t, err)
 
 	if _, err := desktop.ClaimDataDir(t.Context(), dir, nil); runningOrigin(t, err) != origin {
-		t.Errorf("a second claim saw another origin than %s", origin)
+		t.Errorf("a third claim saw another origin than %s", origin)
 	}
 
 	if !desktop.FocusRunning(t.Context(), origin) || focused.Load() != 1 {
@@ -62,25 +73,18 @@ func TestAClaimedDirectoryIsClosedToBothApps(t *testing.T) {
 	}
 }
 
-// The web-view app attaches its window to whoever holds the directory, so that
-// window has to say what happened.
-func TestTheWebViewAppShowsThatTheNativeAppIsOpen(t *testing.T) {
+// Visiting the claim's loopback address explains that another window is open.
+func TestClaimOriginShowsAlreadyOpenPage(t *testing.T) {
 	t.Parallel()
 
 	dir := dataDir(t)
 	c := claim(t, dir, nil)
 	t.Cleanup(c.Release)
 
-	session, err := desktop.Open(t.Context(), func(string) string { return "" }, desktop.OpenOptions{DataDir: dir})
-	if err != nil {
-		t.Fatal(err)
-	}
+	_, err := desktop.ClaimDataDir(t.Context(), dir, nil)
+	origin := runningOrigin(t, err)
 
-	if session.Mode != desktop.ModeAttached {
-		t.Fatalf("mode = %s, want attached", session.Mode)
-	}
-
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, session.URL, http.NoBody)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, origin+"/", http.NoBody)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,28 +103,6 @@ func TestTheWebViewAppShowsThatTheNativeAppIsOpen(t *testing.T) {
 
 	if !strings.Contains(string(body), "already open in another window") {
 		t.Errorf("page = %q", body)
-	}
-}
-
-func TestANativeStartSeesARunningWebViewApp(t *testing.T) {
-	t.Parallel()
-
-	dir := dataDir(t)
-
-	l, err := desktop.StartLocal(t.Context(), dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	t.Cleanup(func() { stop(t, l) })
-
-	_, err = desktop.ClaimDataDir(t.Context(), dir, nil)
-	if origin := runningOrigin(t, err); origin != l.Origin {
-		t.Errorf("origin = %s, want %s", origin, l.Origin)
-	}
-
-	if desktop.FocusRunning(t.Context(), l.Origin) {
-		t.Error("the web-view app has no focus request, so the caller must tell the person itself")
 	}
 }
 

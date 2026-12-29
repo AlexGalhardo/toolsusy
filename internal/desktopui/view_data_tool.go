@@ -7,9 +7,10 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func (a *App) localizedDataSummary(res DataTransformResult) string {
-	from := a.DataFrom.Peek()
-	to := a.DataTo.Peek()
+func (a *App) localizedDataSummary(out dataTaskResult) string {
+	from := string(out.key.from)
+	to := string(out.key.to)
+	res := out.res
 	if res.Valid {
 		if res.Summary == "Empty input" {
 			return a.t("data.empty_input")
@@ -26,6 +27,9 @@ func (a *App) localizedDataSummary(res DataTransformResult) string {
 }
 
 func (a *App) dataToolView() {
+	task := a.dataTask
+	follow(a, task, a.currentDataKey, computeDataTransform)
+
 	a.pageHeader(
 		a.t("data.crumb"),
 		a.t("data.title"),
@@ -64,9 +68,12 @@ func (a *App) dataToolView() {
 
 		// Live validation badge (icon + words, never color alone)
 		ui.Dynamic(func() {
-			res := a.CurrentDataResult()
-			summary := a.localizedDataSummary(res)
-			if res.Valid {
+			out := task.result.Get()
+			if !out.ready {
+				return
+			}
+			summary := a.localizedDataSummary(out)
+			if out.res.Valid {
 				StateTag(summary, ToneOk, iconCircleCheck)
 			} else {
 				StateTag(summary, ToneDanger, iconCircleAlert)
@@ -177,7 +184,11 @@ func (a *App) dataToolView() {
 
 			ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 				ui.Dynamic(func() {
-					res := a.CurrentDataResult()
+					out := task.result.Get()
+					if !out.ready {
+						return
+					}
+					res := out.res
 					if !res.Valid {
 						ui.Column().Style(
 							s.Width(s.Fill),
@@ -198,13 +209,19 @@ func (a *App) dataToolView() {
 						return
 					}
 
-					ui.Text(res.Output).Selectable().Style(
-						styleMono,
-						s.FontSize(13),
-						s.TextColor(colorText),
-						s.Padding(12),
-						s.LineHeight(1.45),
-					)
+					shown, cut := preview(res.Output)
+					ui.Column().Style(s.Width(s.Fill), s.Padding(12), s.Gap(8)).Children(func() {
+						ui.Text(shown).Selectable().Style(
+							styleMono,
+							s.FontSize(13),
+							s.TextColor(colorText),
+							s.LineHeight(1.45),
+						)
+						if cut {
+							ui.Text(a.t("dev.preview_cut", maxPreview>>10)).
+								Style(s.FontSize(12), s.TextColor(colorWarn))
+						}
+					})
 				})
 			})
 		})
@@ -212,7 +229,11 @@ func (a *App) dataToolView() {
 
 	// What the output could not keep, and the choice about formulas.
 	ui.Dynamic(func() {
-		res := a.CurrentDataResult()
+		out := task.result.Get()
+		if !out.ready {
+			return
+		}
+		res := out.res
 		if len(res.Warnings) == 0 && res.Formulas == 0 {
 			return
 		}
@@ -232,10 +253,11 @@ func (a *App) dataToolView() {
 
 	// Error banner at bottom when invalid (matches design/v1/screens_pages.py screen 42)
 	ui.Dynamic(func() {
-		res := a.CurrentDataResult()
-		if res.Valid {
+		out := task.result.Get()
+		if !out.ready || out.res.Valid {
 			return
 		}
+		res := out.res
 		ui.Row().Style(
 			s.Width(s.Fill),
 			s.Padding(12, 16),
@@ -249,7 +271,7 @@ func (a *App) dataToolView() {
 		).Role(ui.RoleAlert).Children(func() {
 			ui.Icon(iconCircleAlert).Style(s.Width(18), s.Height(18), s.TextColor(colorDanger), s.NoShrink(true))
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-				ui.Text(a.localizedDataSummary(res)).
+				ui.Text(a.localizedDataSummary(out)).
 					Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
 				detail := res.Detail
 				if res.Line > 0 {

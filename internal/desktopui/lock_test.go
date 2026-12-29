@@ -20,8 +20,8 @@ func closeBackend(t *testing.T, b *Backend) {
 	}
 }
 
-// One database, one process: neither a second native app nor the web-view app
-// may run migrations or jobs beside an open one.
+// One database, one process: a second desktop app instance must not open the
+// same data directory beside an active one.
 func TestTheNativeBackendHoldsTheInstanceLock(t *testing.T) {
 	dir := dataDirFor(t)
 	opts := BackendOptions{DataDir: dir, FastHash: true}
@@ -51,8 +51,8 @@ func TestTheNativeBackendHoldsTheInstanceLock(t *testing.T) {
 		t.Fatal("the focus handler never ran")
 	}
 
-	if _, err := desktop.StartLocal(t.Context(), dir); !errors.As(err, new(*desktop.RunningError)) {
-		t.Errorf("web-view app start: err = %v, want *desktop.RunningError", err)
+	if _, err := desktop.ClaimDataDir(t.Context(), dir, nil); !errors.As(err, new(*desktop.RunningError)) {
+		t.Errorf("direct ClaimDataDir while open: err = %v, want *desktop.RunningError", err)
 	}
 
 	closeBackend(t, first)
@@ -65,22 +65,13 @@ func TestTheNativeBackendHoldsTheInstanceLock(t *testing.T) {
 	closeBackend(t, again)
 }
 
-func TestTheNativeBackendRefusesADirectoryTheWebViewAppServes(t *testing.T) {
+func TestTheNativeBackendRefusesAClaimedDirectory(t *testing.T) {
 	dir := dataDirFor(t)
 
-	web, err := desktop.StartLocal(t.Context(), dir)
+	holder, err := desktop.ClaimDataDir(t.Context(), dir, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	t.Cleanup(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-
-		if err := web.Stop(ctx); err != nil {
-			t.Errorf("stop: %v", err)
-		}
-	})
 
 	if _, err := OpenBackend(
 		t.Context(),
@@ -89,6 +80,16 @@ func TestTheNativeBackendRefusesADirectoryTheWebViewAppServes(t *testing.T) {
 		err,
 		new(*desktop.RunningError),
 	) {
-		t.Errorf("err = %v, want *desktop.RunningError", err)
+		holder.Release()
+		t.Fatalf("err = %v, want *desktop.RunningError", err)
 	}
+
+	holder.Release()
+
+	opened, err := OpenBackend(t.Context(), BackendOptions{DataDir: dir, FastHash: true})
+	if err != nil {
+		t.Fatalf("open after claim release: %v", err)
+	}
+
+	closeBackend(t, opened)
 }
