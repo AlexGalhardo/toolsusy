@@ -9,14 +9,14 @@ export function Logo() {
 			<img
 				src={withBase("/logo-light-theme.png")}
 				alt=""
-				width={480}
+				width={384}
 				height={96}
 				className="h-6 w-auto dark:hidden"
 			/>
 			<img
 				src={withBase("/logo-dark-theme.png")}
 				alt=""
-				width={480}
+				width={384}
 				height={96}
 				className="hidden h-6 w-auto dark:block"
 			/>
