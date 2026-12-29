@@ -1,5 +1,12 @@
 [
 	{
+		"name": "api-client",
+		"title": "API Client Workbench",
+		"summary": "Send REST, GraphQL, JSON-RPC, WebSocket and SSE requests with collections, environments and cURL import.",
+		"group": "Developer tools",
+		"kind": "browser"
+	},
+	{
 		"name": "archive-create",
 		"title": "Create an archive",
 		"summary": "Packs several files into one ZIP, TAR.GZ, TAR or GZ, with the compression level yours to set.",
