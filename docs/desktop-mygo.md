@@ -32,27 +32,45 @@ Engineering verification notes for Transylo's native Go desktop UI built on
     supports `Click`, `Type`, `DropFiles`, `Texts`, `HasText`, `Untracked()`,
     `OwnedWrites()`, and `DisposedMemos()`.
 
-## Architecture (`internal/desktopui` + `cmd/transylo-desktop`)
+## Architecture (`internal/desktopui` + `cmd/desktop`)
 
-- `cmd/transylo-desktop`: the window, the native dialogs and the folder opening.
+- `cmd/desktop`: the shipped native Go/MyGo desktop entrypoint (replaces the old
+  Wails WebView wrapper). Cross-compiles with `CGO_ENABLED=0 -tags
+  mygo_nowebview,mygo_noinspector` for Windows, macOS and Linux.
+- `internal/desktopui/fonts/`: embedded OFL fonts — Inter v4.1 (Regular,
+  SemiBold, Bold) and Liberation Mono 2.1.5 (Regular, Bold) — registered on
+  startup via `ui.RegisterFont`.
 - `internal/desktopui/theme.go`: Cobalt + Route design tokens (Dark `#86abff`,
   Light `#2450c4`), `*ui.Theme` builders, adaptive `s.LightDark(...)` tokens,
   and WCAG 2.2 AA contrast ratio helper.
 - `internal/desktopui/icons.go`: Route logo mark and Lucide SVG set.
 - `internal/desktopui/components.go`: Reusable design components (`BrandMark`,
   `RouteBadge`, `CoreMeter`, `StateTag`, `OfflineBadge`, `ActionButton`).
-- `internal/desktopui/store.go`: Local SQLite bootstrap (`bootstrap.LocalServeOptions`
-  and `app/accounts`, no HTTP listener) and per-machine desktop preferences
-  (`desktop-prefs.json`).
-- `internal/desktopui/catalog.go`: Real tool index from `app/catalog`, category
-  chips, live search, online/offline indicator, and format route badges.
+- `internal/desktopui/store.go` & `session.go`: Local SQLite bootstrap
+  (`bootstrap.LocalServeOptions`, `app/accounts`, `auth.RememberStore`, no HTTP
+  listener) and per-machine desktop preferences (`desktop-prefs.json`).
+- `internal/desktopui/two_factor.go` & `view_two_factor.go`: Native 2FA sign-in
+  second step and inline Settings enrolment (native SVG QR code via `totp.QR`,
+  manual secret copy, 8 one-time recovery codes, regenerate and disable).
+- `internal/desktopui/updater.go`: GitHub Releases latest-version checker and
+  external release opener (`mygo.Shell.OpenExternal`).
+- `internal/desktopui/assistants.go`: `transylo` CLI detection, one-click
+  scoped API key minting, and tabbed MCP snippets (Claude Desktop, Claude Code,
+  Cursor, Gemini CLI).
+- `internal/desktopui/transcribe_models.go`: Live `whisper.cpp` speech model
+  downloader with SHA-256 verification, throttled progress and cancellation.
+- `internal/desktopui/catalog.go`: Real tool index from `app/catalog` (56 tools,
+  including `image-vectorize` via `vtracer 1.1.0` and `transcribe` via
+  `whisper.cpp`), category chips, live search, online/offline indicator, and
+  format route badges.
 - `internal/desktopui/pipeline.go`: Every file conversion goes through the web app's
   pipeline: intake with magic-byte detection, option validation, queue, worker,
   sandboxed engines and history rows. Concurrency is bounded by
   `internal/cpu.Limit()`.
-- `internal/desktopui/view_*.go`: Auth (First-Run Create Account & Sign In),
-  Workbench Shell & Sidebar, Home Tool Index, the screens designed for Image
-  Convert, PDF Merge, Video Compress and data, and the generic tool screen.
+- `internal/desktopui/view_*.go`: Auth (First-Run Create Account, Sign In &
+  2FA), Workbench Shell & Sidebar (with pinned footer links), Home Tool Index,
+  the screens designed for Image Convert, PDF Merge, Video Compress and data,
+  and the generic tool screen.
 
 ## Tool screens
 

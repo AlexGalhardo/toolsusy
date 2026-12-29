@@ -27,10 +27,17 @@ bun run typecheck
 bun run build
 ```
 
-## Markdown
+## Markdown & docs site
 
 ```bash
 bun run lint:md
+cd site && node scripts/generate-api-docs.ts --coverage && bun run build
+```
+
+## Native desktop RPA
+
+```bash
+go run ./rpa
 ```
 
 ## Everything the hooks run

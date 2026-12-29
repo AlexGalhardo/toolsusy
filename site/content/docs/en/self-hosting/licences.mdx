@@ -3,6 +3,6 @@ title: "Licences"
 description: "The app is MIT. Several engines are not, and the licences page lists them."
 ---
 
-The application code is MIT. Conversion engines run as separate programs and keep their own licences. GPL and AGPL engines are declared on the `/licenses` page of the web app before a feature that uses them ships.
+The application code is MIT. Conversion engines run as separate programs and keep their own licences (for example `vtracer 1.1.0` and `whisper.cpp 1.9.6` are MIT; FFmpeg, Ghostscript, Poppler and ClamAV are GPL or AGPL).
 
-The exact versions and the traps of each engine are in `docs/web-research.md` in the repository. The Docker image pins those versions. Do not swap in a distro package or a `latest` tag.
+Every engine and its exact licence is declared in `app/licenses/licenses.go` and displayed on the `/licenses` page of the web app before any feature that uses it ships. The Docker image pins exact engine versions and verifies SHA-256 digests where upstream binaries are downloaded — never swap in a `latest` tag.

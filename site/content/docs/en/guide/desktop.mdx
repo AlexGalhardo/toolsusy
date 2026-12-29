@@ -1,27 +1,31 @@
 ---
 title: "Desktop app"
-description: "What the downloaded installer, AppImage and dmg start, where your data lives, and how to point the window at another server."
+description: "How the native Go desktop app runs locally on Windows, macOS and Linux, where your data lives, and what ships built in."
 ---
 
-The desktop app is a window around the web app, and it starts the server for you. You do not need Docker or a database.
+The desktop app is a native Go application built with MyGo (`cmd/desktop`) — no WebView, no Electron, no Docker and no external database required.
 
 ## What it does
 
 When you open it:
 
-1. It starts the whole server inside its own process, in local mode: the web app, the job worker and the scheduler together, on a SQLite database. It listens on `127.0.0.1` only, on a free port it picks.
-2. It opens a window on that server.
-3. When you close the window, it stops the server.
+1. It opens your local SQLite database and boots the conversion pipeline, worker and local account store directly in-process, without opening a network port.
+2. It renders all 56 tools natively: every pipeline tool (PDF, image, vectorization, video, audio, transcription, archives, downloader) and all 17 offline developer, Brazil and LLM utilities.
+3. Parallel batch work stays bounded by the CPU core budget you set in **Settings**.
 
-If another copy of the app already runs on the same data, the new window attaches to that one instead of starting a second server. If the server cannot start, the window says why instead of closing with nothing on screen.
+## Built-in desktop features
 
-The release is shown in the bottom-right corner of every screen.
+- **Two-factor authentication (TOTP):** enable or disable 2FA from **Settings** with a native SVG QR code and eight single-use recovery codes, and sign in with your authenticator or recovery code.
+- **Speech model downloads:** inside **Transcribe audio and video**, download SHA-256 verified `whisper.cpp` models (`tiny` to `large-v3-turbo`) with live progress and cancellation.
+- **MCP Assistants setup:** open **Assistants** in the sidebar footer to detect `transylo` in your `PATH`, generate a scoped API key in one click, and copy ready-to-paste configs for Claude Desktop, Claude Code, Cursor or Gemini CLI.
+- **Automatic update checks:** **Settings** checks GitHub Releases for newer versions and lets you open the download page directly.
+- **Themes & languages:** switch Light or Dark mode and English, Portuguese (Brazil) or Spanish immediately.
 
 ## Your data
 
-Everything is under your user configuration directory, in a folder named `transylo`: the database, the uploads, the results and the working files.
+Everything lives under your user configuration directory in a folder named `transylo`: the SQLite database, preferences (`desktop-prefs.json`), downloaded speech models, temporary uploads and working files.
 
-An install made when the app was called Vukem Tools keeps using its `vukem-tools` folder, in the same place. Nothing is moved.
+An install made when the app was called Vukem Tools keeps using its `vukem-tools` folder in the same place. Nothing is moved.
 
 | System | Folder |
 | --- | --- |
@@ -29,35 +33,20 @@ An install made when the app was called Vukem Tools keeps using its `vukem-tools
 | macOS | `~/Library/Application Support/transylo` |
 | Linux | `~/.config/transylo` |
 
-Uploads and results live only for a short time: 30 minutes for an upload nobody used, five minutes for a result.
+Converted outputs are saved to the destination folder you choose (defaulting to your `Pictures/Transylo` or chosen folder), and every run is recorded in **Queue & history**.
 
 ## Your account
 
-The first account you create on a machine is verified at once, because there is no mail to send. A password reset writes its code to `password-reset.txt` in the data folder, and never over the network. The server refuses any request whose host is not a loopback address.
+The first account you create on a machine is verified at once, because there is no mail server to configure. You can enable two-factor authentication anytime in **Settings**.
 
-## What tools you get
+## External engines
 
-A tool only works when its engine is installed on your machine. The app does not bundle them. A tool whose engine is missing is hidden from the list. On Windows the app runs the engines without the resource limits the server uses on Linux. See [Licences](/docs/self-hosting/licences) for the engines.
-
-## Point it at another server
-
-Set `TRANSYLO_URL` before you start the app and it shows that server instead. It starts nothing in that case. If the address does not answer, the window says so and keeps the release visible.
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `TRANSYLO_URL` | none | Origin of a server that is already running. Leave it unset to start one. |
-| `TRANSYLO_TOOL` | none | A catalogue name, such as `pdf-crop`, to open instead of the home page. |
-
-The earlier names, `VUKEM_TOOLS_URL` and `VUKEM_TOOLS_TOOL`, are still read when these are unset.
-
-## Use it from the CLI or an agent
-
-The port changes on every start. The address of the running app is in `desktop.lock`, in the data folder, as JSON with an `origin`. Use it as `TRANSYLO_URL`, with an API key from **Account**. If you want a fixed port, run the server with [Docker](/docs/self-hosting/docker) instead.
+A pipeline tool runs only when its engine is installed on your machine (for example `qpdf`, `ffmpeg`, `vips`, `vtracer`, `whisper-cli`, `yt-dlp` or LibreOffice). The app does not bundle third-party binaries. When an engine is missing, the tool still opens, names the program to install and keeps **Start** disabled. On Windows the app runs engines without Linux's `prlimit` cgroup limits. See [Licences](/docs/self-hosting/licences) for every engine and its licence.
 
 ## Downloads and checks
 
-The files are not signed. See [Desktop downloads](/docs/self-hosting/desktop-downloads) for the names, the checksums and the SmartScreen warning.
+The installers (`.exe`, `.dmg`, `.AppImage`) are not signed. See [Desktop downloads](/docs/self-hosting/desktop-downloads) for checksums, Windows SmartScreen and macOS Gatekeeper steps.
 
 ## Next step
 
-[Crop a PDF](/docs/quick-start), or [create an API key](/docs/api/overview#authentication).
+[Crop a PDF](/docs/quick-start), or [connect an MCP assistant](/docs/mcp/connect).

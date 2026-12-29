@@ -12,7 +12,7 @@ description: "Where the JSON API is, how to authenticate, the shared conventions
 
 ## The idea
 
-Everything the web app does with a file, a script can do over HTTP. The browser interface, the [CLI](/docs/reference/cli) and the [MCP server](/docs/mcp/overview) are all clients of this same JSON API, which lives under `/api/v1`. There are 63 operations: keys, uploads, one route per conversion tool, and the routes that follow a conversion until you download the result.
+Everything the web app does with a file, a script can do over HTTP. The browser interface, the [CLI](/docs/reference/cli) and the [MCP server](/docs/mcp/overview) are all clients of this same JSON API, which lives under `/api/v1`. There are 66 operations: keys, uploads, one route per conversion tool, and the routes that follow a conversion until you download the result.
 
 A conversion is three steps, and none of them blocks:
 
@@ -45,7 +45,7 @@ curl -sS -X POST "$TRANSYLO_URL/api/v1/tokens" \
   -d '{"email":"you@example.com","password":"...","device_name":"my-script","abilities":["pdf:structure"]}'
 ```
 
-The account's email has to be verified: a key is a login, and an unverified address may belong to someone else. The response carries the secret once. Only a hash of it is stored, so a lost key is replaced, not recovered.
+The account's email has to be verified: a key is a login, and an unverified address may belong to someone else. Accounts with two-factor authentication enabled must also include a TOTP `code` or `recovery_code`. The response carries the secret once. Only a hash of it is stored, so a lost key is replaced, not recovered.
 
 ### Make a request
 
