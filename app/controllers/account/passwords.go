@@ -4,7 +4,7 @@ import (
 	"github.com/AlexGalhardo/vukem/inertia"
 	"github.com/AlexGalhardo/vukem/web"
 
-	"github.com/AlexGalhardo/transylo/app/requests"
+	"github.com/AlexGalhardo/toolsusy/app/requests"
 )
 
 // ShowForgot renders the reset request page. local tells it that no link is

@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/app/middleware"
+	"github.com/AlexGalhardo/toolsusy/app/middleware"
 )
 
 func TestLoopbackHost(t *testing.T) {

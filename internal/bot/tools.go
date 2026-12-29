@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/AlexGalhardo/transylo/app/abilities"
-	"github.com/AlexGalhardo/transylo/clients/apiclient"
+	"github.com/AlexGalhardo/toolsusy/app/abilities"
+	"github.com/AlexGalhardo/toolsusy/clients/apiclient"
 )
 
 // The tool table is the whole of what the bot can do with a file, and it is

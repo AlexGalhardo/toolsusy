@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/app/tools"
+	"github.com/AlexGalhardo/toolsusy/app/tools"
 )
 
 // An M4A used to be read as an MP4, which the compressor takes. Recognising it

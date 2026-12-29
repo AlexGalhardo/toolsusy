@@ -11,10 +11,10 @@ import (
 
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/transylo/app/catalog"
-	"github.com/AlexGalhardo/transylo/bootstrap"
-	"github.com/AlexGalhardo/transylo/internal/toolkit"
-	"github.com/AlexGalhardo/transylo/internal/toolkit/toolkittest"
+	"github.com/AlexGalhardo/toolsusy/app/catalog"
+	"github.com/AlexGalhardo/toolsusy/bootstrap"
+	"github.com/AlexGalhardo/toolsusy/internal/toolkit"
+	"github.com/AlexGalhardo/toolsusy/internal/toolkit/toolkittest"
 )
 
 // updateEnv rewrites tools.json from the catalogue and the OpenAPI document:

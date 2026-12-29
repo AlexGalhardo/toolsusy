@@ -10,7 +10,7 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/AlexGalhardo/transylo/internal/pdf"
+	"github.com/AlexGalhardo/toolsusy/internal/pdf"
 )
 
 // Bounded read caps so CountPDFPages never buffers giant PDFs into RAM.

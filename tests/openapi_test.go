@@ -15,11 +15,11 @@ import (
 	"github.com/AlexGalhardo/vukem/openapi"
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/transylo/app/abilities"
-	"github.com/AlexGalhardo/transylo/app/controllers/apiv1"
-	"github.com/AlexGalhardo/transylo/bootstrap"
-	"github.com/AlexGalhardo/transylo/internal/httpx"
-	"github.com/AlexGalhardo/transylo/routes"
+	"github.com/AlexGalhardo/toolsusy/app/abilities"
+	"github.com/AlexGalhardo/toolsusy/app/controllers/apiv1"
+	"github.com/AlexGalhardo/toolsusy/bootstrap"
+	"github.com/AlexGalhardo/toolsusy/internal/httpx"
+	"github.com/AlexGalhardo/toolsusy/routes"
 )
 
 // document fetches /openapi.json with no credentials: it is documentation and

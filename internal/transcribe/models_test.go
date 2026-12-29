@@ -16,7 +16,7 @@ import (
 
 	"github.com/AlexGalhardo/vukem/httpclient"
 
-	"github.com/AlexGalhardo/transylo/internal/transcribe"
+	"github.com/AlexGalhardo/toolsusy/internal/transcribe"
 )
 
 const weights = "lmgg fake weights"

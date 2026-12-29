@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/AlexGalhardo/transylo/app/catalog"
+	"github.com/AlexGalhardo/toolsusy/app/catalog"
 )
 
 // ToolEntry is one catalog tool decorated with desktop-specific metadata.

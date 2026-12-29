@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/editor"
-	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/editor"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
 )
 
 // segmenter is a fake ffmpeg that behaves like the segment muxer: the copying

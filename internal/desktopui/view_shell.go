@@ -8,7 +8,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/AlexGalhardo/transylo/app/catalog"
+	"github.com/AlexGalhardo/toolsusy/app/catalog"
 )
 
 type navItemSpec struct {

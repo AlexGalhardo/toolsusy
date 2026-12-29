@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/clients/apiclient"
-	"github.com/AlexGalhardo/transylo/internal/envvar"
+	"github.com/AlexGalhardo/toolsusy/clients/apiclient"
+	"github.com/AlexGalhardo/toolsusy/internal/envvar"
 )
 
 // Environment variables the CLI and the MCP server read.

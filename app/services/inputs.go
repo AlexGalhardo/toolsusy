@@ -8,10 +8,10 @@ import (
 
 	"github.com/AlexGalhardo/vukem/database"
 
-	"github.com/AlexGalhardo/transylo/app/models"
-	"github.com/AlexGalhardo/transylo/internal/detect"
-	"github.com/AlexGalhardo/transylo/internal/files"
-	"github.com/AlexGalhardo/transylo/internal/jobs"
+	"github.com/AlexGalhardo/toolsusy/app/models"
+	"github.com/AlexGalhardo/toolsusy/internal/detect"
+	"github.com/AlexGalhardo/toolsusy/internal/files"
+	"github.com/AlexGalhardo/toolsusy/internal/jobs"
 )
 
 // InputError says why an upload cannot be the input of a conversion. Each

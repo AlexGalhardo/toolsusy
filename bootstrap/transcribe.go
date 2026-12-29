@@ -8,7 +8,7 @@ import (
 
 	vukem "github.com/AlexGalhardo/vukem"
 
-	"github.com/AlexGalhardo/transylo/internal/transcribe"
+	"github.com/AlexGalhardo/toolsusy/internal/transcribe"
 )
 
 // modelCommand installs a speech model. It is the only way a server gets one:

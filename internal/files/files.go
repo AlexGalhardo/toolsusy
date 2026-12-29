@@ -32,8 +32,8 @@ import (
 	"github.com/AlexGalhardo/vukem/ulid"
 	"github.com/AlexGalhardo/vukem/upload"
 
-	"github.com/AlexGalhardo/transylo/app/models"
-	"github.com/AlexGalhardo/transylo/internal/detect"
+	"github.com/AlexGalhardo/toolsusy/app/models"
+	"github.com/AlexGalhardo/toolsusy/internal/detect"
 )
 
 // ErrNotFound is returned when no file matches. It is the ORM's own 404, so

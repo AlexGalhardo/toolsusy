@@ -7,9 +7,9 @@ import (
 
 	"github.com/AlexGalhardo/vukem"
 
-	"github.com/AlexGalhardo/transylo/internal/cpu"
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	"github.com/AlexGalhardo/transylo/internal/transcribe"
+	"github.com/AlexGalhardo/toolsusy/internal/cpu"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/transcribe"
 )
 
 // engines is every external program the site can use, with the setting that

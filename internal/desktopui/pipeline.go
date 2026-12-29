@@ -26,17 +26,17 @@ import (
 	_ "golang.org/x/image/tiff" // header decoding for the file list
 	_ "golang.org/x/image/webp" // header decoding for the file list
 
-	"github.com/AlexGalhardo/transylo/app/models"
-	"github.com/AlexGalhardo/transylo/app/services"
-	"github.com/AlexGalhardo/transylo/app/tools"
-	"github.com/AlexGalhardo/transylo/internal/cpu"
-	"github.com/AlexGalhardo/transylo/internal/detect"
-	"github.com/AlexGalhardo/transylo/internal/editor"
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
-	"github.com/AlexGalhardo/transylo/internal/ingest"
-	"github.com/AlexGalhardo/transylo/internal/jobs"
-	"github.com/AlexGalhardo/transylo/internal/pdf"
+	"github.com/AlexGalhardo/toolsusy/app/models"
+	"github.com/AlexGalhardo/toolsusy/app/services"
+	"github.com/AlexGalhardo/toolsusy/app/tools"
+	"github.com/AlexGalhardo/toolsusy/internal/cpu"
+	"github.com/AlexGalhardo/toolsusy/internal/detect"
+	"github.com/AlexGalhardo/toolsusy/internal/editor"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
+	"github.com/AlexGalhardo/toolsusy/internal/ingest"
+	"github.com/AlexGalhardo/toolsusy/internal/jobs"
+	"github.com/AlexGalhardo/toolsusy/internal/pdf"
 )
 
 const (

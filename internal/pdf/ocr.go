@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
+	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
 )
 
 // ocrTimeout bounds one OCR run. Recognition costs seconds per page, so a

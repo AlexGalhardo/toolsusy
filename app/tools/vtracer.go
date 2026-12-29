@@ -12,11 +12,11 @@ import (
 
 	"github.com/AlexGalhardo/vukem/z"
 
-	"github.com/AlexGalhardo/transylo/app/abilities"
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	"github.com/AlexGalhardo/transylo/internal/files"
-	"github.com/AlexGalhardo/transylo/internal/jobs"
-	"github.com/AlexGalhardo/transylo/internal/vtracer"
+	"github.com/AlexGalhardo/toolsusy/app/abilities"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/files"
+	"github.com/AlexGalhardo/toolsusy/internal/jobs"
+	"github.com/AlexGalhardo/toolsusy/internal/vtracer"
 )
 
 // NameImageVectorize is the colour image vectorization tool's name.

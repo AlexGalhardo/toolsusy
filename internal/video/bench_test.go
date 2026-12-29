@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/video"
+	"github.com/AlexGalhardo/toolsusy/internal/video"
 )
 
 // PeakRSSCeiling720p is the recorded ceiling for a 720p transcode, in bytes.

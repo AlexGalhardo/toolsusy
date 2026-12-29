@@ -10,15 +10,15 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/AlexGalhardo/transylo/app/models"
-	"github.com/AlexGalhardo/transylo/internal/audio"
-	"github.com/AlexGalhardo/transylo/internal/detect"
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	"github.com/AlexGalhardo/transylo/internal/ffmpeg"
-	"github.com/AlexGalhardo/transylo/internal/files"
-	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
-	"github.com/AlexGalhardo/transylo/internal/jobs"
-	"github.com/AlexGalhardo/transylo/internal/video"
+	"github.com/AlexGalhardo/toolsusy/app/models"
+	"github.com/AlexGalhardo/toolsusy/internal/audio"
+	"github.com/AlexGalhardo/toolsusy/internal/detect"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/ffmpeg"
+	"github.com/AlexGalhardo/toolsusy/internal/files"
+	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
+	"github.com/AlexGalhardo/toolsusy/internal/jobs"
+	"github.com/AlexGalhardo/toolsusy/internal/video"
 )
 
 // MediaEngines resolves an engine's path. *engine.Registry satisfies it.

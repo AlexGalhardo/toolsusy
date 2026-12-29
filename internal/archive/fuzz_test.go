@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/archive"
+	"github.com/AlexGalhardo/toolsusy/internal/archive"
 )
 
 // FuzzExtract feeds arbitrary bytes to the extractor.

@@ -15,9 +15,9 @@ import (
 	"github.com/AlexGalhardo/vukem/web"
 	"github.com/AlexGalhardo/vukem/z"
 
-	"github.com/AlexGalhardo/transylo/app/abilities"
-	"github.com/AlexGalhardo/transylo/app/accounts"
-	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/toolsusy/app/abilities"
+	"github.com/AlexGalhardo/toolsusy/app/accounts"
+	"github.com/AlexGalhardo/toolsusy/app/models"
 )
 
 // Tokens issues, lists and revokes API keys.

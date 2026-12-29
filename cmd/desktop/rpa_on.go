@@ -9,7 +9,7 @@ import (
 	// The plugin lets the QA robot (./rpa) drive the window. No other build has it.
 	_ "github.com/egoist/mygo/plugins/automation"
 
-	"github.com/AlexGalhardo/transylo/internal/desktopui"
+	"github.com/AlexGalhardo/toolsusy/internal/desktopui"
 )
 
 // memorySecrets keeps the robot out of the real credential store of the user.

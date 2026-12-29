@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/clients/apiclient"
+	"github.com/AlexGalhardo/toolsusy/clients/apiclient"
 )
 
 // session is one signed-in person. It holds the calls made with their key, and

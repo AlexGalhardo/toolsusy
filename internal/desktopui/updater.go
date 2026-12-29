@@ -16,7 +16,7 @@ import (
 
 const (
 	defaultReleaseAPIURL = "https://api.github.com/repos/AlexGalhardo/transylo/releases/latest"
-	releasePagePrefix    = "https://github.com/AlexGalhardo/transylo/releases/"
+	releasePagePrefix    = "https://github.com/AlexGalhardo/toolsusy/releases/"
 	updateCheckTimeout   = 10 * time.Second
 	maxReleaseBodyBytes  = 256 << 10
 )
@@ -223,7 +223,7 @@ func (a *App) CheckForUpdates() {
 func (a *App) OpenUpdateDownload() {
 	url := a.updates.url.Peek()
 	if !strings.HasPrefix(url, releasePagePrefix) {
-		url = "https://github.com/AlexGalhardo/transylo/releases/latest"
+		url = "https://github.com/AlexGalhardo/toolsusy/releases/latest"
 	}
 
 	if err := a.host.OpenURL(url); err != nil {

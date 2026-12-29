@@ -12,9 +12,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/AlexGalhardo/transylo/app/tools"
-	"github.com/AlexGalhardo/transylo/internal/detect"
-	"github.com/AlexGalhardo/transylo/internal/jobs"
+	"github.com/AlexGalhardo/toolsusy/app/tools"
+	"github.com/AlexGalhardo/toolsusy/internal/detect"
+	"github.com/AlexGalhardo/toolsusy/internal/jobs"
 )
 
 // benchFile is one input of a generic tool screen.

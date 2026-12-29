@@ -3,7 +3,7 @@ package downloader_test
 import (
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/downloader"
+	"github.com/AlexGalhardo/toolsusy/internal/downloader"
 )
 
 func TestProgressIsReadFromTheStructuredStream(t *testing.T) {

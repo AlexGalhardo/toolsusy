@@ -10,9 +10,9 @@ import (
 	"github.com/AlexGalhardo/vukem/orm"
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/transylo/app/accounts"
-	"github.com/AlexGalhardo/transylo/app/models"
-	"github.com/AlexGalhardo/transylo/bootstrap"
+	"github.com/AlexGalhardo/toolsusy/app/accounts"
+	"github.com/AlexGalhardo/toolsusy/app/models"
+	"github.com/AlexGalhardo/toolsusy/bootstrap"
 )
 
 // The account area needs a verified account, like every other route that can

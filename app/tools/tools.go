@@ -10,8 +10,8 @@ package tools
 import (
 	"slices"
 
-	"github.com/AlexGalhardo/transylo/internal/files"
-	"github.com/AlexGalhardo/transylo/internal/jobs"
+	"github.com/AlexGalhardo/toolsusy/internal/files"
+	"github.com/AlexGalhardo/toolsusy/internal/jobs"
 )
 
 // All returns every registered tool. Registering one is what makes it

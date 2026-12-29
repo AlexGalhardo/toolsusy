@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/pdf"
-	"github.com/AlexGalhardo/transylo/internal/testenv"
+	"github.com/AlexGalhardo/toolsusy/internal/pdf"
+	"github.com/AlexGalhardo/toolsusy/internal/testenv"
 )
 
 // flatODT is the smallest document LibreOffice opens: one paragraph, in the

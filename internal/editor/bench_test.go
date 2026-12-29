@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/editor"
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	"github.com/AlexGalhardo/transylo/internal/testenv"
+	"github.com/AlexGalhardo/toolsusy/internal/editor"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/testenv"
 )
 
 // The benchmarks here run the real ffmpeg, because the number they exist to

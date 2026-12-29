@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
+	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
 )
 
 // TestTheEngineRendersASanitisedSVG draws for real: the other SVG tests stop

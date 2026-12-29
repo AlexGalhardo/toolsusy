@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/desktop"
+	"github.com/AlexGalhardo/toolsusy/internal/desktop"
 )
 
 func closeBackend(t *testing.T, b *Backend) {

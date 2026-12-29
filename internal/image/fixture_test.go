@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
-	"github.com/AlexGalhardo/transylo/internal/testenv"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
+	"github.com/AlexGalhardo/toolsusy/internal/testenv"
 )
 
 // The tests in this package need libvips. It is in the production image and

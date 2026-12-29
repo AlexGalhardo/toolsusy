@@ -3,7 +3,7 @@ package envvar_test
 import (
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/envvar"
+	"github.com/AlexGalhardo/toolsusy/internal/envvar"
 )
 
 // The product was called vukem-tools before it was Transylo: a shell profile or

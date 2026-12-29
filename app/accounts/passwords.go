@@ -20,8 +20,8 @@ import (
 	"github.com/AlexGalhardo/vukem/database"
 	"github.com/AlexGalhardo/vukem/errs"
 
-	"github.com/AlexGalhardo/transylo/app/mail"
-	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/toolsusy/app/mail"
+	"github.com/AlexGalhardo/toolsusy/app/models"
 )
 
 // SendResetLink emails a single-use password reset link. Unknown emails

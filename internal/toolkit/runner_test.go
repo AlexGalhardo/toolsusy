@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/app/abilities"
-	"github.com/AlexGalhardo/transylo/clients/apiclient"
-	"github.com/AlexGalhardo/transylo/internal/testenv"
-	"github.com/AlexGalhardo/transylo/internal/toolkit"
-	"github.com/AlexGalhardo/transylo/internal/toolkit/toolkittest"
+	"github.com/AlexGalhardo/toolsusy/app/abilities"
+	"github.com/AlexGalhardo/toolsusy/clients/apiclient"
+	"github.com/AlexGalhardo/toolsusy/internal/testenv"
+	"github.com/AlexGalhardo/toolsusy/internal/toolkit"
+	"github.com/AlexGalhardo/toolsusy/internal/toolkit/toolkittest"
 )
 
 func runner(env *toolkittest.Env) *toolkit.Runner {

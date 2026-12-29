@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/mcp"
-	"github.com/AlexGalhardo/transylo/internal/testenv"
-	"github.com/AlexGalhardo/transylo/internal/toolkit"
-	"github.com/AlexGalhardo/transylo/internal/toolkit/toolkittest"
+	"github.com/AlexGalhardo/toolsusy/internal/mcp"
+	"github.com/AlexGalhardo/toolsusy/internal/testenv"
+	"github.com/AlexGalhardo/toolsusy/internal/toolkit"
+	"github.com/AlexGalhardo/toolsusy/internal/toolkit/toolkittest"
 )
 
 func newServer(env *toolkittest.Env, key string) *mcp.Server {

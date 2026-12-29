@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/app/abilities"
-	"github.com/AlexGalhardo/transylo/clients/apiclient"
-	"github.com/AlexGalhardo/transylo/internal/httpx"
+	"github.com/AlexGalhardo/toolsusy/app/abilities"
+	"github.com/AlexGalhardo/toolsusy/clients/apiclient"
+	"github.com/AlexGalhardo/toolsusy/internal/httpx"
 )
 
 // API is this service's HTTP API as the bot uses it for one signed-in person,

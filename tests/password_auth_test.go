@@ -7,7 +7,7 @@ import (
 
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/transylo/bootstrap"
+	"github.com/AlexGalhardo/toolsusy/bootstrap"
 )
 
 // With PASSWORD_AUTH=off nothing that accepts a password exists. That is the

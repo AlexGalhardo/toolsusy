@@ -28,8 +28,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	"github.com/AlexGalhardo/transylo/internal/ffmpeg"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/ffmpeg"
 )
 
 // Runner runs one engine under its limits. *engine.Runner satisfies it.

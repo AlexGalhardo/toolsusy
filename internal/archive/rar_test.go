@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/archive"
+	"github.com/AlexGalhardo/toolsusy/internal/archive"
 )
 
 // The fixtures come from libarchive; see testdata/rar/README.md. The expected

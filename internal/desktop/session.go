@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/AlexGalhardo/transylo/internal/envvar"
+	"github.com/AlexGalhardo/toolsusy/internal/envvar"
 )
 
 // Mode is how a window got the app it shows.

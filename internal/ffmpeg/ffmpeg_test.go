@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
 )
 
 // These tests need no ffmpeg: they cover the capability parsing, the ffprobe

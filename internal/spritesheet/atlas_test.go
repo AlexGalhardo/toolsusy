@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/spritesheet"
+	"github.com/AlexGalhardo/toolsusy/internal/spritesheet"
 )
 
 // update rewrites the golden files instead of comparing against them.

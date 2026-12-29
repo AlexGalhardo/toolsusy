@@ -3,7 +3,7 @@ package desktopui
 import (
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/cpu"
+	"github.com/AlexGalhardo/toolsusy/internal/cpu"
 )
 
 func TestDefaultCoreBudgetUsesEveryCore(t *testing.T) {

@@ -20,8 +20,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/cpu"
-	"github.com/AlexGalhardo/transylo/internal/ffmpeg"
+	"github.com/AlexGalhardo/toolsusy/internal/cpu"
+	"github.com/AlexGalhardo/toolsusy/internal/ffmpeg"
 )
 
 // Container is an output container format.

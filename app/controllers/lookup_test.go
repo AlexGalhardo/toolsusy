@@ -8,7 +8,7 @@ import (
 
 	"github.com/AlexGalhardo/vukem/web"
 
-	"github.com/AlexGalhardo/transylo/app/controllers"
+	"github.com/AlexGalhardo/toolsusy/app/controllers"
 )
 
 // get calls a handler with a path value, which the shared call helper cannot set.

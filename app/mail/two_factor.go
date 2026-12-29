@@ -5,7 +5,7 @@ import (
 
 	"github.com/AlexGalhardo/vukem/mail"
 
-	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/toolsusy/app/models"
 )
 
 // TwoFactorThrottled warns that somebody got past the password of an account

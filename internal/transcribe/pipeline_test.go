@@ -18,10 +18,10 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	"github.com/AlexGalhardo/transylo/internal/ffmpeg"
-	"github.com/AlexGalhardo/transylo/internal/testenv"
-	"github.com/AlexGalhardo/transylo/internal/transcribe"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/ffmpeg"
+	"github.com/AlexGalhardo/toolsusy/internal/testenv"
+	"github.com/AlexGalhardo/toolsusy/internal/transcribe"
 )
 
 // wav is a 16 kHz mono 16-bit file of d, with a chunk before the data as

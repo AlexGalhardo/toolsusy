@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/clients/apiclient"
-	"github.com/AlexGalhardo/transylo/internal/bot"
+	"github.com/AlexGalhardo/toolsusy/clients/apiclient"
+	"github.com/AlexGalhardo/toolsusy/internal/bot"
 )
 
 const (

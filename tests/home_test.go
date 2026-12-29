@@ -6,7 +6,7 @@ import (
 
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/transylo/bootstrap"
+	"github.com/AlexGalhardo/toolsusy/bootstrap"
 )
 
 func TestHome(t *testing.T) {

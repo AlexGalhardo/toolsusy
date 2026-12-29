@@ -9,8 +9,8 @@ import (
 	"github.com/AlexGalhardo/vukem/web"
 	"github.com/AlexGalhardo/vukem/z"
 
-	"github.com/AlexGalhardo/transylo/app/devicelink"
-	"github.com/AlexGalhardo/transylo/app/models"
+	"github.com/AlexGalhardo/toolsusy/app/devicelink"
+	"github.com/AlexGalhardo/toolsusy/app/models"
 )
 
 // Link is the page where a signed-in person approves a program that asked for

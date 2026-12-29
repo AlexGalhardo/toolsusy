@@ -9,7 +9,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/AlexGalhardo/transylo/internal/cli"
+	"github.com/AlexGalhardo/toolsusy/internal/cli"
 )
 
 // version is set at build time: -ldflags "-X main.version=v1.2.3".

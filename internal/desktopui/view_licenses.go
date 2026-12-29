@@ -6,7 +6,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/AlexGalhardo/transylo/app/licenses"
+	"github.com/AlexGalhardo/toolsusy/app/licenses"
 )
 
 func (a *App) licensesView() {

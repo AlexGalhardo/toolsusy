@@ -5,7 +5,7 @@ import (
 
 	"github.com/AlexGalhardo/vukem/vukemtest"
 
-	"github.com/AlexGalhardo/transylo/bootstrap"
+	"github.com/AlexGalhardo/toolsusy/bootstrap"
 )
 
 // The account page promises that changing the password signs out every other

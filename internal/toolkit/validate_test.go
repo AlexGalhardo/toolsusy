@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/toolkit"
+	"github.com/AlexGalhardo/toolsusy/internal/toolkit"
 )
 
 func mustTool(t *testing.T, name string) toolkit.Tool {

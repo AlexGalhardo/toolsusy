@@ -1,4 +1,4 @@
-module github.com/AlexGalhardo/transylo
+module github.com/AlexGalhardo/toolsusy
 
 go 1.27.5
 

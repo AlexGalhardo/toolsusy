@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/engine"
-	"github.com/AlexGalhardo/transylo/internal/ffmpeg"
-	"github.com/AlexGalhardo/transylo/internal/video"
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+	"github.com/AlexGalhardo/toolsusy/internal/ffmpeg"
+	"github.com/AlexGalhardo/toolsusy/internal/video"
 )
 
 // animation writes a GIF of so many frames at so many pixels.

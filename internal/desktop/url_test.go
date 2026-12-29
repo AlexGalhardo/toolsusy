@@ -3,7 +3,7 @@ package desktop_test
 import (
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/internal/desktop"
+	"github.com/AlexGalhardo/toolsusy/internal/desktop"
 )
 
 func TestToolURLIsTheWebToolPage(t *testing.T) {

@@ -10,7 +10,7 @@ import (
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 
-	"github.com/AlexGalhardo/transylo/internal/telemetry"
+	"github.com/AlexGalhardo/toolsusy/internal/telemetry"
 )
 
 // The ROADMAP's assert, and the one that matters most here: no span attribute

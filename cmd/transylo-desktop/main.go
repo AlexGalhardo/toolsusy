@@ -22,10 +22,10 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/AlexGalhardo/transylo/bootstrap"
-	"github.com/AlexGalhardo/transylo/internal/desktop"
-	"github.com/AlexGalhardo/transylo/internal/desktopui"
-	"github.com/AlexGalhardo/transylo/internal/envvar"
+	"github.com/AlexGalhardo/toolsusy/bootstrap"
+	"github.com/AlexGalhardo/toolsusy/internal/desktop"
+	"github.com/AlexGalhardo/toolsusy/internal/desktopui"
+	"github.com/AlexGalhardo/toolsusy/internal/envvar"
 )
 
 // version is the release, set with -X main.version at build time.

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/bootstrap"
+	"github.com/AlexGalhardo/toolsusy/bootstrap"
 )
 
 // focusHeader marks a focus request. A web page cannot set it on a

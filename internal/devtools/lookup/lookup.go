@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/devtools"
+	"github.com/AlexGalhardo/toolsusy/internal/devtools"
 )
 
 const (

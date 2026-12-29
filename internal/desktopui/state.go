@@ -15,10 +15,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/AlexGalhardo/transylo/app/models"
-	"github.com/AlexGalhardo/transylo/app/tools"
-	brlookup "github.com/AlexGalhardo/transylo/internal/devtools/lookup"
-	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
+	"github.com/AlexGalhardo/toolsusy/app/models"
+	"github.com/AlexGalhardo/toolsusy/app/tools"
+	brlookup "github.com/AlexGalhardo/toolsusy/internal/devtools/lookup"
+	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
 )
 
 // Host provides OS desktop services (native dialogs, folder reveal, fullscreen)

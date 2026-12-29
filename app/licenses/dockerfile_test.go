@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/app/licenses"
+	"github.com/AlexGalhardo/toolsusy/app/licenses"
 )
 
 // engineOf maps what the Dockerfile installs to the component the /licenses

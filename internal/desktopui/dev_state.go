@@ -13,8 +13,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/AlexGalhardo/transylo/internal/devtools"
-	brlookup "github.com/AlexGalhardo/transylo/internal/devtools/lookup"
+	"github.com/AlexGalhardo/toolsusy/internal/devtools"
+	brlookup "github.com/AlexGalhardo/toolsusy/internal/devtools/lookup"
 )
 
 // devTools is the state of the developer, Brazil and LLM screens. Like the

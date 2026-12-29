@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/AlexGalhardo/transylo/app/tools"
-	"github.com/AlexGalhardo/transylo/internal/detect"
+	"github.com/AlexGalhardo/toolsusy/app/tools"
+	"github.com/AlexGalhardo/toolsusy/internal/detect"
 )
 
 // The submission gate reads Accepted, so a format the library reads and this

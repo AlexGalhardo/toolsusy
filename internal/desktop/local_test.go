@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AlexGalhardo/transylo/internal/desktop"
+	"github.com/AlexGalhardo/toolsusy/internal/desktop"
 )
 
 func dataDir(t *testing.T) string {

@@ -41,7 +41,7 @@ func TestTheShippedDesktopAppRunsNativeDesktopUI(t *testing.T) {
 
 	for _, want := range []string{
 		"github.com/egoist/mygo",
-		"github.com/AlexGalhardo/transylo/internal/desktopui",
+		"github.com/AlexGalhardo/toolsusy/internal/desktopui",
 	} {
 		if !slices.Contains(imports, want) {
 			t.Errorf("cmd/desktop no longer imports %s", want)

@@ -8,7 +8,7 @@ import (
 
 	"github.com/AlexGalhardo/vukem/web"
 
-	"github.com/AlexGalhardo/transylo/internal/devtools/lookup"
+	"github.com/AlexGalhardo/toolsusy/internal/devtools/lookup"
 )
 
 // Lookup proxies the two public Brazilian registries the developer tools use.
