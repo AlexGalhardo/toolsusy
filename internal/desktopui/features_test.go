@@ -17,6 +17,8 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+
+	"github.com/AlexGalhardo/toolsusy/app/abilities"
 )
 
 func TestCheckLatestReleaseAndSemverComparison(t *testing.T) {
@@ -87,13 +89,39 @@ func TestAssistantsMCPKeyAndSnippets(t *testing.T) {
 	b := openWith(t, BackendOptions{DataDir: dataDirFor(t)})
 	signUp(t, b, "mcp@example.com")
 
-	key, err := b.CreateMCPKey(t.Context())
+	if _, err := b.CreateMCPKey(t.Context(), nil); err == nil {
+		t.Fatal("expected empty ability list to be refused")
+	}
+
+	if _, err := b.CreateMCPKey(t.Context(), []string{"not:an-ability"}); err == nil {
+		t.Fatal("expected unknown ability to be refused")
+	}
+
+	if _, err := b.CreateMCPKey(t.Context(), []string{abilities.ImageConvert, abilities.TokensManage}); err == nil {
+		t.Fatal("expected tokens:manage to be refused for desktop MCP keys")
+	}
+
+	wanted := []string{abilities.ImageConvert, abilities.PDFCompress}
+	key, err := b.CreateMCPKey(t.Context(), wanted)
 	if err != nil {
 		t.Fatalf("CreateMCPKey: %v", err)
 	}
 
 	if !strings.HasPrefix(key, "vk_") {
 		t.Fatalf("unexpected key format: %q", key)
+	}
+
+	tok, err := b.accounts.Tokens.Find(t.Context(), key)
+	if err != nil {
+		t.Fatalf("Tokens.Find: %v", err)
+	}
+
+	if !tok.Can(abilities.ImageConvert) || !tok.Can(abilities.PDFCompress) {
+		t.Fatalf("minted key missing requested abilities: %v", tok.Abilities)
+	}
+
+	if tok.Can(abilities.VideoDownload) || tok.Can(abilities.PDFSecurity) || tok.Can(abilities.TokensManage) {
+		t.Fatalf("minted key granted unselected/privileged abilities: %v", tok.Abilities)
 	}
 
 	for _, tc := range []struct {
@@ -111,6 +139,56 @@ func TestAssistantsMCPKeyAndSnippets(t *testing.T) {
 			t.Errorf("client %d: got (%q, %q), want file %q containing %q", tc.client, file, snippet, tc.file, tc.want)
 		}
 	}
+
+	// Verify UI scope toggles mint only selected abilities and refuse empty selection.
+	app, err := NewApp(t.Context(), b, &fakeHost{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tt := ui.NewTester(app.View, 1366, 840)
+	t.Cleanup(tt.Close)
+
+	app.SignedIn.Set(true)
+	app.OpenAssistants()
+	tt.Frame()
+
+	for _, fam := range MCPAbilityFamilies {
+		app.AssistantsScopes[fam.ID].Set(false)
+	}
+	tt.Frame()
+
+	app.GenerateMCPKey()
+	tt.Frame()
+	if app.AssistantsError.Peek() == "" || app.AssistantsKey.Peek() != "" {
+		t.Fatalf(
+			"expected empty scope selection error, got key=%q err=%q",
+			app.AssistantsKey.Peek(),
+			app.AssistantsError.Peek(),
+		)
+	}
+
+	app.AssistantsScopes["archives"].Set(true)
+	tt.Frame()
+
+	app.GenerateMCPKey()
+	waitFor(t, tt, "scoped MCP key", func() bool { return !app.AssistantsBusy.Peek() })
+
+	scopedKey := app.AssistantsKey.Peek()
+	if !strings.HasPrefix(scopedKey, "vk_") {
+		t.Fatalf("expected scoped MCP key, got %q (err=%q)", scopedKey, app.AssistantsError.Peek())
+	}
+
+	scopedTok, err := b.accounts.Tokens.Find(t.Context(), scopedKey)
+	if err != nil {
+		t.Fatalf("Tokens.Find scoped: %v", err)
+	}
+
+	if !slices.Equal(scopedTok.Abilities, []string{abilities.Archive}) {
+		t.Fatalf("scoped abilities = %v, want [%s]", scopedTok.Abilities, abilities.Archive)
+	}
+
+	checkHygiene(t, tt)
 }
 
 func TestTranscribeScreenShowsSpeechModelsPanel(t *testing.T) {

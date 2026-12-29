@@ -91,6 +91,16 @@ func describe(t *toolkit.Tool) Tool {
 	meta := map[string]any{"kind": string(t.Kind), "group": t.Group}
 	desc := t.Summary
 
+	if localTool, ok := toolkit.FindLocal(t.Name); ok {
+		meta["local"] = true
+		desc += " " + localTool.Description
+
+		return Tool{
+			Name: t.Name, Title: t.Title, Description: desc, Meta: meta,
+			InputSchema: localTool.InputSchema,
+		}
+	}
+
 	if t.Kind == toolkit.Browser {
 		desc += " This tool runs in the browser on the site and cannot be called here."
 
@@ -226,6 +236,21 @@ func (s *Server) call(ctx context.Context, raw json.RawMessage) (any, *CallError
 		return nil, &CallError{Code: -32602, Message: "unknown tool " + params.Name}
 	}
 
+	if localTool, ok := toolkit.FindLocal(tool.Name); ok {
+		res, err := localTool.Run(ctx, params.Arguments)
+		if err != nil {
+			return failure(err), nil
+		}
+
+		text := encode(res)
+
+		return map[string]any{
+			"content":           []any{map[string]any{"type": "text", "text": text}},
+			"structuredContent": res,
+			"isError":           false,
+		}, nil
+	}
+
 	if tool.Kind == toolkit.Browser {
 		return failure(&toolkit.Error{
 			Code:    toolkit.CodeBrowserOnly,
@@ -276,6 +301,11 @@ func failure(e *toolkit.Error) map[string]any {
 		"isError":           true,
 	}
 }
+
+// maxMCPMessageBytes bounds one JSON-RPC message on stdio or local HTTP.
+// Sized to 4 MiB so local devtools can carry a 2 MiB text input (with JSON
+// escaping overhead) and return a structured file_too_large error above 2 MiB.
+const maxMCPMessageBytes = 4 << 20
 
 // maxConcurrentCalls bounds the tools/call requests in flight on one stdio
 // session; the rest wait their turn while ping and the other requests are
@@ -353,7 +383,7 @@ func (s *Server) Serve(ctx context.Context, stdin io.Reader, stdout, stderr io.W
 		defer close(lines)
 
 		scanner := bufio.NewScanner(stdin)
-		scanner.Buffer(make([]byte, 0, 64*1024), 1<<20)
+		scanner.Buffer(make([]byte, 0, 64*1024), maxMCPMessageBytes)
 
 		for scanner.Scan() {
 			select {
@@ -544,7 +574,7 @@ func (s *Server) Handler() http.Handler {
 		}
 
 		var req Request
-		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
+		if err := json.NewDecoder(io.LimitReader(r.Body, maxMCPMessageBytes)).Decode(&req); err != nil {
 			http.Error(w, "not a JSON-RPC message", http.StatusBadRequest)
 
 			return

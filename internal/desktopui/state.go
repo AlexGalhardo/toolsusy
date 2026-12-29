@@ -206,6 +206,7 @@ type App struct {
 	AssistantsCLIPath *ui.Signal[string]
 	AssistantsCopied  *ui.Signal[string]
 	AssistantsError   *ui.Signal[string]
+	AssistantsScopes  map[string]*ui.Signal[bool]
 	ChangelogEntries  []ChangelogRelease
 
 	TotalCores int
@@ -350,6 +351,7 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		AssistantsCLIPath: ui.NewSignal(""),
 		AssistantsCopied:  ui.NewSignal(""),
 		AssistantsError:   ui.NewSignal(""),
+		AssistantsScopes:  newAssistantsScopes(),
 		ChangelogEntries:  LoadChangelog(),
 
 		TotalCores:      totalCores,
@@ -422,6 +424,11 @@ func (a *App) resetAccountState(format string) {
 	a.AssistantsBusy.Set(false)
 	a.AssistantsCopied.Set("")
 	a.AssistantsError.Set("")
+	for _, fam := range MCPAbilityFamilies {
+		if sig := a.AssistantsScopes[fam.ID]; sig != nil {
+			sig.Set(fam.DefaultOn)
+		}
+	}
 
 	a.Favorites.Set(prefs.Favorites)
 	a.RecentRuns.Set(a.backend.RecentRuns())

@@ -263,6 +263,26 @@ func (a *App) assistantsView() {
 			ui.Column().Style(stylePanel, s.Grow(1), s.MinWidth(420), s.Padding(20), s.Gap(18)).Children(func() {
 				mcpStep("1", a.t("assistants.step1_title"), a.t("assistants.step1_subtitle"))
 
+				ui.Column().Style(
+					s.Width(s.Fill),
+					s.Radius(8),
+					s.Background(colorBg),
+					s.BorderWidth(1),
+					s.BorderColor(colorLine),
+					s.Padding(12, 14),
+					s.Gap(8),
+				).Children(func() {
+					ui.Text(a.t("assistants.scopes_heading")).
+						Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
+					ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Wrap(true), s.Align(s.Center)).Children(func() {
+						for _, fam := range MCPAbilityFamilies {
+							if sig := a.AssistantsScopes[fam.ID]; sig != nil {
+								ui.Checkbox(sig, a.t(fam.LabelKey)).Disabled(a.AssistantsBusy)
+							}
+						}
+					})
+				})
+
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 					ActionButton(a.t("assistants.generate_key"), iconLock, "primary", a.GenerateMCPKey).
 						Disabled(a.AssistantsBusy)
