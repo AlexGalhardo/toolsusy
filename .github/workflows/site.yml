@@ -1,6 +1,6 @@
 name: Site
 
-# Static docs for https://alexgalhardo.github.io/transylo. GitHub Pages serves the export. There is no server.
+# Static docs for https://alexgalhardo.github.io/toolsusy. GitHub Pages serves the export. There is no server.
 on:
   push:
     branches: [main]
@@ -29,7 +29,7 @@ jobs:
       actions: write
       pages: write
     env:
-      SITE_URL: https://alexgalhardo.github.io/transylo
+      SITE_URL: https://alexgalhardo.github.io/toolsusy
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,7 +62,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: https://alexgalhardo.github.io/transylo
+      url: https://alexgalhardo.github.io/toolsusy
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

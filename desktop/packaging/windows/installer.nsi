@@ -1,4 +1,4 @@
-; Per-user installer for Transylo. Built by scripts/build-windows.sh with
+; Per-user installer for Toolsusy. Built by scripts/build-windows.sh with
 ;   makensis -DVERSION=X.Y.Z -DEXE=<desktop exe> -DOUTFILE=<setup exe> installer.nsi
 ; No admin prompt: everything goes under the user's profile and HKCU.
 Unicode true
@@ -16,15 +16,18 @@ SetCompressor /SOLID lzma
   !error "pass -DOUTFILE=<path of the installer to write>"
 !endif
 
-!define APP "Transylo"
-!define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Transylo"
-; The product was called Vukem Tools before. These name that install.
-!define OLDAPP "Vukem Tools"
-!define OLDUNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\VukemTools"
+!define APP "Toolsusy"
+!define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Toolsusy"
+; Earlier product names. Both old installs are removed cleanly while leaving
+; the user's data under %APPDATA% untouched.
+!define OLDAPP_TRANSYLO "Transylo"
+!define OLDUNINSTKEY_TRANSYLO "Software\Microsoft\Windows\CurrentVersion\Uninstall\Transylo"
+!define OLDAPP_VUKEM "Vukem Tools"
+!define OLDUNINSTKEY_VUKEM "Software\Microsoft\Windows\CurrentVersion\Uninstall\VukemTools"
 
 Name "${APP}"
 OutFile "${OUTFILE}"
-InstallDir "$LOCALAPPDATA\Programs\Transylo"
+InstallDir "$LOCALAPPDATA\Programs\Toolsusy"
 InstallDirRegKey HKCU "${UNINSTKEY}" "InstallLocation"
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "${APP}"
@@ -39,41 +42,54 @@ VIAddVersionKey "LegalCopyright" "Alex Galhardo"
 !define MUI_UNICON "${__FILEDIR__}\icon.ico"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
-!define MUI_FINISHPAGE_RUN "$INSTDIR\transylo.exe"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\toolsusy.exe"
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
 Section "Install"
-  ; Remove a Vukem Tools install so two copies are not left side by side. Only
+  ; Remove a Transylo install so two copies are not left side by side. Only
   ; the files that installer wrote are deleted; the data under %APPDATA% stays
-  ; and Transylo keeps using it. A running old app cannot be deleted, so its
+  ; and Toolsusy keeps using it. A running old app cannot be deleted, so its
   ; entry is left for the user to uninstall.
-  ReadRegStr $0 HKCU "${OLDUNINSTKEY}" "InstallLocation"
-  StrCmp $0 "" old_done
-  Delete "$0\vukem-tools.exe"
-  IfFileExists "$0\vukem-tools.exe" old_done
+  ReadRegStr $0 HKCU "${OLDUNINSTKEY_TRANSYLO}" "InstallLocation"
+  StrCmp $0 "" old_transylo_done
+  Delete "$0\transylo.exe"
+  IfFileExists "$0\transylo.exe" old_transylo_done
   Delete "$0\uninstall.exe"
   RMDir "$0"
-  Delete "$SMPROGRAMS\${OLDAPP}\${OLDAPP}.lnk"
-  Delete "$SMPROGRAMS\${OLDAPP}\Uninstall ${OLDAPP}.lnk"
-  RMDir "$SMPROGRAMS\${OLDAPP}"
-  DeleteRegKey HKCU "${OLDUNINSTKEY}"
-old_done:
+  Delete "$SMPROGRAMS\${OLDAPP_TRANSYLO}\${OLDAPP_TRANSYLO}.lnk"
+  Delete "$SMPROGRAMS\${OLDAPP_TRANSYLO}\Uninstall ${OLDAPP_TRANSYLO}.lnk"
+  RMDir "$SMPROGRAMS\${OLDAPP_TRANSYLO}"
+  DeleteRegKey HKCU "${OLDUNINSTKEY_TRANSYLO}"
+old_transylo_done:
+
+  ; Remove a Vukem Tools install the same way.
+  ReadRegStr $0 HKCU "${OLDUNINSTKEY_VUKEM}" "InstallLocation"
+  StrCmp $0 "" old_vukem_done
+  Delete "$0\vukem-tools.exe"
+  IfFileExists "$0\vukem-tools.exe" old_vukem_done
+  Delete "$0\uninstall.exe"
+  RMDir "$0"
+  Delete "$SMPROGRAMS\${OLDAPP_VUKEM}\${OLDAPP_VUKEM}.lnk"
+  Delete "$SMPROGRAMS\${OLDAPP_VUKEM}\Uninstall ${OLDAPP_VUKEM}.lnk"
+  RMDir "$SMPROGRAMS\${OLDAPP_VUKEM}"
+  DeleteRegKey HKCU "${OLDUNINSTKEY_VUKEM}"
+old_vukem_done:
 
   SetOutPath "$INSTDIR"
-  File "/oname=transylo.exe" "${EXE}"
+  File "/oname=toolsusy.exe" "${EXE}"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
   CreateDirectory "$SMPROGRAMS\${APP}"
-  CreateShortcut "$SMPROGRAMS\${APP}\${APP}.lnk" "$INSTDIR\transylo.exe"
+  CreateShortcut "$SMPROGRAMS\${APP}\${APP}.lnk" "$INSTDIR\toolsusy.exe"
   CreateShortcut "$SMPROGRAMS\${APP}\Uninstall ${APP}.lnk" "$INSTDIR\uninstall.exe"
 
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${APP}"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "Alex Galhardo"
-  WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\transylo.exe"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\toolsusy.exe"
   WriteRegStr HKCU "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
@@ -84,7 +100,7 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\${APP}\${APP}.lnk"
   Delete "$SMPROGRAMS\${APP}\Uninstall ${APP}.lnk"
   RMDir "$SMPROGRAMS\${APP}"
-  Delete "$INSTDIR\transylo.exe"
+  Delete "$INSTDIR\toolsusy.exe"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
   DeleteRegKey HKCU "${UNINSTKEY}"

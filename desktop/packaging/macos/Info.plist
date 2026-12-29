@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleName</key>
-	<string>Transylo</string>
+	<string>Toolsusy</string>
 	<key>CFBundleDisplayName</key>
-	<string>Transylo</string>
+	<string>Toolsusy</string>
 	<key>CFBundleIdentifier</key>
-	<string>io.github.alexgalhardo.transylo</string>
+	<string>io.github.alexgalhardo.toolsusy</string>
 	<key>CFBundleVersion</key>
 	<string>@VERSION@</string>
 	<key>CFBundleShortVersionString</key>
 	<string>@VERSION@</string>
 	<key>CFBundleExecutable</key>
-	<string>transylo</string>
+	<string>toolsusy</string>
 	<key>CFBundleIconFile</key>
 	<string>icon</string>
 	<key>CFBundlePackageType</key>

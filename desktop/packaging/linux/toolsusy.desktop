@@ -1,7 +1,7 @@
 [Desktop Entry]
-Name=Transylo
-Exec=transylo
-Icon=transylo
+Name=Toolsusy
+Exec=toolsusy
+Icon=toolsusy
 Type=Application
 Categories=Utility;
 Terminal=false

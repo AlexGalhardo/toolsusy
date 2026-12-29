@@ -14,24 +14,24 @@
 #
 # docs/deployment.md has the production notes.
 #
-# A stack started when the product was called vukem-tools keeps its volumes
-# under that project name; this one starts empty and leaves them in place.
+# A stack started when the product was called transylo or vukem-tools keeps its
+# volumes under that project name; this one starts empty and leaves them in place.
 
-name: transylo
+name: toolsusy
 
 services:
   postgres:
     image: postgres:18.1-alpine
     environment:
-      POSTGRES_USER: transylo
-      POSTGRES_PASSWORD: transylo
-      POSTGRES_DB: transylo
+      POSTGRES_USER: toolsusy
+      POSTGRES_PASSWORD: toolsusy
+      POSTGRES_DB: toolsusy
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
       # Over TCP, not the socket: during first-run initialisation a temporary
       # server answers on the socket only, and the app would connect too soon.
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U transylo -d transylo"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U toolsusy -d toolsusy"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -46,14 +46,14 @@ services:
 
   migrate:
     build: .
-    image: transylo:local
+    image: toolsusy:local
     command: ["migrate"]
     environment: &app-env
       APP_ENV: development
       APP_DEBUG: "false"
       APP_KEY: ${APP_KEY:?set APP_KEY, for example export APP_KEY="base64:$(openssl rand -base64 32)"}
       APP_URL: http://localhost:3000
-      DATABASE_URL: postgres://transylo:transylo@postgres:5432/transylo?sslmode=disable
+      DATABASE_URL: postgres://toolsusy:toolsusy@postgres:5432/toolsusy?sslmode=disable
       MAIL_MAILER: log
       # The log transport writes the body, and so the verification link, at debug.
       LOG_LEVEL: debug
@@ -65,7 +65,7 @@ services:
 
   app:
     build: .
-    image: transylo:local
+    image: toolsusy:local
     command: ["serve"]
     environment: *app-env
     ports:

@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "transylo",
+      "name": "toolsusy",
       "dependencies": {
         "@base-ui/react": "1.10.0",
         "@inertiajs/react": "3.12.0",

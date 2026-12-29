@@ -5,6 +5,6 @@ const agent = process.env.npm_config_user_agent ?? "";
 
 if (!/^bun\/1\.5\./.test(agent)) {
 	const found = agent.split(" ")[0] || "an unknown package manager";
-	console.error(`Transylo installs with Bun 1.5 only (found ${found}). Run: bun install`);
+	console.error(`Toolsusy installs with Bun 1.5 only (found ${found}). Run: bun install`);
 	process.exit(1);
 }

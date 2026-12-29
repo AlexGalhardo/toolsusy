@@ -20,7 +20,7 @@ body = """
 ### {{ group | striptags | trim }}
 
 {% for commit in commits %}\
-- {% if commit.breaking %}**BREAKING:** {% endif %}{% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }} ([{{ commit.id | truncate(length=7, end="") }}](https://github.com/AlexGalhardo/transylo/commit/{{ commit.id }}))
+- {% if commit.breaking %}**BREAKING:** {% endif %}{% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }} ([{{ commit.id | truncate(length=7, end="") }}](https://github.com/AlexGalhardo/toolsusy/commit/{{ commit.id }}))
 {% endfor %}\
 {% endfor %}
 """
@@ -29,12 +29,12 @@ footer = """
 {% for release in releases -%}
 {% if release.version -%}
 {% if release.previous.version -%}
-[{{ release.version | trim_start_matches(pat="v") }}]: https://github.com/AlexGalhardo/transylo/compare/{{ release.previous.version }}...{{ release.version }}
+[{{ release.version | trim_start_matches(pat="v") }}]: https://github.com/AlexGalhardo/toolsusy/compare/{{ release.previous.version }}...{{ release.version }}
 {% else -%}
-[{{ release.version | trim_start_matches(pat="v") }}]: https://github.com/AlexGalhardo/transylo/releases/tag/{{ release.version }}
+[{{ release.version | trim_start_matches(pat="v") }}]: https://github.com/AlexGalhardo/toolsusy/releases/tag/{{ release.version }}
 {% endif -%}
 {% else -%}
-[Unreleased]: https://github.com/AlexGalhardo/transylo/compare/{{ release.previous.version }}...HEAD
+[Unreleased]: https://github.com/AlexGalhardo/toolsusy/compare/{{ release.previous.version }}...HEAD
 {% endif -%}
 {% endfor %}
 """
