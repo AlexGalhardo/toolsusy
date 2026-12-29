@@ -15,6 +15,22 @@ Run the `toolsusy-verification` skill. A release off a red tree is not a release
 Also confirm, for the phase being closed, that every task in `ROADMAP.md` is `[x]` **and** its
 quality asserts actually hold. An unchecked assert blocks the release.
 
+## 1b. Dependency freshness preflight
+
+Before cutting a release, audit and refresh direct dependencies to their latest compatible stable
+versions (per `.agents/rules/ci.md`):
+
+```bash
+go list -u -m -f '{{if and (not .Indirect) .Update}}{{.Path}} {{.Version}} -> {{.Update.Version}}{{end}}' all
+bun outdated
+(cd site && bun outdated)
+```
+
+Verify `Dockerfile` base digests and `.github/workflows/*.yml` SHA pins, run
+`go tool govulncheck ./...`, `bun audit --audit-level=high`, and `(cd site && bun audit --audit-level=high)`,
+and re-run the full verification suite after any bump. Keep documented compatibility pins intact
+(`typescript` in `site/` for `typescript-eslint`, and `mygo` at its approved version).
+
 ## 2. Pick the version
 
 SemVer, and below 1.0.0 a breaking change is a minor bump:

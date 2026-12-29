@@ -85,6 +85,10 @@ jobs:
           version: v2.15.0
       - run: go test -race -count=1 ./...
       - run: go tool govulncheck ./...
+      - name: Dependency freshness report (advisory)
+        continue-on-error: true
+        run: |
+          go list -u -m -f '{{if and (not .Indirect) .Update}}{{.Path}} {{.Version}} -> {{.Update.Version}}{{end}}' all
 
   assets:
     name: Assets (tsc, bun test, vite build, bun audit)
@@ -104,6 +108,9 @@ jobs:
       - run: bun run test
       - run: bun run build
       - run: bun audit --audit-level=high
+      - name: Dependency freshness report (advisory)
+        continue-on-error: true
+        run: bun outdated || true
 
   markdown:
     name: Markdown (markdownlint-cli2)
