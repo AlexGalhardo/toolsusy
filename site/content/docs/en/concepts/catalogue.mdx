@@ -1,9 +1,9 @@
 ---
 title: "Catalogue"
-description: "The 56 tools: the 39 that run on the server and the 17 that run in the browser."
+description: "The 57 tools: the 39 that run on the server and the 18 that run in the browser."
 ---
 
-The catalogue has 56 tools. Each has a name, and the name is the same everywhere: the page `/tools/<name>`, the API route `POST /api/v1/tools/<name>`, and the MCP tool. `toolsusy tools` prints the list as JSON.
+The catalogue has 57 tools. Each has a name, and the name is the same everywhere: the page `/tools/<name>`, the API route `POST /api/v1/tools/<name>`, and the MCP tool. `toolsusy tools` prints the list as JSON.
 
 ## Tools that run on the server (39)
 
@@ -16,13 +16,13 @@ They go through the conversion pipeline: upload, convert in an engine, download.
 | Video and audio (7) | `video-convert`, `video-compress`, `video-clip`, `video-to-gif`, `video-download`, `audio-convert`, `transcribe` | [Video and audio tools](/docs/mcp/tools#video-and-audio-tools-7) |
 | Archives (2) | `archive-create`, `archive-extract` | [Archive tools](/docs/mcp/tools#archive-tools-2) |
 
-## Tools that run in the browser (17)
+## Tools that run in the browser (18)
 
-They run in the page. Nothing is uploaded to a conversion engine, and they have no API route, no CLI command and no MCP call. In the catalogue they are marked `Client`.
+They run in the page. Nothing is uploaded to a conversion engine, and they have no conversion pipeline route. In the catalogue they are marked `Client`.
 
 | Group | Tools |
 | --- | --- |
-| Developer tools (9) | `base64`, `data-convert`, `diff`, `hash`, `json-format`, `json-schema`, `jwt-decode`, `password`, `uuid` |
+| Developer tools (10) | `api-client`, `base64`, `data-convert`, `diff`, `hash`, `json-format`, `json-schema`, `jwt-decode`, `password`, `uuid` |
 | LLM and agents (4) | `chat-template`, `llm-clean`, `llm-cost`, `token-count` |
 | Brazil (4) | `cep-lookup`, `cnpj-lookup`, `cpf-cnpj`, `fake-person` |
 
