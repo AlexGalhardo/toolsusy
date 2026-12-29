@@ -80,8 +80,18 @@ func Execute(ctx context.Context, args []string, stdout, stderr io.Writer, opt O
 		return 0
 	case "tools":
 		return c.tools()
+	case "http":
+		return c.runHTTP(args[1:])
+	case "graphql":
+		return c.runGraphQL(args[1:])
+	case "jsonrpc":
+		return c.runJSONRPC(args[1:])
+	case "grpc":
+		return c.runGRPC(args[1:])
+	case "collection":
+		return c.runCollection(args[1:])
 	case "mcp":
-		return mcp.New(c.runner(), opt.Version).Serve(ctx, opt.Stdin, stdout, stderr)
+		return c.runMCP(args[1:])
 	case "serve":
 		return c.serve(args[1:])
 	case "run":
@@ -155,8 +165,13 @@ Usage:
   toolsusy run <tool> ...      the same, by tool name
   toolsusy <area>              list the tools of an area
   toolsusy tools               list every tool as JSON
-  toolsusy mcp                                    serve every tool over MCP on stdin and stdout
-  toolsusy serve [--addr A] [--auth-token T]      serve MCP over local HTTP
+  toolsusy http <METHOD> <URL> [-H k:v] [-d body] [--bearer T]
+  toolsusy graphql <URL> --query <file|string> [--vars JSON] [--introspect]
+  toolsusy jsonrpc <URL> <method> [--params JSON]
+  toolsusy grpc <HOST:PORT> <service/method> [-d JSON] [--proto FILE] [--plaintext]
+  toolsusy collection run <file.json> [--env env.json] [--bail]
+  toolsusy mcp [--allow-network] [--allow-hosts h1,h2]
+  toolsusy serve [--addr A] [--auth-token T] [--allow-network] [--allow-hosts h1,h2]
   toolsusy version
 
 Areas: %s
@@ -209,6 +224,39 @@ func (c *command) tools() int {
 	return 0
 }
 
+func (c *command) runMCP(args []string) int {
+	fs := flag.NewFlagSet("mcp", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	allowNet := fs.Bool("allow-network", false, "enable opt-in outbound API client MCP tools")
+	allowHosts := fs.String("allow-hosts", "", "comma-separated host allowlist for outbound API client tools")
+
+	if err := fs.Parse(args); err != nil {
+		return c.fail(&toolkit.Error{Code: toolkit.CodeInvalidInput, Message: err.Error()}, 2)
+	}
+
+	srv := mcp.New(c.runner(), c.opt.Version)
+	srv.AllowNetwork = *allowNet
+	srv.AllowHosts = splitAllowHosts(*allowHosts)
+
+	return srv.Serve(c.ctx, c.opt.Stdin, c.stdout, c.stderr)
+}
+
+func splitAllowHosts(raw string) []string {
+	if strings.TrimSpace(raw) == "" {
+		return nil
+	}
+
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if h := strings.TrimSpace(p); h != "" {
+			out = append(out, h)
+		}
+	}
+
+	return out
+}
+
 func (c *command) serve(args []string) int {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
@@ -218,6 +266,8 @@ func (c *command) serve(args []string) int {
 		"",
 		"bearer token for HTTP requests (default: "+EnvServeAuth+" or generated)",
 	)
+	allowNet := fs.Bool("allow-network", false, "enable opt-in outbound API client MCP tools")
+	allowHosts := fs.String("allow-hosts", "", "comma-separated host allowlist for outbound API client tools")
 
 	if err := fs.Parse(args); err != nil {
 		return c.fail(&toolkit.Error{Code: toolkit.CodeInvalidInput, Message: err.Error()}, 2)
@@ -242,6 +292,8 @@ func (c *command) serve(args []string) int {
 
 	srv := mcp.New(c.runner(), c.opt.Version)
 	srv.AuthToken = token
+	srv.AllowNetwork = *allowNet
+	srv.AllowHosts = splitAllowHosts(*allowHosts)
 
 	err := srv.Listen(c.ctx, *addr, func(a net.Addr) {
 		_, _ = fmt.Fprintln(c.stderr, "listening on", a.String())
