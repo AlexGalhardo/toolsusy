@@ -5,6 +5,18 @@ package catalog
 // Grouped does not demote them for being absent from the conversion pipeline.
 var devCatalog = []Tool{
 	{
+		Name:     "api-client",
+		Title:    "API Client Workbench",
+		Summary:  "Send REST, GraphQL, JSON-RPC, WebSocket and SSE requests with collections, environments and cURL import.",
+		In:       []string{"REST", "GraphQL", "JSON-RPC", "WS", "SSE"},
+		Out:      []string{"Response"},
+		Group:    GroupDeveloper,
+		Icon:     "send",
+		Status:   Live,
+		Client:   true,
+		Keywords: []string{"http", "postman", "insomnia", "curl", "mcp", "websocket", "sse", "graphql", "api"},
+	},
+	{
 		Name:     "json-format",
 		Title:    "Format and validate JSON",
 		Summary:  "Pretty-prints, minifies and validates JSON, and points at the line and column of the first error.",

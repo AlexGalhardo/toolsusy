@@ -8,12 +8,14 @@ import (
 	"github.com/AlexGalhardo/vukem/auth"
 	"github.com/AlexGalhardo/vukem/ratelimit"
 	"github.com/AlexGalhardo/vukem/router"
+	"github.com/AlexGalhardo/vukem/ulid"
 
 	"github.com/AlexGalhardo/toolsusy/app/accounts"
 	"github.com/AlexGalhardo/toolsusy/app/controllers/account"
 	"github.com/AlexGalhardo/toolsusy/app/devicelink"
 	"github.com/AlexGalhardo/toolsusy/app/models"
 	"github.com/AlexGalhardo/toolsusy/app/services"
+	"github.com/AlexGalhardo/toolsusy/internal/apiclientstore"
 )
 
 // Account registers the account area: the profile, the password, the API keys
@@ -43,6 +45,18 @@ func registerAccount(conversions *services.Conversions, r *router.Router, app *v
 	}
 
 	settings := account.NewSettings(account.New(acc), conversions.Quota())
+
+	apiStore, err := apiclientstore.New(apiclientstore.Options{
+		DB:    acc.DB,
+		IDs:   ulid.NewGenerator(),
+		Crypt: app.Crypt,
+		Now:   app.Now,
+	})
+	if err != nil {
+		return err
+	}
+
+	settings.SetHistorySources(conversions.Store(), apiStore)
 
 	appCache, err := app.Cache()
 	if err != nil {

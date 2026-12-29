@@ -63,6 +63,14 @@ const paths = {
     "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM4 20 20 4",
   /** An open ring, paired with `check` in checklists such as PasswordStrength. */
   circle: "M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z",
+  /** Sending an outbound request in the API Client workbench. */
+  send: "M21 3 10 14M21 3l-6.5 18-4.5-7L3 9.5 21 3Z",
+  /** Copying text or a link to the clipboard. */
+  copy: "M9 9h10v11H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1",
+  /** Adding a new row, collection, or variable. */
+  plus: "M12 5v14M5 12h14",
+  /** Removing a saved item or clearing a list. */
+  trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
 } as const;
 
 /** Name is an icon in the set. */

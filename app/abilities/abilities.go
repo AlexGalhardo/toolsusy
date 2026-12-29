@@ -26,6 +26,9 @@ const (
 	// creating and extracting are one family: a key minted to zip files up is
 	// a key minted to work with archives.
 	Archive = "archive:files"
+	// APIClientSend allows sending outbound requests through the SSRF-hardened
+	// API Client server relay when APICLIENT_RELAY=on.
+	APIClientSend = "apiclient:send"
 	// TokensManage allows listing and revoking API keys on the account. Held
 	// back from narrow tool keys so a compromised worker key cannot enumerate
 	// or revoke other keys.
@@ -50,6 +53,7 @@ var coreAbilities = []string{
 	VideoTranscribe,
 	SpriteSheet,
 	Archive,
+	APIClientSend,
 	TokensManage,
 }
 

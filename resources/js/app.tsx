@@ -1,6 +1,9 @@
 import { createInertiaApp } from "@inertiajs/react";
 
 import AppLayout from "./layouts/AppLayout";
+import { installBrowserErrorCapture } from "./lib/errorReports";
+
+installBrowserErrorCapture();
 
 // Dark mode follows the "dark" class on <html>: the saved choice
 // (localStorage.theme = "dark" | "light") or the system preference. A theme
