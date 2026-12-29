@@ -689,8 +689,8 @@ func (s *Store) pruneHistory(ctx context.Context, userID string) error {
 	}
 
 	stale := make([]any, 0, len(rows)-s.historyLimit)
-	for _, r := range rows[s.historyLimit:] {
-		stale = append(stale, r.ID)
+	for i := s.historyLimit; i < len(rows); i++ {
+		stale = append(stale, rows[i].ID)
 	}
 
 	if _, err := orm.QueryOf[HistoryEntry](s.db).
