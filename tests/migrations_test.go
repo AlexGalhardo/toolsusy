@@ -42,6 +42,7 @@ func TestMigrationsCreateTheAppSchema(t *testing.T) {
 	tables := []string{
 		"users", "remember_tokens", "access_tokens", "password_resets",
 		"conversions", "conversion_events", "files", "usage_counters",
+		"two_factor_secrets", "two_factor_recovery_codes",
 	}
 
 	for _, name := range tables {
@@ -73,7 +74,9 @@ func TestMigrationsCreateTheAppSchema(t *testing.T) {
 			"files_user_id_created_at_index",
 			"files_expires_at_index",
 		},
-		"usage_counters": {"usage_counters_user_id_day_unique"},
+		"usage_counters":            {"usage_counters_user_id_day_unique"},
+		"two_factor_secrets":        {"two_factor_secrets_user_id_unique"},
+		"two_factor_recovery_codes": {"two_factor_recovery_codes_user_id_hash_unique"},
 	}
 
 	for table, names := range indexes {

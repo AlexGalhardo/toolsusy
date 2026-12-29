@@ -78,6 +78,7 @@ type sitemapOmission struct {
 var sitemapExcluded = []sitemapOmission{
 	{path: "/login", why: "a form, not content"},
 	{path: "/register", why: "a form, not content"},
+	{path: "/two-factor-challenge", why: "the second step of a sign-in, not content"},
 	{path: "/forgot-password", why: "a form, not content"},
 	{path: "/register/check-email", why: "an availability probe the sign-up form calls, not a page"},
 	{path: "/openapi.json", why: "the document /docs reads; the page is what a reader wants"},

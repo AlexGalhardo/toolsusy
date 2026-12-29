@@ -14,5 +14,6 @@ func All() []schema.Migration {
 		m20261018160530CreateSocialAccountsTable(),
 		m20261019120000AddErrorMessageToConversions(),
 		m20261019150000AddNoteToConversions(),
+		m20261228120000CreateTwoFactorTables(),
 	}
 }

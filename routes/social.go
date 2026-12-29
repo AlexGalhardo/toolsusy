@@ -7,6 +7,7 @@ import (
 	"github.com/AlexGalhardo/vukem/web"
 
 	"github.com/AlexGalhardo/transylo/app/accounts"
+	"github.com/AlexGalhardo/transylo/app/controllers/account"
 )
 
 // socialProviders are the providers this app offers. A provider without
@@ -35,6 +36,7 @@ func Social(r *router.Router, app *vukem.App) error {
 	}
 
 	s.States = c.Store()
+	h := account.New(acc)
 
 	r.Get("/auth/{provider}/redirect", func(c *web.Ctx) error {
 		return s.Redirect(c, c.Param("provider"))
@@ -51,14 +53,9 @@ func Social(r *router.Router, app *vukem.App) error {
 			return err
 		}
 
-		if err := acc.Web.Login(c, u); err != nil {
-			return err
-		}
-
-		// Back to the page that asked for the login, such as a verification link.
-		target, _ := c.Session().Pull(auth.IntendedKey).(string)
-
-		return c.Redirect(web.SafeRedirect(c.Request(), target, "/dashboard"))
+		// The provider is the first factor only: an account with two-factor
+		// authentication still enters its code.
+		return h.SignIn(c, u, false)
 	}
 
 	r.Get("/auth/{provider}/callback", callback).Name("social.callback")

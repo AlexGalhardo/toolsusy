@@ -50,11 +50,18 @@ type Accounts struct {
 	ResetTTL time.Duration
 	// VerifyTTL is how long email verification links work.
 	VerifyTTL time.Duration
-	now       func() time.Time
-	sessions  func() (*session.Manager, error)
-	cache     func() (*cache.Cache, error)
-	log       *slog.Logger
+	// passwords is false when PASSWORD_AUTH is off.
+	passwords bool
+	// issuer names the app in authenticator apps (APP_NAME).
+	issuer   string
+	now      func() time.Time
+	sessions func() (*session.Manager, error)
+	cache    func() (*cache.Cache, error)
+	log      *slog.Logger
 }
+
+// Now is the clock the account rules run on (the app's).
+func (a *Accounts) Now() time.Time { return a.now() }
 
 // RevokeOtherSessions signs userID out of every browser session except
 // keep (the current session id, "" for all). Call it whenever the
@@ -66,16 +73,24 @@ type Accounts struct {
 // so the current session survives the bump and its device gets a new
 // remember-me token.
 func (a *Accounts) RevokeOtherSessions(ctx context.Context, userID int64, keep string) error {
-	if err := a.bumpSessionVersion(ctx, a.DB, userID); err != nil {
-		return err
-	}
-
-	if _, err := a.DB.ExecContext(ctx, "DELETE FROM remember_tokens WHERE user_id = "+a.DB.Dialect().Placeholder(1),
-		strconv.FormatInt(userID, 10)); err != nil {
+	if err := a.endSignIns(ctx, a.DB, userID); err != nil {
 		return err
 	}
 
 	return a.revokeServerSessions(ctx, userID, keep)
+}
+
+// endSignIns ends every browser session and remembered sign-in of userID using
+// ex (a.DB or the transaction in progress). API tokens keep working.
+func (a *Accounts) endSignIns(ctx context.Context, ex database.Executor, userID int64) error {
+	if err := a.bumpSessionVersion(ctx, ex, userID); err != nil {
+		return err
+	}
+
+	_, err := ex.ExecContext(ctx, "DELETE FROM remember_tokens WHERE user_id = "+ex.Dialect().Placeholder(1),
+		strconv.FormatInt(userID, 10))
+
+	return err
 }
 
 // bumpSessionVersion ends every session of userID on the next request.
@@ -154,9 +169,28 @@ func New(app *vukem.App) (*Accounts, error) {
 		dataDir:   strings.TrimSpace(app.Source.Get("DATA_DIR")),
 		ResetTTL:  time.Hour,
 		VerifyTTL: time.Hour,
-		now:       time.Now,
+		passwords: PasswordAuthEnabled(app),
+		issuer:    app.Config.Name,
+		now:       app.Now,
 		sessions:  app.Sessions,
 		cache:     app.Cache,
 		log:       app.Log,
 	}, nil
+}
+
+// PasswordAuthEnabled reports whether this deployment offers email and
+// password sign-in. PASSWORD_AUTH=off turns it off, leaving the social
+// providers as the only way in.
+//
+// It defaults to **on**, so a fresh checkout and the test suite behave the
+// way the scaffold does. A deployment without a verified sending domain sets
+// it off, because password reset and email confirmation both need mail that
+// reaches an address the project does not own.
+func PasswordAuthEnabled(app *vukem.App) bool {
+	switch strings.ToLower(strings.TrimSpace(app.Source.Get("PASSWORD_AUTH"))) {
+	case "off", "false", "0", "no":
+		return false
+	default:
+		return true
+	}
 }
