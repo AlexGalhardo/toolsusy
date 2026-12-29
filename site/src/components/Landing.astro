@@ -60,7 +60,7 @@ const firstTab = copy.hero.stageTabs[0]!;
 							download
 							data-os-download={os.id}
 							rel="noopener noreferrer"
-							aria-label={`Download Transylo for ${os.label} (${os.meta})`}
+							aria-label={`Download Toolsusy for ${os.label} (${os.meta})`}
 							class={`os-btn os-btn-${os.id} flex items-center justify-center gap-2.5 rounded-xl px-4 py-3 text-left`}
 						>
 							<span class="os-icon flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
@@ -100,7 +100,7 @@ const firstTab = copy.hero.stageTabs[0]!;
 
 			<!-- Interactive Tabbed Desktop Workbench with 3D Scroll-Rise + Hover Tilt + Zoom -->
 			<div class="mx-auto mt-10 max-w-[56rem]">
-				<div class="mb-4 flex flex-wrap justify-center gap-1.5" role="tablist" aria-label="Transylo desktop screens">
+				<div class="mb-4 flex flex-wrap justify-center gap-1.5" role="tablist" aria-label="Toolsusy desktop screens">
 					{copy.hero.stageTabs.map((tab, i) => (
 						<button
 							type="button"
@@ -204,7 +204,7 @@ const firstTab = copy.hero.stageTabs[0]!;
 						download
 						data-os-download={os.id}
 						rel="noopener noreferrer"
-						aria-label={`Download Transylo for ${os.label} (${os.meta})`}
+						aria-label={`Download Toolsusy for ${os.label} (${os.meta})`}
 						class={`os-btn os-btn-${os.id} flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold`}
 					>
 						<span>{os.label}</span>
@@ -239,7 +239,7 @@ const firstTab = copy.hero.stageTabs[0]!;
 	// Keep the 3 direct binary download links pointed at the latest published release assets.
 	const osLinks = [...document.querySelectorAll<HTMLAnchorElement>("a[data-os-download]")];
 	if (osLinks.length > 0) {
-		fetch("https://api.github.com/repos/AlexGalhardo/transylo/releases/latest", {
+		fetch("https://api.github.com/repos/AlexGalhardo/toolsusy/releases/latest", {
 			headers: { Accept: "application/vnd.github+json" },
 		})
 			.then((res) => (res.ok ? res.json() : null))

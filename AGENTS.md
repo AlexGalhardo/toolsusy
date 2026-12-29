@@ -1,7 +1,7 @@
 # AGENTS.md
 
-Transylo: an open-source file conversion toolbox, a native desktop app and a self-hosted web app,
-both in active development. Module `github.com/AlexGalhardo/transylo`. Backend entirely on the
+Toolsusy: an open-source file conversion toolbox, a native desktop app and a self-hosted web app,
+both in active development. Module `github.com/AlexGalhardo/toolsusy`. Backend entirely on the
 [vukem](https://alexgalhardo.github.io/vukem/docs/introduction) framework (`v0.50.0`); web frontend
 Inertia v3 + React with Base UI and Tailwind CSS v4; desktop app built in pure Go with MyGo
 (`cmd/desktop` + `internal/desktopui`, zero WebView, zero cgo).
@@ -65,7 +65,7 @@ After any change to `/api/v1` or `app/catalog`, regenerate:
 | `bootstrap/` | App wiring: providers, OpenAPI hook, CLI commands |
 | `cmd/app/` | Web server, worker, scheduler and artisan CLI binary |
 | `cmd/desktop/` | Shipped native MyGo desktop app (`CGO_ENABLED=0 -tags mygo_nowebview,mygo_noinspector`) |
-| `cmd/transylo/` | Standalone CLI & MCP client binary |
+| `cmd/toolsusy/` | Standalone CLI & MCP client binary |
 | `cmd/bot/` | Telegram bot binary |
 | `database/` | Migrations, factories, seeders |
 | `internal/` | Conversion & local packages (`desktopui`, `devtools`, `vtracer`, `transcribe`, `pixelsvg`, `image`, `video`, `audio`, `pdf`, `archive`, `downloader`, `mcp`, `toolkit`, ...) |
@@ -77,7 +77,7 @@ After any change to `/api/v1` or `app/catalog`, regenerate:
 | `site/` | Astro 7 public landing page, docs, API reference and MCP reference |
 | `docs/` | Engineering docs: `desktop-mygo.md`, `two-factor.md`, `mobile-feasibility.md` |
 | `.claude/rules/` | Path-scoped rules (`go.md`, `engines.md`, `commits.md`, `ci.md`, `bot.md`, `changelog.md`, `markdown.md`, `framework-feedback.md`) |
-| `.claude/skills/` | Go, design, security and project-specific skills (`transylo-verification`, `transylo-secure-endpoint`, `transylo-release`) |
+| `.claude/skills/` | Go, design, security and project-specific skills (`toolsusy-verification`, `toolsusy-secure-endpoint`, `toolsusy-release`) |
 
 ## When stuck
 

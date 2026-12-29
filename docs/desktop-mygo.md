@@ -1,6 +1,6 @@
 # Native Desktop UI with MyGo (`v1.0.0-beta.17`)
 
-Engineering verification notes for Transylo's native Go desktop UI built on
+Engineering verification notes for Toolsusy's native Go desktop UI built on
 `github.com/egoist/mygo v1.0.0-beta.17` (`ui` and `style` packages, no webview).
 
 ## Verified capabilities on Windows (and cross-compilation)
@@ -27,7 +27,7 @@ Engineering verification notes for Transylo's native Go desktop UI built on
   - **Native file/folder dialogs & reveal**: `mygo.Dialog.Open` (multi-file and
     `Directory: true`) and `mygo.Shell.OpenPath` work from any goroutine.
   - **SVG icons**: `ui.MustParseSVG` + `ui.Icon` render Lucide 1.75-stroke SVGs
-    and Transylo's Cobalt + Route logo mark cleanly in `currentColor`.
+    and Toolsusy's Cobalt + Route logo mark cleanly in `currentColor`.
   - **Headless UI testing**: `ui.NewTester` mounts views without a window,
     supports `Click`, `Type`, `DropFiles`, `Texts`, `HasText`, `Untracked()`,
     `OwnedWrites()`, and `DisposedMemos()`.
@@ -54,7 +54,7 @@ Engineering verification notes for Transylo's native Go desktop UI built on
   manual secret copy, 8 one-time recovery codes, regenerate and disable).
 - `internal/desktopui/updater.go`: GitHub Releases latest-version checker and
   external release opener (`mygo.Shell.OpenExternal`).
-- `internal/desktopui/assistants.go`: `transylo` CLI detection, one-click
+- `internal/desktopui/assistants.go`: `toolsusy` CLI detection, one-click
   scoped API key minting, and tabbed MCP snippets (Claude Desktop, Claude Code,
   Cursor, Gemini CLI).
 - `internal/desktopui/transcribe_models.go`: Live `whisper.cpp` speech model

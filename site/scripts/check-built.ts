@@ -55,7 +55,7 @@ export function hostsIn(text: string): string[] {
 	const hosts = new Set<string>();
 	for (const [candidate] of text.matchAll(/\bhttps?:\/\/[^\s"'<>()`${}\\]+/gi)) {
 		try {
-			// A sentence period is not part of the host. new URL("https://alexgalhardo.github.io/transylo.") keeps the dot.
+			// A sentence period is not part of the host. new URL("https://alexgalhardo.github.io/toolsusy.") keeps the dot.
 			hosts.add(new URL(candidate.replace(/\.+$/, "")).hostname.toLowerCase());
 		} catch {
 			// Not a URL (a template fragment such as "https://${host}"): nothing to compare.
@@ -222,7 +222,7 @@ function main(): number {
 		console.error("dist/ does not exist: run `bun run build` first");
 		return 1;
 	}
-	const siteUrl = new URL(process.env.SITE_URL || "https://alexgalhardo.github.io/transylo");
+	const siteUrl = new URL(process.env.SITE_URL || "https://alexgalhardo.github.io/toolsusy");
 	const base = siteUrl.pathname.replace(/\/$/, "");
 	const problems: string[] = [];
 	const files = walk(outDir);

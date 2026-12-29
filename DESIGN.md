@@ -1,6 +1,6 @@
 # Design
 
-The visual world of <https://alexgalhardo.github.io/transylo>. Mode: **Operate** — people come here to finish a
+The visual world of <https://alexgalhardo.github.io/toolsusy>. Mode: **Operate** — people come here to finish a
 task, so scanability and consistency outrank expression, and the character lives in precise
 details rather than in a hero.
 

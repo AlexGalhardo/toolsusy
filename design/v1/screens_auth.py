@@ -135,7 +135,7 @@ def create_account(v: View) -> list[Node]:
 def two_factor(v: View) -> list[Node]:
 	out, x, w = frame(v)
 	y = (v.h - 340) / 2
-	head, y = heading(x, y, "Enter your code", "Open your authenticator app and type the 6-digit code for Transylo.", w)
+	head, y = heading(x, y, "Enter your code", "Open your authenticator app and type the 6-digit code for Toolsusy.", w)
 	out += head
 	bw = (w - 5 * 10) / 6
 	for i, digit in enumerate(["4", "1", "9", "", "", ""]):
@@ -212,7 +212,7 @@ def backup_codes(v: View) -> list[Node]:
 	y += 62
 	out += checkbox(x, y, True) + [M(x + 28, y + 9, "I saved these codes somewhere safe", 13, "text")]
 	y += 40
-	out += button(x, y, "Continue to Transylo", "arrow-right", "primary", 42, 15, w)
+	out += button(x, y, "Continue to Toolsusy", "arrow-right", "primary", 42, 15, w)
 	return out
 
 

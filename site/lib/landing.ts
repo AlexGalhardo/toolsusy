@@ -35,15 +35,15 @@ export type Section = {
 };
 
 const screen = (src: string, alt: string) => ({ src, alt, width: 1366, height: 840 });
-const releasesUrl = "https://github.com/AlexGalhardo/transylo/releases/latest";
+const releasesUrl = "https://github.com/AlexGalhardo/toolsusy/releases/latest";
 
 const releaseVersion = rootPkg.version ?? "0.10.0";
 const releaseTag = `v${releaseVersion}`;
 const releaseSlug = releaseVersion.replaceAll(".", "-");
-const releaseDownloadBase = `https://github.com/AlexGalhardo/transylo/releases/download/${releaseTag}`;
+const releaseDownloadBase = `https://github.com/AlexGalhardo/toolsusy/releases/download/${releaseTag}`;
 
 export const landing = {
-	title: "Transylo: convert, compress, transcribe and edit files on your own machine",
+	title: "Toolsusy: convert, compress, transcribe and edit files on your own machine",
 	description:
 		"An open source, self-hosted file toolbox with a native desktop app and a web app: 56 PDF, image, video, audio, transcription and developer tools, plus CLI, REST API and MCP.",
 	sectionsLabel: "Sections",
@@ -54,27 +54,27 @@ export const landing = {
 		title: "Convert, compress, transcribe and edit files on your own machine.",
 		lead: "One private toolbox for PDF, image, video, audio, archives, speech transcription and developer utilities — in a native Go desktop app, a self-hosted web app, and your AI assistant.",
 		download: { label: "Download", href: releasesUrl, external: true },
-		docs: { label: "Read the docs", href: "/docs/getting-started/quick-start/" },
+		docs: { label: "Read the docs", href: "/docs/quick-start/" },
 		osDownloads: [
 			{
 				id: "windows",
 				label: "Windows",
 				meta: ".exe",
-				href: `${releaseDownloadBase}/transylo-${releaseSlug}-windows-amd64-setup.exe`,
+				href: `${releaseDownloadBase}/toolsusy-${releaseSlug}-windows-amd64-setup.exe`,
 				external: true,
 			},
 			{
 				id: "macos",
 				label: "macOS",
 				meta: ".dmg",
-				href: `${releaseDownloadBase}/transylo-${releaseSlug}-darwin-arm64.dmg`,
+				href: `${releaseDownloadBase}/toolsusy-${releaseSlug}-darwin-arm64.dmg`,
 				external: true,
 			},
 			{
 				id: "linux",
 				label: "Linux",
 				meta: ".AppImage",
-				href: `${releaseDownloadBase}/transylo-${releaseSlug}-linux-amd64.AppImage`,
+				href: `${releaseDownloadBase}/toolsusy-${releaseSlug}-linux-amd64.AppImage`,
 				external: true,
 			},
 		] satisfies OSDownload[],
@@ -84,7 +84,7 @@ export const landing = {
 				id: "home",
 				label: "Home (56)",
 				image: "/screens/desktop-home.png",
-				alt: "Transylo desktop Home screen listing all 56 tools with search, drag-and-drop card, and favourites",
+				alt: "Toolsusy desktop Home screen listing all 56 tools with search, drag-and-drop card, and favourites",
 				caption:
 					"Drop any file on Home to see the tools that read it, or search all 56 image, PDF, media, archive and developer tools in one place.",
 			},
@@ -92,7 +92,7 @@ export const landing = {
 				id: "images",
 				label: "Images",
 				image: "/screens/desktop-images.png",
-				alt: "Transylo Images category showing pixel art to SVG, image conversion, compression, colour vectorization with vtracer, and sprite sheet tools",
+				alt: "Toolsusy Images category showing pixel art to SVG, image conversion, compression, colour vectorization with vtracer, and sprite sheet tools",
 				caption:
 					"Convert, compress, OCR, trace pixel art to SVG, vectorize colour photos with vtracer, and split or build sprite sheets.",
 			},
@@ -100,7 +100,7 @@ export const landing = {
 				id: "media",
 				label: "Video & Audio",
 				image: "/screens/desktop-media.png",
-				alt: "Transylo Video and audio category listing video conversion, GIF, audio conversion, local speech transcription, downloader, clip and compress tools",
+				alt: "Toolsusy Video and audio category listing video conversion, GIF, audio conversion, local speech transcription, downloader, clip and compress tools",
 				caption:
 					"Convert and compress video or audio, cut clips, make GIFs, download media, and transcribe speech locally.",
 			},
@@ -108,7 +108,7 @@ export const landing = {
 				id: "pdf",
 				label: "PDF (24)",
 				image: "/screens/desktop-pdf.png",
-				alt: "Transylo PDF tools category listing all 24 local PDF tools",
+				alt: "Toolsusy PDF tools category listing all 24 local PDF tools",
 				caption:
 					"24 PDF tools — merge, split, rotate, crop, compress, OCR, protect, unlock, fill forms, sign, and Office-to-PDF — running locally.",
 			},
@@ -116,7 +116,7 @@ export const landing = {
 				id: "archives",
 				label: "Archives",
 				image: "/screens/desktop-archives.png",
-				alt: "Transylo Archives category showing archive creation and safe extraction for ZIP, TAR, 7z and RAR 5",
+				alt: "Toolsusy Archives category showing archive creation and safe extraction for ZIP, TAR, 7z and RAR 5",
 				caption:
 					"Pack ZIP, TAR, TAR.GZ and GZ archives and safely extract ZIP, TAR, 7z and RAR 5 under strict size and memory limits.",
 			},
@@ -124,7 +124,7 @@ export const landing = {
 				id: "download",
 				label: "Downloader",
 				image: "/screens/desktop-download.png",
-				alt: "Transylo Download media screen for YouTube, Instagram, X and TikTok",
+				alt: "Toolsusy Download media screen for YouTube, Instagram, X and TikTok",
 				caption:
 					"Download video or audio from YouTube, Instagram, X and TikTok directly to your local folder with yt-dlp.",
 			},
@@ -132,7 +132,7 @@ export const landing = {
 				id: "dev",
 				label: "Developer (17)",
 				image: "/screens/desktop-dev.png",
-				alt: "Transylo Developer tools category listing JSON, JSON Schema, YAML/CSV/XML conversion, diff, hashes, passwords, UUID/ULID, Base64 and JWT tools",
+				alt: "Toolsusy Developer tools category listing JSON, JSON Schema, YAML/CSV/XML conversion, diff, hashes, passwords, UUID/ULID, Base64 and JWT tools",
 				caption:
 					"17 instant offline utilities: JSON, YAML, CSV, XML, JSON Schema, diffs, hashes, passwords, JWTs, CPF/CNPJ and LLM cost estimation.",
 			},
@@ -140,7 +140,7 @@ export const landing = {
 				id: "transcribe",
 				label: "Transcription",
 				image: "/screens/desktop-transcribe.png",
-				alt: "Transylo Transcription screen with local whisper.cpp speech model downloads and TXT/SRT/VTT output",
+				alt: "Toolsusy Transcription screen with local whisper.cpp speech model downloads and TXT/SRT/VTT output",
 				caption:
 					"Transcribe audio and video locally with whisper.cpp to TXT, SRT and VTT subtitles, with SHA-256 verified model downloads.",
 			},
@@ -148,7 +148,7 @@ export const landing = {
 				id: "history",
 				label: "Queue & History",
 				image: "/screens/desktop-history.png",
-				alt: "Transylo Queue and history screen tracking completed conversions locally",
+				alt: "Toolsusy Queue and history screen tracking completed conversions locally",
 				caption:
 					"Every batch runs in the background within your CPU core budget and stays searchable in local SQLite history.",
 			},
@@ -156,7 +156,7 @@ export const landing = {
 				id: "learn",
 				label: "Learn",
 				image: "/screens/desktop-learn.png",
-				alt: "Transylo Learn screen explaining formats, engines and offline privacy",
+				alt: "Toolsusy Learn screen explaining formats, engines and offline privacy",
 				caption:
 					"Built-in plain-language guides explaining formats, codecs, lossless vs lossy compression and local privacy.",
 			},
@@ -164,7 +164,7 @@ export const landing = {
 				id: "assistants",
 				label: "Agents",
 				image: "/screens/desktop-assistants.png",
-				alt: "Transylo Agents screen generating scoped API keys and ready-to-paste MCP configs",
+				alt: "Toolsusy Agents screen generating scoped API keys and ready-to-paste MCP configs",
 				caption:
 					"Mint a scoped API key in one click and copy ready-to-paste MCP configs for Claude Desktop, Claude Code, Cursor or Gemini CLI.",
 			},
@@ -172,7 +172,7 @@ export const landing = {
 				id: "changelog",
 				label: "Changelog",
 				image: "/screens/desktop-changelog.png",
-				alt: "Transylo Changelog screen showing recent releases and improvements inside the desktop app",
+				alt: "Toolsusy Changelog screen showing recent releases and improvements inside the desktop app",
 				caption:
 					"Inspect release notes and newly shipped tools straight inside the app without opening a browser.",
 			},
@@ -180,15 +180,15 @@ export const landing = {
 				id: "licenses",
 				label: "Licenses",
 				image: "/screens/desktop-licenses.png",
-				alt: "Transylo Open-source licenses and credits screen listing all engines, libraries and fonts",
+				alt: "Toolsusy Open-source licenses and credits screen listing all engines, libraries and fonts",
 				caption:
-					"Every open-source engine, library and typeface Transylo relies on — with exact SPDX licences and direct project credits.",
+					"Every open-source engine, library and typeface Toolsusy relies on — with exact SPDX licences and direct project credits.",
 			},
 			{
 				id: "settings",
 				label: "Settings & 2FA",
 				image: "/screens/desktop-settings.png",
-				alt: "Transylo Settings screen with theme, language, CPU core budget, release updates, and two-factor authentication",
+				alt: "Toolsusy Settings screen with theme, language, CPU core budget, release updates, and two-factor authentication",
 				caption:
 					"Pick Light or Dark mode, choose English, Portuguese or Spanish, bound CPU cores, enable 2FA, and check GitHub releases.",
 			},
@@ -198,7 +198,7 @@ export const landing = {
 		licenceLink: { label: "Every engine and its licence", href: "/docs/self-hosting/licences/" },
 		image: screen(
 			"/screens/desktop-home.png",
-			"Transylo desktop Home screen listing all 56 tools with search, drag-and-drop card, and favourites.",
+			"Toolsusy desktop Home screen listing all 56 tools with search, drag-and-drop card, and favourites.",
 		),
 	},
 	sections: [
@@ -217,7 +217,7 @@ export const landing = {
 			links: [{ label: "PDF crop guide", href: "/docs/guide/pdf-crop/" }],
 			image: screen(
 				"/screens/desktop-pdf.png",
-				"Transylo PDF tools category listing all 24 local PDF tools.",
+				"Toolsusy PDF tools category listing all 24 local PDF tools.",
 			),
 		},
 		{
@@ -233,7 +233,7 @@ export const landing = {
 			],
 			image: screen(
 				"/screens/desktop-images.png",
-				"Transylo Images category listing conversion, compression, pixel art to SVG, vtracer colour vectorization and sprite sheet tools.",
+				"Toolsusy Images category listing conversion, compression, pixel art to SVG, vtracer colour vectorization and sprite sheet tools.",
 			),
 		},
 		{
@@ -249,7 +249,7 @@ export const landing = {
 			],
 			image: screen(
 				"/screens/desktop-media.png",
-				"Transylo Video and audio category listing video conversion, GIF, audio conversion, transcription, downloader, clip and compress tools.",
+				"Toolsusy Video and audio category listing video conversion, GIF, audio conversion, transcription, downloader, clip and compress tools.",
 			),
 		},
 		{
@@ -265,7 +265,7 @@ export const landing = {
 			],
 			image: screen(
 				"/screens/desktop-transcribe.png",
-				"Transylo Transcription screen with downloadable whisper.cpp speech models and TXT, SRT and VTT options.",
+				"Toolsusy Transcription screen with downloadable whisper.cpp speech models and TXT, SRT and VTT options.",
 			),
 		},
 		{
@@ -281,7 +281,7 @@ export const landing = {
 			],
 			image: screen(
 				"/screens/desktop-download.png",
-				"Transylo Download media screen saving videos and audio from YouTube, Instagram, X and TikTok.",
+				"Toolsusy Download media screen saving videos and audio from YouTube, Instagram, X and TikTok.",
 			),
 		},
 		{
@@ -297,7 +297,7 @@ export const landing = {
 			],
 			image: screen(
 				"/screens/desktop-archives.png",
-				"Transylo Archives category showing Create an archive and Extract an archive tools.",
+				"Toolsusy Archives category showing Create an archive and Extract an archive tools.",
 			),
 		},
 		{
@@ -314,7 +314,7 @@ export const landing = {
 			],
 			image: screen(
 				"/screens/desktop-dev.png",
-				"Transylo Developer tools category listing JSON, YAML, CSV, XML, JSON Schema, diff, hashes, passwords, UUID/ULID, Base64 and JWT utilities.",
+				"Toolsusy Developer tools category listing JSON, YAML, CSV, XML, JSON Schema, diff, hashes, passwords, UUID/ULID, Base64 and JWT utilities.",
 			),
 		},
 		{
@@ -330,7 +330,7 @@ export const landing = {
 			],
 			image: screen(
 				"/screens/desktop-history.png",
-				"Transylo Queue and history screen tracking completed and failed conversions locally.",
+				"Toolsusy Queue and history screen tracking completed and failed conversions locally.",
 			),
 		},
 		{
@@ -346,7 +346,7 @@ export const landing = {
 			],
 			image: screen(
 				"/screens/desktop-learn.png",
-				"Transylo Learn screen with plain-language format and privacy guides.",
+				"Toolsusy Learn screen with plain-language format and privacy guides.",
 			),
 		},
 		{
@@ -359,10 +359,10 @@ export const landing = {
 				"Readable release notes bundled right inside the desktop app.",
 				"Pair with automatic update checks so you always know when a new release lands.",
 			],
-			links: [{ label: "Full changelog", href: "/changelog" }],
+			links: [{ label: "Full changelog", href: "/changelog/" }],
 			image: screen(
 				"/screens/desktop-changelog.png",
-				"Transylo Changelog screen displaying release history inside the desktop app.",
+				"Toolsusy Changelog screen displaying release history inside the desktop app.",
 			),
 		},
 		{
@@ -370,7 +370,7 @@ export const landing = {
 			nav: "Agents",
 			eyebrow: "MCP setup inside the app",
 			title: "Generate a scoped API key and connect your AI agent in seconds.",
-			text: "The Agents screen detects your local transylo CLI binary, mints a scoped API key, and fills ready-to-paste snippets for Claude Desktop, Claude Code, Cursor and Gemini CLI.",
+			text: "The Agents screen detects your local toolsusy CLI binary, mints a scoped API key, and fills ready-to-paste snippets for Claude Desktop, Claude Code, Cursor and Gemini CLI.",
 			points: [
 				"One-click API key generation — shown once, never written to preferences.",
 				"Tabbed configs tailored for Claude Desktop, Claude Code, Cursor and Gemini CLI.",
@@ -382,7 +382,7 @@ export const landing = {
 			],
 			image: screen(
 				"/screens/desktop-assistants.png",
-				"Transylo Agents screen generating scoped API keys and MCP configurations for Claude, Cursor and Gemini CLI.",
+				"Toolsusy Agents screen generating scoped API keys and MCP configurations for Claude, Cursor and Gemini CLI.",
 			),
 		},
 		{
@@ -390,7 +390,7 @@ export const landing = {
 			nav: "Licenses",
 			eyebrow: "Open-source credits",
 			title: "Every open-source engine, library and font credited in full.",
-			text: "Transylo's own code is MIT. The built-in Licenses screen lists every open-source conversion engine, Go library, UI framework and OFL typeface with exact SPDX identifiers and project links.",
+			text: "Toolsusy's own code is MIT. The built-in Licenses screen lists every open-source conversion engine, Go library, UI framework and OFL typeface with exact SPDX identifiers and project links.",
 			points: [
 				"Transparent copyleft notice covering FFmpeg, Ghostscript, Poppler and ClamAV.",
 				"Credits Vukem, MyGo, vtracer, whisper.cpp, qpdf, libvips, Inter, Liberation Mono and Lucide Icons.",
@@ -398,7 +398,7 @@ export const landing = {
 			links: [{ label: "Licences guide", href: "/docs/self-hosting/licences/" }],
 			image: screen(
 				"/screens/desktop-licenses.png",
-				"Transylo Open-source licenses and credits screen listing all engines, libraries and fonts.",
+				"Toolsusy Open-source licenses and credits screen listing all engines, libraries and fonts.",
 			),
 		},
 		{
@@ -414,12 +414,12 @@ export const landing = {
 				"Not for commercial use: FFmpeg, Ghostscript and Poppler are GPL or AGPL, listed on /licenses.",
 			],
 			links: [
-				{ label: "Installation", href: "/docs/getting-started/installation/" },
+				{ label: "Installation", href: "/docs/installation/" },
 				{ label: "Licences", href: "/docs/self-hosting/licences/" },
 			],
 			image: screen(
 				"/screens/desktop-settings.png",
-				"Transylo Settings screen with theme, language, CPU core budget, release updates, and two-factor authentication.",
+				"Toolsusy Settings screen with theme, language, CPU core budget, release updates, and two-factor authentication.",
 			),
 		},
 	] satisfies Section[],
@@ -429,8 +429,8 @@ export const landing = {
 		title: "Start with one file.",
 		text: "Download the native desktop app for Windows, macOS or Linux, or self-host with Docker. Free and open source on GitHub.",
 		primary: { label: "Download from GitHub", href: releasesUrl, external: true },
-		secondary: { label: "Quick start", href: "/docs/getting-started/quick-start/" },
-		tertiary: { label: "Source code", href: "https://github.com/AlexGalhardo/transylo", external: true },
+		secondary: { label: "Quick start", href: "/docs/quick-start/" },
+		tertiary: { label: "Source code", href: "https://github.com/AlexGalhardo/toolsusy", external: true },
 		note: "Open source under MIT. Not for commercial use: several conversion engines are GPL or AGPL.",
 	},
 };

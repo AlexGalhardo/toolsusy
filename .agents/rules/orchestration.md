@@ -39,6 +39,6 @@ review agents of `.claude/agents/` (`code-reviewer` is the specialist, `security
     commit only when the tree is green, and never with `--no-verify`.
 13. Every vukem friction goes into `development/feedbacks/vukem.md` (`VF-NNN`, format in the file),
     when it appears, after checking the gap against the module cache at the version `go.mod`
-    pins. QA bugs go into `development/feedbacks/transylo.md`. The owner chose these two files
+    pins. QA bugs go into `development/feedbacks/toolsusy.md`. The owner chose these two files
     on 2026-11-22; they replace the workspace-root `vukem-feedback.md` of
     `.claude/rules/framework-feedback.md` for this work. Repeat it in the briefing.

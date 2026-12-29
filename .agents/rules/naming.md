@@ -2,7 +2,7 @@
 
 - **Epics:** `docs/plans/NN-<slug>.md`, two digits, lowercase kebab slug, numbered in the order of
   dispatch. The roadmap is `00-roadmap.md`. A number is never reused.
-- **QA findings:** `QA-<area letter><n>` in `development/feedbacks/transylo.md`, for example
+- **QA findings:** `QA-<area letter><n>` in `development/feedbacks/toolsusy.md`, for example
   `QA-A3` (A web and accounts, B desktop and offline, C CLI, API and MCP). The id never changes
   after it is written; a fixed finding keeps its id and gets a status and the regression test.
 - **Framework friction:** `VF-NNN` in `development/feedbacks/vukem.md`, one entry when the friction

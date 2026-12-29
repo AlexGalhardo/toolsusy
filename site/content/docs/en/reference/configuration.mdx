@@ -9,17 +9,17 @@ Everything is an environment variable. The server reads them from the process en
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `TRANSYLO_URL` | `http://localhost:3000` | The server to call. |
-| `TRANSYLO_API_KEY` | none | The API key. Kept in memory only. |
+| `TOOLSUSY_URL` | `http://localhost:3000` | The server to call. |
+| `TOOLSUSY_API_KEY` | none | The API key. Kept in memory only. |
 
 ## Desktop app
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `TRANSYLO_URL` | none | Show this server instead of starting one. |
-| `TRANSYLO_TOOL` | none | Open a tool page instead of the home page. |
+| `TOOLSUSY_URL` | none | Show this server instead of starting one. |
+| `TOOLSUSY_TOOL` | none | Open a tool page instead of the home page. |
 
-The desktop app, the CLI and the MCP server still read the earlier `VUKEM_TOOLS_` names when the `TRANSYLO_` ones are unset.
+The desktop app, the CLI and the MCP server still read the earlier `VUKEM_TOOLS_` names when the `TOOLSUSY_` ones are unset.
 
 ## Server
 
@@ -28,7 +28,7 @@ The desktop app, the CLI and the MCP server still read the earlier `VUKEM_TOOLS_
 | `APP_KEY` | none | Encrypts cookies. Generate it once and keep it. |
 | `APP_URL` | `http://localhost:3000` | Public origin, used in links. |
 | `APP_ENV` | `development` | `development`, `test` or `production`. Production is stricter: see [Docker](/docs/self-hosting/docker#production). |
-| `APP_MODE` | unset | `local` runs the server, the worker and the scheduler in one process on SQLite, with no Postgres and no object storage. Data goes in your user configuration directory, under `transylo` (`vukem-tools` for an install made before the rename). |
+| `APP_MODE` | unset | `local` runs the server, the worker and the scheduler in one process on SQLite, with no Postgres and no object storage. Data goes in your user configuration directory, under `toolsusy` (`transylo` or `vukem-tools` for an install made before the renames). |
 | `HOST`, `PORT` | `localhost`, `3000` | Where the server listens. |
 | `DATABASE_URL` | Postgres | The database. The queue, sessions and cache live in it. |
 | `QUEUE_IN_SERVE`, `SCHEDULE_IN_SERVE` | `true` | Run the worker and the scheduler inside the server process. |

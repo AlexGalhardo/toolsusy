@@ -7,32 +7,32 @@ Each release attaches these files to the GitHub release, with a `checksums.txt`:
 
 | What | File |
 | --- | --- |
-| Windows installer (per user) | `transylo-X-Y-Z-windows-amd64-setup.exe` |
-| Windows portable zip | `transylo-X-Y-Z-windows-amd64-portable.zip` |
-| Linux desktop | `transylo-X-Y-Z-linux-amd64.AppImage` |
-| macOS desktop | `transylo-X-Y-Z-darwin-arm64.dmg` |
-| CLI, Windows | `transylo-cli-X-Y-Z-windows-amd64.exe` |
-| CLI, Linux | `transylo-cli-X-Y-Z-linux-amd64`, `transylo-cli-X-Y-Z-linux-arm64` |
-| CLI, macOS | `transylo-cli-X-Y-Z-darwin-arm64` |
+| Windows installer (per user) | `toolsusy-X-Y-Z-windows-amd64-setup.exe` |
+| Windows portable zip | `toolsusy-X-Y-Z-windows-amd64-portable.zip` |
+| Linux desktop | `toolsusy-X-Y-Z-linux-amd64.AppImage` |
+| macOS desktop | `toolsusy-X-Y-Z-darwin-arm64.dmg` |
+| CLI, Windows | `toolsusy-cli-X-Y-Z-windows-amd64.exe` |
+| CLI, Linux | `toolsusy-cli-X-Y-Z-linux-amd64`, `toolsusy-cli-X-Y-Z-linux-arm64` |
+| CLI, macOS | `toolsusy-cli-X-Y-Z-darwin-arm64` |
 | SHA-256 sums | `checksums.txt` |
 
-`X-Y-Z` is the release with the dots turned into hyphens, so 1.2.3 is `transylo-1-2-3-windows-amd64-setup.exe`. The release is also written in the sidebar of the window.
+`X-Y-Z` is the release with the dots turned into hyphens, so 1.2.3 is `toolsusy-1-2-3-windows-amd64-setup.exe`. The release is also written in the sidebar of the window.
 
 ## Install on Windows
 
-Run the setup file. It installs for your user only, so it asks for no administrator rights. It adds a Start menu entry and an uninstaller (Settings, Apps). The portable zip holds `transylo.exe`; unzip it anywhere and run it.
+Run the setup file. It installs for your user only, so it asks for no administrator rights. It adds a Start menu entry and an uninstaller (Settings, Apps). The portable zip holds `toolsusy.exe`; unzip it anywhere and run it.
 
-If Vukem Tools, the earlier name of this app, is installed, the setup file removes it and Transylo keeps using its data. Close it first. On macOS and Linux, delete the old app yourself.
+If Vukem Tools, the earlier name of this app, is installed, the setup file removes it and Toolsusy keeps using its data. Close it first. On macOS and Linux, delete the old app yourself.
 
 The files are not signed, so Windows SmartScreen shows "Windows protected your PC". Choose "More info", then "Run anyway", after you check the SHA-256 below.
 
 ## Install on macOS
 
-Open the disk image and drag Transylo to Applications. The app has no Apple developer signature and is not notarized, so the first start is refused. After you check the SHA-256 below:
+Open the disk image and drag Toolsusy to Applications. The app has no Apple developer signature and is not notarized, so the first start is refused. After you check the SHA-256 below:
 
-1. Open Transylo once and close the warning.
+1. Open Toolsusy once and close the warning.
 2. Open **System Settings**, then **Privacy & Security**.
-3. Next to the message about Transylo, choose **Open Anyway** and confirm.
+3. Next to the message about Toolsusy, choose **Open Anyway** and confirm.
 
 macOS asks only the first time for each version you install.
 
@@ -47,7 +47,7 @@ sha256sum --ignore-missing -c checksums.txt
 On Windows, compare the hash by hand:
 
 ```powershell
-Get-FileHash .\transylo-X-Y-Z-windows-amd64-setup.exe -Algorithm SHA256
+Get-FileHash .\toolsusy-X-Y-Z-windows-amd64-setup.exe -Algorithm SHA256
 ```
 
 ## Build notes
@@ -56,4 +56,4 @@ The Linux and macOS binaries are built with `CGO_ENABLED=0` and the `purego` tag
 
 The launcher that installs an update accepts only a strictly newer version, and only after the SHA-256 matches. A mismatch is deleted and is not installed. Signature checks wait until an owner public key is configured. The checksum check stays on.
 
-Releases up to 0.10.0 were published as Vukem Tools, and their files are named `vukem-tools-*`. Release 0.8.0 and older attached a bare `vukem-tools-X-Y-Z.exe` and no CLI.
+Release 0.11.0 was published as Transylo (`transylo-*`), and releases up to 0.10.0 were published as Vukem Tools (`vukem-tools-*`). Release 0.8.0 and older attached a bare `vukem-tools-X-Y-Z.exe` and no CLI.

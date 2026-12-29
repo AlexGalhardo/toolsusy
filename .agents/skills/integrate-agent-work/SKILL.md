@@ -24,7 +24,7 @@ For the orchestrator, when a senior returns. A report is a claim, not evidence.
    `go test -race -count=1 ./...`.
 3. Read the new tests. A test that cannot fail is not a test: break the code once and see it fail.
 4. For anything security relevant (accounts, uploads, keys, engines, the local server), load
-   `golang-security` and `transylo-secure-endpoint`, or ask the `security-auditor` agent.
+   `golang-security` and `toolsusy-secure-endpoint`, or ask the `security-auditor` agent.
 
 ## 3. Decide
 

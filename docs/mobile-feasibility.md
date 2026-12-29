@@ -7,7 +7,7 @@ Statements are marked as **Fact** (checked in source code or on a linked page), 
 ## Summary
 
 - **A phone cannot run the desktop engine model.** iOS does not let apps spawn processes, and Android only executes code shipped inside the APK. ffmpeg, LibreOffice, Ghostscript, Poppler, qpdf, libvips and yt-dlp as downloaded or installed programs do not carry over.
-- **Recommended path (Opinion):** finish the desktop first. Then offer phones a responsive web client (installable PWA) of a self-hosted Transylo server, which keeps every tool. In parallel, run a short MyGo spike on a real Android device before committing to a native app. Ship Android before iOS.
+- **Recommended path (Opinion):** finish the desktop first. Then offer phones a responsive web client (installable PWA) of a self-hosted Toolsusy server, which keeps every tool. In parallel, run a short MyGo spike on a real Android device before committing to a native app. Ship Android before iOS.
 - **Do not put the video downloader in a store build.** Both stores prohibit it in practice.
 
 ## Platform constraints
@@ -46,7 +46,7 @@ Statements are marked as **Fact** (checked in source code or on a linked page), 
 
 ## Which current tools can run on a phone
 
-"Local" means on the device with no server. All 54 tools work from a phone when it is a client of a Transylo server, subject to upload size and network.
+"Local" means on the device with no server. All 54 tools work from a phone when it is a client of a Toolsusy server, subject to upload size and network.
 
 | Tools | Local on Android | Local on iOS | What it takes | Basis |
 | --- | --- | --- | --- | --- |
@@ -69,7 +69,7 @@ About FFmpeg on phones: the usual wrapper, [FFmpegKit, was retired](https://gith
 
 ### What was checked in the code
 
-**Fact:** with `CGO_ENABLED=0`, on Windows, these compiled for both `android/arm64` and `ios/arm64`: Vukem's root, `database` and `queue` packages, and Transylo's `internal/pixelsvg`, `internal/spritesheet`, `internal/archive`, `internal/pdf` and `internal/jobs`.
+**Fact:** with `CGO_ENABLED=0`, on Windows, these compiled for both `android/arm64` and `ios/arm64`: Vukem's root, `database` and `queue` packages, and Toolsusy's `internal/pixelsvg`, `internal/spritesheet`, `internal/archive`, `internal/pdf` and `internal/jobs`.
 
 This only proves type checking and compilation. Nothing was linked or run. A real iOS build links with cgo through Xcode, and [`modernc.org/sqlite` does not list iOS or Android](https://pkg.go.dev/modernc.org/sqlite) among its supported platforms, so the database must be proven on devices. MyGo ships a [SQLite plugin](https://mygo.run/docs/plugins/sqlite.md) that uses a native module on phones, but Vukem does not use it today.
 

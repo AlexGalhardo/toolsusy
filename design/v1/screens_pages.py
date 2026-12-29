@@ -104,7 +104,7 @@ def download(v: View) -> list[Node]:
 		T(v.x + 66, cy + 1, "Compress afterwards and keep whichever file is smaller", 13, "text", 0, w - 90)
 	]
 	cy += 36
-	out += field(v.x + 20, cy, 300, "Save to", "Videos/Transylo", "folder", 36, 13, trail="folder-open")
+	out += field(v.x + 20, cy, 300, "Save to", "Videos/Toolsusy", "folder", 36, 13, trail="folder-open")
 	bw = 160
 	out += button(v.x + w - 20 - bw, cy + 22, "Download", "download", "primary", 36, 14, bw)
 	cy += 84
@@ -753,11 +753,11 @@ def learn(v: View) -> list[Node]:
 CONFIG = [
 	"{",
 	'  "mcpServers": {',
-	'    "transylo": {',
-	'      "command": "transylo",',
+	'    "toolsusy": {',
+	'      "command": "toolsusy",',
 	'      "args": ["mcp"],',
 	'      "env": {',
-	'        "TRANSYLO_API_KEY": "paste-your-key-here"',
+	'        "TOOLSUSY_API_KEY": "paste-your-key-here"',
 	"      }",
 	"    }",
 	"  }",
@@ -784,8 +784,8 @@ def assistants(v: View) -> list[Node]:
 	cy = y + 20
 	steps = [
 		("1", "Create a key for the assistant", "It can only use the tool families you allow."),
-		("2", "Add Transylo to your assistant", "Paste this into its MCP settings file."),
-		("3", "Ask for something", "Transylo has to be open while the assistant works."),
+		("2", "Add Toolsusy to your assistant", "Paste this into its MCP settings file."),
+		("3", "Ask for something", "Toolsusy has to be open while the assistant works."),
 	]
 	for n, title, sub in steps:
 		out += [
@@ -928,7 +928,7 @@ def changelog(v: View) -> list[Node]:
 		out += [
 			panel(ax, 108, aw, 232),
 			*ds.logo(ax + 20, 128, 40),
-			T(ax + 72, 127, "Transylo", 18, "text", 2),
+			T(ax + 72, 127, "Toolsusy", 18, "text", 2),
 			T(ax + 72, 152, f"{VERSION} · open source, MIT", 12, "muted", 0, aw - 90),
 			hr(ax + 20, 188, aw - 40),
 		]
@@ -1024,7 +1024,7 @@ def settings(v: View) -> list[Node]:
 			y + 50,
 			iw,
 			"Save results to",
-			"Pictures, Videos and Documents/Transylo",
+			"Pictures, Videos and Documents/Toolsusy",
 			None,
 			34,
 			13,
@@ -1035,7 +1035,7 @@ def settings(v: View) -> list[Node]:
 			y + 112,
 			iw,
 			"Temporary work folder",
-			"AppData/Local/Transylo/work",
+			"AppData/Local/Toolsusy/work",
 			None,
 			34,
 			13,
@@ -1044,7 +1044,7 @@ def settings(v: View) -> list[Node]:
 		)
 		o += [
 			T(x + 20, y + 178, "Database", 12.6, "muted", 1),
-			T(x + 20, y + 204, "transylo.db · SQLite · 3.2 MB", 12, "text", 0, iw - 130, mono=True),
+			T(x + 20, y + 204, "toolsusy.db · SQLite · 3.2 MB", 12, "text", 0, iw - 130, mono=True),
 		]
 		o += button(x + cw - 20 - 108, y + 196, "Back up", "save", "secondary", 30, 12, 108)
 		return o
@@ -1127,7 +1127,7 @@ def update_dialog(v: View, stage: str) -> list[Node]:
 	iw = w - 56
 	icon = {"available": "download", "downloading": "loader-circle", "ready": "circle-check"}[stage]
 	title = {
-		"available": f"Transylo {NEXT} is available",
+		"available": f"Toolsusy {NEXT} is available",
 		"downloading": f"Downloading {NEXT}",
 		"ready": f"{NEXT} is ready to install",
 	}[stage]
@@ -1169,7 +1169,7 @@ def update_dialog(v: View, stage: str) -> list[Node]:
 		out += [
 			I(x + 28, cy + 2, "shield-check", 18, "ok"),
 			T(x + 56, cy + 1, "The checksum matches the release.", 13, "text", 1, iw - 30),
-			T(x + 28, cy + 34, "Transylo closes, installs the update and opens again.", 13, "muted", 0, iw),
+			T(x + 28, cy + 34, "Toolsusy closes, installs the update and opens again.", 13, "muted", 0, iw),
 			T(x + 28, cy + 56, "2 jobs are still running and would be cancelled.", 13, "warn", 1, iw),
 		]
 		by = y + h - 60

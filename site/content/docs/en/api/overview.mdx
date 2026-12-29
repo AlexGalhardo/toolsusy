@@ -29,8 +29,8 @@ The reference is checked against the running app: a route in the app has a page 
 Run the [desktop app](/docs/guide/desktop) or [Docker](/docs/self-hosting/docker). The default address is `http://localhost:3000`. Put it in your shell, with the key you create next. Every example in this section reads both, and so do the CLI and the MCP server:
 
 ```bash
-export TRANSYLO_URL="http://localhost:3000"
-export TRANSYLO_API_KEY="vk_..."
+export TOOLSUSY_URL="http://localhost:3000"
+export TOOLSUSY_API_KEY="vk_..."
 ```
 
 ### Read or create the credential
@@ -40,7 +40,7 @@ In the web app, sign in, open **Account** and create a key. Choose the abilities
 Or over the API, exchange the account's email and password for a key with [`POST /api/v1/tokens`](/docs/api/tokens.store):
 
 ```bash
-curl -sS -X POST "$TRANSYLO_URL/api/v1/tokens" \
+curl -sS -X POST "$TOOLSUSY_URL/api/v1/tokens" \
   -H "Content-Type: application/json" \
   -d '{"email":"you@example.com","password":"...","device_name":"my-script","abilities":["pdf:structure"]}'
 ```
@@ -52,8 +52,8 @@ The account's email has to be verified: a key is a login, and an unverified addr
 Check that the server and the key are good with [`GET /api/v1/me`](/docs/api/me.show):
 
 ```bash
-curl -sS "$TRANSYLO_URL/api/v1/me" \
-  -H "Authorization: Bearer $TRANSYLO_API_KEY"
+curl -sS "$TOOLSUSY_URL/api/v1/me" \
+  -H "Authorization: Bearer $TOOLSUSY_API_KEY"
 ```
 
 A `200` with your account means all is well. A `401` means the key is missing, wrong, revoked or expired.
@@ -66,15 +66,15 @@ Then a whole conversion, with a PDF crop as the example. The key needs the `pdf:
 FILE=in.pdf
 SIZE=$(wc -c < "$FILE" | tr -d ' ')
 
-LOCATION=$(curl -sS -i -X POST "$TRANSYLO_URL/uploads/tus/" \
-  -H "Authorization: Bearer $TRANSYLO_API_KEY" \
+LOCATION=$(curl -sS -i -X POST "$TOOLSUSY_URL/uploads/tus/" \
+  -H "Authorization: Bearer $TOOLSUSY_API_KEY" \
   -H "Tus-Resumable: 1.0.0" \
   -H "Upload-Length: $SIZE" \
   -H "Upload-Metadata: filename $(printf '%s' "$FILE" | base64)" \
   | tr -d '\r' | awk 'tolower($1)=="location:" {print $2}')
 
-curl -sS -X PATCH "$TRANSYLO_URL$LOCATION" \
-  -H "Authorization: Bearer $TRANSYLO_API_KEY" \
+curl -sS -X PATCH "$TOOLSUSY_URL$LOCATION" \
+  -H "Authorization: Bearer $TOOLSUSY_API_KEY" \
   -H "Tus-Resumable: 1.0.0" \
   -H "Upload-Offset: 0" \
   -H "Content-Type: application/offset+octet-stream" \
@@ -84,8 +84,8 @@ curl -sS -X PATCH "$TRANSYLO_URL$LOCATION" \
 The `PATCH` answers `204 No Content` with no body. The id you submit with is not the tus location: ask for your [unclaimed uploads](/docs/api/uploads.index), newest first.
 
 ```bash
-FILE_ID=$(curl -sS "$TRANSYLO_URL/api/v1/uploads" \
-  -H "Authorization: Bearer $TRANSYLO_API_KEY" | jq -r '.data[0].id')
+FILE_ID=$(curl -sS "$TOOLSUSY_URL/api/v1/uploads" \
+  -H "Authorization: Bearer $TOOLSUSY_API_KEY" | jq -r '.data[0].id')
 ```
 
 The server reads the type from the bytes: the extension and the `Content-Type` you send do not count. [`GET /api/v1/upload-types`](/docs/api/uploads.types) lists every type an upload may have. The largest file is 500 MB unless the operator changed `MAX_UPLOAD_SIZE_MB`.
@@ -93,8 +93,8 @@ The server reads the type from the bytes: the extension and the `Content-Type` y
 **2. Submit it to a tool.** The body names the upload and the tool's options. A tool that takes several files has `file_ids` instead of `file_id`; `video-download` takes a URL and no upload.
 
 ```bash
-CONVERSION_ID=$(curl -sS -X POST "$TRANSYLO_URL/api/v1/tools/pdf-crop" \
-  -H "Authorization: Bearer $TRANSYLO_API_KEY" \
+CONVERSION_ID=$(curl -sS -X POST "$TOOLSUSY_URL/api/v1/tools/pdf-crop" \
+  -H "Authorization: Bearer $TOOLSUSY_API_KEY" \
   -H "Content-Type: application/json" \
   -d "{\"file_id\":\"$FILE_ID\",\"options\":{\"left\":36,\"bottom\":36,\"right\":36,\"top\":36}}" \
   | jq -r '.id')
@@ -105,8 +105,8 @@ The answer is a conversion with `status` `pending`. Add an `idempotency_key` of 
 **3. Follow the conversion.** Poll [`GET /api/v1/conversions/{id}`](/docs/api/conversions.show) until `status` is `finished`, `error` or `cancelled`, or hold a connection open on [the event stream](/docs/api/conversions.events), which resumes with `Last-Event-ID`:
 
 ```bash
-curl -sS "$TRANSYLO_URL/api/v1/conversions/$CONVERSION_ID" \
-  -H "Authorization: Bearer $TRANSYLO_API_KEY" | jq '{status, progress, phase, error_type}'
+curl -sS "$TOOLSUSY_URL/api/v1/conversions/$CONVERSION_ID" \
+  -H "Authorization: Bearer $TOOLSUSY_API_KEY" | jq '{status, progress, phase, error_type}'
 ```
 
 [`DELETE /api/v1/conversions/{id}`](/docs/api/conversions.cancel) cancels a conversion that has not ended.
@@ -114,8 +114,8 @@ curl -sS "$TRANSYLO_URL/api/v1/conversions/$CONVERSION_ID" \
 **4. Download the result.** When the conversion is `finished`, ask for the [signed links](/docs/api/conversions.result). A link is signed when you ask, so it is never older than your request. Each entry has `name`, `mime`, `size_bytes`, `expires_at` and a `url`; a tool that makes several files, such as `pdf-split`, has one entry for each. The link carries its own signature and needs no key:
 
 ```bash
-URL=$(curl -sS "$TRANSYLO_URL/api/v1/conversions/$CONVERSION_ID/result" \
-  -H "Authorization: Bearer $TRANSYLO_API_KEY" | jq -r '.data[0].url')
+URL=$(curl -sS "$TOOLSUSY_URL/api/v1/conversions/$CONVERSION_ID/result" \
+  -H "Authorization: Bearer $TOOLSUSY_API_KEY" | jq -r '.data[0].url')
 curl -sS -o out.pdf "$URL"
 ```
 
@@ -128,8 +128,8 @@ For another tool the route is `POST /api/v1/tools/<name>` and the key needs that
 Every route needs an API key, except the ones that issue a key or describe the server. A key is a login for one account, limited to the abilities you gave it. Either header works, and `Authorization` wins when both are present, so a stale `X-API-Key` in a shell profile cannot override a key you chose:
 
 ```bash
-curl -sS "$TRANSYLO_URL/api/v1/me" -H "Authorization: Bearer $TRANSYLO_API_KEY"
-curl -sS "$TRANSYLO_URL/api/v1/me" -H "X-API-Key: $TRANSYLO_API_KEY"
+curl -sS "$TOOLSUSY_URL/api/v1/me" -H "Authorization: Bearer $TOOLSUSY_API_KEY"
+curl -sS "$TOOLSUSY_URL/api/v1/me" -H "X-API-Key: $TOOLSUSY_API_KEY"
 ```
 
 A key expires 30 days after it is issued. [`POST /api/v1/tokens`](/docs/api/tokens.store) is limited to 5 calls a minute per address.
@@ -257,7 +257,7 @@ Every operation has its own page at `/docs/api/<resource>.<action>`, such as [`c
 2. **Authentication**: the key and the exact ability it needs.
 3. **Path parameters**, **Query parameters** and **Request body**, each a table of name, type, whether it is required, and a description. A type that is an object links to [Schemas](/docs/api/schemas).
 4. **Responses**: one section for each status, with the content type, the schema and its fields.
-5. On the right, a request in eight languages (curl, Python, JavaScript, Go, PHP, Java, C# and Ruby) that reads the key from `TRANSYLO_API_KEY`, and an example of each response.
+5. On the right, a request in eight languages (curl, Python, JavaScript, Go, PHP, Java, C# and Ruby) that reads the key from `TOOLSUSY_API_KEY`, and an example of each response.
 
 The examples are built from the schemas, so every value is a placeholder. The tables hold the fields that carry the real values. [Endpoints](/docs/api/endpoints) lists every operation.
 

@@ -1,11 +1,11 @@
 ---
 name: verify
-description: Validate a change before a hand-off - the narrow command while iterating, then the wide one that reaches the cross-cutting gates - and report the command and its result. Routes to transylo-verification for the full checklist.
+description: Validate a change before a hand-off - the narrow command while iterating, then the wide one that reaches the cross-cutting gates - and report the command and its result. Routes to toolsusy-verification for the full checklist.
 ---
 
 # Verify
 
-The full checklist is the `transylo-verification` skill: load it. This is the short form.
+The full checklist is the `toolsusy-verification` skill: load it. This is the short form.
 
 ## 1. While iterating
 

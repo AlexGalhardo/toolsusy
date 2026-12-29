@@ -1,4 +1,4 @@
-"""Transylo design system v1: tokens, text measurement and components for the FigCraft mockups.
+"""Toolsusy design system v1: tokens, text measurement and components for the FigCraft mockups.
 
 Every screen is a flat list of layers built from these functions. Text is measured by FigCraft itself (the same
 engine that draws it), so layout and the overflow check do not depend on an estimate.
@@ -25,7 +25,7 @@ VERSION = "v0.11.0"
 
 # ---------------------------------------------------------------- colour ------
 
-# The signature colour is one token: change ACCENT (or set TRANSYLO_ACCENT) and every screen follows.
+# The signature colour is one token: change ACCENT (or set TOOLSUSY_ACCENT) and every screen follows.
 ACCENTS: dict[str, dict[str, dict[str, str]]] = {
 	"cobalt": {
 		"dark": {"acc": "#86abff", "soft": "#1a2644", "onacc": "#0a1430"},
@@ -40,7 +40,7 @@ ACCENTS: dict[str, dict[str, dict[str, str]]] = {
 		"light": {"acc": "#8d2f80", "soft": "#f4e3f1", "onacc": "#ffffff"},
 	},
 }
-ACCENT = os.environ.get("TRANSYLO_ACCENT", "cobalt")
+ACCENT = os.environ.get("TOOLSUSY_ACCENT", "cobalt")
 
 NEUTRALS = {
 	"dark": {
