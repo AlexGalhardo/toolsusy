@@ -297,16 +297,15 @@ func (a *App) pickDevFileFailed(err error) {
 	a.dev.notice.Set(devNotice{text: a.t("image.picker_failed", err.Error()), failed: true})
 }
 
-// saveText asks where to save content, or writes it under name in the output
-// folder, and says what happened.
+// saveText asks where to save content and writes it to the chosen path.
+// Cancelling the dialog (an empty path) does nothing.
 func (a *App) saveText(content, name string, say func(text string, failed bool)) {
-	outDir := a.OutputDir.Peek()
 	post := a.sessionPost()
 	failed := func(err error) {
 		post(func() { say(a.t("data.save_failed_detail", err.Error()), true) })
 	}
 
-	go func() {
+	a.run(func() {
 		target, err := a.host.SaveFile(name)
 		if err != nil {
 			failed(err)
@@ -314,41 +313,17 @@ func (a *App) saveText(content, name string, say func(text string, failed bool))
 			return
 		}
 
-		if strings.TrimSpace(target) == "" {
-			if outDir == "" {
-				return
-			}
-
-			target, err = writeNewFile(outDir, name, content)
-		} else {
-			err = os.WriteFile(target, []byte(content), 0o600)
+		target = strings.TrimSpace(target)
+		if target == "" {
+			return
 		}
 
-		if err != nil {
+		if err := os.WriteFile(target, []byte(content), 0o600); err != nil {
 			failed(err)
 
 			return
 		}
 
 		post(func() { say(a.t("common.saved_to", filepath.Base(target)), false) })
-	}()
-}
-
-// writeNewFile writes content under name in dir without replacing a file.
-func writeNewFile(dir, name, content string) (string, error) {
-	if err := os.MkdirAll(dir, 0o750); err != nil {
-		return "", err
-	}
-
-	f, path, err := createUniqueFile(dir, name, filepath.Ext(name))
-	if err != nil {
-		return "", err
-	}
-
-	_, writeErr := f.WriteString(content)
-	if err := errors.Join(writeErr, f.Close()); err != nil {
-		return "", errors.Join(err, os.Remove(path))
-	}
-
-	return path, nil
+	})
 }

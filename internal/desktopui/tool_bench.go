@@ -68,28 +68,57 @@ func (a *App) bench(name string) *toolBench {
 		return nil
 	}
 
+	a.mu.Lock()
 	b := a.benches[name]
-	if b == nil {
-		b = newToolBench(name)
-		a.benches[name] = b
+	a.mu.Unlock()
+
+	if b != nil {
+		return b
 	}
+
+	created := newToolBench(name)
+
+	a.mu.Lock()
+	if existing := a.benches[name]; existing != nil {
+		b = existing
+	} else {
+		a.benches[name] = created
+		b = created
+	}
+	a.mu.Unlock()
 
 	return b
 }
 
 // cancelTools stops every run of the generic screens.
 func (a *App) cancelTools() {
+	a.mu.Lock()
+	var cancels []context.CancelFunc
 	for _, b := range a.benches {
 		if b.cancel != nil {
-			b.cancel()
+			cancels = append(cancels, b.cancel)
+			b.cancel = nil
 		}
+	}
+	a.mu.Unlock()
+
+	for _, cancel := range cancels {
+		cancel()
 	}
 }
 
 // CancelTool stops the run of one tool.
 func (a *App) CancelTool(name string) {
-	if b := a.benches[name]; b != nil && b.cancel != nil {
-		b.cancel()
+	a.mu.Lock()
+	var cancel context.CancelFunc
+	if b := a.benches[name]; b != nil {
+		cancel = b.cancel
+		b.cancel = nil
+	}
+	a.mu.Unlock()
+
+	if cancel != nil {
+		cancel()
 	}
 }
 
@@ -347,7 +376,9 @@ func (a *App) RunTool(name string) {
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
+	a.mu.Lock()
 	b.cancel = cancel
+	a.mu.Unlock()
 
 	b.errText.Set("")
 	b.results.Set(nil)
@@ -372,7 +403,9 @@ func (a *App) RunTool(name string) {
 		cancelled := errors.Is(ctx.Err(), context.Canceled)
 
 		post(func() {
+			a.mu.Lock()
 			b.cancel = nil
+			a.mu.Unlock()
 			a.RunningTools.Set(slices.DeleteFunc(slices.Clone(a.RunningTools.Peek()), func(s string) bool {
 				return s == name
 			}))

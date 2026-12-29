@@ -15,12 +15,20 @@ import (
 	"github.com/AlexGalhardo/toolsusy/internal/transcribe"
 )
 
+type speechModelStore interface {
+	Installed() ([]string, error)
+	Download(ctx context.Context, name string, progress func(done, total int64)) (string, error)
+}
+
 type speechModelsState struct {
 	installed   *ui.Signal[[]string]
 	downloading *ui.Signal[string]
 	doneBytes   *ui.Signal[int64]
 	totalBytes  *ui.Signal[int64]
 	err         *ui.Signal[string]
+
+	// openStore overrides Backend.SpeechModelStore in tests.
+	openStore func() (speechModelStore, error)
 
 	mu     sync.Mutex
 	cancel context.CancelFunc
@@ -47,6 +55,21 @@ func (m *speechModelsState) cancelActive() {
 	}
 }
 
+func (m *speechModelsState) reset() {
+	m.downloading.Set("")
+	m.doneBytes.Set(0)
+	m.totalBytes.Set(0)
+	m.err.Set("")
+}
+
+func (a *App) speechModelStore() (speechModelStore, error) {
+	if a.speechModels.openStore != nil {
+		return a.speechModels.openStore()
+	}
+
+	return a.backend.SpeechModelStore()
+}
+
 // SpeechModelStore returns the whisper.cpp model store rooted in this desktop
 // profile's data directory.
 func (b *Backend) SpeechModelStore() (*transcribe.Store, error) {
@@ -63,7 +86,7 @@ func (b *Backend) SpeechModelStore() (*transcribe.Store, error) {
 
 // RefreshSpeechModels reads the installed transcription models from disk.
 func (a *App) RefreshSpeechModels() {
-	store, err := a.backend.SpeechModelStore()
+	store, err := a.speechModelStore()
 	if err != nil {
 		return
 	}
@@ -83,7 +106,7 @@ func (a *App) DownloadSpeechModel(name string) {
 		return
 	}
 
-	store, err := a.backend.SpeechModelStore()
+	store, err := a.speechModelStore()
 	if err != nil {
 		a.speechModels.err.Set(err.Error())
 		return

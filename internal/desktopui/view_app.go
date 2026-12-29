@@ -24,7 +24,12 @@ func (a *App) View() {
 		a.CancelPDFMerge()
 		a.CancelVideoCompress()
 		a.cancelTools()
+		if a.dev != nil {
+			a.dev.cancel()
+		}
 		a.speechModels.cancelActive()
+		a.whisperInstall.cancelActive()
+		a.updates.cancelActive()
 		a.bindUIContext(nil)
 	})
 

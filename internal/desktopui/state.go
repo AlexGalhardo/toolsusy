@@ -271,6 +271,7 @@ type App struct {
 	AssistantsBusy    *ui.Signal[bool]
 	AssistantsCLIPath *ui.Signal[string]
 	AssistantsCopied  *ui.Signal[string]
+	AssistantsError   *ui.Signal[string]
 	ChangelogEntries  []ChangelogRelease
 
 	TotalCores int
@@ -462,6 +463,7 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		AssistantsBusy:    ui.NewSignal(false),
 		AssistantsCLIPath: ui.NewSignal(""),
 		AssistantsCopied:  ui.NewSignal(""),
+		AssistantsError:   ui.NewSignal(""),
 		ChangelogEntries:  LoadChangelog(),
 
 		TotalCores:      totalCores,
@@ -497,6 +499,9 @@ func (a *App) resetAccountState(format string) {
 	a.AuthUseRecovery.Set(false)
 	a.AuthError.Set("")
 	a.resetTwoFactorState()
+	a.speechModels.reset()
+	a.whisperInstall.reset()
+	a.updates.reset()
 
 	a.ActiveRoute.Set(RouteHome)
 	a.ActiveNav.Set("home")
@@ -511,7 +516,9 @@ func (a *App) resetAccountState(format string) {
 	a.RunningTools.Set(nil)
 	// New state rather than emptied signals: nothing an account typed, a
 	// password included, can survive into the next one.
+	a.mu.Lock()
 	a.benches = map[string]*toolBench{}
+	a.mu.Unlock()
 
 	if a.dev != nil {
 		a.dev.cancel()
@@ -575,6 +582,7 @@ func (a *App) resetAccountState(format string) {
 	a.AssistantsKey.Set("")
 	a.AssistantsBusy.Set(false)
 	a.AssistantsCopied.Set("")
+	a.AssistantsError.Set("")
 
 	a.Favorites.Set(prefs.Favorites)
 	a.RecentRuns.Set(a.backend.RecentRuns())
@@ -594,6 +602,7 @@ func (a *App) endSession() {
 	a.dev.cancel()
 	a.speechModels.cancelActive()
 	a.whisperInstall.cancelActive()
+	a.updates.cancelActive()
 	a.session.Add(1)
 }
 

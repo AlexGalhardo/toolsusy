@@ -328,9 +328,11 @@ func (p *pipeline) run(ctx context.Context, r request) ([]savedFile, error) {
 	return p.save(ctx, outputs, r)
 }
 
-// forgetSecrets blanks the options of the ended conversions of the tools that
-// take a password: the row is kept for a day or more, and on this computer the
-// database is a plain file. An empty id means every ended conversion.
+// forgetSecrets blanks the options of conversions of tools that take a
+// password: the row is kept for a day or more, and on this computer the
+// database is a plain file. An empty id is called at startup before the worker
+// starts, scrubbing every secret-bearing row and cancelling any orphaned
+// pending or running ones left behind by a crash.
 func (p *pipeline) forgetSecrets(ctx context.Context, id string) {
 	var names []string
 
@@ -340,30 +342,43 @@ func (p *pipeline) forgetSecrets(ctx context.Context, id string) {
 		}
 	}
 
-	slices.Sort(names)
-
-	args := []any{"{}"}
-	marks := make([]string, len(names))
-
-	for i, name := range names {
-		args = append(args, name)
-		marks[i] = p.backend.placeholder(len(args))
+	if len(names) == 0 {
+		return
 	}
 
-	query := "UPDATE conversions SET options = " + p.backend.placeholder(1) +
-		" WHERE tool IN (" + strings.Join(marks, ", ") + ")"
+	slices.Sort(names)
+
+	var (
+		args  []any
+		query string
+	)
 
 	if id == "" {
-		for _, status := range []jobs.Status{jobs.Finished, jobs.Errored, jobs.Cancelled} {
-			args = append(args, string(status))
+		args = []any{"{}", string(jobs.Pending), string(jobs.Running), string(jobs.Cancelled)}
+		marks := make([]string, len(names))
+
+		for i, name := range names {
+			args = append(args, name)
+			marks[i] = p.backend.placeholder(len(args))
 		}
 
-		n := len(args)
-		query += " AND status IN (" + p.backend.placeholder(n-2) + ", " + p.backend.placeholder(n-1) + ", " +
-			p.backend.placeholder(n) + ")"
+		query = "UPDATE conversions SET options = " + p.backend.placeholder(1) +
+			", status = CASE WHEN status IN (" + p.backend.placeholder(2) + ", " + p.backend.placeholder(3) +
+			") THEN " + p.backend.placeholder(4) + " ELSE status END" +
+			" WHERE tool IN (" + strings.Join(marks, ", ") + ")"
 	} else {
+		args = []any{"{}"}
+		marks := make([]string, len(names))
+
+		for i, name := range names {
+			args = append(args, name)
+			marks[i] = p.backend.placeholder(len(args))
+		}
+
 		args = append(args, id)
-		query += " AND id = " + p.backend.placeholder(len(args))
+		query = "UPDATE conversions SET options = " + p.backend.placeholder(1) +
+			" WHERE tool IN (" + strings.Join(marks, ", ") + ")" +
+			" AND id = " + p.backend.placeholder(len(args))
 	}
 
 	if _, err := p.backend.accounts.DB.ExecContext(ctx, query, args...); err != nil {

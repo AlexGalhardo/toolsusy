@@ -291,7 +291,7 @@ func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 
 	b, err := OpenBackend(ctx, BackendOptions{
 		DataDir:  dataDir,
-		Version:  "v0.11.0-test",
+		Version:  "v0.11.0",
 		FastHash: true,
 		Secrets:  newMemorySecrets(),
 		Tools:    stubs(nil),

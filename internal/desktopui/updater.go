@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -44,6 +45,9 @@ type updateState struct {
 	latest *ui.Signal[string]
 	url    *ui.Signal[string]
 	err    *ui.Signal[string]
+
+	mu     sync.Mutex
+	cancel context.CancelFunc
 }
 
 func newUpdateState() *updateState {
@@ -54,6 +58,25 @@ func newUpdateState() *updateState {
 		url:    ui.NewSignal(""),
 		err:    ui.NewSignal(""),
 	}
+}
+
+func (u *updateState) cancelActive() {
+	u.mu.Lock()
+	cancel := u.cancel
+	u.cancel = nil
+	u.mu.Unlock()
+
+	if cancel != nil {
+		cancel()
+	}
+}
+
+func (u *updateState) reset() {
+	u.busy.Set(false)
+	u.status.Set(UpdateIdle)
+	u.latest.Set("")
+	u.url.Set("")
+	u.err.Set("")
 }
 
 // CheckLatestRelease queries endpoint (defaulting to GitHub Releases) for the
@@ -187,6 +210,12 @@ func (a *App) CheckForUpdates() {
 		return
 	}
 
+	ctx, cancel := context.WithCancel(context.Background())
+
+	a.updates.mu.Lock()
+	a.updates.cancel = cancel
+	a.updates.mu.Unlock()
+
 	a.updates.busy.Set(true)
 	a.updates.err.Set("")
 
@@ -196,14 +225,23 @@ func (a *App) CheckForUpdates() {
 	post := a.sessionPost()
 
 	a.run(func() {
-		info, err := CheckLatestRelease(context.Background(), client, endpoint, "Toolsusy/"+current)
+		defer func() {
+			a.updates.mu.Lock()
+			a.updates.cancel = nil
+			a.updates.mu.Unlock()
+			cancel()
+		}()
+
+		info, err := CheckLatestRelease(ctx, client, endpoint, "Toolsusy/"+current)
 
 		post(func() {
 			a.updates.busy.Set(false)
 
 			if err != nil {
-				a.updates.status.Set(UpdateError)
-				a.updates.err.Set(a.t("settings.update_check_failed"))
+				if !errors.Is(err, context.Canceled) {
+					a.updates.status.Set(UpdateError)
+					a.updates.err.Set(a.t("settings.update_check_failed"))
+				}
 				return
 			}
 

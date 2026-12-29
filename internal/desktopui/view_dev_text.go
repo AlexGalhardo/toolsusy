@@ -469,8 +469,17 @@ func (a *App) base64View() {
 		a.devNoticeText(a.t("base64.file"))
 	})
 
-	ui.DynamicOn(func() bool { return v.mode.Get() == 0 && v.file.Get() != nil }, func(attached bool) {
-		if !attached {
+	ui.DynamicOn(func() int {
+		if v.mode.Get() != 0 {
+			return 0
+		}
+		f := v.file.Get()
+		if f == nil {
+			return 0
+		}
+		return f.id
+	}, func(fileID int) {
+		if fileID == 0 {
 			a.devInput(a.t("base64.input"), v.text, 140)
 
 			return
