@@ -26,7 +26,7 @@ import (
 )
 
 // version is the release, set with -X main.version at build time.
-var version = "dev"
+var version = "0.11.0"
 
 // stopTimeout bounds the clean shutdown of the local database.
 const stopTimeout = 15 * time.Second

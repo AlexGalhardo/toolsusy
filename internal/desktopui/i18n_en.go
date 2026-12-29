@@ -106,8 +106,9 @@ var messagesEN = map[string]string{
 	"shell.soon":                      "Soon",
 	"shell.nav_history":               "Queue & history",
 	"shell.nav_learn":                 "Learn",
-	"shell.nav_assistants":            "Assistants",
+	"shell.nav_assistants":            "Agents",
 	"shell.nav_changelog":             "Changelog",
+	"shell.nav_licenses":              "Licenses",
 	"shell.nav_settings":              "Settings",
 	"shell.theme_light":               "Light",
 	"shell.theme_dark":                "Dark",
@@ -515,9 +516,9 @@ var messagesEN = map[string]string{
 	"learn.art5_tip":         "Everything in Transylo's developer data workbench runs offline with exact line and column error reporting.",
 	"learn.art5_cta":         "Open Data tool",
 
-	// Assistants (MCP)
-	"assistants.crumb":             "Assistants",
-	"assistants.title":             "Assistants (MCP)",
+	// Agents (MCP)
+	"assistants.crumb":             "Agents",
+	"assistants.title":             "Agents (MCP)",
 	"assistants.subtitle":          "Let an AI assistant use the same local tools you do, through the Model Context Protocol (MCP).",
 	"assistants.step1_title":       "Create an API key for your assistant",
 	"assistants.step1_subtitle":    "Keys carry explicit tool abilities so an assistant only accesses the tools you allow.",
@@ -552,6 +553,28 @@ var messagesEN = map[string]string{
 	"transcribe.model_download":          "Download",
 	"transcribe.downloading_model":       "Downloading %s…",
 	"transcribe.download_progress_label": "Speech model download progress",
+
+	// One-click whisper.cpp installer
+	"whisper_install.title":              "Speech engine (whisper.cpp)",
+	"whisper_install.subtitle":           "Needed once for offline transcription. Transylo downloads the official binary with SHA-256 verification and sets it up automatically.",
+	"whisper_install.button":             "Install whisper.cpp automatically",
+	"whisper_install.downloading":        "Downloading whisper.cpp…",
+	"whisper_install.ready_badge":        "Installed",
+	"whisper_install.installed_restart":  "whisper.cpp installed! Restart Transylo to start transcribing.",
+	"whisper_install.macos_brew_running": "Installing whisper-cpp via Homebrew…",
+	"whisper_install.macos_open_hint":    "Opened whisper.cpp releases in your browser.",
+
+	// Licenses
+	"licenses.crumb":              "Licenses",
+	"licenses.title":              "Open-source licenses & credits",
+	"licenses.subtitle":           "Every open-source engine, library, and typeface Transylo relies on.",
+	"licenses.open_source":        "GitHub repository",
+	"licenses.app_note":           "Transylo's own source code is published under the MIT License. External conversion engines run as separate subprocesses and keep their own licenses.",
+	"licenses.copyleft_notice":    "Not for commercial use: the following engines carry GPL or AGPL obligations — %s.",
+	"licenses.components_heading": "Open-source software & fonts",
+	"licenses.components_count":   "%d projects",
+	"licenses.website":            "Project site",
+	"licenses.visit":              "Open %s project page",
 
 	// Changelog
 	"changelog.crumb":         "Changelog",

@@ -37,7 +37,7 @@ import (
 const (
 	prefsFileName  = "desktop-prefs.json"
 	maxRecentRuns  = 25
-	defaultVersion = "dev"
+	defaultVersion = "v0.11.0"
 )
 
 // RecentRun records one completed or failed desktop conversion for the Home
@@ -167,6 +167,10 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (_ *Backend, err erro
 	if err := os.MkdirAll(dataDir, 0o700); err != nil {
 		return nil, fmt.Errorf("desktopui: create data dir: %w", err)
 	}
+
+	// Pick up a whisper-cli binary previously installed via the 1-click desktop
+	// installer before the engine registry probes PATH / WHISPER_PATH.
+	ensureWhisperPathEnv(dataDir)
 
 	b := &Backend{dataDir: dataDir}
 

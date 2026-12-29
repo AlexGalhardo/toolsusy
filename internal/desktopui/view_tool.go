@@ -498,6 +498,9 @@ func (a *App) toolOptionsPanel(b *toolBench, ready bool, missing []string) {
 		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
 			ui.Column().Style(s.Width(s.Fill), s.Gap(14), s.Padding(2, 2, 8, 2)).Children(func() {
 				if b.name == tools.NameTranscribe {
+					if slices.Contains(missing, "whisper-cli") {
+						a.whisperEnginePanel()
+					}
 					a.speechModelsPanel()
 				}
 

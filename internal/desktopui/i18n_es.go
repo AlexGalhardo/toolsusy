@@ -106,8 +106,9 @@ var messagesES = map[string]string{
 	"shell.soon":                      "Pronto",
 	"shell.nav_history":               "Cola e historial",
 	"shell.nav_learn":                 "Aprender",
-	"shell.nav_assistants":            "Asistentes",
+	"shell.nav_assistants":            "Agentes",
 	"shell.nav_changelog":             "Cambios",
+	"shell.nav_licenses":              "Licencias",
 	"shell.nav_settings":              "Ajustes",
 	"shell.theme_light":               "Claro",
 	"shell.theme_dark":                "Oscuro",
@@ -515,9 +516,9 @@ var messagesES = map[string]string{
 	"learn.art5_tip":         "Todo en la herramienta de datos de Transylo se ejecuta sin conexión con errores exactos de línea y columna.",
 	"learn.art5_cta":         "Abrir herramienta de datos",
 
-	// Assistants (MCP)
-	"assistants.crumb":             "Asistentes",
-	"assistants.title":             "Asistentes (MCP)",
+	// Agents (MCP)
+	"assistants.crumb":             "Agentes",
+	"assistants.title":             "Agentes (MCP)",
 	"assistants.subtitle":          "Deja que un asistente de IA use las mismas herramientas locales que tú mediante el Model Context Protocol (MCP).",
 	"assistants.step1_title":       "Crea una clave API para tu asistente",
 	"assistants.step1_subtitle":    "Las claves llevan permisos explícitos por herramienta para que el asistente solo acceda a lo que permitas.",
@@ -552,6 +553,28 @@ var messagesES = map[string]string{
 	"transcribe.model_download":          "Descargar",
 	"transcribe.downloading_model":       "Descargando %s…",
 	"transcribe.download_progress_label": "Progreso de descarga del modelo de voz",
+
+	// One-click whisper.cpp installer
+	"whisper_install.title":              "Motor de voz (whisper.cpp)",
+	"whisper_install.subtitle":           "Necesario una sola vez para transcribir sin conexión. Transylo descarga el binario oficial con verificación SHA-256 y lo configura automáticamente.",
+	"whisper_install.button":             "Instalar whisper.cpp automáticamente",
+	"whisper_install.downloading":        "Descargando whisper.cpp…",
+	"whisper_install.ready_badge":        "Instalado",
+	"whisper_install.installed_restart":  "¡whisper.cpp instalado! Reinicia Transylo para empezar a transcribir.",
+	"whisper_install.macos_brew_running": "Instalando whisper-cpp con Homebrew…",
+	"whisper_install.macos_open_hint":    "Releases de whisper.cpp abiertos en el navegador.",
+
+	// Licenses
+	"licenses.crumb":              "Licencias",
+	"licenses.title":              "Licencias open source y créditos",
+	"licenses.subtitle":           "Todos los motores, bibliotecas y fuentes de código abierto que usa Transylo.",
+	"licenses.open_source":        "Repositorio GitHub",
+	"licenses.app_note":           "El código fuente de Transylo se publica bajo licencia MIT. Los motores externos se ejecutan como subprocesos separados y conservan sus propias licencias.",
+	"licenses.copyleft_notice":    "No apto para uso comercial: los siguientes motores tienen obligaciones GPL o AGPL — %s.",
+	"licenses.components_heading": "Software y fuentes open source",
+	"licenses.components_count":   "%d proyectos",
+	"licenses.website":            "Sitio del proyecto",
+	"licenses.visit":              "Abrir página del proyecto %s",
 
 	// Changelog
 	"changelog.crumb":         "Cambios",

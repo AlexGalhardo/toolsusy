@@ -377,7 +377,12 @@ func TestExtractedFilesAreNeverOpenedDirectly(t *testing.T) {
 }
 
 func TestABadInputIsExplainedOnTheScreen(t *testing.T) {
-	f := newToolFixture(t, nil)
+	f := newToolFixture(t, func(store *files.Store) []jobs.Tool {
+		return []jobs.Tool{&stubTool{
+			name: "pdf-sign", store: store, convert: joined,
+			accepted: []string{"application/pdf", "application/x-pkcs12"},
+		}}
+	})
 	dir := t.TempDir()
 	text := filepath.Join(dir, "notes.png")
 	if err := os.WriteFile(text, []byte("just some words"), 0o600); err != nil {

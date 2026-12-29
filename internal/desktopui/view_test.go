@@ -445,9 +445,9 @@ func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 		t.Fatalf("expected EXIF article body, texts=%q", tt.Texts())
 	}
 
-	// 6. Assistants / MCP screen (copyable transylo mcp config)
-	if err := tt.Click("Assistants"); err != nil {
-		t.Fatalf("click Assistants: %v", err)
+	// 6. Agents / MCP screen (copyable transylo mcp config)
+	if err := tt.Click("Agents"); err != nil {
+		t.Fatalf("click Agents: %v", err)
 	}
 	if !tt.HasText("transylo") {
 		t.Fatalf("expected MCP config snippet, texts=%q", tt.Texts())
