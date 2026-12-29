@@ -17,18 +17,21 @@ import (
 const LocalMode = "local"
 
 const (
-	dataDirName  = "transylo"
-	databaseFile = "transylo.db"
+	dataDirName  = "toolsusy"
+	databaseFile = "toolsusy.db"
 	keyFile      = "app.key"
 )
 
 // The names used before the product was renamed. An install made then keeps
 // its data where it is: nothing is moved or renamed, so no step can lose it and
 // an older build still opens it.
-const (
-	legacyDataDirName  = "vukem-tools"
-	legacyDatabaseFile = "vukem-tools.db"
-)
+var legacyInstalls = []struct {
+	dir string
+	db  string
+}{
+	{dir: "transylo", db: "transylo.db"},
+	{dir: "vukem-tools", db: "vukem-tools.db"},
+}
 
 // IsLocal reports whether the process environment asks for local mode.
 func IsLocal(getenv func(string) (string, bool)) bool {
@@ -61,18 +64,26 @@ func DataDir() (string, error) {
 }
 
 // dataDirIn picks the data directory under base: the current one, unless only
-// the earlier one holds a key or a database. A stat that fails for another
+// an earlier one holds a key or a database. A stat that fails for another
 // reason than absence is an error, never a silent switch to an empty directory.
 func dataDirIn(base string) (string, error) {
 	current := filepath.Join(base, dataDirName)
-	legacy := filepath.Join(base, legacyDataDirName)
 
-	for _, path := range []string{
+	candidates := make([]string, 0, 2+2*len(legacyInstalls))
+	candidates = append(candidates,
 		filepath.Join(current, keyFile),
 		filepath.Join(current, databaseFile),
-		filepath.Join(legacy, keyFile),
-		filepath.Join(legacy, legacyDatabaseFile),
-	} {
+	)
+
+	for _, old := range legacyInstalls {
+		dir := filepath.Join(base, old.dir)
+		candidates = append(candidates,
+			filepath.Join(dir, keyFile),
+			filepath.Join(dir, old.db),
+		)
+	}
+
+	for _, path := range candidates {
 		switch _, err := os.Stat(path); {
 		case err == nil:
 			return filepath.Dir(path), nil
@@ -84,7 +95,7 @@ func dataDirIn(base string) (string, error) {
 	return current, nil
 }
 
-// databasePath is the SQLite file of dataDir: the earlier name when that is the
+// databasePath is the SQLite file of dataDir: an earlier name when that is the
 // only database there.
 func databasePath(dataDir string) string {
 	current := filepath.Join(dataDir, databaseFile)
@@ -92,9 +103,11 @@ func databasePath(dataDir string) string {
 		return current
 	}
 
-	legacy := filepath.Join(dataDir, legacyDatabaseFile)
-	if _, err := os.Stat(legacy); err == nil {
-		return legacy
+	for _, old := range legacyInstalls {
+		legacy := filepath.Join(dataDir, old.db)
+		if _, err := os.Stat(legacy); err == nil {
+			return legacy
+		}
 	}
 
 	return current

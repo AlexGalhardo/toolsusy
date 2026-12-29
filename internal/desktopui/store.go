@@ -492,14 +492,14 @@ func (b *Backend) SetCheckUpdatesAtStart(on bool) error {
 
 // DatabaseStats returns the SQLite database filename and size on disk.
 func (b *Backend) DatabaseStats() (name string, sizeBytes int64) {
-	for _, candidate := range []string{"transylo.db", "vukem-tools.db"} {
+	for _, candidate := range []string{"toolsusy.db", "transylo.db", "vukem-tools.db"} {
 		p := filepath.Join(b.dataDir, candidate)
 		if info, err := os.Stat(p); err == nil {
 			return candidate, info.Size()
 		}
 	}
 
-	return "transylo.db", 0
+	return "toolsusy.db", 0
 }
 
 // ToggleFavorite adds or removes toolName from favorites and persists it.

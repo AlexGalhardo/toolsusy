@@ -41,7 +41,7 @@ func TestLocalEnvKeepsEverythingUnderTheDataDirectory(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "data")
 	env := LocalEnv(dir)
 
-	if !strings.HasPrefix(env["DATABASE_URL"], "file:") || !strings.HasSuffix(env["DATABASE_URL"], "/transylo.db") {
+	if !strings.HasPrefix(env["DATABASE_URL"], "file:") || !strings.HasSuffix(env["DATABASE_URL"], "/toolsusy.db") {
 		t.Errorf("DATABASE_URL = %q, want a SQLite file URL", env["DATABASE_URL"])
 	}
 
@@ -185,34 +185,57 @@ func seed(t *testing.T, dir string, names ...string) {
 	}
 }
 
-// The product was called vukem-tools before it was Transylo. An install made
-// then keeps its database, key and files.
+// The product was called transylo and vukem-tools before it was Toolsusy. An
+// install made then keeps its database, key and files.
 func TestDataDirKeepsUsingAnEarlierInstall(t *testing.T) {
 	cases := map[string]struct {
-		current, legacy []string
-		legacyDir       bool // the earlier directory exists, even when empty
-		want            string
+		dirs map[string][]string // dir name -> files (empty slice creates empty dir)
+		want string
 	}{
-		"a fresh machine": {want: "transylo"},
-		"an earlier install": {
-			legacy:    []string{keyFile, "vukem-tools.db"},
-			legacyDir: true,
-			want:      "vukem-tools",
+		"a fresh machine": {want: "toolsusy"},
+		"a transylo install": {
+			dirs: map[string][]string{"transylo": {keyFile, "transylo.db"}},
+			want: "transylo",
 		},
-		"an earlier install, key only": {legacy: []string{keyFile}, legacyDir: true, want: "vukem-tools"},
-		"an earlier database, no key":  {legacy: []string{"vukem-tools.db"}, legacyDir: true, want: "vukem-tools"},
-		"an empty earlier directory":   {legacyDir: true, want: "transylo"},
-		"both have data": {
-			current:   []string{keyFile},
-			legacy:    []string{keyFile},
-			legacyDir: true,
-			want:      "transylo",
+		"a transylo install, key only": {
+			dirs: map[string][]string{"transylo": {keyFile}},
+			want: "transylo",
 		},
-		"an empty new beside real data": {
-			current:   []string{},
-			legacy:    []string{keyFile},
-			legacyDir: true,
-			want:      "vukem-tools",
+		"a transylo database, no key": {
+			dirs: map[string][]string{"transylo": {"transylo.db"}},
+			want: "transylo",
+		},
+		"a vukem-tools install": {
+			dirs: map[string][]string{"vukem-tools": {keyFile, "vukem-tools.db"}},
+			want: "vukem-tools",
+		},
+		"a vukem-tools install, key only": {
+			dirs: map[string][]string{"vukem-tools": {keyFile}},
+			want: "vukem-tools",
+		},
+		"a vukem-tools database, no key": {
+			dirs: map[string][]string{"vukem-tools": {"vukem-tools.db"}},
+			want: "vukem-tools",
+		},
+		"empty earlier directories": {
+			dirs: map[string][]string{"transylo": {}, "vukem-tools": {}},
+			want: "toolsusy",
+		},
+		"current wins over earlier": {
+			dirs: map[string][]string{"toolsusy": {keyFile}, "transylo": {keyFile}, "vukem-tools": {keyFile}},
+			want: "toolsusy",
+		},
+		"transylo wins over vukem-tools": {
+			dirs: map[string][]string{"transylo": {keyFile}, "vukem-tools": {keyFile}},
+			want: "transylo",
+		},
+		"an empty new beside real transylo data": {
+			dirs: map[string][]string{"toolsusy": {}, "transylo": {keyFile}},
+			want: "transylo",
+		},
+		"an empty new beside real vukem-tools data": {
+			dirs: map[string][]string{"toolsusy": {}, "transylo": {}, "vukem-tools": {keyFile}},
+			want: "vukem-tools",
 		},
 	}
 
@@ -220,12 +243,8 @@ func TestDataDirKeepsUsingAnEarlierInstall(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			base := configBase(t)
 
-			if tc.current != nil {
-				seed(t, filepath.Join(base, "transylo"), tc.current...)
-			}
-
-			if tc.legacyDir {
-				seed(t, filepath.Join(base, "vukem-tools"), tc.legacy...)
+			for dirName, files := range tc.dirs {
+				seed(t, filepath.Join(base, dirName), files...)
 			}
 
 			dir, err := DataDir()
@@ -247,9 +266,11 @@ func TestLocalEnvOpensTheDatabaseThatIsThere(t *testing.T) {
 		files []string
 		want  string
 	}{
-		"a fresh directory":   {want: "/transylo.db"},
-		"an earlier database": {files: []string{"vukem-tools.db"}, want: "/vukem-tools.db"},
-		"both: the new one":   {files: []string{"transylo.db", "vukem-tools.db"}, want: "/transylo.db"},
+		"a fresh directory":           {want: "/toolsusy.db"},
+		"a transylo database":         {files: []string{"transylo.db"}, want: "/transylo.db"},
+		"a vukem-tools database":      {files: []string{"vukem-tools.db"}, want: "/vukem-tools.db"},
+		"transylo beats vukem-tools":  {files: []string{"transylo.db", "vukem-tools.db"}, want: "/transylo.db"},
+		"all three: the new one wins": {files: []string{"toolsusy.db", "transylo.db", "vukem-tools.db"}, want: "/toolsusy.db"},
 	} {
 		dir := t.TempDir()
 		seed(t, dir, tc.files...)

@@ -54,7 +54,7 @@ type SecretStore interface {
 // Windows Credential Manager.
 type SystemSecrets struct{}
 
-const secretService = "Transylo"
+const secretService = "Toolsusy"
 
 // Get implements SecretStore.
 func (SystemSecrets) Get(key string) ([]byte, error) {

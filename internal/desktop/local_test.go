@@ -90,7 +90,7 @@ func TestStartLocalAnswersUpOnLoopback(t *testing.T) {
 		t.Fatalf("/login = %d, want 200", code)
 	}
 
-	if _, err := os.Stat(filepath.Join(dir, "transylo.db")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "toolsusy.db")); err != nil {
 		t.Fatalf("the database is not in the data directory: %v", err)
 	}
 }
@@ -218,7 +218,7 @@ func TestOpenRemoteModeStartsNoServer(t *testing.T) {
 	const url = "http://127.0.0.1:1"
 
 	s, err := desktop.Open(t.Context(), func(k string) string {
-		if k == "TRANSYLO_URL" {
+		if k == "TOOLSUSY_URL" {
 			return url
 		}
 
@@ -322,48 +322,55 @@ func TestARandomPortIsStillSameOriginForForms(t *testing.T) {
 	}
 }
 
-// An install made when the product was called vukem-tools has its account in
-// vukem-tools.db. The renamed app must open that file, not start an empty one.
+// An install made when the product was called transylo or vukem-tools has its
+// account in that database. The renamed app must open that file, not start an
+// empty one.
 func TestStartLocalKeepsTheAccountOfAnEarlierInstall(t *testing.T) {
 	t.Parallel()
 
-	dir := dataDir(t)
+	for _, legacyDB := range []string{"transylo.db", "vukem-tools.db"} {
+		t.Run(legacyDB, func(t *testing.T) {
+			t.Parallel()
 
-	l, err := desktop.StartLocal(t.Context(), dir)
-	if err != nil {
-		t.Fatal(err)
-	}
+			dir := dataDir(t)
 
-	key := apiKey(t, l.Origin)
+			l, err := desktop.StartLocal(t.Context(), dir)
+			if err != nil {
+				t.Fatal(err)
+			}
 
-	stop(t, l)
+			key := apiKey(t, l.Origin)
 
-	for _, suffix := range []string{"", "-wal", "-shm"} {
-		err := os.Rename(filepath.Join(dir, "transylo.db"+suffix), filepath.Join(dir, "vukem-tools.db"+suffix))
-		if err != nil && (suffix == "" || !errors.Is(err, fs.ErrNotExist)) {
-			t.Fatal(err)
-		}
-	}
+			stop(t, l)
 
-	l, err = desktop.StartLocal(t.Context(), dir)
-	if err != nil {
-		t.Fatal(err)
-	}
+			for _, suffix := range []string{"", "-wal", "-shm"} {
+				err := os.Rename(filepath.Join(dir, "toolsusy.db"+suffix), filepath.Join(dir, legacyDB+suffix))
+				if err != nil && (suffix == "" || !errors.Is(err, fs.ErrNotExist)) {
+					t.Fatal(err)
+				}
+			}
 
-	t.Cleanup(func() { stop(t, l) })
+			l, err = desktop.StartLocal(t.Context(), dir)
+			if err != nil {
+				t.Fatal(err)
+			}
 
-	if code, body, _ := do(
-		t,
-		http.MethodGet,
-		l.Origin+"/api/v1/uploads",
-		key,
-		http.NoBody,
-		nil,
-	); code != http.StatusOK {
-		t.Fatalf("the earlier account's key answered %d: %s", code, body)
-	}
+			t.Cleanup(func() { stop(t, l) })
 
-	if _, err := os.Stat(filepath.Join(dir, "transylo.db")); !errors.Is(err, fs.ErrNotExist) {
-		t.Fatalf("a second database was created beside the earlier one: %v", err)
+			if code, body, _ := do(
+				t,
+				http.MethodGet,
+				l.Origin+"/api/v1/uploads",
+				key,
+				http.NoBody,
+				nil,
+			); code != http.StatusOK {
+				t.Fatalf("the earlier account's key answered %d: %s", code, body)
+			}
+
+			if _, err := os.Stat(filepath.Join(dir, "toolsusy.db")); !errors.Is(err, fs.ErrNotExist) {
+				t.Fatalf("a second database was created beside the earlier one: %v", err)
+			}
+		})
 	}
 }

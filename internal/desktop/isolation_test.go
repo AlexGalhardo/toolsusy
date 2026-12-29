@@ -114,7 +114,7 @@ func TestStartLocalRefusesAnEmptyDataDirectory(t *testing.T) {
 		t.Fatal("started with no data directory")
 	}
 
-	for _, name := range []string{"app.key", "desktop.lock", "transylo.db"} {
+	for _, name := range []string{"app.key", "desktop.lock", "toolsusy.db"} {
 		if _, statErr := os.Stat(name); statErr == nil {
 			_ = os.Remove(name)
 

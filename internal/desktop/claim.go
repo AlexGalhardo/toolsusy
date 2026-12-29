@@ -16,15 +16,15 @@ import (
 
 // focusHeader marks a focus request. A web page cannot set it on a
 // cross-origin request without a preflight, which is never answered.
-const focusHeader = "X-Transylo-Focus"
+const focusHeader = "X-Toolsusy-Focus"
 
 // alreadyOpenPage is what a window that attaches to a Claim shows: the holder
 // serves no tools over HTTP. The holder's language is not known here.
-const alreadyOpenPage = `<!doctype html><meta charset="utf-8"><title>Transylo</title>
+const alreadyOpenPage = `<!doctype html><meta charset="utf-8"><title>Toolsusy</title>
 <body style="font:16px system-ui,sans-serif;margin:48px;background:#0f1115;color:#e8eaf0">
-<p lang="en">Transylo is already open in another window. Close this one.</p>
-<p lang="pt-BR">O Transylo já está aberto em outra janela. Feche esta.</p>
-<p lang="es">Transylo ya está abierto en otra ventana. Cierra esta.</p>
+<p lang="en">Toolsusy is already open in another window. Close this one.</p>
+<p lang="pt-BR">O Toolsusy já está aberto em outra janela. Feche esta.</p>
+<p lang="es">Toolsusy ya está abierto en otra ventana. Cierra esta.</p>
 `
 
 // Claim holds a data directory for a process that serves no pages of its own,
