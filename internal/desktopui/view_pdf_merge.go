@@ -2,6 +2,7 @@ package desktopui
 
 import (
 	"fmt"
+	"strconv"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -77,7 +78,8 @@ func (a *App) pdfFilesPanel() {
 					s.BorderColor(colorDanger),
 				).Role(ui.RoleAlert).Children(func() {
 					ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Grow(1), s.MinWidth(0)).Children(func() {
-						ui.Icon(iconCircleAlert).Style(s.Width(15), s.Height(15), s.TextColor(colorDanger), s.NoShrink(true))
+						ui.Icon(iconCircleAlert).
+							Style(s.Width(15), s.Height(15), s.TextColor(colorDanger), s.NoShrink(true))
 						ui.Text(a.PDFError).Style(s.FontSize(12), s.TextColor(colorDanger))
 					})
 					ui.Button("").Label(a.t("pdf.dismiss_error")).Style(styleIconBtn, s.Padding(3)).OnClick(func() {
@@ -178,6 +180,7 @@ func (a *App) pdfListZone(status BatchStatus) {
 				ui.Icon(iconCircleCheck).Style(s.Width(18), s.Height(18), s.TextColor(colorOk), s.NoShrink(true))
 			case BatchError:
 				ui.Icon(iconCircleAlert).Style(s.Width(18), s.Height(18), s.TextColor(colorDanger), s.NoShrink(true))
+			case BatchEmpty, BatchFiles, BatchRunning:
 			}
 			ui.Text(func() string {
 				files := a.PDFFiles.Get()
@@ -296,10 +299,20 @@ func (a *App) pdfListZone(status BatchStatus) {
 									ui.Icon(iconFileText).Style(s.Width(18), s.Height(18), s.TextColor(colorOk))
 								})
 								ui.Column().Style(s.Gap(2), s.MinWidth(0), s.Grow(1)).Children(func() {
-									ui.Text(res.OutputName).Style(s.FontSize(15), s.FontWeight(s.Bold), s.TextColor(colorText))
-									detail := a.t("pdf.result_detail_no_pages", FormatBytes(res.BytesOut), shortOutputDir(a.OutputDir.Get()))
+									ui.Text(res.OutputName).
+										Style(s.FontSize(15), s.FontWeight(s.Bold), s.TextColor(colorText))
+									detail := a.t(
+										"pdf.result_detail_no_pages",
+										FormatBytes(res.BytesOut),
+										shortOutputDir(a.OutputDir.Get()),
+									)
 									if res.Pages > 0 {
-										detail = a.t("pdf.result_detail_pages", res.Pages, FormatBytes(res.BytesOut), shortOutputDir(a.OutputDir.Get()))
+										detail = a.t(
+											"pdf.result_detail_pages",
+											res.Pages,
+											FormatBytes(res.BytesOut),
+											shortOutputDir(a.OutputDir.Get()),
+										)
 									}
 									ui.Text(detail).Style(
 										s.FontSize(12),
@@ -330,7 +343,8 @@ func (a *App) pdfFileRow(index, total int, item QueuedPDF, status BatchStatus) {
 		s.Gap(10),
 	).Children(func() {
 		ui.Row().Style(s.Gap(10), s.Align(s.Center), s.Grow(1), s.MinWidth(0)).Children(func() {
-			ui.Text(fmt.Sprintf("%d", idx+1)).Style(styleMono, s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted), s.Width(20))
+			ui.Text(strconv.Itoa(idx+1)).
+				Style(styleMono, s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted), s.Width(20))
 			ui.Box().Style(
 				s.Width(32),
 				s.Height(32),
@@ -343,7 +357,8 @@ func (a *App) pdfFileRow(index, total int, item QueuedPDF, status BatchStatus) {
 				ui.Icon(iconFileText).Style(s.Width(15), s.Height(15), s.TextColor(colorMuted))
 			})
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-				ui.Text(q.Info.Name).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText), s.SingleLine(true))
+				ui.Text(q.Info.Name).
+					Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText), s.SingleLine(true))
 				pageTxt := "PDF"
 				if q.Info.Pages == 1 {
 					pageTxt = a.t("pdf.row_one_page")
@@ -357,16 +372,26 @@ func (a *App) pdfFileRow(index, total int, item QueuedPDF, status BatchStatus) {
 		ui.Row().Style(s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			switch status {
 			case BatchFiles, BatchError:
-				ui.Button("").Label(a.t("pdf.move_up", q.Info.Name)).Style(styleIconBtn).Disabled(idx == 0).OnClick(func() {
-					a.MovePDF(idx, -1)
-				}).Children(func() {
-					ui.Icon(iconArrowUp).Style(s.Width(14), s.Height(14))
-				})
-				ui.Button("").Label(a.t("pdf.move_down", q.Info.Name)).Style(styleIconBtn).Disabled(idx == total-1).OnClick(func() {
-					a.MovePDF(idx, 1)
-				}).Children(func() {
-					ui.Icon(iconArrowDown).Style(s.Width(14), s.Height(14))
-				})
+				ui.Button("").
+					Label(a.t("pdf.move_up", q.Info.Name)).
+					Style(styleIconBtn).
+					Disabled(idx == 0).
+					OnClick(func() {
+						a.MovePDF(idx, -1)
+					}).
+					Children(func() {
+						ui.Icon(iconArrowUp).Style(s.Width(14), s.Height(14))
+					})
+				ui.Button("").
+					Label(a.t("pdf.move_down", q.Info.Name)).
+					Style(styleIconBtn).
+					Disabled(idx == total-1).
+					OnClick(func() {
+						a.MovePDF(idx, 1)
+					}).
+					Children(func() {
+						ui.Icon(iconArrowDown).Style(s.Width(14), s.Height(14))
+					})
 				ui.Button("").Label(a.t("common.remove_item", q.Info.Name)).Style(styleIconBtn).OnClick(func() {
 					a.RemovePDF(q.ID)
 				}).Children(func() {
@@ -383,6 +408,7 @@ func (a *App) pdfFileRow(index, total int, item QueuedPDF, status BatchStatus) {
 				}
 			case BatchFinished:
 				StateTag(a.t("pdf.status_merged"), ToneOk, iconCheck)
+			case BatchEmpty:
 			}
 		})
 	})
@@ -411,7 +437,8 @@ func (a *App) pdfOptionsPanel() {
 		})
 
 		ui.Column().Style(s.Gap(6)).Children(func() {
-			ui.Text(a.t("pdf.output_name_label")).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
+			ui.Text(a.t("pdf.output_name_label")).
+				Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
 			ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 				ui.TextInput(a.PDFOutputName).
 					Placeholder("merged").
@@ -502,7 +529,9 @@ func (a *App) pdfRunBar() {
 
 		ui.Show(func() bool { return a.PDFStatus.Get() == BatchRunning }, func() {
 			ui.Row().Style(s.Gap(10), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				ui.ProgressBar(a.PDFProgress).Label(a.t("pdf.progress_label")).Style(s.Width(160), s.Height(6), s.Radius(3))
+				ui.ProgressBar(a.PDFProgress).
+					Label(a.t("pdf.progress_label")).
+					Style(s.Width(160), s.Height(6), s.Radius(3))
 				ui.Text(func() string {
 					return fmt.Sprintf("%.0f%%", a.PDFProgress.Get()*100)
 				}).Style(styleMono, s.FontSize(12), s.TextColor(colorText))

@@ -17,6 +17,7 @@ import (
 
 	"github.com/AlexGalhardo/transylo/app/models"
 	"github.com/AlexGalhardo/transylo/app/tools"
+	brlookup "github.com/AlexGalhardo/transylo/internal/devtools/lookup"
 	vipsimage "github.com/AlexGalhardo/transylo/internal/image"
 )
 
@@ -27,6 +28,9 @@ type Host interface {
 	PickImages() ([]string, error)
 	PickPDFs() ([]string, error)
 	PickMedia() ([]string, error)
+	// PickFiles opens a dialog for the files with these extensions, any file
+	// when there are none.
+	PickFiles(title string, extensions []string, multiple bool) ([]string, error)
 	PickDirectory(initial string) (string, error)
 	SaveFile(defaultName string) (string, error)
 	OpenFolder(path string) error
@@ -40,36 +44,62 @@ type NoopHost struct {
 	fullScreen bool
 }
 
-func (*NoopHost) PickImages() ([]string, error)        { return nil, nil }
-func (*NoopHost) PickPDFs() ([]string, error)          { return nil, nil }
-func (*NoopHost) PickMedia() ([]string, error)         { return nil, nil }
+// PickImages picks nothing.
+func (*NoopHost) PickImages() ([]string, error) { return nil, nil }
+
+// PickPDFs picks nothing.
+func (*NoopHost) PickPDFs() ([]string, error) { return nil, nil }
+
+// PickMedia picks nothing.
+func (*NoopHost) PickMedia() ([]string, error) { return nil, nil }
+
+// PickFiles picks nothing.
+func (*NoopHost) PickFiles(string, []string, bool) ([]string, error) { return nil, nil }
+
+// PickDirectory picks nothing.
 func (*NoopHost) PickDirectory(string) (string, error) { return "", nil }
-func (*NoopHost) SaveFile(string) (string, error)      { return "", nil }
-func (*NoopHost) OpenFolder(string) error              { return nil }
-func (h *NoopHost) ToggleFullScreen() bool             { h.fullScreen = !h.fullScreen; return h.fullScreen }
-func (h *NoopHost) IsFullScreen() bool                 { return h.fullScreen }
-func (*NoopHost) SetWindowTitle(string)                {}
+
+// SaveFile picks nothing.
+func (*NoopHost) SaveFile(string) (string, error) { return "", nil }
+
+// OpenFolder does nothing.
+func (*NoopHost) OpenFolder(string) error { return nil }
+
+// ToggleFullScreen flips the remembered state.
+func (h *NoopHost) ToggleFullScreen() bool { h.fullScreen = !h.fullScreen; return h.fullScreen }
+
+// IsFullScreen reports the remembered state.
+func (h *NoopHost) IsFullScreen() bool { return h.fullScreen }
+
+// SetWindowTitle does nothing.
+func (*NoopHost) SetWindowTitle(string) {}
 
 // Route identifies the active signed-in screen.
 type Route string
 
+// The signed-in screens.
 const (
 	RouteHome          Route = "home"
 	RouteImageConvert  Route = "image-convert"
 	RouteDataTool      Route = "data-tool"
 	RoutePDFMerge      Route = "pdf-merge"
 	RouteVideoCompress Route = "video-compress"
-	RouteHistory       Route = "history"
-	RouteLearn         Route = "learn"
-	RouteAssistants    Route = "assistants"
-	RouteChangelog     Route = "changelog"
-	RouteSettings      Route = "settings"
-	RouteComingSoon    Route = "coming-soon"
+	// RouteTool is the generic screen of the tool in ActiveTool.
+	RouteTool Route = "tool"
+	// RouteDev is the screen of the developer tool in ActiveTool.
+	RouteDev        Route = "dev-tool"
+	RouteHistory    Route = "history"
+	RouteLearn      Route = "learn"
+	RouteAssistants Route = "assistants"
+	RouteChangelog  Route = "changelog"
+	RouteSettings   Route = "settings"
+	RouteComingSoon Route = "coming-soon"
 )
 
 // AuthMode chooses between first-run account creation and sign-in.
 type AuthMode string
 
+// The two forms of the sign-in screen.
 const (
 	AuthSignIn        AuthMode = "sign-in"
 	AuthCreateAccount AuthMode = "create-account"
@@ -78,6 +108,7 @@ const (
 // BatchStatus tracks the five design states of the Image Convert workbench.
 type BatchStatus string
 
+// The states of a workbench.
 const (
 	BatchEmpty    BatchStatus = "empty"
 	BatchFiles    BatchStatus = "files"
@@ -89,6 +120,7 @@ const (
 // FileStatus tracks the state of a single file row in Image Convert.
 type FileStatus string
 
+// The states of a file row.
 const (
 	FileReady   FileStatus = "ready"
 	FileWaiting FileStatus = "waiting"
@@ -150,6 +182,15 @@ type App struct {
 	Favorites        *ui.Signal[[]string]
 	RecentRuns       *ui.Signal[[]RecentRun]
 	HomeDropHover    *ui.Signal[bool]
+
+	// ActiveTool is the tool of the generic or the unavailable screen.
+	ActiveTool *ui.Signal[string]
+	// RunningTools are the generic tools with a run in progress.
+	RunningTools *ui.Signal[[]string]
+	benches      map[string]*toolBench
+	// dev is the state of the developer screens, and lookups their registries.
+	dev     *devTools
+	lookups *brlookup.Client
 
 	// Image Convert workbench signals
 	BatchStatus   *ui.Signal[BatchStatus]
@@ -337,6 +378,9 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		RecentRuns:       ui.NewSignalFunc([]RecentRun(nil), nil),
 		HomeDropHover:    ui.NewSignal(false),
 
+		ActiveTool:   ui.NewSignal(""),
+		RunningTools: ui.NewSignalFunc([]string(nil), slices.Equal),
+
 		BatchStatus:   ui.NewSignal(BatchStatus("")),
 		Files:         ui.NewSignalFunc([]QueuedImage(nil), nil),
 		PathDraft:     ui.NewSignal(""),
@@ -396,6 +440,7 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		MaxCores:        maxCores,
 		writableFormats: writable,
 		formatLabels:    formatLabels,
+		lookups:         brlookup.New(nil),
 	}
 
 	a.resetAccountState(defaultFormat)
@@ -424,6 +469,18 @@ func (a *App) resetAccountState(format string) {
 	a.SearchQuery.Set("")
 	a.SelectedCategory.Set("")
 	a.HomeDropHover.Set(false)
+
+	a.ActiveTool.Set("")
+	a.RunningTools.Set(nil)
+	// New state rather than emptied signals: nothing an account typed, a
+	// password included, can survive into the next one.
+	a.benches = map[string]*toolBench{}
+
+	if a.dev != nil {
+		a.dev.cancel()
+	}
+
+	a.dev = newDevTools()
 
 	a.BatchStatus.Set(BatchEmpty)
 	a.Files.Set(nil)
@@ -493,6 +550,8 @@ func (a *App) endSession() {
 	a.CancelBatch()
 	a.CancelPDFMerge()
 	a.CancelVideoCompress()
+	a.cancelTools()
+	a.dev.cancel()
 	a.session.Add(1)
 }
 
@@ -558,10 +617,12 @@ func (a *App) SetThemeDark(dark bool) {
 // SetThemeMode switches between Light, Dark, and System appearance modes.
 func (a *App) SetThemeMode(mode ThemeMode) {
 	a.ThemeMode.Set(mode)
-	if mode == ThemeLight {
+	switch mode {
+	case ThemeLight:
 		a.Dark.Set(false)
-	} else if mode == ThemeDark {
+	case ThemeDark:
 		a.Dark.Set(true)
+	case ThemeSystem:
 	}
 	_ = a.backend.SetThemeMode(mode)
 }
@@ -706,10 +767,12 @@ func (a *App) OpenHome(categoryGroup, navKey string) {
 	}
 	a.ActiveNav.Set(navKey)
 	a.SelectedCategory.Set(categoryGroup)
+	a.dev.drop.Set(homeDrop{})
 }
 
-// OpenTool opens a catalog tool by slug (Image Convert, PDF Merge, Video Compress,
-// and JSON/YAML/CSV/XML run natively; other tools open a clear placeholder).
+// OpenTool opens a catalog tool by slug: its own screen, the generic one for a
+// tool the pipeline runs, or the developer screen of a tool that needs no
+// pipeline.
 func (a *App) OpenTool(slug string) {
 	switch slug {
 	case "image-convert":
@@ -744,12 +807,17 @@ func (a *App) OpenTool(slug string) {
 		return
 	}
 
-	detail := a.t("shell.tool_native_planned", entry.Summary)
-	if entry.Online {
-		detail = a.t("shell.tool_online_planned", entry.Summary)
-	}
+	a.ActiveTool.Set(entry.Name)
+	a.ActiveNav.Set(navKeyForGroup(entry.Group, entry.Name))
 
-	a.OpenComingSoon(entry.Name, entry.Title, detail, navKeyForGroup(entry.Group, entry.Name))
+	switch {
+	case a.bench(entry.Name) != nil:
+		a.ActiveRoute.Set(RouteTool)
+	case devScreens[entry.Name] != nil:
+		a.ActiveRoute.Set(RouteDev)
+	default:
+		a.OpenComingSoon(slug, a.t("shell.tool_fallback_title"), a.t("shell.tool_fallback_detail"), "home")
+	}
 }
 
 // OpenHistory opens the Queue & history screen.
@@ -793,7 +861,8 @@ func (a *App) OpenComingSoon(toolSlug, title, detail, navKey string) {
 
 // FindTool looks up a ToolEntry by slug.
 func (a *App) FindTool(slug string) (ToolEntry, bool) {
-	for _, t := range a.catalog {
+	for i := range a.catalog {
+		t := a.catalog[i]
 		if t.Name == slug {
 			return t, true
 		}
@@ -904,7 +973,8 @@ func (a *App) AddImagePaths(paths []string) {
 	}
 
 	existing := make(map[string]bool, len(current))
-	for _, item := range current {
+	for i := range current {
+		item := current[i]
 		existing[item.Info.Path] = true
 	}
 
@@ -963,17 +1033,6 @@ func (a *App) AddImagePaths(paths []string) {
 	}
 }
 
-// HandleHomeDrop routes files dropped onto the Home drop card directly into
-// Image Convert and loads them onto the bench.
-func (a *App) HandleHomeDrop(paths []string) {
-	if len(paths) == 0 {
-		return
-	}
-
-	a.OpenTool("image-convert")
-	a.AddImagePaths(paths)
-}
-
 // RemoveFile removes one item from the files bench by ID.
 func (a *App) RemoveFile(id int) {
 	if a.BatchStatus.Peek() == BatchRunning {
@@ -1022,7 +1081,12 @@ func (a *App) BuildImageConvertOptions() (tools.ImageConvertOptions, error) {
 		}
 	}
 
-	resizeModes := []string{"", string(vipsimage.ResizeFit), string(vipsimage.ResizeFill), string(vipsimage.ResizeExact)}
+	resizeModes := []string{
+		"",
+		string(vipsimage.ResizeFit),
+		string(vipsimage.ResizeFill),
+		string(vipsimage.ResizeExact),
+	}
 	resizeIdx := a.ResizeModeIdx.Peek()
 	resizeMode := ""
 	if resizeIdx >= 0 && resizeIdx < len(resizeModes) {
@@ -1198,7 +1262,8 @@ func (a *App) StartBatch(retryOnly bool) {
 
 			var okCount, failCount int
 			var totalIn, totalOut int64
-			for _, f := range cur {
+			for i := range cur {
+				f := cur[i]
 				switch f.Status {
 				case FileDone:
 					okCount++
@@ -1206,6 +1271,7 @@ func (a *App) StartBatch(retryOnly bool) {
 					totalOut += f.BytesOut
 				case FileFailed:
 					failCount++
+				case FileReady, FileWaiting, FileRunning:
 				}
 			}
 

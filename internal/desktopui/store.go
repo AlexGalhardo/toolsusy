@@ -57,6 +57,7 @@ type RecentRun struct {
 // ThemeMode selects dark, light, or system appearance.
 type ThemeMode string
 
+// The appearance choices.
 const (
 	ThemeDark   ThemeMode = "dark"
 	ThemeLight  ThemeMode = "light"
@@ -527,11 +528,12 @@ func (b *Backend) loadPrefs() (Prefs, map[string]userPrefs) {
 	if loaded.ThemeSet {
 		p.Dark = loaded.Dark
 		p.ThemeSet = true
-		if loaded.ThemeMode != "" {
+		switch {
+		case loaded.ThemeMode != "":
 			p.ThemeMode = loaded.ThemeMode
-		} else if loaded.Dark {
+		case loaded.Dark:
 			p.ThemeMode = ThemeDark
-		} else {
+		default:
 			p.ThemeMode = ThemeLight
 		}
 	}
@@ -651,8 +653,7 @@ func formatAuthError(err error) string {
 		return issues[0].Message
 	}
 
-	var valErr *errs.ValidationError
-	if errors.As(err, &valErr) {
+	if valErr, ok := errors.AsType[*errs.ValidationError](err); ok {
 		for _, msgs := range valErr.Fields {
 			if len(msgs) > 0 {
 				return msgs[0]

@@ -62,8 +62,8 @@ func ParseChangelog(raw string, maxReleases int) []ChangelogRelease {
 			continue
 		}
 
-		if strings.HasPrefix(trimmed, "### ") {
-			curKind = strings.TrimSpace(strings.TrimPrefix(trimmed, "### "))
+		if kind, ok := strings.CutPrefix(trimmed, "### "); ok {
+			curKind = strings.TrimSpace(kind)
 			continue
 		}
 

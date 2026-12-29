@@ -12,7 +12,6 @@ type ToolEntry struct {
 	catalog.Tool
 
 	Online       bool
-	NativeReady  bool
 	RouteSrc     string
 	RouteDst     string
 	DisplayGroup string
@@ -46,17 +45,6 @@ var onlineTools = map[string]bool{
 	"cnpj-lookup":    true,
 }
 
-// nativeReadyTools lists tools wired end-to-end in the native MyGo desktop UI.
-// Slice 1 shipped Image Convert; Slice 2 adds PDF Merge, Video Compress, and
-// JSON/YAML/CSV/XML formatting & conversion.
-var nativeReadyTools = map[string]bool{
-	"image-convert":  true,
-	"pdf-merge":      true,
-	"video-compress": true,
-	"json-format":    true,
-	"data-convert":   true,
-}
-
 // DefaultFavorites are the initial pinned tools matching design/v1/screens_home.py.
 var DefaultFavorites = []string{
 	"image-convert",
@@ -74,7 +62,8 @@ func LoadCatalog() []ToolEntry {
 	raw := catalog.All(allCatalogNames())
 
 	out := make([]ToolEntry, 0, len(raw))
-	for _, t := range raw {
+	for i := range raw {
+		t := raw[i]
 		if t.Status == catalog.Skipped {
 			continue
 		}
@@ -83,7 +72,6 @@ func LoadCatalog() []ToolEntry {
 		out = append(out, ToolEntry{
 			Tool:         t,
 			Online:       onlineTools[t.Name],
-			NativeReady:  nativeReadyTools[t.Name],
 			RouteSrc:     src,
 			RouteDst:     dst,
 			DisplayGroup: displayGroupName(t.Group),
@@ -99,7 +87,8 @@ func allCatalogNames() []string {
 	groups := catalog.Grouped(nil)
 	var names []string
 	for _, g := range groups {
-		for _, t := range g.Tools {
+		for i := range g.Tools {
+			t := g.Tools[i]
 			names = append(names, t.Name)
 		}
 	}
@@ -112,7 +101,8 @@ func FilterCatalog(entries []ToolEntry, group, query string) []ToolEntry {
 	q := strings.ToLower(strings.TrimSpace(query))
 	out := make([]ToolEntry, 0, len(entries))
 
-	for _, e := range entries {
+	for i := range entries {
+		e := entries[i]
 		if group != "" && e.Group != group {
 			continue
 		}
@@ -147,7 +137,8 @@ func GroupCatalog(entries []ToolEntry) []CatalogGroup {
 	}
 
 	byGroup := make(map[string][]ToolEntry, len(order))
-	for _, e := range entries {
+	for i := range entries {
+		e := entries[i]
 		byGroup[e.Group] = append(byGroup[e.Group], e)
 	}
 
@@ -173,7 +164,8 @@ func CountToolsInGroups(entries []ToolEntry, groups ...string) int {
 	}
 
 	n := 0
-	for _, e := range entries {
+	for i := range entries {
+		e := entries[i]
 		if set[e.Group] && e.Name != "video-download" {
 			n++
 		}

@@ -99,7 +99,8 @@ func (a *App) dataToolView() {
 				s.Align(s.Center),
 			).Children(func() {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-					ui.Text(a.DataFrom).Style(styleMono, s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
+					ui.Text(a.DataFrom).
+						Style(styleMono, s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
 					ui.Text(a.t("data.input_heading")).Style(s.FontSize(12), s.TextColor(colorDim))
 				})
 				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
@@ -154,7 +155,8 @@ func (a *App) dataToolView() {
 				s.Align(s.Center),
 			).Children(func() {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-					ui.Text(a.t("data.result_heading")).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
+					ui.Text(a.t("data.result_heading")).
+						Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
 					ReactiveRouteBadge("", func() string { return a.DataTo.Get() }, false)
 				})
 				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
@@ -246,7 +248,8 @@ func (a *App) dataToolView() {
 		).Role(ui.RoleAlert).Children(func() {
 			ui.Icon(iconCircleAlert).Style(s.Width(18), s.Height(18), s.TextColor(colorDanger), s.NoShrink(true))
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-				ui.Text(a.localizedDataSummary(res)).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
+				ui.Text(a.localizedDataSummary(res)).
+					Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
 				detail := res.Detail
 				if res.Line > 0 {
 					detail = a.t("data.line_col_detail", res.Line, res.Column, res.Detail)

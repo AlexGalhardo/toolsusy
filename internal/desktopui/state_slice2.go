@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -97,44 +96,9 @@ func (a *App) SaveDataOutputAsync() {
 		return
 	}
 
-	ext := "." + strings.ToLower(a.DataTo.Peek())
-	defaultName := "converted" + ext
-	outDir := a.OutputDir.Peek()
-	post := a.sessionPost()
-
-	go func() {
-		target, err := a.host.SaveFile(defaultName)
-		if err != nil {
-			post(func() { a.DataNotice.Set(a.t("data.save_failed_detail", err.Error())) })
-			return
-		}
-		if strings.TrimSpace(target) == "" {
-			if outDir == "" {
-				return
-			}
-			_ = os.MkdirAll(outDir, 0o755)
-			f, p, createErr := createUniqueFile(outDir, defaultName, ext)
-			if createErr != nil {
-				post(func() { a.DataNotice.Set(a.t("data.save_failed_detail", createErr.Error())) })
-				return
-			}
-			_, wErr := f.WriteString(res.Output)
-			cErr := f.Close()
-			if wErr != nil || cErr != nil {
-				_ = os.Remove(p)
-				post(func() { a.DataNotice.Set(a.t("data.save_failed")) })
-				return
-			}
-			post(func() { a.DataNotice.Set(a.t("common.saved_to", filepath.Base(p))) })
-			return
-		}
-
-		if err := os.WriteFile(target, []byte(res.Output), 0o644); err != nil {
-			post(func() { a.DataNotice.Set(a.t("data.save_failed_detail", err.Error())) })
-			return
-		}
-		post(func() { a.DataNotice.Set(a.t("common.saved_to", filepath.Base(target))) })
-	}()
+	a.saveText(res.Output, "converted."+strings.ToLower(a.DataTo.Peek()), func(said string, _ bool) {
+		a.DataNotice.Set(said)
+	})
 }
 
 // --- PDF Merge actions ---
@@ -451,7 +415,8 @@ func (a *App) AddMediaPaths(paths []string) {
 	}
 
 	existing := make(map[string]bool, len(current))
-	for _, item := range current {
+	for i := range current {
+		item := current[i]
 		existing[item.Info.Path] = true
 	}
 
@@ -589,42 +554,49 @@ func (a *App) StartVideoCompress(retryOnly bool) {
 	a.run(func() {
 		defer cancel()
 
-		outcomes := CompressMediaBatch(runCtx, a.backend.Media(), toRun, outputDir, a.MaxCores, func(ev MediaBatchEvent) {
-			post(func() {
-				cur := slices.Clone(a.VideoFiles.Peek())
-				idx := indices[ev.Index]
-				if idx >= 0 && idx < len(cur) {
-					if ev.Outcome != nil {
-						if ev.Outcome.Err != nil {
-							cur[idx].Status = FileFailed
-							if errors.Is(ev.Outcome.Err, context.Canceled) {
-								cur[idx].ErrorText = a.t("common.cancelled")
+		outcomes := CompressMediaBatch(
+			runCtx,
+			a.backend.Media(),
+			toRun,
+			outputDir,
+			a.MaxCores,
+			func(ev MediaBatchEvent) {
+				post(func() {
+					cur := slices.Clone(a.VideoFiles.Peek())
+					idx := indices[ev.Index]
+					if idx >= 0 && idx < len(cur) {
+						if ev.Outcome != nil {
+							if ev.Outcome.Err != nil {
+								cur[idx].Status = FileFailed
+								if errors.Is(ev.Outcome.Err, context.Canceled) {
+									cur[idx].ErrorText = a.t("common.cancelled")
+								} else {
+									cur[idx].ErrorText = ev.Outcome.Err.Error()
+								}
 							} else {
-								cur[idx].ErrorText = ev.Outcome.Err.Error()
+								cur[idx].Status = FileDone
+								cur[idx].Progress = 1
+								cur[idx].OutputPath = ev.Outcome.OutputPath
+								cur[idx].OutputName = ev.Outcome.OutputName
+								cur[idx].BytesOut = ev.Outcome.BytesOut
+								cur[idx].Smaller = ev.Outcome.Smaller
+								cur[idx].SavedPct = ev.Outcome.SavedPercent()
+								cur[idx].Summary = ev.Outcome.Summary
 							}
-						} else {
-							cur[idx].Status = FileDone
-							cur[idx].Progress = 1
-							cur[idx].OutputPath = ev.Outcome.OutputPath
-							cur[idx].OutputName = ev.Outcome.OutputName
-							cur[idx].BytesOut = ev.Outcome.BytesOut
-							cur[idx].Smaller = ev.Outcome.Smaller
-							cur[idx].SavedPct = ev.Outcome.SavedPercent()
-							cur[idx].Summary = ev.Outcome.Summary
+						} else if ev.Started {
+							cur[idx].Status = FileRunning
+							cur[idx].Progress = ev.Progress
 						}
-					} else if ev.Started {
-						cur[idx].Status = FileRunning
-						cur[idx].Progress = ev.Progress
+						a.VideoFiles.Set(cur)
 					}
-					a.VideoFiles.Set(cur)
-				}
 
-				a.VideoActiveCore.Set(ev.ActiveCores)
-				if ev.TotalCount > 0 {
-					a.VideoProgress.Set(float64(ev.DoneCount) / float64(ev.TotalCount))
-				}
-			})
-		})
+					a.VideoActiveCore.Set(ev.ActiveCores)
+					if ev.TotalCount > 0 {
+						a.VideoProgress.Set(float64(ev.DoneCount) / float64(ev.TotalCount))
+					}
+				})
+			},
+		)
 
 		elapsed := time.Since(startedAt)
 		cancelled := errors.Is(runCtx.Err(), context.Canceled)
@@ -638,7 +610,8 @@ func (a *App) StartVideoCompress(retryOnly bool) {
 			cur := a.VideoFiles.Peek()
 			var okCount, failCount int
 			var totalIn, totalOut int64
-			for _, f := range cur {
+			for i := range cur {
+				f := cur[i]
 				switch f.Status {
 				case FileDone:
 					okCount++
@@ -646,6 +619,7 @@ func (a *App) StartVideoCompress(retryOnly bool) {
 					totalOut += f.BytesOut
 				case FileFailed:
 					failCount++
+				case FileReady, FileWaiting, FileRunning:
 				}
 			}
 

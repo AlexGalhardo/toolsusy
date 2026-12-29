@@ -17,6 +17,7 @@ import (
 // DataFormat names one of the structured text formats of the data tool.
 type DataFormat string
 
+// The formats the data tool knows.
 const (
 	DataJSON DataFormat = "JSON"
 	DataYAML DataFormat = "YAML"
@@ -24,12 +25,13 @@ const (
 	DataXML  DataFormat = "XML"
 )
 
-// DataFormats lists the formats in UI order. YAML is written but not read.
+// DataFormats lists the formats in UI order.
 var DataFormats = []string{string(DataJSON), string(DataYAML), string(DataCSV), string(DataXML)}
 
 // IndentMode controls pretty-printing vs minification.
 type IndentMode int
 
+// The indentations the data tool offers.
 const (
 	Indent2Spaces IndentMode = iota
 	Indent4Spaces
@@ -42,6 +44,8 @@ func (m IndentMode) spaces() string {
 		return "    "
 	case IndentMinified:
 		return ""
+	case Indent2Spaces:
+		return "  "
 	}
 
 	return "  "
@@ -144,7 +148,8 @@ func (w *limited) put(parts ...string) {
 			return
 		}
 
-		w.WriteString(p)
+		// A bytes.Buffer only fails by panicking.
+		_, _ = w.WriteString(p)
 	}
 }
 
@@ -198,11 +203,11 @@ func (m *orderedMap) orderedKeys(sortKeys bool) []string {
 
 func convertData(input string, from, to DataFormat, o dataOptions, out *limited) error {
 	if len(input) > maxDataInput {
-		return fmt.Errorf("The input is over %d MB.", maxDataInput>>20)
+		return screenError(fmt.Sprintf("The input is over %d MB.", maxDataInput>>20))
 	}
 
 	if !utf8.ValidString(input) {
-		return errors.New("The input is not valid UTF-8 text.")
+		return screenError("The input is not valid UTF-8 text.")
 	}
 
 	var (
@@ -233,7 +238,7 @@ func convertData(input string, from, to DataFormat, o dataOptions, out *limited)
 	case DataXML:
 		val, err = parseXML(input, out)
 	case DataYAML:
-		return errors.New("Reading YAML is not available yet. YAML can be written from JSON, CSV or XML.")
+		val, err = parseYAML(input, out)
 	default:
 		err = fmt.Errorf("unsupported input format %q", from)
 	}
@@ -306,7 +311,11 @@ func parseJSON(input string, allowRepeats bool) (jsonDocument, error) {
 	if offset, found := loneSurrogate(input); found && !allowRepeats {
 		line, col := offsetToLineCol(input, int64(offset+1))
 
-		return jsonDocument{}, &positionedError{line: line, col: col, msg: "Half of a surrogate pair is not a character."}
+		return jsonDocument{}, &positionedError{
+			line: line,
+			col:  col,
+			msg:  "Half of a surrogate pair is not a character.",
+		}
 	}
 
 	p.doc.value = value
@@ -445,7 +454,9 @@ func jsonString(s string) string {
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)
 	// A string always encodes.
-	_ = enc.Encode(s)
+	if err := enc.Encode(s); err != nil {
+		return strconv.Quote(s)
+	}
 
 	return strings.TrimSuffix(buf.String(), "\n")
 }
@@ -518,7 +529,7 @@ func writeJSON(out *limited, val any, o dataOptions, depth int) {
 	}
 }
 
-// --- YAML (written only) ---
+// --- YAML (read in data_yaml.go) ---
 
 var yamlPlain = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_./-]*$`)
 
@@ -767,11 +778,11 @@ func parseCSV(input string) (any, error) {
 	}
 
 	if len(rows) == 0 {
-		return nil, errors.New("The CSV has a header line and no rows.")
+		return nil, screenError("The CSV has a header line and no rows.")
 	}
 
 	if len(rows)*len(headers) > maxDataCells {
-		return nil, errors.New("The CSV has too many cells.")
+		return nil, screenError("The CSV has too many cells.")
 	}
 
 	out := make([]any, 0, len(rows))
@@ -1031,7 +1042,7 @@ func (f *xmlFrame) value() (any, error) {
 
 	if f.lastChild != "" {
 		if strings.TrimSpace(text) != "" {
-			return nil, fmt.Errorf("<%s> mixes text and elements, which has no faithful form.", f.name)
+			return nil, screenError(fmt.Sprintf("<%s> mixes text and elements, which has no faithful form.", f.name))
 		}
 
 		return f.node, nil
@@ -1051,7 +1062,7 @@ func (f *xmlFrame) value() (any, error) {
 func (f *xmlFrame) add(name string, value any) error {
 	existing, repeated := f.node.values[name]
 	if repeated && f.lastChild != name {
-		return fmt.Errorf("The <%s> elements are not together; their order would be lost.", name)
+		return screenError(fmt.Sprintf("The <%s> elements are not together; their order would be lost.", name))
 	}
 
 	f.lastChild = name

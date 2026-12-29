@@ -217,6 +217,15 @@ func (h *mygoHost) PickMedia() ([]string, error) {
 	})
 }
 
+func (h *mygoHost) PickFiles(title string, extensions []string, multiple bool) ([]string, error) {
+	options := mygo.OpenDialogOptions{Parent: h.window(), Title: title, Multiple: multiple}
+	if len(extensions) > 0 {
+		options.Filters = []mygo.FileFilter{{Name: title, Extensions: extensions}}
+	}
+
+	return mygo.Dialog.Open(options)
+}
+
 func (h *mygoHost) SaveFile(defaultName string) (string, error) {
 	return mygo.Dialog.Save(mygo.SaveDialogOptions{
 		Parent:      h.window(),

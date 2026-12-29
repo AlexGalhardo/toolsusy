@@ -157,14 +157,15 @@ func (s *stubTool) Run(ctx context.Context, w jobs.Work) (jobs.Outcome, error) {
 		name   string
 	)
 
-	for _, f := range stored {
+	for i := range stored {
+		f := stored[i]
 		body, err := s.store.Open(ctx, f)
 		if err != nil {
 			return jobs.Outcome{}, err
 		}
 
 		raw, err := io.ReadAll(body)
-		if err = errors.Join(err, body.Close()); err != nil {
+		if err := errors.Join(err, body.Close()); err != nil {
 			return jobs.Outcome{}, err
 		}
 
@@ -270,7 +271,7 @@ func storedFiles(t *testing.T, b *Backend) int {
 func signedInBackend(t *testing.T, held *heldRun) *Backend {
 	t.Helper()
 
-	b := openWith(t, BackendOptions{DataDir: t.TempDir(), Tools: stubs(held)})
+	b := openWith(t, BackendOptions{DataDir: dataDirFor(t), Tools: stubs(held)})
 	signUp(t, b, "a@example.com")
 
 	return b
@@ -500,7 +501,7 @@ func TestPDFProbeValidatesMagicBytesAndShowsNoGuessedPageCount(t *testing.T) {
 
 // The real tool and the real ffmpeg, end to end.
 func TestAudioIsCompressedByTheRealTool(t *testing.T) {
-	b := openWith(t, BackendOptions{DataDir: t.TempDir()})
+	b := openWith(t, BackendOptions{DataDir: dataDirFor(t)})
 	signUp(t, b, "a@example.com")
 
 	if !b.Media().Available() {
@@ -532,7 +533,7 @@ func TestAudioIsCompressedByTheRealTool(t *testing.T) {
 
 // Without its engine a tool says so; nothing else converts in its place.
 func TestAMissingEngineIsReportedNotReplaced(t *testing.T) {
-	b := openWith(t, BackendOptions{DataDir: t.TempDir()})
+	b := openWith(t, BackendOptions{DataDir: dataDirFor(t)})
 	signUp(t, b, "a@example.com")
 
 	if b.work.conv.Engines().Has("vips") {

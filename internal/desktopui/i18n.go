@@ -8,6 +8,7 @@ import (
 // Locale identifies one supported native desktop UI language.
 type Locale string
 
+// The languages the app speaks.
 const (
 	LocaleEN   Locale = "en"
 	LocalePTBR Locale = "pt-BR"

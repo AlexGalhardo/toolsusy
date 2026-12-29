@@ -2,15 +2,45 @@ package desktopui
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 )
 
+// dataDirFor is t.TempDir for a data directory. Windows can report one "not
+// empty" for a moment after every file in it was deleted, while a scanner still
+// holds one, and testing does not retry that error.
+func dataDirFor(t *testing.T) string {
+	t.Helper()
+
+	dir := filepath.Join(t.TempDir(), "data")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	// Registered before the backend's own cleanup, so it runs after the close.
+	t.Cleanup(func() {
+		deadline := time.Now().Add(10 * time.Second)
+
+		for err := os.RemoveAll(dir); err != nil; err = os.RemoveAll(dir) {
+			if time.Now().After(deadline) {
+				t.Errorf("remove the data directory: %v", err)
+				return
+			}
+
+			time.Sleep(100 * time.Millisecond)
+		}
+	})
+
+	return dir
+}
+
 func openTestBackend(t *testing.T, fastHash bool) *Backend {
 	t.Helper()
 
-	dir := t.TempDir()
+	dir := dataDirFor(t)
 	b, err := OpenBackend(context.Background(), BackendOptions{
 		DataDir:  dir,
 		Version:  "v0.11.0-test",
@@ -110,7 +140,7 @@ func TestLocalSQLiteAuthCreateSignInAndRestore(t *testing.T) {
 }
 
 func TestPrefsPersistAcrossReopen(t *testing.T) {
-	dir := t.TempDir()
+	dir := dataDirFor(t)
 	ctx := context.Background()
 
 	b1, err := OpenBackend(ctx, BackendOptions{DataDir: dir, Version: "v1.0.0", FastHash: true})

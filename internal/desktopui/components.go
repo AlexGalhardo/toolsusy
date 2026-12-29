@@ -9,6 +9,7 @@ import (
 // State is always paired with words and an icon — never color alone.
 type Tone string
 
+// The tones a badge can take.
 const (
 	ToneMuted  Tone = "muted"
 	ToneAccent Tone = "accent"
@@ -303,7 +304,13 @@ func ActionButton(label string, icon *ui.SVG, kind string, onClick func()) ui.El
 }
 
 // ReactiveActionButton renders an icon+reactive-label button.
-func ReactiveActionButton(label func() string, accessibleName string, icon *ui.SVG, kind string, onClick func()) ui.Element {
+func ReactiveActionButton(
+	label func() string,
+	accessibleName string,
+	icon *ui.SVG,
+	kind string,
+	onClick func(),
+) ui.Element {
 	var el ui.Element
 
 	switch kind {
