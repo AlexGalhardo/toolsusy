@@ -9,6 +9,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"fmt"
 	"os"
@@ -26,6 +27,9 @@ import (
 	"github.com/AlexGalhardo/toolsusy/internal/envvar"
 	"github.com/AlexGalhardo/toolsusy/internal/errorreport"
 )
+
+//go:embed icon.png
+var appIconPNG []byte
 
 // version is the release, set with -X main.version at build time.
 var version = "0.13.0"
@@ -141,6 +145,9 @@ func run() (exitCode int) {
 			StateKey:  "main",
 			Content:   ui.View(app.View),
 		})
+		if err := win.SetIcon(appIconPNG); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+		}
 		host.setWindow(win)
 		backend.OnFocusRequest(func() {
 			win.Restore()

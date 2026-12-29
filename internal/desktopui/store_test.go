@@ -78,21 +78,21 @@ func TestLocalSQLiteAuthCreateSignInAndRestore(t *testing.T) {
 	}
 
 	// Weak password is rejected by Toolsusy's real password policy.
-	if _, err := b.CreateAccount(ctx, "Alex", "alex@example.com", "weak", "weak"); err == nil {
+	if _, err := b.CreateAccount(ctx, "alex", "alex@example.com", "weak", "weak"); err == nil {
 		t.Fatal("expected weak password to be rejected")
 	}
 
 	// Mismatched confirmation is rejected.
-	if _, err := b.CreateAccount(ctx, "Alex", "alex@example.com", "StrongPass!99", "Different!99"); err == nil {
+	if _, err := b.CreateAccount(ctx, "alex", "alex@example.com", "StrongPass!99", "Different!99"); err == nil {
 		t.Fatal("expected mismatched confirmation to be rejected")
 	}
 
 	// Valid registration creates the local account and remembers it.
-	created, err := b.CreateAccount(ctx, "Alex", "Alex@Example.com", "StrongPass!99", "StrongPass!99")
+	created, err := b.CreateAccount(ctx, "alex", "Alex@Example.com", "StrongPass!99", "StrongPass!99")
 	if err != nil {
 		t.Fatalf("CreateAccount: %v", err)
 	}
-	if created.Email != "alex@example.com" || created.Name != "Alex" {
+	if created.Email != "alex@example.com" || created.Name != "alex" {
 		t.Fatalf("unexpected user: %+v", created)
 	}
 
@@ -102,7 +102,7 @@ func TestLocalSQLiteAuthCreateSignInAndRestore(t *testing.T) {
 	}
 
 	// Duplicate local account is refused cleanly.
-	if _, err := b.CreateAccount(ctx, "Alex 2", "alex@example.com", "StrongPass!99", "StrongPass!99"); err == nil {
+	if _, err := b.CreateAccount(ctx, "alex2", "alex@example.com", "StrongPass!99", "StrongPass!99"); err == nil {
 		t.Fatal("expected duplicate email to fail in local mode")
 	}
 
@@ -150,7 +150,7 @@ func TestPrefsPersistAcrossReopen(t *testing.T) {
 	}
 
 	// Favorites, folder and history belong to an account.
-	if _, err := b1.CreateAccount(ctx, "Alex", "alex@example.com", "StrongPass!99", "StrongPass!99"); err != nil {
+	if _, err := b1.CreateAccount(ctx, "alex", "alex@example.com", "StrongPass!99", "StrongPass!99"); err != nil {
 		t.Fatalf("CreateAccount: %v", err)
 	}
 

@@ -22,12 +22,31 @@ const (
 	ThemeSystem ThemeMode = "system"
 )
 
+// Supported interface zoom percentages (DoClip pattern: 80%, 100% default, 120%).
+const (
+	ZoomCompact = 80
+	ZoomDefault = 100
+	ZoomLarge   = 120
+)
+
+// NormalizeZoomPct snaps any stored or requested zoom value to a supported
+// option (80, 100, or 120), defaulting to 100.
+func NormalizeZoomPct(pct int) int {
+	switch pct {
+	case ZoomCompact, ZoomDefault, ZoomLarge:
+		return pct
+	default:
+		return ZoomDefault
+	}
+}
+
 // Prefs is what the UI shows: this machine's settings and, for theme, language
 // and everything after CheckUpdatesAtStart, the signed-in account's own.
 type Prefs struct {
 	Dark                bool      `json:"dark"`
 	ThemeMode           ThemeMode `json:"theme_mode,omitempty"`
 	ThemeSet            bool      `json:"theme_set"`
+	ZoomPct             int       `json:"zoom_pct,omitempty"`
 	Language            string    `json:"language,omitempty"`
 	CoreBudget          int       `json:"core_budget,omitempty"`
 	CheckUpdatesAtStart bool      `json:"check_updates_at_start"`
@@ -41,6 +60,7 @@ type Prefs struct {
 // userPrefs is one account's part of the preferences.
 type userPrefs struct {
 	ThemeMode     ThemeMode `json:"theme_mode,omitempty"`
+	ZoomPct       int       `json:"zoom_pct,omitempty"`
 	Language      string    `json:"language,omitempty"`
 	Favorites     []string  `json:"favorites"`
 	FavoritesInit bool      `json:"favorites_init"`
@@ -70,6 +90,10 @@ func (b *Backend) Prefs() Prefs {
 
 	if own.ThemeMode != "" {
 		p.ThemeMode, p.Dark, p.ThemeSet = own.ThemeMode, own.ThemeMode != ThemeLight, true
+	}
+
+	if own.ZoomPct != 0 {
+		p.ZoomPct = NormalizeZoomPct(own.ZoomPct)
 	}
 
 	if own.Language != "" {
@@ -127,6 +151,23 @@ func (b *Backend) SetThemeMode(mode ThemeMode) error {
 	if b.user != 0 {
 		own := b.users[b.userKeyLocked()]
 		own.ThemeMode = mode
+		b.users[b.userKeyLocked()] = own
+	}
+
+	return b.savePrefsLocked()
+}
+
+// SetZoomPct persists the interface zoom level (80, 100, or 120).
+func (b *Backend) SetZoomPct(pct int) error {
+	pct = NormalizeZoomPct(pct)
+
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	b.prefs.ZoomPct = pct
+	if b.user != 0 {
+		own := b.users[b.userKeyLocked()]
+		own.ZoomPct = pct
 		b.users[b.userKeyLocked()] = own
 	}
 
@@ -215,6 +256,7 @@ func (b *Backend) loadPrefs() (Prefs, map[string]userPrefs) {
 	p := Prefs{
 		Dark:         true,
 		ThemeMode:    ThemeDark,
+		ZoomPct:      ZoomDefault,
 		Language:     "English",
 		CoreBudget:   defCores,
 		ErrorReports: true,
@@ -242,6 +284,10 @@ func (b *Backend) loadPrefs() (Prefs, map[string]userPrefs) {
 		default:
 			p.ThemeMode = ThemeLight
 		}
+	}
+
+	if loaded.ZoomPct != 0 {
+		p.ZoomPct = NormalizeZoomPct(loaded.ZoomPct)
 	}
 
 	if strings.TrimSpace(loaded.Language) != "" {

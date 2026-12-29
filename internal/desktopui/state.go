@@ -144,6 +144,7 @@ type App struct {
 	// Appearance & Shell signals
 	Dark                *ui.Signal[bool]
 	ThemeMode           *ui.Signal[ThemeMode]
+	ZoomPct             *ui.Signal[int]
 	Language            *ui.Signal[string]
 	CoreBudgetSig       *ui.Signal[float64]
 	CheckUpdatesAtStart *ui.Signal[bool]
@@ -307,6 +308,7 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 
 		Dark:                ui.NewSignal(prefs.Dark),
 		ThemeMode:           ui.NewSignal(themeMode),
+		ZoomPct:             ui.NewSignal(NormalizeZoomPct(prefs.ZoomPct)),
 		Language:            ui.NewSignal(lang),
 		CoreBudgetSig:       ui.NewSignal(float64(maxCores)),
 		CheckUpdatesAtStart: ui.NewSignal(prefs.CheckUpdatesAtStart),
@@ -455,6 +457,7 @@ func (a *App) resetAccountState(format string) {
 	a.OutputDir.Set(prefs.OutputDir)
 	a.ThemeMode.Set(prefs.ThemeMode)
 	a.Dark.Set(prefs.Dark)
+	a.ZoomPct.Set(NormalizeZoomPct(prefs.ZoomPct))
 	a.Language.Set(prefs.Language)
 	a.ErrorReports.Set(prefs.ErrorReports)
 	a.RefreshErrorReports()
@@ -552,6 +555,13 @@ func (a *App) SetThemeMode(mode ThemeMode) {
 	case ThemeSystem:
 	}
 	_ = a.backend.SetThemeMode(mode)
+}
+
+// SetZoomPct updates and persists the interface zoom percentage (80, 100, or 120).
+func (a *App) SetZoomPct(pct int) {
+	pct = NormalizeZoomPct(pct)
+	a.ZoomPct.Set(pct)
+	_ = a.backend.SetZoomPct(pct)
 }
 
 // SetLanguage updates and persists the preferred UI language.

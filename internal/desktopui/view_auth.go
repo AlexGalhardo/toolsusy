@@ -1,127 +1,93 @@
 package desktopui
 
 import (
+	"strings"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-var authShowcaseRoutes = [][2]string{
-	{"PNG", "WEBP"},
-	{"MOV", "MP4"},
-	{"DOCX", "PDF"},
-	{"WAV", "MP3"},
-	{"GIF", "SVG"},
-	{"JSON", "YAML"},
-	{"PDF", "TXT"},
-	{"ZIP", "FILES"},
-	{"JPEG", "AVIF"},
-	{"MP4", "GIF"},
-	{"CSV", "JSON"},
-	{"FLAC", "OGG"},
-}
-
 func (a *App) authView() {
-	ui.Row().Style(
+	// Keep the Name field lowercase as the user types (DoClip pattern).
+	ui.Watch(a.AuthName.Get, func(val, _ string) {
+		if lower := strings.ToLower(val); lower != val {
+			a.AuthName.Set(lower)
+		}
+	})
+
+	ui.ScrollView().Style(
 		s.Width(s.Fill),
 		s.Height(s.Fill),
 		s.Background(colorBg),
-		s.Align(s.Stretch),
 	).Children(func() {
-		a.authBrandPanel()
-		a.authFormPane()
+		ui.Column().Style(
+			s.MinHeight(s.Fill),
+			s.Width(s.Fill),
+			s.Align(s.Center),
+			s.Justify(s.Center),
+			s.Padding(16, 24),
+		).Children(func() {
+			ui.Column().Style(
+				s.Width(s.Fill),
+				s.MaxWidth(420),
+				s.Padding(20, 26),
+				s.Radius(12),
+				s.Background(colorSurface),
+				s.BorderWidth(1),
+				s.BorderColor(colorLine),
+				s.Gap(11),
+			).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center)).Children(func() {
+					BrandMark(28, true)
+				})
+
+				ui.DynamicOn(a.AuthMode.Get, func(mode AuthMode) {
+					switch mode {
+					case AuthCreateAccount:
+						a.createAccountForm()
+					case AuthTwoFactor:
+						a.twoFactorForm()
+					default:
+						a.signInForm()
+					}
+				})
+
+				a.authFormFooter()
+			})
+		})
 	})
 }
 
-func (a *App) authBrandPanel() {
-	ui.Column().Style(
-		s.Width(s.Percent(44)),
-		s.MinWidth(320),
-		s.MaxWidth(560),
-		s.Height(s.Fill),
-		s.Background(colorSide),
-		s.BorderWidth(0, 1, 0, 0),
-		s.BorderColor(colorLine),
-		s.Padding(40),
+func (a *App) authFormFooter() {
+	ui.Divider().Style(s.Background(colorLine))
+	ui.Row().Style(
+		s.Width(s.Fill),
 		s.Justify(s.SpaceBetween),
+		s.Align(s.Center),
+		s.Gap(8),
 	).Children(func() {
-		BrandMark(34, true)
-
-		ui.Column().Style(s.Gap(18), s.MaxWidth(440)).Children(func() {
-			ui.Text(a.t("auth.brand_headline")).Style(
-				s.FontSize(30),
-				s.FontWeight(s.Bold),
-				s.LineHeight(1.2),
-				s.TextColor(colorText),
-			)
-			ui.Text(a.t("auth.brand_body")).Style(
-				s.FontSize(14),
-				s.LineHeight(1.5),
-				s.TextColor(colorMuted),
-			)
-
-			ui.Row().Style(s.Wrap(true), s.GapX(8), s.GapY(8), s.Padding(8, 0, 0, 0)).Children(func() {
-				for _, pair := range authShowcaseRoutes {
-					RouteBadge(pair[0], pair[1], true)
-				}
-			})
-		})
-
-		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Icon(iconLock).Style(s.Width(14), s.Height(14), s.TextColor(colorDim))
+		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+			ui.Icon(iconLock).Style(s.Width(13), s.Height(13), s.TextColor(colorDim))
 			ui.Text(a.t("auth.open_source_version", a.Version())).Style(
-				s.FontSize(13),
+				s.FontSize(12),
 				s.TextColor(colorDim),
 			)
 		})
-	})
-}
 
-func (a *App) authFormPane() {
-	ui.Column().Style(
-		s.Grow(1),
-		s.Height(s.Fill),
-		s.Padding(28, 36),
-	).Children(func() {
-		// Top-right theme switcher button matching design/v1/screens_auth.py.
-		ui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-			ui.Button("").Label(a.t("auth.toggle_theme")).Style(styleQuietBtn).OnClick(a.ToggleTheme).Children(func() {
-				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-					ui.Icon(func() *ui.SVG {
-						if a.Dark.Get() {
-							return iconSun
-						}
-						return iconMoon
-					}).Style(s.Width(15), s.Height(15))
-					ui.Text(func() string {
-						if a.Dark.Get() {
-							return a.t("auth.light_theme")
-						}
-						return a.t("auth.dark_theme")
-					}).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.NoWrap(true))
-				})
-			})
-		})
-
-		ui.ScrollView().Style(s.Grow(1)).Children(func() {
-			ui.Column().Style(
-				s.MinHeight(s.Fill),
-				s.Width(s.Fill),
-				s.Align(s.Center),
-				s.Justify(s.Center),
-				s.Padding(16, 0),
-			).Children(func() {
-				ui.Column().Style(s.Width(s.Fill), s.MaxWidth(390), s.Gap(16)).Children(func() {
-					ui.DynamicOn(a.AuthMode.Get, func(mode AuthMode) {
-						switch mode {
-						case AuthCreateAccount:
-							a.createAccountForm()
-						case AuthTwoFactor:
-							a.twoFactorForm()
-						default:
-							a.signInForm()
-						}
-					})
-				})
+		ui.Button("").Label(a.t("auth.toggle_theme")).Style(styleQuietBtn).OnClick(a.ToggleTheme).Children(func() {
+			ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+				ui.Icon(func() *ui.SVG {
+					if a.Dark.Get() {
+						return iconSun
+					}
+					return iconMoon
+				}).Style(s.Width(14), s.Height(14))
+				ui.Text(func() string {
+					if a.Dark.Get() {
+						return a.t("auth.light_theme")
+					}
+					return a.t("auth.dark_theme")
+				}).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.NoWrap(true))
 			})
 		})
 	})
@@ -143,8 +109,14 @@ func (a *App) createAccountForm() {
 
 	a.authErrorBanner()
 
-	labeledTextInput(a.t("auth.name_label"), a.t("auth.name_placeholder"), a.AuthName, false, nil)
-	labeledTextInput(a.t("auth.email_label"), a.t("auth.email_placeholder"), a.AuthEmail, false, nil)
+	ui.Column().Style(s.Gap(4), s.Width(s.Fill)).Children(func() {
+		labeledTextInput(a.t("auth.name_label"), a.t("auth.name_placeholder"), a.AuthName, false, nil)
+		ui.Text(a.t("auth.name_hint")).Style(s.FontSize(11), s.TextColor(colorDim))
+	})
+	ui.Column().Style(s.Gap(4), s.Width(s.Fill)).Children(func() {
+		labeledTextInput(a.t("auth.email_label"), a.t("auth.email_placeholder"), a.AuthEmail, false, nil)
+		ui.Text(a.t("auth.email_hint")).Style(s.FontSize(11), s.TextColor(colorDim))
+	})
 	a.passwordField(a.t("auth.password_label"), a.t("auth.password_create_placeholder"), a.AuthPassword, nil)
 
 	// Live 4-segment strength bar & guidance matching design/v1/screens_auth.py.

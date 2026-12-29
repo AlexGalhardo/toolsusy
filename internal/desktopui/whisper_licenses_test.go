@@ -337,7 +337,7 @@ func TestLicensesScreenAndSidebarAgentsRename(t *testing.T) {
 	ctx := t.Context()
 	b := openTestBackend(t, true)
 
-	if _, err := b.CreateAccount(ctx, "Alex", "alex@example.com", "StrongPass!2026", "StrongPass!2026"); err != nil {
+	if _, err := b.CreateAccount(ctx, "alex", "alex@example.com", "StrongPass!2026", "StrongPass!2026"); err != nil {
 		t.Fatalf("CreateAccount: %v", err)
 	}
 

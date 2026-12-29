@@ -12,7 +12,19 @@ import (
 var (
 	settingsLanguages = []string{"Português (BR)", "English", "Español"}
 	settingsThemes    = []ThemeMode{ThemeLight, ThemeDark, ThemeSystem}
+	settingsZooms     = []int{ZoomCompact, ZoomDefault, ZoomLarge}
 )
+
+func zoomPctIndex(pct int) int {
+	switch NormalizeZoomPct(pct) {
+	case ZoomCompact:
+		return 0
+	case ZoomLarge:
+		return 2
+	default:
+		return 1
+	}
+}
 
 func (a *App) settingsView() {
 	a.pageHeader(
@@ -42,6 +54,20 @@ func (a *App) settingsView() {
 			if target := settingsLanguages[idx]; ParseLocale(target) != a.localePeek() {
 				a.SetLanguage(target)
 			}
+		}
+	})
+
+	zoomIdx := ui.NewSignal(zoomPctIndex(a.ZoomPct.Peek()))
+	ui.Watch(zoomIdx.Get, func(idx, _ int) {
+		if idx >= 0 && idx < len(settingsZooms) {
+			if target := settingsZooms[idx]; target != a.ZoomPct.Peek() {
+				a.SetZoomPct(target)
+			}
+		}
+	})
+	ui.Watch(a.ZoomPct.Get, func(pct, _ int) {
+		if idx := zoomPctIndex(pct); idx != zoomIdx.Peek() {
+			zoomIdx.Set(idx)
 		}
 	})
 
@@ -79,6 +105,17 @@ func (a *App) settingsView() {
 						FillEqually().
 						Label(a.t("settings.theme_mode_label"))
 					ui.Text(a.t("settings.theme_hint")).Style(
+						s.FontSize(12),
+						s.TextColor(colorDim),
+						s.LineHeight(1.4),
+					)
+				})
+
+				settingsCard(iconMaximize, a.t("settings.zoom_title"), func() {
+					ui.Segmented(zoomIdx, "80%", "100%", "120%").
+						FillEqually().
+						Label(a.t("settings.zoom_label"))
+					ui.Text(a.t("settings.zoom_hint")).Style(
 						s.FontSize(12),
 						s.TextColor(colorDim),
 						s.LineHeight(1.4),

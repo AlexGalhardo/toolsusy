@@ -89,7 +89,7 @@ func openWith(t *testing.T, opts BackendOptions) *Backend {
 func signUp(t *testing.T, b *Backend, email string) {
 	t.Helper()
 
-	if _, err := b.CreateAccount(t.Context(), "Person", email, testPassword, testPassword); err != nil {
+	if _, err := b.CreateAccount(t.Context(), "person", email, testPassword, testPassword); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -348,7 +348,7 @@ func TestNothingOfAnAccountSurvivesSignOutNotEvenALateJob(t *testing.T) {
 	app.SignOut()
 	tt.Frame()
 
-	if _, err := b.CreateAccount(t.Context(), "Other", "b@example.com", testPassword, testPassword); err != nil {
+	if _, err := b.CreateAccount(t.Context(), "other", "b@example.com", testPassword, testPassword); err != nil {
 		t.Fatal(err)
 	}
 

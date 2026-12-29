@@ -98,7 +98,7 @@ func TestMyGoViewAuthHomeThemeAndImageConvertEndToEnd(t *testing.T) {
 	}
 
 	// Fill form fields and create local SQLite account.
-	app.AuthName.Set("Alex")
+	app.AuthName.Set("alex")
 	app.AuthEmail.Set("alex@example.com")
 	app.AuthPassword.Set("StrongPass!2026")
 	app.AuthConfirm.Set("StrongPass!2026")
@@ -301,7 +301,7 @@ func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = b.Close(context.Background()) })
 
-	if _, err := b.CreateAccount(ctx, "Alex", "alex@example.com", "StrongPass!2026", "StrongPass!2026"); err != nil {
+	if _, err := b.CreateAccount(ctx, "alex", "alex@example.com", "StrongPass!2026", "StrongPass!2026"); err != nil {
 		t.Fatalf("CreateAccount: %v", err)
 	}
 	if err := b.SetOutputDir(outDir); err != nil {
