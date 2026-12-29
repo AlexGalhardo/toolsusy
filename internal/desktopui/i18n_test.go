@@ -217,7 +217,7 @@ func TestI18nReactiveLanguageSwitchAndPersistence(t *testing.T) {
 		t.Fatalf("OpenBackend b1: %v", err)
 	}
 
-	if _, err := b1.CreateAccount(ctx, "Alex", "alex@example.com", "StrongPass!2026", "StrongPass!2026"); err != nil {
+	if _, err := b1.CreateAccount(ctx, "alex", "alex@example.com", "StrongPass!2026", "StrongPass!2026"); err != nil {
 		_ = b1.Close(ctx)
 		t.Fatalf("CreateAccount: %v", err)
 	}
