@@ -202,10 +202,9 @@ func (a *App) settingsView() {
 
 							ActionButton(a.t("shell.sign_out"), iconLogOut, "danger", a.SignOut)
 						})
-					ui.Text(a.t("settings.twofa_unavailable")).Style(
-						s.FontSize(12),
-						s.TextColor(colorDim),
-					)
+
+					ui.Divider().Style(s.Background(colorLine))
+					a.twoFactorSettingsSection()
 				})
 			})
 		})
