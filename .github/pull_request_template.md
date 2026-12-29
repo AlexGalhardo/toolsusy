@@ -4,7 +4,7 @@
 
 ## Checklist
 
-- [ ] Conventional Commits in English, scope from `.claude/rules/commits.md`, header at most 100 characters
+- [ ] Conventional Commits in English, scope from `.agents/rules/commits.md`, header at most 100 characters
 - [ ] `CHANGELOG.md` was not edited by hand
 - [ ] Behaviour changes have a test that calls the shipped function, and `go test -race -count=1 ./...` passed
 - [ ] UI changes passed `bun run check && bun run build` (and `cd site && bun run build`)

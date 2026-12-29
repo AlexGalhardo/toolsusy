@@ -4,7 +4,7 @@ Toolsusy accepts arbitrary files from the internet and hands them to decoders an
 written in C. That is the whole attack surface, and it is treated as such: the threat model, the
 engine CVE history and the mitigations are kept by the maintainer, and
 the checklist every new route and engine call follows is in
-[`.claude/skills/toolsusy-secure-endpoint`](.claude/skills/toolsusy-secure-endpoint/SKILL.md).
+[`.agents/skills/toolsusy-secure-endpoint`](.agents/skills/toolsusy-secure-endpoint/SKILL.md).
 
 ## Supported versions
 
@@ -52,7 +52,7 @@ bug bounty, no service-level agreement and no paid support.
   app without authentication
 - Missing hardening with no demonstrated impact, and automated scanner output with no reproduction
 - Advisories with no fixed release in a dev-only dependency, which are documented in the workflow
-  that ignores them (see [`.claude/rules/ci.md`](.claude/rules/ci.md))
+  that ignores them (see [`.agents/rules/ci.md`](.agents/rules/ci.md))
 - Denial of service that needs a valid account and stays inside the published limits — that is the
   quota working
 

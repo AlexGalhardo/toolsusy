@@ -113,7 +113,7 @@ RUN cmake -S /src -B /build \
 FROM debian:trixie-slim@sha256:a29215f6a35e51e22adffa17f89e9d2ef06214e64a2bad10d765c46aea49f11f
 
 # Every engine is pinned to the exact Debian version, never a distro default
-# and never "latest" (.claude/rules/engines.md). A pin can leave the mirror
+# and never "latest" (.agents/rules/engines.md). A pin can leave the mirror
 # when Debian supersedes it; docs/deployment.md says how to refresh one and how
 # to build against snapshot.debian.org meanwhile.
 #

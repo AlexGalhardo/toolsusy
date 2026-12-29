@@ -1,6 +1,6 @@
 name: Security audit
 
-# Runs the vendored Cloudflare security-audit skill (.claude/skills/security-audit) on every
+# Runs the vendored Cloudflare security-audit skill (.agents/skills/security-audit) on every
 # pull request. The deterministic job always runs; the agent review needs the ANTHROPIC_API_KEY
 # repository secret and is skipped (not failed) while that secret is absent.
 on:
@@ -27,8 +27,8 @@ jobs:
           go-version-file: go.mod
       - name: Skill is vendored and its validators pass
         run: |
-          test -f .claude/skills/security-audit/SKILL.md
-          node --test .claude/skills/security-audit/*.test.cjs
+          test -f .agents/skills/security-audit/SKILL.md
+          node --test .agents/skills/security-audit/*.test.cjs
       - name: Known vulnerabilities in reachable code
         run: go tool govulncheck ./...
 
@@ -52,6 +52,6 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: |
-            Use the security-audit skill in .claude/skills/security-audit in guidance mode.
+            Use the security-audit skill in .agents/skills/security-audit in guidance mode.
             Review only the changes in this pull request against ${{ github.event.pull_request.base.ref }}
             and post one review comment listing validated findings with file:line, or "no findings".

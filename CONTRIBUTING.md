@@ -57,14 +57,14 @@ Non-negotiable, because the whole point of this project is the quality bar:
   in the pull request. A number without its command is not a benchmark.
 - **Stream, never buffer a whole file.** This runs on a small container.
 - **Engines run as subprocesses**, with a timeout, a process-group kill and `setrlimit`. No cgo.
-  See [`.claude/rules/engines.md`](.claude/rules/engines.md).
+  See [`.agents/rules/engines.md`](.agents/rules/engines.md).
 - **Detect types from magic bytes.** Never the extension, never the client's `Content-Type`.
 - English everywhere: code, comments, docs and UI. There is no i18n layer.
 
 ## Commits and releases
 
 [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), English, with a scope from
-[`.claude/rules/commits.md`](.claude/rules/commits.md):
+[`.agents/rules/commits.md`](.agents/rules/commits.md):
 
 ```text
 feat(pixelsvg): merge adjacent runs into maximal rectangles
@@ -85,7 +85,7 @@ would silently never run.
 ## Agents
 
 This repository is set up for agent-assisted development: [AGENTS.md](AGENTS.md) and
-`.claude/` hold the rules, the skills and the project's own workflows. If you use an agent, it is
+`.agents/` hold the rules, the skills and the project's own workflows. If you use an agent, it is
 still your pull request: you are expected to have read what it wrote and to be able to defend it.
 
 ## Licensing
