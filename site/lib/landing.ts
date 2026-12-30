@@ -94,6 +94,14 @@ export const landing = {
 					"15 local image tools: convert, compress, resize, crop, rotate, watermark, meme, blur, adjust, upscale, remove background, vectorize SVG, inline preview and direct print.",
 			},
 			{
+				id: "image-editor",
+				label: "Photo Editor",
+				image: "/screens/desktop-image-editor.webp",
+				alt: "Toolsusy pure-Go Photo editor & filters screen with uploaded and processed previews and direct Print buttons",
+				caption:
+					"Pure-Go image editing suite: filters, brightness, contrast, saturation, sharpen, frames, resize, crop, watermark, meme, blur, upscale and background removal — with inline preview and direct print.",
+			},
+			{
 				id: "pdf",
 				label: "PDF (24)",
 				image: "/screens/desktop-pdf.webp",
@@ -116,6 +124,46 @@ export const landing = {
 				alt: "Toolsusy Developer tools category listing API Client, QR Code, Markdown Notes, Wi-Fi Password, TodoList, Network Diagnostics, System Info, Regex Playground, JSON, YAML, CSV, XML, diff, hashes, passwords, UUID/ULID, Base64 and JWT tools",
 				caption:
 					"25 instant offline & local utilities: API Client, QR Code generator, Obsidian-style Markdown Notes, local Wi-Fi Password Viewer, Categorized TodoList, Network Diagnostics, System Info, Regex Playground (JS + Go RE2), JSON/YAML/CSV/XML, diffs, hashes, JWTs, CPF/CNPJ and LLM cost estimation.",
+			},
+			{
+				id: "qr",
+				label: "QR Code",
+				image: "/screens/desktop-qr.webp",
+				alt: "Toolsusy pure-Go QR Code generator screen with L/M/Q/H error correction, SVG markup and Print QR",
+				caption:
+					"Generate crisp SVG and PNG QR codes for URLs, Wi-Fi, email, phone and vCard payloads offline — and print directly.",
+			},
+			{
+				id: "notes",
+				label: "Markdown Notes",
+				image: "/screens/desktop-notes.webp",
+				alt: "Toolsusy Markdown Notes screen with #tags, [[wikilinks]], live HTML preview and export",
+				caption:
+					"Obsidian-style local Markdown notes with #tags, [[wikilinks]], live HTML preview and one-click .md/.html export.",
+			},
+			{
+				id: "todolist",
+				label: "TodoList",
+				image: "/screens/desktop-todolist.webp",
+				alt: "Toolsusy Categorized TodoList screen with custom categories and live Markdown checklist",
+				caption:
+					"Organize tasks into custom categories and export a clean Markdown checklist without any account or cloud sync.",
+			},
+			{
+				id: "network",
+				label: "Network",
+				image: "/screens/desktop-network.webp",
+				alt: "Toolsusy Network & Diagnostics screen showing live DNS records for example.com with latency",
+				caption:
+					"Built-in DNS lookup, Ping latency & packet loss, Traceroute hops, TCP/UDP port probe and local open-port inspector.",
+			},
+			{
+				id: "regex",
+				label: "Regex",
+				image: "/screens/desktop-regex.webp",
+				alt: "Toolsusy Regex Playground screen showing live Go RE2 named capture groups and replacement preview",
+				caption:
+					"Test regular expressions live with named capture groups, flags and replacement previews powered by linear-time Go RE2.",
 			},
 			{
 				id: "apiclient",
@@ -226,6 +274,22 @@ export const landing = {
 			),
 		},
 		{
+			id: "image-editor",
+			nav: "Photo Editor",
+			eyebrow: "Pure-Go editing · Inline preview · Direct print",
+			title: "Edit, filter, preview and print images with zero extra installs.",
+			text: "All 9 editing tools run natively in pure Go with side-by-side uploaded and processed previews plus one-click system printing — no external image runtime required.",
+			points: [
+				"Apply colour filters, brightness, contrast, saturation, sharpening and border frames.",
+				"Resize, crop to preset aspect ratios, rotate/flip, watermark, create memes, blur sensitive regions, upscale 2x–4x and remove flat backgrounds.",
+				"Inspect results inline and print images or PDFs directly from the desktop app.",
+			],
+			image: screen(
+				"/screens/desktop-image-editor.webp",
+				"Toolsusy pure-Go Photo editor & filters screen with inline uploaded and processed image previews and direct Print buttons.",
+			),
+		},
+		{
 			id: "archives",
 			nav: "Archives",
 			eyebrow: "Safe archives",
@@ -256,6 +320,38 @@ export const landing = {
 			image: screen(
 				"/screens/desktop-dev.webp",
 				"Toolsusy Developer tools category listing API Client, JSON, YAML, CSV, XML, JSON Schema, diff, hashes, passwords, UUID/ULID, Base64 and JWT utilities.",
+			),
+		},
+		{
+			id: "productivity",
+			nav: "QR, Notes & Todo",
+			eyebrow: "Offline productivity · Pure Go",
+			title: "QR codes, Obsidian-style Markdown notes and TodoLists on disk.",
+			text: "Create printable SVG/PNG QR codes, take Markdown notes with #tags and [[wikilinks]], and track categorized TodoLists locally without creating another cloud account.",
+			points: [
+				"Pure-Go QR Code generator with L/M/Q/H error correction, SVG/PNG export and direct Print QR.",
+				"Markdown Notes with #tags, [[wikilinks]], live HTML preview and .md / .html export.",
+				"Categorized TodoList that keeps a live Markdown checklist ready to copy or save.",
+			],
+			image: screen(
+				"/screens/desktop-notes.webp",
+				"Toolsusy Markdown Notes screen with #tags, [[wikilinks]], live HTML preview and export.",
+			),
+		},
+		{
+			id: "diagnostics",
+			nav: "Network & Regex",
+			eyebrow: "Network · System Info · Wi-Fi · Go RE2",
+			title: "Diagnose networks, inspect hardware and test Regex live.",
+			text: "Skip hunting for five separate CLI tools. Run DNS, Ping, Traceroute, port probes, local System Info, Wi-Fi password inspection and linear-time Go RE2 Regex testing in one window.",
+			points: [
+				"DNS (A/AAAA/MX/NS/TXT), Ping latency & jitter, Traceroute hops, TCP/UDP port probes and local open ports.",
+				"Regex Playground with live named capture groups, flags and replacement preview.",
+				"Local-only System Information reports and Wi-Fi Password Viewer with masked reveal toggles.",
+			],
+			image: screen(
+				"/screens/desktop-network.webp",
+				"Toolsusy Network & Diagnostics screen showing live DNS records for example.com with latency.",
 			),
 		},
 		{
@@ -298,7 +394,7 @@ export const landing = {
 			title: "Learn which format to pick, right beside the tools.",
 			text: "Plain-language reference cards explain containers, codecs, vector vs raster formats, and every engine's trade-offs — plus an in-app Changelog to see what shipped.",
 			points: [
-				"Zero jargon: practical guidance on WebP vs AVIF, MP4 vs WebM, PDF/A and audio bitrates.",
+				"Zero jargon: practical guidance on WebP vs AVIF, lossless vs lossy compression, PDF/A and EXIF privacy.",
 				"Available offline inside the desktop app in English, Portuguese and Spanish.",
 				"Read full release history anytime from the built-in Changelog screen.",
 			],
@@ -357,6 +453,22 @@ export const landing = {
 			image: screen(
 				"/screens/desktop-licenses.webp",
 				"Toolsusy Open-source licenses and credits screen listing all engines, libraries and fonts.",
+			),
+		},
+		{
+			id: "report-bug",
+			nav: "Report Bug",
+			eyebrow: "Sanitized diagnostics · GitHub Issues",
+			title: "Redacted local error logs ready to share safely.",
+			text: "Unexpected failures are recorded locally with secrets, API keys, tokens, emails, IPs and user paths automatically redacted — nothing leaves your computer until you copy or open an issue.",
+			points: [
+				"Toggle local sanitized error capture on or off anytime from Report Bug.",
+				"Copy combined diagnostic logs in one click or open a prefilled GitHub Issue.",
+				"Optional fine-grained GitHub token stored only in a local 0600 credential file.",
+			],
+			image: screen(
+				"/screens/desktop-report-bug.webp",
+				"Toolsusy Report Bug screen with automatic error reporting toggle, sanitized error logs and GitHub Issues link.",
 			),
 		},
 		{

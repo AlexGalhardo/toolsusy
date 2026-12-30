@@ -164,6 +164,7 @@ func runImagesAll(r *robot) error {
 		r.addStep("sprite.png"),
 		r.pressStep("Start"),
 		r.seeStep("Results"),
+		r.captureStep("suite-image-editor"),
 
 		r.pressStep("Images"),
 		r.pressStep("Upscale an image"),
@@ -202,6 +203,7 @@ func runSuiteProductivityNetwork(r *robot) error {
 		r.pressStep("Developer tools"),
 		r.pressStep("Wi-Fi Password Viewer"),
 		r.seeStep("Local-only · passphrases are never logged."),
+		r.captureStep("suite-wifi"),
 		r.pressStep("Reveal / Hide"),
 		r.pressStep("Reveal / Hide"),
 
@@ -213,15 +215,19 @@ func runSuiteProductivityNetwork(r *robot) error {
 		r.seeContainsStep("Ship Toolsusy v0.14.0"),
 		r.captureStep("suite-todolist"),
 
-		// 5. Network & Diagnostics (switch tabs + run Local open ports offline).
+		// 5. Network & Diagnostics (DNS lookup on example.com + switch tabs + Local).
 		r.pressStep("Developer tools"),
 		r.pressStep("Network & Diagnostics"),
+		r.fillStep("Hostname or IP", "example.com"),
+		r.pressAnyStep("DNS"),
+		r.pressStep("Run"),
+		r.seeContainsStep("Host: example.com"),
+		r.captureStep("suite-network"),
 		r.pressAnyStep("Ping"),
 		r.pressAnyStep("Trace"),
 		r.pressAnyStep("Ports"),
 		r.pressAnyStep("Local"),
 		r.pressStep("Run"),
-		r.captureStep("suite-network"),
 
 		// 6. System Information (local hardware & OS report).
 		r.pressStep("Developer tools"),

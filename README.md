@@ -46,6 +46,14 @@ Convert and compress PNG, JPEG, WebP, AVIF, GIF, TIFF, BMP and SVG with inline p
   <img src="site/public/screens/desktop-images.webp" alt="Toolsusy Images category listing all 15 local conversion, iLoveIMG editing, pixel art to SVG, vtracer colour vectorization and sprite sheet tools" width="100%">
 </p>
 
+### Pure-Go Photo Editor, Filters, Inline Preview & Direct Print
+
+Resize, crop, rotate/flip, watermark, create memes, blur/pixelate, adjust brightness/contrast/saturation/sharpen/frames, upscale 2x–4x, or remove flat backgrounds in pure Go — with side-by-side inline preview and one-click printing straight from the desktop app.
+
+<p align="center">
+  <img src="site/public/screens/desktop-image-editor.webp" alt="Toolsusy pure-Go Photo editor & filters screen with inline uploaded and processed image previews and direct Print buttons" width="100%">
+</p>
+
 ## PDF tools — 24 local PDF operations
 
 Merge, split, extract, remove, organise, rotate and crop pages. Compress, repair, protect, unlock, OCR, fill forms and sign PDFs, preview and print directly, or convert Word, PowerPoint, Excel and images into PDF.
@@ -68,6 +76,58 @@ Generate crisp SVG/PNG QR codes, write Obsidian-style Markdown notes with `#tags
 
 <p align="center">
   <img src="site/public/screens/desktop-dev.webp" alt="Toolsusy Developer tools category listing all 25 offline productivity, network, system, developer, Brazil and LLM utilities" width="100%">
+</p>
+
+### QR Code Generator — pure-Go SVG & PNG with direct print
+
+Generate crisp SVG and PNG QR codes for URLs, Wi-Fi, email, phone and vCard payloads with configurable L/M/Q/H error correction and one-click printing.
+
+<p align="center">
+  <img src="site/public/screens/desktop-qr.webp" alt="Toolsusy pure-Go QR Code generator screen showing ECC H output, SVG markup and Print QR action" width="100%">
+</p>
+
+### Markdown Notes — local Obsidian-style vault
+
+Write Markdown notes with `#tags`, `[[wikilinks]]`, GFM checklists, live HTML preview and `.md`/`.html` export — stored locally with zero cloud sync.
+
+<p align="center">
+  <img src="site/public/screens/desktop-notes.webp" alt="Toolsusy Markdown Notes screen with #tags, [[wikilinks]], live HTML preview and Markdown/HTML export" width="100%">
+</p>
+
+### Categorized TodoList — custom categories & Markdown checklist
+
+Organize tasks into custom categories and copy or export your live Markdown checklist anytime.
+
+<p align="center">
+  <img src="site/public/screens/desktop-todolist.webp" alt="Toolsusy Categorized TodoList screen with custom categories and live Markdown checklist" width="100%">
+</p>
+
+### Network & Diagnostics — DNS, Ping, Traceroute, TCP/UDP & Local Ports
+
+Run DNS lookups (`A`, `AAAA`, `MX`, `NS`, `TXT`), Ping latency/jitter checks, Traceroute hops, TCP/UDP port probes and local open-port inspection natively.
+
+<p align="center">
+  <img src="site/public/screens/desktop-network.webp" alt="Toolsusy Network & Diagnostics screen showing live DNS records for example.com with latency and Copy/Save controls" width="100%">
+</p>
+
+### Regex Playground — live Go RE2 matching & capture groups
+
+Test regular expressions in real time with named capture groups, flags and live replacement previews using linear-time Go RE2.
+
+<p align="center">
+  <img src="site/public/screens/desktop-regex.webp" alt="Toolsusy Regex Playground screen showing live Go RE2 named capture groups and replacement preview" width="100%">
+</p>
+
+### System Information & Wi-Fi Password Viewer — local-only machine tools
+
+Inspect hardware & OS telemetry (CPU, RAM, GPU, disks, network interfaces) and reveal saved local Wi-Fi passphrases on demand without ever logging credentials.
+
+<p align="center">
+  <img src="site/public/screens/desktop-sysinfo.webp" alt="Toolsusy System Information screen for local-only hardware and OS Markdown reports" width="100%">
+</p>
+
+<p align="center">
+  <img src="site/public/screens/desktop-wifi.webp" alt="Toolsusy local-only Wi-Fi Password Viewer screen with masked passphrase reveal toggle" width="100%">
 </p>
 
 ## API Client — pure-Go REST, GraphQL, JSON-RPC, gRPC, WebSocket & SSE
