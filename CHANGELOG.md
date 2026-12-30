@@ -9,7 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **api:** Add iLoveIMG suite, QR, notes, Wi-Fi, TodoList, network, sysinfo, regex and UI parity ([190f654](https://github.com/AlexGalhardo/toolsusy/commit/190f6540c77897ef8db19ff73f9ac8f9f5a5a365))
+- **api:** Add iLoveIMG suite, QR, notes, Wi-Fi, TodoList, network, sysinfo, regex and UI parity ([d1f748b](https://github.com/AlexGalhardo/toolsusy/commit/d1f748b6350ff01b8866982624331d96f130069e))
+
+### Fixed
+
+- **ci:** Update engine test packages and site docs tool counts ([af0e4a3](https://github.com/AlexGalhardo/toolsusy/commit/af0e4a329dc78b9a8fcee5578930eb645e9839ce))
+- **deps:** Patch js-yaml GHSA-2xrw-5p2q-h55j in root and site ([7427cf9](https://github.com/AlexGalhardo/toolsusy/commit/7427cf9e79039f07ab1fb07879ba444677e393d7))
 
 ## [0.13.0] - 2026-12-29
 
