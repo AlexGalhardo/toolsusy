@@ -12,7 +12,6 @@ import (
 
 	"github.com/AlexGalhardo/toolsusy/app/accounts"
 	"github.com/AlexGalhardo/toolsusy/app/models"
-	"github.com/AlexGalhardo/toolsusy/bootstrap"
 )
 
 // The account area needs a verified account, like every other route that can
@@ -21,7 +20,7 @@ import (
 func TestTheAccountAreaNeedsAnAccount(t *testing.T) {
 	t.Parallel()
 
-	app := vukemtest.New(t, bootstrap.New)
+	app := newTestApp(t)
 
 	res := app.Client(t).Get("/account")
 
@@ -39,7 +38,7 @@ func TestTheAccountAreaNeedsAnAccount(t *testing.T) {
 func TestTheAccountPageCarriesNoPasswordHash(t *testing.T) {
 	t.Parallel()
 
-	app := vukemtest.New(t, bootstrap.New)
+	app := newTestApp(t)
 	user := verifiedUser(t, app)
 
 	res := app.Client(t).ActingAs("web", user).Get("/account").AssertOK()
@@ -63,7 +62,7 @@ func TestTheAccountPageCarriesNoPasswordHash(t *testing.T) {
 func TestChangingThePasswordNeedsTheCurrentOne(t *testing.T) {
 	t.Parallel()
 
-	app := vukemtest.New(t, bootstrap.New)
+	app := newTestApp(t)
 	user := verifiedUser(t, app)
 
 	res := form(app.Client(t).ActingAs("web", user), http.MethodPut, "/account/password", url.Values{
@@ -113,7 +112,7 @@ func TestChangingThePasswordNeedsTheCurrentOne(t *testing.T) {
 func TestCreatingAKeyShowsItOnceAndGrantsOnlyWhatWasAsked(t *testing.T) {
 	t.Parallel()
 
-	app := vukemtest.New(t, bootstrap.New)
+	app := newTestApp(t)
 	user := verifiedUser(t, app)
 	client := app.Client(t).ActingAs("web", user)
 
@@ -140,7 +139,7 @@ func TestCreatingAKeyShowsItOnceAndGrantsOnlyWhatWasAsked(t *testing.T) {
 func TestAnUnknownAbilityIsRefused(t *testing.T) {
 	t.Parallel()
 
-	app := vukemtest.New(t, bootstrap.New)
+	app := newTestApp(t)
 	user := verifiedUser(t, app)
 
 	res := app.Client(t).ActingAs("web", user).PostForm("/account/keys", url.Values{
@@ -163,7 +162,7 @@ func TestAnUnknownAbilityIsRefused(t *testing.T) {
 func TestRevokingSomebodyElsesKeyIsIndistinguishableFromAnUnknownOne(t *testing.T) {
 	t.Parallel()
 
-	app := vukemtest.New(t, bootstrap.New)
+	app := newTestApp(t)
 
 	owner := verifiedUser(t, app)
 	other := verifiedUserWith(t, app, "other@example.com")
@@ -239,7 +238,7 @@ const accountPassword = "Str0ng-Fixture!Pass"
 func TestANewKeyIsFlashedWhereThePageReadsIt(t *testing.T) {
 	t.Parallel()
 
-	app := vukemtest.New(t, bootstrap.New)
+	app := newTestApp(t)
 	user := verifiedUser(t, app)
 	client := app.Client(t).ActingAs("web", user)
 
@@ -295,7 +294,7 @@ func TestUnverifiedAccountCannotCreateAPIKeyInHostedMode(t *testing.T) {
 	t.Run("hosted refuses unverified", func(t *testing.T) {
 		t.Parallel()
 
-		app := vukemtest.New(t, bootstrap.New)
+		app := newTestApp(t)
 		user := createUnverified(t, app, "unverified@example.com")
 
 		app.Client(t).ActingAs("web", user).PostForm("/account/keys", url.Values{

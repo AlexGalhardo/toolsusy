@@ -23,8 +23,7 @@ const (
 	// DefaultHistoryLimit is the maximum number of history rows retained per user.
 	DefaultHistoryLimit = 200
 
-	sealedEnvelopeKey = "__enc"
-	redactedValue     = "[REDACTED]"
+	redactedValue = "[REDACTED]"
 )
 
 // Options configures a Store. DB and IDs are required.
@@ -309,14 +308,9 @@ func (s *Store) encodeRequestConfig(userID, reqID string, raw json.RawMessage) (
 		return string(raw), nil
 	}
 
-	if s.crypt == nil {
-		return "", fmt.Errorf("apiclientstore: seal request config: %w", crypt.ErrNoKey)
-	}
-
-	token := s.crypt.Seal(raw, requestConfigAD(userID, reqID))
-	env, err := json.Marshal(map[string]string{sealedEnvelopeKey: token})
+	env, err := s.crypt.SealJSON(raw, requestConfigAD(userID, reqID))
 	if err != nil {
-		return "", fmt.Errorf("apiclientstore: marshal sealed config: %w", err)
+		return "", fmt.Errorf("apiclientstore: seal request config: %w", err)
 	}
 
 	return string(env), nil
@@ -327,28 +321,12 @@ func (s *Store) decodeRequestConfig(userID, reqID, stored string) (json.RawMessa
 		return json.RawMessage("{}"), nil
 	}
 
-	var envelope map[string]json.RawMessage
-	if err := json.Unmarshal([]byte(stored), &envelope); err == nil && len(envelope) == 1 {
-		if rawToken, ok := envelope[sealedEnvelopeKey]; ok {
-			var token string
-			if err := json.Unmarshal(rawToken, &token); err != nil || token == "" {
-				return nil, fmt.Errorf("apiclientstore: malformed sealed request config for %s", reqID)
-			}
-
-			if s.crypt == nil {
-				return nil, fmt.Errorf("apiclientstore: open request config for %s: %w", reqID, crypt.ErrNoKey)
-			}
-
-			plain, err := s.crypt.Open(token, requestConfigAD(userID, reqID))
-			if err != nil {
-				return nil, fmt.Errorf("apiclientstore: decrypt request config for %s: %w", reqID, err)
-			}
-
-			return json.RawMessage(plain), nil
-		}
+	plain, _, err := s.crypt.OpenJSON(json.RawMessage(stored), requestConfigAD(userID, reqID))
+	if err != nil {
+		return nil, fmt.Errorf("apiclientstore: open request config for %s: %w", reqID, err)
 	}
 
-	return json.RawMessage(stored), nil
+	return plain, nil
 }
 
 func configCarriesSecret(raw json.RawMessage) bool {

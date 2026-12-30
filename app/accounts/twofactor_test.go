@@ -83,7 +83,8 @@ func (f *fixture) reload(t *testing.T) models.User {
 func (f *fixture) code(t *testing.T, secret string, offset int) string {
 	t.Helper()
 
-	c, err := totp.Code(secret, f.clock.Now().Add(time.Duration(offset)*30*time.Second), totp.Options{})
+	step := totp.StepAt(f.clock.Now(), totp.Options{}) + int64(offset)
+	c, err := totp.CodeAtStep(secret, step, totp.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
