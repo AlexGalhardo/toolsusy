@@ -30,8 +30,8 @@ func TestNetworkAPIToolsDisabledByDefault(t *testing.T) {
 		t.Fatalf("unexpected tools result: %T", resp.Result)
 	}
 
-	if len(listed) != 57 {
-		t.Fatalf("default tools/list returned %d tools, want 57", len(listed))
+	if len(listed) != 66 {
+		t.Fatalf("default tools/list returned %d tools, want 66", len(listed))
 	}
 
 	callResp, _ := srv.Handle(t.Context(), mcp.Request{
@@ -74,8 +74,8 @@ func TestNetworkAPIToolsAllowNetworkAndAllowHosts(t *testing.T) {
 		Method:  "tools/list",
 	})
 	listed := listResp.Result.(map[string]any)["tools"].([]mcp.Tool)
-	if len(listed) != 61 {
-		t.Fatalf("allow-network tools/list returned %d tools, want 61", len(listed))
+	if len(listed) != 70 {
+		t.Fatalf("allow-network tools/list returned %d tools, want 70", len(listed))
 	}
 
 	// Allowed host succeeds.

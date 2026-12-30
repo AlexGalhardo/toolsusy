@@ -12,8 +12,8 @@ func runAuthSignup(r *robot) error {
 	return steps(
 		// Flat centered auth form: left marketing panel and "Open source" text must not exist.
 		r.absentStep("Your files stay on this computer."),
-		r.absentStep("Open source · v0.13.0"),
-		r.seeStep("v0.13.0"),
+		r.absentStep("Open source · v0.14.0"),
+		r.seeStep("v0.14.0"),
 		// Footer Light/Dark theme toggle works on auth screen.
 		r.pressStep("Toggle theme"),
 		r.captureStep("01-create-account-light"),
@@ -93,20 +93,23 @@ func runShellAndHome(r *robot) error {
 		r.writeStep("Search tools", "zzzznotfound"),
 		r.seeStep("No tools match that filter"),
 		r.pressStep("Clear search"),
-		// Exercise ALL 8 Home category filter chips.
+		// Exercise ALL 7 Home category filter chips (Video & audio migrated to DoClip).
 		r.pressAnyStep("Images"),
-		r.pressAnyStep("Video & audio"),
 		r.pressAnyStep("PDF"),
 		r.pressAnyStep("Archives"),
 		r.pressAnyStep("Developer"),
 		r.pressAnyStep("Brazil"),
 		r.pressAnyStep("LLM & agents"),
 		r.pressAnyStep("All"),
-		// Star a tool as favourite -> verify in Favourites rail -> open -> return -> unstar.
+		// Verify Ecosystem links exist in sidebar.
+		r.seeStep("DoClip"),
+		r.seeStep("Stuarty"),
+		// Star a tool as favourite -> verify in Favourites rail -> open -> test Go back -> unstar.
 		r.pressAnyStep("Favourite Pixel art to SVG"),
 		r.pressAnyStep("Open favourite Pixel art to SVG"),
 		r.seeStep("Drop a file here"),
-		r.pressStep("Home"),
+		r.pressStep("Go back"),
+		r.seeStep("Search tools"),
 		r.pressAnyStep("Unstar Pixel art to SVG"),
 	)
 }
@@ -121,8 +124,7 @@ func runSettingsAnd2FA(r *robot) error {
 		r.pressStep("Settings"),
 		r.seeStep("CPU cores for parallel work"),
 		r.seeStep("Interface zoom"),
-		r.seeStep("Error reports"),
-		r.seeStep("Local only"),
+		r.absentStep("Error reports"),
 		r.captureStep("04-settings"),
 		// Theme mode segmented: Light -> System -> Dark.
 		r.pressAnyStep("Light"),
@@ -160,17 +162,6 @@ func runSettingsAnd2FA(r *robot) error {
 		// Startup update check switch toggle off & back on.
 		r.pressRoleStep("switch", "Check for new releases at start"),
 		r.pressRoleStep("switch", "Check for new releases at start"),
-		// Error reports switch toggle off & back on.
-		r.pressRoleStep("switch", "Capture local sanitized error reports"),
-		r.pressRoleStep("switch", "Capture local sanitized error reports"),
-		// Optional GitHub token validation (empty -> error, save -> saved, remove -> removed).
-		r.pressStep("Save"),
-		r.seeStep("Enter a GitHub token before saving."),
-		r.fillStep("Optional GitHub token (fine-grained PAT)", "github_pat_rpa_dummy_token_1234567890"),
-		r.pressStep("Save"),
-		r.seeStep("GitHub token saved securely."),
-		r.pressStep("Remove"),
-		r.seeStep("GitHub token removed."),
 		// FULL 2FA lifecycle: Set up -> wrong password -> valid password -> live TOTP -> confirm.
 		r.seeStep("Off"),
 		r.pressStep("Set up"),
@@ -348,8 +339,6 @@ func runSecondaryScreens(r *robot) error {
 		r.captureStep("screen-learn"),
 		r.pressAnyStep("Why EXIF can reveal where you were"),
 		r.seeStep("Images · 2 minute read"),
-		r.pressAnyStep("What CRF means in video compression"),
-		r.seeStep("Video & audio · 2 minute read"),
 		r.pressAnyStep("Merging PDFs without re-rendering pages"),
 		r.seeStep("PDF · 2 minute read"),
 		r.pressAnyStep("JSON, YAML, CSV and XML"),
@@ -386,5 +375,20 @@ func runSecondaryScreens(r *robot) error {
 		r.seeStep("Open-source licenses & credits"),
 		r.seeStep("MIT"),
 		r.captureStep("screen-licenses"),
+		// Report Bug: dedicated error reporting screen (moved out of Settings in v0.14.0).
+		r.pressStep("Report Bug"),
+		r.seeStep("Error reports"),
+		r.seeStep("Open GitHub Issues"),
+		r.captureStep("screen-report-bug"),
+		r.pressRoleStep("switch", "Capture local sanitized error reports"),
+		r.pressRoleStep("switch", "Capture local sanitized error reports"),
+		r.pressStep("Copy error logs"),
+		r.pressStep("Save"),
+		r.seeStep("Enter a GitHub token before saving."),
+		r.fillStep("Optional GitHub token (fine-grained PAT)", "github_pat_rpa_dummy_token_1234567890"),
+		r.pressStep("Save"),
+		r.seeStep("GitHub token saved securely."),
+		r.pressStep("Remove"),
+		r.seeStep("GitHub token removed."),
 	)
 }

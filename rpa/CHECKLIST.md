@@ -3,8 +3,8 @@
 Standard exhaustive pre-release QA checklist executed automatically by `go run ./rpa`
 against a real native MyGo desktop window in an isolated throwaway sandbox
 (`%TEMP%/toolsusy-rpa-*`). Every release candidate MUST pass **100% of all 15 scenarios**
-(covering **all 57 catalog tools**, **all 5 API Client protocols live**, **full 2FA lifecycle**,
-**1-click external engine installers**, and **all secondary screens**) and emit `report.md` and
+(covering **all 66 catalog tools**, **all 5 API Client protocols live**, **full 2FA lifecycle**,
+**1-click external engine installers**, **Report Bug**, **Go Back**, and **all secondary screens**) and emit `report.md` and
 `report.json` under `rpa/logs/<timestamp>/` before release.
 
 ## 1. Authentication & Security (`auth-signup`, `settings-and-2fa`)
@@ -21,16 +21,17 @@ against a real native MyGo desktop window in an isolated throwaway sandbox
 - [ ] Sidebar **Light theme** / **Dark theme** toggle, **Collapse sidebar** → compact rail theme toggle → **Expand sidebar**.
 - [ ] Real **`F11`** keyboard shortcut AND header **Toggle fullscreen** button enter and exit fullscreen cleanly.
 - [ ] Real **`Ctrl+K`** shortcut focuses search; live search (`"pixel"`), **Clear search**, and empty-state (`"No tools match that filter"`) work.
-- [ ] All **8 Home category filter chips** (`All`, `Images`, `Video & audio`, `PDF`, `Archives`, `Developer`, `Brazil`, `LLM & agents`) filter cleanly.
-- [ ] Pinning a tool as Favourite, opening from the Favourites rail, and unstarring work cleanly.
-- [ ] **Settings:** Theme (`Light`/`System`/`Dark`), **Interface zoom** (`80%`/`120%`/`100%`), **Language** (`Português (BR)`/`Español`/`English`), CPU core budget slider (`increment`/`decrement`), startup update check switch, **Error reports** switch + optional GitHub token validation/save/remove, and local SQLite `Local only` readout.
+- [ ] All **7 Home category filter chips** (`All`, `Images`, `PDF`, `Archives`, `Developer`, `Brazil`, `LLM & agents`) filter cleanly, sidebar Ecosystem links (`DoClip`, `Stuarty`) are visible, and header **Go back** returns to the previous screen.
+- [ ] Pinning a tool as Favourite, opening from the Favourites rail, navigating back via **Go back**, and unstarring work cleanly.
+- [ ] **Settings:** Theme (`Light`/`System`/`Dark`), **Interface zoom** (`80%`/`120%`/`100%`), **Language** (`Português (BR)`/`Español`/`English`), CPU core budget slider (`increment`/`decrement`), startup update check switch, and confirms **Error reports** is no longer inline in Settings.
 
 ## 3. Secondary Screens (`secondary-screens`)
 
-- [ ] **Learn:** walks all 5 offline guides and opens tool via article CTA.
+- [ ] **Learn:** walks all 4 offline guides and opens tool via article CTA.
 - [ ] **Agents (MCP):** toggles scope checkboxes, creates scoped API key, switches all 4 clients (`Claude Desktop`, `Claude Code`, `Cursor`, `Gemini CLI`), copies MCP config & all 4 example prompts, hides key.
 - [ ] **Changelog:** verifies `Installed` release badge.
 - [ ] **Licenses:** verifies `MIT` license, copyleft notice, and open-source components list.
+- [ ] **Report Bug:** verifies `Open GitHub Issues`, `Copy error logs`, **Error reports** switch toggle, and optional GitHub token validation/save/remove.
 
 ## 4. API Client Workbench — All 5 Protocols Live (`api-client-full`)
 
@@ -43,10 +44,10 @@ against a real native MyGo desktop window in an isolated throwaway sandbox
 - [ ] **gRPC:** live Server Reflection (`Reflect`), browse `Services`, select `/demo.v1.EchoService/Echo`, add `Metadata`, send live unary call → `echo:hello-rpa`.
 - [ ] **WS / SSE:** live WebSocket `Connect` → send message → verify echo → `Ping` → `Pause`/`Resume` → filter → `Clear` → `Disconnect`; live SSE `Connect` → verify `rpa-sse-event` → `Disconnect`.
 
-## 5. Images, Video, Audio & Archives (`images-all`, `media-and-audio-all`, `archives-all`)
+## 5. Images, Productivity/Network/System Suite & Archives (`images-all`, `suite-productivity-network`, `archives-all`)
 
-- [ ] **Images (6/6):** `Pixel art to SVG`, `Split a sprite sheet`, and `Build a sprite sheet` run end-to-end; `Convert an image`, `Compress an image`, and `Vectorize an image` exercise all options (Quality, Resize, Rotate, Flip, EXIF, Mode, Preset) and run end-to-end when engines are present or verify `Engine missing` + 1-click **`Install libvips`** / **`Install vtracer`** buttons.
-- [ ] **Video & Audio (7/7):** with `ffmpeg`/`ffprobe`, `Compress a video or audio file` (MP4 + WAV), `Convert a video`, `Video to GIF`, `Cut and crop a video`, and `Convert audio` run end-to-end; `Download a video` exercises URL/Kind/Quality/Compress & Start enablement; `Transcribe audio and video` exercises language, format checkboxes, speech model panel, and engine guard.
+- [ ] **Images (15/15):** `Pixel art to SVG`, `Split a sprite sheet`, `Build a sprite sheet`, and all **9 pure-Go iLoveIMG tools** (`Resize an image`, `Crop an image`, `Rotate & flip an image`, `Watermark an image`, `Meme generator`, `Blur or pixelate image`, `Photo editor & filters`, `Upscale an image`, `Remove background`) run end-to-end; `Convert an image`, `Compress an image`, and `Vectorize an image` exercise all options (Quality, Resize, Rotate, Flip, EXIF, Mode, Preset) and run end-to-end when engines are present or verify `Engine missing` + 1-click **`Install libvips`** / **`Install vtracer`** buttons.
+- [ ] **Productivity, Network, System & QR Suite (7/7):** `QR Code generator` (ECC + SVG output), `Markdown Notes` (`#tags`, `[[wikilinks]]`, HTML preview), `Wi-Fi Password Viewer` (local-only + Reveal/Hide), `Categorized TodoList` (add task + Markdown export), `Network & Diagnostics` (DNS/Ping/Trace/Ports/Local), `System Information` (local OS/hardware Markdown report), and `Regex Playground` (live Go RE2 matches & replacement preview).
 - [ ] **Archives (2/2):** `Create an archive` (multi-file add, reorder up/down, custom name) and `Extract an archive` run end-to-end.
 
 ## 6. PDF Tools — All 24 Tools (`pdf-qpdf-all`, `pdf-optional-engines-all`)

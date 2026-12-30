@@ -66,22 +66,6 @@ var engineInstallSpecs = map[string]engineInstallSpec{
 		},
 		BrewArgs: []string{"install", "vips"},
 	},
-	"ffmpeg": {
-		Family:      "ffmpeg",
-		Title:       "FFmpeg",
-		DownloadURL: "https://github.com/BtbN/FFmpeg-Builds/releases",
-		GitHubRepo:  "BtbN/FFmpeg-Builds",
-		MatchAsset: func(goos, goarch, name string) bool {
-			low := strings.ToLower(name)
-			if goos == "windows" && goarch == "amd64" {
-				return low == "ffmpeg-master-latest-win64-gpl.zip"
-			}
-
-			return false
-		},
-		WingetID: "Gyan.FFmpeg",
-		BrewArgs: []string{"install", "ffmpeg"},
-	},
 	"qpdf": {
 		Family:      "qpdf",
 		Title:       "qpdf",
@@ -121,27 +105,6 @@ var engineInstallSpecs = map[string]engineInstallSpec{
 			}
 		},
 		BrewArgs: []string{"install", "vtracer"},
-	},
-	"yt-dlp": {
-		Family:       "yt-dlp",
-		Title:        "yt-dlp",
-		DownloadURL:  "https://github.com/yt-dlp/yt-dlp/releases/latest",
-		GitHubRepo:   "yt-dlp/yt-dlp",
-		SingleBinary: true,
-		MatchAsset: func(goos, _, name string) bool {
-			switch goos {
-			case "windows":
-				return name == "yt-dlp.exe"
-			case "linux":
-				return name == "yt-dlp_linux"
-			case "darwin":
-				return name == "yt-dlp_macos"
-			default:
-				return false
-			}
-		},
-		WingetID: "yt-dlp.yt-dlp",
-		BrewArgs: []string{"install", "yt-dlp"},
 	},
 	"poppler": {
 		Family:      "poppler",
@@ -185,14 +148,10 @@ func engineFamilyFor(bin string) string {
 	switch bin {
 	case engineVips, engineVipsHeader:
 		return "libvips"
-	case engineFFmpeg, engineFFprobe:
-		return "ffmpeg"
 	case pdf.EngineQPDF:
 		return "qpdf"
 	case engineVTracer:
 		return "vtracer"
-	case engineYTDLP:
-		return "yt-dlp"
 	case pdf.EnginePDFToPPM, pdf.EnginePDFToText:
 		return "poppler"
 	case pdf.EngineGhostscript:
@@ -201,8 +160,6 @@ func engineFamilyFor(bin string) string {
 		return "soffice"
 	case pdf.EngineOCRmyPDF:
 		return "ocrmypdf"
-	case engineWhisper:
-		return "whisper"
 	default:
 		return ""
 	}
@@ -327,8 +284,8 @@ func collectEngineBinDirs(famDir string) []string {
 func isManagedEngineBinary(lowerName string) bool {
 	stem := strings.TrimSuffix(lowerName, ".exe")
 	switch stem {
-	case "vips", "vipsheader", "ffmpeg", "ffprobe", "qpdf", "vtracer",
-		"yt-dlp", "pdftoppm", "pdftotext", "gs", "gswin64c", "soffice", "ocrmypdf":
+	case "vips", "vipsheader", "qpdf", "vtracer",
+		"pdftoppm", "pdftotext", "gs", "gswin64c", "soffice", "ocrmypdf":
 		return true
 	default:
 		return false
@@ -373,11 +330,6 @@ func newEngineHTTPClient() *http.Client {
 
 // InstallEngine installs the requested missing engine family in one click.
 func (a *App) InstallEngine(family string) {
-	if family == "whisper" {
-		a.InstallWhisperEngine()
-		return
-	}
-
 	spec, ok := engineInstallSpecs[family]
 	if !ok {
 		return

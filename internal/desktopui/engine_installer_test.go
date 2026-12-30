@@ -114,19 +114,15 @@ func TestSafeExtractPathRejectsZipSlip(t *testing.T) {
 
 func TestEngineFamilyMappingCoversAllEngines(t *testing.T) {
 	cases := map[string]string{
-		"vips":        "libvips",
-		"vipsheader":  "libvips",
-		"ffmpeg":      "ffmpeg",
-		"ffprobe":     "ffmpeg",
-		"qpdf":        "qpdf",
-		"vtracer":     "vtracer",
-		"yt-dlp":      "yt-dlp",
-		"pdftoppm":    "poppler",
-		"pdftotext":   "poppler",
-		"gs":          "gs",
-		"soffice":     "soffice",
-		"ocrmypdf":    "ocrmypdf",
-		"whisper-cli": "whisper",
+		"vips":       "libvips",
+		"vipsheader": "libvips",
+		"qpdf":       "qpdf",
+		"vtracer":    "vtracer",
+		"pdftoppm":   "poppler",
+		"pdftotext":  "poppler",
+		"gs":         "gs",
+		"soffice":    "soffice",
+		"ocrmypdf":   "ocrmypdf",
 	}
 	for bin, want := range cases {
 		if got := engineFamilyFor(bin); got != want {

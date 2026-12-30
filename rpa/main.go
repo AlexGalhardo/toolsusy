@@ -12,7 +12,6 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"flag"
 	"fmt"
 	"maps"
@@ -55,7 +54,16 @@ func run(out string) (err error) {
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, os.RemoveAll(sandbox)) }()
+	defer func() {
+		// Windows briefly holds a file lock on the child executable right after
+		// Kill(); retry a few times before ignoring best-effort temp cleanup.
+		for range 10 {
+			if rmErr := os.RemoveAll(sandbox); rmErr == nil || os.IsNotExist(rmErr) {
+				return
+			}
+			time.Sleep(150 * time.Millisecond)
+		}
+	}()
 
 	exe := filepath.Join(sandbox, "toolsusy-desktop")
 	if runtime.GOOS == "windows" {
@@ -187,9 +195,8 @@ func run(out string) (err error) {
 
 func detectEngines() map[string]bool {
 	bins := []string{
-		"ffmpeg", "ffprobe", "qpdf", "yt-dlp",
-		"vips", "vtracer", "gs", "pdftoppm", "pdftotext",
-		"soffice", "ocrmypdf", "whisper-cli",
+		"qpdf", "vips", "vtracer", "gs", "pdftoppm", "pdftotext",
+		"soffice", "ocrmypdf",
 	}
 	out := make(map[string]bool, len(bins))
 	for _, b := range bins {
