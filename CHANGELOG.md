@@ -5,29 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.0] - 2026-12-30
+
+### Added
+
+- **api:** Add iLoveIMG suite, QR, notes, Wi-Fi, TodoList, network, sysinfo, regex and UI parity ([190f654](https://github.com/AlexGalhardo/toolsusy/commit/190f6540c77897ef8db19ff73f9ac8f9f5a5a365))
+
 ## [0.13.0] - 2026-12-29
 
 ### Added
 
-- **api:** Add collections, environments and scrubbed history store ([b0b5dbd](https://github.com/AlexGalhardo/toolsusy/commit/b0b5dbd6d7299164eb458ffce1f264958b978f5d))
-- **telemetry:** Add privacy-safe error reporting engine and docs ([702bca2](https://github.com/AlexGalhardo/toolsusy/commit/702bca240f00e139c8bd5e223db630d1f98e95c6))
-- **api:** Add pure-Go REST, GraphQL, JSON-RPC, gRPC, WS, SSE engine ([083d8ac](https://github.com/AlexGalhardo/toolsusy/commit/083d8ac172e913b2cff5bf22da7d31b9a90e82f9))
-- **api:** Add web API client workbench, SSRF-safe relay, rich history and telemetry ([f0fc3af](https://github.com/AlexGalhardo/toolsusy/commit/f0fc3afdc0a02cf48d79f4c8ca0192a5b553c380))
-- **ui:** Add desktop API client workbench, rich history and error reports ([a28bbd7](https://github.com/AlexGalhardo/toolsusy/commit/a28bbd74793d22c7e0925f433293e11d7e24d411))
-- **api:** Add http, graphql, jsonrpc, grpc and collection run CLI commands ([f8d947d](https://github.com/AlexGalhardo/toolsusy/commit/f8d947d60dbeff25a01a56edd1954da3914c0697))
-- **api:** Add opt-in --allow-network and --allow-hosts MCP API client tools ([91d722f](https://github.com/AlexGalhardo/toolsusy/commit/91d722f4f6e8f158ef7d0e4db350fd6c69eae897))
-- **auth:** Enforce DoClip name, email and password bounds across app and web ([91a4bf1](https://github.com/AlexGalhardo/toolsusy/commit/91a4bf1a83464f0d870d9833396ec8acd31b6855))
-- **ui:** Center auth card, add F11 fullscreen, 80/100/120% zoom and window icon ([cc19d50](https://github.com/AlexGalhardo/toolsusy/commit/cc19d50f1fef1cb3d22db74a6502ebf29b07be07))
-- **ui:** Add 1-click engine installers, History sidebar label and version-only auth footer ([11d1d06](https://github.com/AlexGalhardo/toolsusy/commit/11d1d062e9e348c3b43d0063dd972c6ee91cd04b))
+- **api:** Add collections, environments and scrubbed history store ([0176ffb](https://github.com/AlexGalhardo/toolsusy/commit/0176ffba22005aa6fa2a085febad636edd301031))
+- **telemetry:** Add privacy-safe error reporting engine and docs ([1586220](https://github.com/AlexGalhardo/toolsusy/commit/158622039c46825db854f1b88f3c403ff7e27bad))
+- **api:** Add pure-Go REST, GraphQL, JSON-RPC, gRPC, WS, SSE engine ([e6bcf62](https://github.com/AlexGalhardo/toolsusy/commit/e6bcf626ab65a1dbddd57732aec28a02a8be145d))
+- **api:** Add web API client workbench, SSRF-safe relay, rich history and telemetry ([b0a6570](https://github.com/AlexGalhardo/toolsusy/commit/b0a6570fdfc22b635af16f4d7bf3ba70cc168697))
+- **ui:** Add desktop API client workbench, rich history and error reports ([a219290](https://github.com/AlexGalhardo/toolsusy/commit/a21929097a1e2804679007c2d954687f28a4f009))
+- **api:** Add http, graphql, jsonrpc, grpc and collection run CLI commands ([008523a](https://github.com/AlexGalhardo/toolsusy/commit/008523a44497b139319e00ac1727db78064c26e6))
+- **api:** Add opt-in --allow-network and --allow-hosts MCP API client tools ([eadbfe7](https://github.com/AlexGalhardo/toolsusy/commit/eadbfe7f51ca733849ab6dc5618f0f16d9bfd8e8))
+- **auth:** Enforce DoClip name, email and password bounds across app and web ([c8d0faa](https://github.com/AlexGalhardo/toolsusy/commit/c8d0faa35f5ccab9c1387b093e765e82ab65efc0))
+- **ui:** Center auth card, add F11 fullscreen, 80/100/120% zoom and window icon ([bc04fdb](https://github.com/AlexGalhardo/toolsusy/commit/bc04fdb13cc20b1595b6b7e56b82012df9d99d12))
+- **ui:** Add 1-click engine installers, History sidebar label and version-only auth footer ([bc9852c](https://github.com/AlexGalhardo/toolsusy/commit/bc9852c566cfc037b8804d92c8e6c677fa970bde))
 
 ### Changed
 
-- **api:** Fix gocritic findings in apiclientstore ([79125c1](https://github.com/AlexGalhardo/toolsusy/commit/79125c14df49433258ccd2a12ed47bf2f892991c))
+- **api:** Fix gocritic findings in apiclientstore ([9f88c57](https://github.com/AlexGalhardo/toolsusy/commit/9f88c57c5f244b290a9cff61ddc9d8d9f895f54d))
 
 ### Fixed
 
-- **ui:** Use white wordmark in dark logo and explicit light source ([5ba64bc](https://github.com/AlexGalhardo/toolsusy/commit/5ba64bc48fcbf0c064f14da3fa4cb67f29a63a64))
-- **api:** Isolate vukemtest client per parallel SSRF subtest ([041cc75](https://github.com/AlexGalhardo/toolsusy/commit/041cc75f9180cd814a99d7aa14246b14a26034c2))
+- **ui:** Use white wordmark in dark logo and explicit light source ([44ceb9d](https://github.com/AlexGalhardo/toolsusy/commit/44ceb9dc193a8e0173e9761cb90b8503c49138f5))
+- **api:** Isolate vukemtest client per parallel SSRF subtest ([f3d5f97](https://github.com/AlexGalhardo/toolsusy/commit/f3d5f9708f2b4f07c1adaa01297e90f9130f1106))
 
 ## [0.12.0] - 2026-12-29
 
@@ -390,6 +396,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - OpenAPI document and Scalar API reference ([8e3918b](https://github.com/AlexGalhardo/toolsusy/commit/8e3918b5b33675e837ddd3e7969ba0c9110a208f))
 
+[0.14.0]: https://github.com/AlexGalhardo/toolsusy/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/AlexGalhardo/toolsusy/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/AlexGalhardo/toolsusy/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/AlexGalhardo/toolsusy/compare/v0.10.0...v0.11.0

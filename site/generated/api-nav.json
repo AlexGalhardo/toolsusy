@@ -23,9 +23,7 @@
       "title": "Catalog",
       "pages": [
         "capabilities.show",
-        "downloads.clip-modes",
         "conversions.errors",
-        "downloads.platforms",
         "tools.index",
         "uploads.types"
       ]
@@ -78,26 +76,19 @@
     {
       "title": "Image tools",
       "pages": [
+        "tools.image-adjust",
+        "tools.image-blur",
         "tools.image-compress",
         "tools.image-convert.formats",
         "tools.image-convert",
-        "tools.image-vectorize"
-      ]
-    },
-    {
-      "title": "Audio and video tools",
-      "pages": [
-        "tools.audio-convert.formats",
-        "tools.audio-convert",
-        "tools.transcribe.models",
-        "tools.transcribe",
-        "tools.video-clip",
-        "tools.video-compress",
-        "tools.video-convert.capabilities",
-        "tools.video-convert",
-        "tools.video-download.metadata",
-        "tools.video-download",
-        "tools.video-to-gif"
+        "tools.image-crop",
+        "tools.image-meme",
+        "tools.image-remove-bg",
+        "tools.image-resize",
+        "tools.image-rotate",
+        "tools.image-upscale",
+        "tools.image-vectorize",
+        "tools.image-watermark"
       ]
     },
     {
@@ -155,9 +146,18 @@
     {
       "title": "Image tools",
       "pages": [
+        "tools/image-adjust",
+        "tools/image-blur",
         "tools/image-compress",
         "tools/image-convert",
+        "tools/image-crop",
+        "tools/image-meme",
+        "tools/image-remove-bg",
+        "tools/image-resize",
+        "tools/image-rotate",
+        "tools/image-upscale",
         "tools/image-vectorize",
+        "tools/image-watermark",
         "tools/pixels-to-svg",
         "tools/sprite-build",
         "tools/sprite-split"
@@ -165,15 +165,7 @@
     },
     {
       "title": "Video and audio tools",
-      "pages": [
-        "tools/audio-convert",
-        "tools/transcribe",
-        "tools/video-clip",
-        "tools/video-compress",
-        "tools/video-convert",
-        "tools/video-download",
-        "tools/video-to-gif"
-      ]
+      "pages": []
     },
     {
       "title": "Archive tools",

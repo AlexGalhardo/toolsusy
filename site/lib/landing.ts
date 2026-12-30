@@ -166,6 +166,14 @@ export const landing = {
 					"Every open-source engine, library and typeface Toolsusy relies on — with exact SPDX licences and direct project credits.",
 			},
 			{
+				id: "report-bug",
+				label: "Report Bug",
+				image: "/screens/desktop-report-bug.webp",
+				alt: "Toolsusy Report Bug screen with automatic error reporting toggle, sanitized error logs and GitHub Issues link",
+				caption:
+					"Inspect and copy locally sanitized error logs with secrets and paths redacted, or open an issue directly on GitHub.",
+			},
+			{
 				id: "settings",
 				label: "Settings & 2FA",
 				image: "/screens/desktop-settings.webp",
@@ -179,7 +187,7 @@ export const landing = {
 		licenceLink: { label: "Every engine and its licence", href: "/docs/self-hosting/licences/" },
 		image: screen(
 			"/screens/desktop-home.webp",
-			"Toolsusy desktop Home screen listing all 57 tools with search, drag-and-drop card, and favourites.",
+			"Toolsusy desktop Home screen listing all 66 tools with search, drag-and-drop card, and favourites.",
 		),
 	},
 	sections: [

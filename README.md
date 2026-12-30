@@ -17,7 +17,7 @@
 <a href="LICENSE.md"><img src="https://img.shields.io/github/license/AlexGalhardo/toolsusy" alt="License"></a>
 <a href="https://scorecard.dev/viewer/?uri=github.com/AlexGalhardo/toolsusy"><img src="https://img.shields.io/ossf-scorecard/github.com/AlexGalhardo/toolsusy?label=openssf%20scorecard" alt="OpenSSF Scorecard"></a>
 
-### Convert, compress, transcribe and edit your files on your own machine — for you and for your AI agents
+### Convert, compress, edit and print your files on your own machine — for you and for your AI agents
 
 Free, open source, and private for **Windows, macOS, Linux, and self-hosted Docker**.
 
@@ -30,33 +30,25 @@ Free, open source, and private for **Windows, macOS, Linux, and self-hosted Dock
 
 </div>
 
-## Home — all 57 local file, API and developer tools
+## Home — all 66 local file, productivity, network and developer tools
 
-Stop uploading private documents, recordings and images to random converter websites. Drop any file on Home and Toolsusy shows the exact tools that read it — all running locally on your computer with Go and the [Vukem](https://alexgalhardo.github.io/vukem) framework.
+Stop uploading private documents and images to random converter websites. Drop any file on Home and Toolsusy shows the exact tools that read it — all running locally on your computer with Go and the [Vukem](https://alexgalhardo.github.io/vukem) framework. (Video, audio, downloads and local Whisper transcription now live in our companion app [DoClip](https://alexgalhardo.github.io/doclip/).)
 
 <p align="center">
-  <img src="site/public/screens/desktop-home.webp" alt="Toolsusy native desktop Home screen listing all 57 local tools, quick search, drag-and-drop card, and favourites" width="100%">
+  <img src="site/public/screens/desktop-home.webp" alt="Toolsusy native desktop Home screen listing all 66 local tools, quick search, drag-and-drop card, and favourites" width="100%">
 </p>
 
-## Images — convert, compress, OCR, vectorize and sprite sheets
+## Images — 15 local conversion, editing, vectorization and sprite tools
 
-Convert and compress PNG, JPEG, WebP, AVIF, GIF, TIFF, BMP and SVG, trace pixel art to SVG, vectorize colour photos and logos to SVG with `vtracer 1.1.0`, OCR images with Tesseract, and split or build sprite sheets.
-
-<p align="center">
-  <img src="site/public/screens/desktop-images.webp" alt="Toolsusy Images category listing conversion, compression, pixel art to SVG, vtracer colour vectorization and sprite sheet tools" width="100%">
-</p>
-
-## Video & audio — convert, compress, cut, crop and GIF
-
-Convert video between MP4, WebM, MKV and GIF, convert audio across MP3, WAV, FLAC, Ogg, AAC, M4A, AIFF, AMR and WMA, trim and crop clips, or compress heavy recordings locally with FFmpeg.
+Convert and compress PNG, JPEG, WebP, AVIF, GIF, TIFF, BMP and SVG with inline preview and direct print, resize, crop, rotate/flip, watermark, create memes, blur/pixelate, adjust colours & filters, upscale 2x–4x, remove flat backgrounds in pure Go, trace pixel art to SVG, vectorize colour photos and logos to SVG with `vtracer`, and split or build sprite sheets.
 
 <p align="center">
-  <img src="site/public/screens/desktop-media.webp" alt="Toolsusy Video and audio category showing conversion, GIF, audio, transcription, downloader, clip and compress tools" width="100%">
+  <img src="site/public/screens/desktop-images.webp" alt="Toolsusy Images category listing all 15 local conversion, iLoveIMG editing, pixel art to SVG, vtracer colour vectorization and sprite sheet tools" width="100%">
 </p>
 
 ## PDF tools — 24 local PDF operations
 
-Merge, split, extract, remove, organise, rotate and crop pages. Compress, repair, protect, unlock, OCR, fill forms and sign PDFs, or convert Word, PowerPoint, Excel and images into PDF.
+Merge, split, extract, remove, organise, rotate and crop pages. Compress, repair, protect, unlock, OCR, fill forms and sign PDFs, preview and print directly, or convert Word, PowerPoint, Excel and images into PDF.
 
 <p align="center">
   <img src="site/public/screens/desktop-pdf.webp" alt="Toolsusy PDF tools category listing all 24 local PDF tools" width="100%">
@@ -70,49 +62,33 @@ Create ZIP, TAR, TAR.GZ and GZ archives, and safely extract ZIP, TAR, 7z (up to 
   <img src="site/public/screens/desktop-archives.webp" alt="Toolsusy Archives category showing Create an archive and Extract an archive tools" width="100%">
 </p>
 
-## Download media — YouTube, Instagram, X and TikTok
+## Productivity, Network, System & Developer tools — 25 instant offline utilities
 
-Paste a link, pick video or audio quality, and save straight to your local output folder using `yt-dlp`.
-
-<p align="center">
-  <img src="site/public/screens/desktop-download.webp" alt="Toolsusy Download media screen for YouTube, Instagram, X and TikTok" width="100%">
-</p>
-
-## Developer, Brazil & LLM tools — 18 instant offline utilities
-
-Format, validate and convert JSON, YAML, CSV and XML, check JSON Schema, diff text and JSON, compute hashes and HMACs, decode JWTs, generate passwords and UUIDs/ULIDs, validate CPF/CNPJ, count tokens and estimate LLM costs — without sending a byte anywhere.
+Generate crisp SVG/PNG QR codes, write Obsidian-style Markdown notes with `#tags` and `[[wikilinks]]`, inspect local Wi-Fi passphrases, manage categorized TodoLists, run DNS/Ping/Traceroute/TCP-UDP/local-port diagnostics, inspect hardware & OS System Info, test live Go RE2 Regexes, format/convert JSON/YAML/CSV/XML, diff text/JSON, compute hashes/HMACs, decode JWTs, validate CPF/CNPJ, count tokens and estimate LLM costs.
 
 <p align="center">
-  <img src="site/public/screens/desktop-dev.webp" alt="Toolsusy Developer tools category listing all offline developer, Brazil and LLM utilities" width="100%">
+  <img src="site/public/screens/desktop-dev.webp" alt="Toolsusy Developer tools category listing all 25 offline productivity, network, system, developer, Brazil and LLM utilities" width="100%">
 </p>
 
 ## API Client — pure-Go REST, GraphQL, JSON-RPC, gRPC, WebSocket & SSE
 
-Test APIs locally without cloud accounts or Electron bloat: 3-pane workbench with collections, encrypted `{{var}}` environments, GraphQL `__schema` introspection, dynamic gRPC reflection / `.proto`, live WebSocket & SSE streams, cURL / Postman v2.1 / OpenAPI 3.x import, and CI collection runs via `toolsusy collection run`.
+Inspect APIs without heavy Electron bloat. Send REST, GraphQL (with `__schema` introspection), JSON-RPC 2.0, gRPC, WebSocket and SSE requests with collections, encrypted `{{var}}` environments, and cURL / Postman / OpenAPI import.
 
 <p align="center">
-  <img src="site/public/screens/desktop-apiclient.webp" alt="Toolsusy API Client workbench supporting REST, GraphQL, JSON-RPC, gRPC, WebSocket and SSE" width="100%">
+  <img src="site/public/screens/desktop-apiclient.webp" alt="Toolsusy native desktop API Client workbench supporting REST, GraphQL, JSON-RPC, gRPC, WebSocket and SSE" width="100%">
 </p>
 
-## Transcription — 1-click whisper.cpp install & local speech-to-text
+## History — local SQLite run log
 
-Install the official `whisper.cpp` binary automatically in one click with SHA-256 verification, download speech models (`tiny` through `large-v3-turbo`) with live progress, and transcribe audio or video recordings offline to TXT, SRT and VTT subtitles.
-
-<p align="center">
-  <img src="site/public/screens/desktop-transcribe.webp" alt="Toolsusy Transcription screen with 1-click whisper.cpp install, downloadable speech models and TXT, SRT and VTT options" width="100%">
-</p>
-
-## Queue & history — rich local SQLite run log
-
-Track every finished or failed conversion and API call locally with exact timestamps, actor attribution (`Human`, `Agent`, `RPA`, `CLI`), duration, size delta, validated `http(s)` Copy/Open Link buttons, and one-click output folder access.
+Track every finished or failed conversion locally with exact timestamps and actor attribution (`Human`, `Agent`, `RPA`, `CLI`), filter runs by filename or tool, and open the output folder in one click.
 
 <p align="center">
-  <img src="site/public/screens/desktop-history.webp" alt="Toolsusy Queue and history screen with exact timestamps, actor badges, duration and size delta" width="100%">
+  <img src="site/public/screens/desktop-history.webp" alt="Toolsusy History screen tracking completed and failed runs locally" width="100%">
 </p>
 
 ## Learn — plain-language format & privacy guides
 
-Understand video, audio, image and PDF formats without jargon, directly inside the desktop app in English, Portuguese and Spanish.
+Understand image and PDF formats, EXIF privacy and data serialization without jargon, directly inside the desktop app in English, Portuguese and Spanish.
 
 <p align="center">
   <img src="site/public/screens/desktop-learn.webp" alt="Toolsusy Learn screen with built-in format and privacy guides" width="100%">
@@ -146,12 +122,20 @@ Every open-source conversion engine, Go library, UI framework and OFL typeface u
   <img src="site/public/screens/desktop-licenses.webp" alt="Toolsusy Licenses screen listing open-source engines, libraries and fonts with credits" width="100%">
 </p>
 
-## Settings — theme, zoom, language, CPU cores, updates, error reports & 2FA
+## Report Bug — sanitized error logs & GitHub Issues
 
-Switch Light or Dark mode, adjust native interface zoom (`80%`, `100%`, `120%`), toggle fullscreen anytime with `F11`, pick English, Portuguese or Spanish, bound CPU cores for parallel batches, inspect or copy privacy-sanitized local error reports (and optionally file GitHub `auto-report` issues), check GitHub Releases for updates, and protect your account with TOTP two-factor authentication and recovery codes.
+Toggle local sanitized error reporting (secrets, tokens, emails, IPs and user paths are redacted automatically), copy combined diagnostic logs in one click, or open an issue directly on GitHub.
 
 <p align="center">
-  <img src="site/public/screens/desktop-settings.webp" alt="Toolsusy Settings screen showing theme, interface zoom (80%/100%/120%), language, CPU core budget, error reports, updates, and two-factor authentication" width="100%">
+  <img src="site/public/screens/desktop-report-bug.webp" alt="Toolsusy Report Bug screen with automatic error reporting toggle, optional GitHub token and sanitized logs viewer" width="100%">
+</p>
+
+## Settings — theme, zoom, language, CPU cores, updates & two-factor auth
+
+Switch Light, Dark or System mode, scale the interface (`80%`, `100%`, `120%`), toggle fullscreen with `F11`, pick English, Portuguese or Spanish, bound CPU cores for parallel batches, check GitHub Releases for updates, and protect your account with TOTP two-factor authentication and recovery codes.
+
+<p align="center">
+  <img src="site/public/screens/desktop-settings.webp" alt="Toolsusy Settings screen showing theme, interface zoom, language, CPU core budget, updates, and two-factor authentication" width="100%">
 </p>
 
 ## Self-hosting & licences
@@ -162,7 +146,7 @@ Run the desktop app directly or deploy the self-hosted web app with Docker Compo
 - [Desktop guide](https://alexgalhardo.github.io/toolsusy/docs/guide/desktop/) & [Docker self-hosting](https://alexgalhardo.github.io/toolsusy/docs/self-hosting/docker/)
 - [Configuration reference](https://alexgalhardo.github.io/toolsusy/docs/reference/configuration/) & [Licences](https://alexgalhardo.github.io/toolsusy/docs/self-hosting/licences/)
 
-> **Not for commercial use.** Several conversion engines (FFmpeg, Ghostscript, Poppler, ClamAV) are licensed under the GPL or AGPL. Every engine and its exact licence is listed on `/licenses` and in the [licences guide](https://alexgalhardo.github.io/toolsusy/docs/self-hosting/licences/).
+> **Not for commercial use.** Several conversion engines (Ghostscript, Poppler, ClamAV) are licensed under the GPL or AGPL. Every engine and its exact licence is listed on `/licenses` and in the [licences guide](https://alexgalhardo.github.io/toolsusy/docs/self-hosting/licences/).
 
 ## Contributing & License
 
