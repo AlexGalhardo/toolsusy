@@ -557,7 +557,6 @@ function apiPages(): Map<string, string> {
 const mcpGroups = [
 	{ title: "PDF tools", group: "PDF tools" },
 	{ title: "Image tools", group: "Images" },
-	{ title: "Video and audio tools", group: "Video and audio" },
 	{ title: "Archive tools", group: "Archives and data" },
 ];
 
@@ -737,10 +736,13 @@ export function toolPage(t: Tool): string {
 }
 
 function toolsIndex(pipeline: Tool[], browser: Tool[]): string {
-	const sections = mcpGroups.map((g) => {
-		const list = pipeline.filter((t) => t.group === g.group);
-		return `## ${g.title} (${list.length})\n\n${table(["Tool", "What it does", "Ability"], list.map((t) => [`[${code(t.name)}](/docs/mcp/tools/${t.name})`, esc(cap(t.title)), code(ABILITY[t.name] as string)]))}`;
-	});
+	const sections = mcpGroups
+		.map((g) => {
+			const list = pipeline.filter((t) => t.group === g.group);
+			if (!list.length) return "";
+			return `## ${g.title} (${list.length})\n\n${table(["Tool", "What it does", "Ability"], list.map((t) => [`[${code(t.name)}](/docs/mcp/tools/${t.name})`, esc(cap(t.title)), code(ABILITY[t.name] as string)]))}`;
+		})
+		.filter(Boolean);
 	const brows = browser.map((t) => [code(t.name), esc(cap(t.title)), esc(t.group)]);
 	return page(
 		"MCP tools",
@@ -781,10 +783,12 @@ function mcpPages(): Map<string, string> {
 type NavGroupFile = { title: string; pages: string[] };
 const nav = {
 	api: GROUPS.map((g): NavGroupFile => ({ title: g.title, pages: routes.filter((r) => r.group === g.title).map((r) => r.slug) })).filter((g) => g.pages.length),
-	mcp: mcpGroups.map((g): NavGroupFile => ({
-		title: g.title,
-		pages: tools.filter((t) => t.kind === "pipeline" && t.group === g.group).map((t) => `tools/${t.name}`),
-	})),
+	mcp: mcpGroups
+		.map((g): NavGroupFile => ({
+			title: g.title,
+			pages: tools.filter((t) => t.kind === "pipeline" && t.group === g.group).map((t) => `tools/${t.name}`),
+		}))
+		.filter((g) => g.pages.length),
 };
 
 // ---------------------------------------------------------------- run

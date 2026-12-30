@@ -3,19 +3,19 @@ title: "Glossary"
 description: "The words this toolbox uses."
 ---
 
-**Ability.** A permission on an API key, such as `pdf:structure` or `video:convert`. A key carries exactly the abilities you gave it. There is no wildcard. See [Authentication](/docs/api/overview#abilities).
+**Ability.** A permission on an API key, such as `pdf:structure` or `image:convert`. A key carries exactly the abilities you gave it. There is no wildcard. See [Authentication](/docs/api/overview#abilities).
 
 **API key.** A secret that stands for an account when a program calls the API. It expires after 30 days and can be revoked.
 
 **Browser tool.** A catalogue entry that runs in the page and does not enter the server pipeline. It has no API route, no command and no MCP call.
 
-**Catalogue.** The list of the 57 tools. `toolsusy tools` prints it. See [Catalogue](/docs/concepts/catalogue).
+**Catalogue.** The list of the 66 tools. `toolsusy tools` prints it. See [Catalogue](/docs/concepts/catalogue).
 
 **Conversion.** One run of a tool on your files. It has an id and a status: `pending`, `running`, `finished`, `error` or `cancelled`.
 
 **Device link.** A way for a program that cannot show a login form, such as the Telegram bot, to get a key without handling a password.
 
-**Engine.** An external program such as qpdf, ffmpeg, libvips or LibreOffice. The server runs it as a subprocess with a time limit. It is never linked through cgo.
+**Engine.** An external program such as qpdf, Ghostscript, libvips or LibreOffice. The server runs it as a subprocess with a time limit. It is never linked through cgo.
 
 **Idempotency key.** A string you send with a submission so that a retry returns the same conversion instead of starting another.
 

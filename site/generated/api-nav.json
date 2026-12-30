@@ -164,10 +164,6 @@
       ]
     },
     {
-      "title": "Video and audio tools",
-      "pages": []
-    },
-    {
       "title": "Archive tools",
       "pages": [
         "tools/archive-create",
