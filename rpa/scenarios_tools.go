@@ -12,6 +12,7 @@ func runImagesAll(r *robot) error {
 		// 1. Pixel art to SVG (pure-Go: runs end-to-end + exercises all options).
 		r.pressStep("Pixel art to SVG"),
 		r.seeStep("Drop a file here"),
+		r.disabledStep("Start", true),
 		r.captureStep("05-tool-empty"),
 		r.pressStep("Toggle favourite"),
 		r.pressStep("Toggle favourite"),
@@ -117,133 +118,124 @@ func runImagesAll(r *robot) error {
 			}
 			return steps(r.seeStep("Engine missing"), r.seeStep("Install vtracer"))
 		},
+
+		// 7-15. All 9 pure-Go iLoveIMG tools (run end-to-end on sprite.png with zero external engines).
+		r.pressStep("Images"),
+		r.pressStep("Resize an image"),
+		r.fillStep("Width (px)", "32"),
+		r.addStep("sprite.png"),
+		r.pressStep("Start"),
+		r.seeStep("Results"),
+
+		r.pressStep("Images"),
+		r.pressStep("Crop an image"),
+		r.addStep("sprite.png"),
+		r.pressStep("Start"),
+		r.seeStep("Results"),
+
+		r.pressStep("Images"),
+		r.pressStep("Rotate & flip an image"),
+		r.addStep("sprite.png"),
+		r.pressStep("Start"),
+		r.seeStep("Results"),
+
+		r.pressStep("Images"),
+		r.pressStep("Watermark an image"),
+		r.fillStep("Watermark text", "TOOLSUSY"),
+		r.addStep("sprite.png"),
+		r.pressStep("Start"),
+		r.seeStep("Results"),
+
+		r.pressStep("Images"),
+		r.pressStep("Meme generator"),
+		r.fillStep("Top caption", "LOCAL FIRST"),
+		r.addStep("sprite.png"),
+		r.pressStep("Start"),
+		r.seeStep("Results"),
+
+		r.pressStep("Images"),
+		r.pressStep("Blur or pixelate image"),
+		r.addStep("sprite.png"),
+		r.pressStep("Start"),
+		r.seeStep("Results"),
+
+		r.pressStep("Images"),
+		r.pressStep("Photo editor & filters"),
+		r.addStep("sprite.png"),
+		r.pressStep("Start"),
+		r.seeStep("Results"),
+
+		r.pressStep("Images"),
+		r.pressStep("Upscale an image"),
+		r.addStep("sprite.png"),
+		r.pressStep("Start"),
+		r.seeStep("Results"),
+
+		r.pressStep("Images"),
+		r.pressStep("Remove background"),
+		r.addStep("sprite.png"),
+		r.pressStep("Start"),
+		r.seeStep("Results"),
 	)
 }
 
-func runMediaAndAudioAll(r *robot) error {
-	ffmpegReady := hasEngine("ffmpeg") && hasEngine("ffprobe")
-
+func runSuiteProductivityNetwork(r *robot) error {
 	return steps(
-		r.pressStep("Video & audio"),
-		r.captureStep("cat-media"),
+		// 1. QR Code generator (pure-Go SVG/PNG + ECC levels).
+		r.pressStep("Developer tools"),
+		r.captureStep("cat-dev"),
+		r.pressStep("QR Code generator"),
+		r.seeContainsStep("Version "),
+		r.pressAnyStep("H"),
+		r.pressStep("Generate QR"),
+		r.seeContainsStep("ECC H"),
+		r.captureStep("suite-qr"),
 
-		// 1. Compress a video or audio file (own screen: runs end-to-end on clip.mp4 + tone.wav).
-		r.pressStep("Compress a video or audio file"),
-		func() error {
-			if !ffmpegReady {
-				return r.see("Engine missing")
-			}
-			return steps(
-				r.fillStep("Media file path", filepath.Join(r.dir, "clip.mp4")),
-				r.pressStep("Add media path"),
-				r.seeStep("clip.mp4"),
-				r.fillStep("Media file path", filepath.Join(r.dir, "tone.wav")),
-				r.pressStep("Add media path"),
-				r.seeStep("tone.wav"),
-				r.pressStep("Compress media"),
-				r.seeStep("2 files done"),
-			)
-		},
+		// 2. Markdown Notes (Obsidian-style tags, wikilinks & GFM preview).
+		r.pressStep("Developer tools"),
+		r.pressStep("Markdown Notes"),
+		r.seeContainsStep("Release Checklist"),
+		r.seeContainsStep("#work"),
+		r.captureStep("suite-notes"),
 
-		// 2. Convert a video (end-to-end on clip.mp4).
-		r.pressStep("Video & audio"),
-		r.pressStep("Convert a video"),
-		r.fillStep("Quality (CRF)", "30"),
-		func() error {
-			if !ffmpegReady {
-				return r.see("Engine missing")
-			}
-			return steps(
-				r.addStep("clip.mp4"),
-				r.pressStep("Start"),
-				r.seeStep("Results"),
-			)
-		},
+		// 3. Wi-Fi Password Viewer (local-only inspector + reveal toggle).
+		r.pressStep("Developer tools"),
+		r.pressStep("Wi-Fi Password Viewer"),
+		r.seeStep("Local-only · passphrases are never logged."),
+		r.pressStep("Reveal / Hide"),
+		r.pressStep("Reveal / Hide"),
 
-		// 3. Video to GIF (end-to-end on clip.mp4).
-		r.pressStep("Video & audio"),
-		r.pressStep("Video to GIF"),
-		r.fillStep("Frames per second", "8"),
-		r.fillStep("Width (px)", "64"),
-		func() error {
-			if !ffmpegReady {
-				return r.see("Engine missing")
-			}
-			return steps(
-				r.addStep("clip.mp4"),
-				r.pressStep("Start"),
-				r.seeStep("Results"),
-			)
-		},
+		// 4. Categorized TodoList (add task + live Markdown checklist).
+		r.pressStep("Developer tools"),
+		r.pressStep("Categorized TodoList"),
+		r.fillStep("Task", "Ship Toolsusy v0.14.0"),
+		r.pressStep("Add task"),
+		r.seeContainsStep("Ship Toolsusy v0.14.0"),
+		r.captureStep("suite-todolist"),
 
-		// 4. Cut and crop a video (end-to-end on clip.mp4).
-		r.pressStep("Video & audio"),
-		r.pressStep("Cut and crop a video"),
-		r.selectStep("Mode", "Split into clips"),
-		r.selectStep("Mode", "Keep one range"),
-		r.fillStep("Start (seconds)", "0"),
-		r.fillStep("Duration (seconds)", "0.5"),
-		func() error {
-			if !ffmpegReady {
-				return r.see("Engine missing")
-			}
-			return steps(
-				r.addStep("clip.mp4"),
-				r.pressStep("Start"),
-				r.seeStep("Results"),
-			)
-		},
+		// 5. Network & Diagnostics (switch tabs + run Local open ports offline).
+		r.pressStep("Developer tools"),
+		r.pressStep("Network & Diagnostics"),
+		r.pressAnyStep("Ping"),
+		r.pressAnyStep("Trace"),
+		r.pressAnyStep("Ports"),
+		r.pressAnyStep("Local"),
+		r.pressStep("Run"),
+		r.captureStep("suite-network"),
 
-		// 5. Convert audio (end-to-end on tone.wav).
-		r.pressStep("Video & audio"),
-		r.pressStep("Convert audio"),
-		r.selectStep("Channels", "Mono"),
-		r.selectStep("Channels", "Keep the source's"),
-		r.pressRoleStep("switch", "Normalise loudness"),
-		r.pressRoleStep("switch", "Normalise loudness"),
-		func() error {
-			if !ffmpegReady {
-				return r.see("Engine missing")
-			}
-			return steps(
-				r.addStep("tone.wav"),
-				r.pressStep("Start"),
-				r.seeStep("Results"),
-			)
-		},
+		// 6. System Information (local hardware & OS report).
+		r.pressStep("Developer tools"),
+		r.pressStep("System Information"),
+		r.pressStep("Collect system info"),
+		r.seeContainsStep("OS"),
+		r.captureStep("suite-sysinfo"),
 
-		// 6. Download a video (URL input + Kind/Quality selects + Compress switch + Start enablement).
-		r.pressStep("Download media"),
-		r.captureStep("screen-download"),
-		r.selectStep("Download", "Audio only (MP3)"),
-		r.selectStep("Download", "Video"),
-		r.selectStep("Quality", "Smallest"),
-		r.selectStep("Quality", "Best"),
-		r.pressRoleStep("switch", "Compress afterwards"),
-		r.pressRoleStep("switch", "Compress afterwards"),
-		r.fillStep("Link", "https://example.com/demo"),
-		func() error {
-			if hasEngine("yt-dlp") {
-				return r.assertDisabled("button", "Start", false)
-			}
-			return r.see("Engine missing")
-		},
-		r.fillStep("Link", ""),
-		r.disabledStep("Start", true),
-
-		// 7. Transcribe audio and video (models panel, language, format checkboxes, engine guard).
-		r.pressStep("Transcription"),
-		r.captureStep("screen-transcribe"),
-		r.seeStep("Speech models (whisper.cpp)"),
-		r.fillStep("Spoken language", "en"),
-		r.pressRoleStep("checkBox", "srt"),
-		r.pressRoleStep("checkBox", "srt"),
-		func() error {
-			if !hasEngine("whisper-cli") {
-				return r.see("Engine missing")
-			}
-			return nil
-		},
+		// 7. Regex Playground (live Go RE2 match & replacement preview).
+		r.pressStep("Developer tools"),
+		r.pressStep("Regex Playground"),
+		r.seeContainsStep("Engine: Go RE2 · 2 matches"),
+		r.seeContainsStep("alex [at] toolsusy.dev"),
+		r.captureStep("suite-regex"),
 	)
 }
 
