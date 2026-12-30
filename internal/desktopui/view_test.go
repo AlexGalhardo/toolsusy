@@ -23,6 +23,7 @@ type fakeHost struct {
 	savedPath    string
 	mu           sync.Mutex
 	openedDirs   []string
+	printedFiles []string
 	pickedFiles  []string
 	fullScreen   bool
 	title        string
@@ -54,6 +55,14 @@ func (h *fakeHost) OpenURL(url string) error {
 	defer h.mu.Unlock()
 
 	h.openedDirs = append(h.openedDirs, url)
+	return nil
+}
+
+func (h *fakeHost) PrintFile(path string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	h.printedFiles = append(h.printedFiles, path)
 	return nil
 }
 
@@ -167,15 +176,7 @@ func TestMyGoViewAuthHomeThemeAndImageConvertEndToEnd(t *testing.T) {
 	app.SearchQuery.Set("")
 	tt.Frame()
 
-	// 6. Clicking Transcription opens the live transcription tool with speech model downloads.
-	if err := tt.Click("Transcription"); err != nil {
-		t.Fatalf("click Transcription: %v", err)
-	}
-	if !tt.HasText("Transcribe audio and video") || !tt.HasText("Speech models (whisper.cpp)") {
-		t.Fatalf("expected Transcription tool view, texts=%q", tt.Texts())
-	}
-
-	// 7. Navigate to Image Convert and verify Empty -> Files -> Running -> Finished!
+	// 6. Navigate to Image Convert and verify Empty -> Files -> Running -> Finished!
 	if err := tt.Click("Images"); err != nil {
 		t.Fatalf("click Images: %v", err)
 	}
@@ -366,37 +367,6 @@ func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 	tt.Frame()
 	if app.PDFStatus.Peek() != BatchFinished || !tt.HasText("Merged into one PDF") {
 		t.Fatalf("PDFStatus = %q err=%q texts=%q", app.PDFStatus.Peek(), app.PDFError.Peek(), tt.Texts())
-	}
-
-	// 3. Video & Audio Compress (empty -> add WAV -> compress -> finished!)
-	app.OpenTool("video-compress")
-	tt.Frame()
-	if !tt.HasText("Drop videos or audio here") {
-		t.Fatalf("expected Video Compress empty state, texts=%q", tt.Texts())
-	}
-	wav := writeSeedWAV(t, t.TempDir(), "memo.wav")
-	app.AddMediaPaths([]string{wav})
-	waitFor(t, tt, "memo.wav queued", func() bool {
-		return !app.VideoProbing.Peek() && app.VideoStatus.Peek() == BatchFiles && tt.HasText("memo.wav")
-	})
-	if b.Media().Available() {
-		if err := tt.Click("Compress media"); err != nil {
-			t.Fatalf("click Compress media: %v", err)
-		}
-		deadline = time.Now().Add(15 * time.Second)
-		for app.VideoStatus.Peek() == BatchRunning && time.Now().Before(deadline) {
-			tt.Frame()
-			time.Sleep(15 * time.Millisecond)
-		}
-		tt.Frame()
-		if app.VideoStatus.Peek() != BatchFinished {
-			t.Fatalf(
-				"VideoStatus = %q summary=%q detail=%q",
-				app.VideoStatus.Peek(),
-				app.VideoSummary.Peek(),
-				app.VideoDetail.Peek(),
-			)
-		}
 	}
 
 	// 4. History (shows recorded runs, filter & search, clear history)

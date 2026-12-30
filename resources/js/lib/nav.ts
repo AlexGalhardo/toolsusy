@@ -4,15 +4,6 @@ export type Page = {
   label: string;
   /** icon names an icon in components/Icon.tsx. */
   icon: string;
-  /**
-   * document asks for a real browser navigation rather than an Inertia visit.
-   *
-   * It is required for any destination this app does not render itself.
-   * Inertia visits by XHR and expects its own JSON back; a plain HTML
-   * response makes its client render the page inside a full-screen error
-   * iframe, which looks like a white modal that never navigates and cannot be
-   * dismissed. Leaving the app is a document link or nothing.
-   */
   document?: boolean;
   /** external marks a link to another site: it opens in a new tab. */
   external?: boolean;
@@ -25,22 +16,36 @@ const documentationURL = "https://alexgalhardo.github.io/toolsusy/docs/";
 export const mainPages: Page[] = [
   { href: "/", label: "All tools", icon: "grid" },
   { href: "/tools/api-client", label: "API Client", icon: "send" },
-  { href: "/account", label: "Account", icon: "user" },
+  { href: "/account", label: "Settings", icon: "user" },
+];
+
+/** Sister apps in the ecosystem, separated by <hr/> in the sidebar. */
+export const ecosystemPages: Page[] = [
+  {
+    href: "https://alexgalhardo.github.io/doclip/",
+    label: "DoClip",
+    icon: "external",
+    document: true,
+    external: true,
+  },
+  {
+    href: "https://stuarty.com/",
+    label: "Stuarty",
+    icon: "external",
+    document: true,
+    external: true,
+  },
 ];
 
 /**
- * The links at the foot of the sidebar, in order. The licence notice is not
- * one of them: the page footer already carries it.
- *
- * They live here rather than in the component so the rule above can be tested
- * without a DOM.
+ * The links at the foot of the sidebar, ordered consistently with DoClip.
  */
 export const footerPages: Page[] = [
-  // The documentation site is another origin, so it is a document link and
-  // never an Inertia visit. The API reference (Scalar, served by vukem/apidocs
-  // at /docs on this app) is linked from that site and from the API pages.
+  { href: "/account#history", label: "History", icon: "history" },
+  { href: "/licenses", label: "Licenses", icon: "scale" },
+  { href: "/report-bug", label: "Report Bug", icon: "bug" },
   { href: documentationURL, label: "Documentation", icon: "document", document: true, external: true },
 ];
 
 /** Every page the sidebar links to. */
-export const headerPages: Page[] = [...mainPages, ...footerPages];
+export const headerPages: Page[] = [...mainPages, ...footerPages, ...ecosystemPages];

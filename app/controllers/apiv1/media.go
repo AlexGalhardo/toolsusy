@@ -2,9 +2,7 @@ package apiv1
 
 import (
 	"github.com/AlexGalhardo/toolsusy/app/tools"
-	"github.com/AlexGalhardo/toolsusy/internal/audio"
 	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
-	"github.com/AlexGalhardo/toolsusy/internal/video"
 )
 
 // Media is the image, video and audio submit handlers.
@@ -54,16 +52,4 @@ func (h *Media) writableImageFormats() []vipsimage.Format {
 // readableImageTypes is what an image conversion may be given.
 func (h *Media) readableImageTypes() []string {
 	return h.media.ReadableImageTypes()
-}
-
-// writableVideoCodecs is what a video conversion may ask for. On an ffmpeg
-// built without --enable-gpl this excludes H.264 and H.265, because that
-// build has no x264 and no x265 at all.
-func (h *Media) writableVideoCodecs() []video.Codec {
-	return h.media.WritableVideoCodecs()
-}
-
-// writableAudioFormats is what an audio conversion may ask for.
-func (h *Media) writableAudioFormats() []audio.Format {
-	return h.media.WritableAudioFormats()
 }

@@ -287,9 +287,29 @@ func TestSettingsErrorReportsCardAndTokenLifecycle(t *testing.T) {
 	app.OpenSettings()
 	tt.Frame()
 
-	if !tt.HasText("Error reports") || !tt.HasText("Not configured") {
-		t.Fatalf("expected Error reports card in Settings, texts=%q", tt.Texts())
+	if tt.HasText("Error reports") {
+		t.Fatalf("Error reports must no longer be inside Settings, texts=%q", tt.Texts())
 	}
+
+	app.OpenReportBug()
+	tt.Frame()
+
+	if !tt.HasText("Error reports") || !tt.HasText("Not configured") || !tt.HasText("Open GitHub Issues") {
+		t.Fatalf("expected Report Bug screen with Error reports & GitHub Issues link, texts=%q", tt.Texts())
+	}
+
+	// Verify GoBack returns to Settings.
+	if !app.CanGoBack.Peek() {
+		t.Fatal("expected CanGoBack to be true after navigating to Report Bug")
+	}
+	app.GoBack()
+	tt.Frame()
+	if app.ActiveRoute.Peek() != RouteSettings {
+		t.Fatalf("GoBack route = %q, want %q", app.ActiveRoute.Peek(), RouteSettings)
+	}
+
+	app.OpenReportBug()
+	tt.Frame()
 
 	// 1. Copy report copies sanitized Markdown without leaking raw secrets.
 	if err := tt.Click("Copy report"); err != nil {

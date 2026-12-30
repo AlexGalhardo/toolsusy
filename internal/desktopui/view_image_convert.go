@@ -248,6 +248,16 @@ func (a *App) imageFilesListZone(status BatchStatus) {
 					a.imageFileRow(item, status)
 				}
 
+				if len(files) > 0 {
+					first := files[0]
+					if first.Info.Path != "" {
+						a.mediaPreviewStrip(a.t("preview.input"), first.Info.Path)
+					}
+					if first.Status == FileDone && first.OutputPath != "" {
+						a.mediaPreviewStrip(a.t("preview.output"), first.OutputPath)
+					}
+				}
+
 				if status != BatchFinished {
 					ui.Box().Style(
 						s.Width(s.Fill),

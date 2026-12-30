@@ -13,11 +13,9 @@ import (
 
 	"github.com/AlexGalhardo/toolsusy/app/abilities"
 	"github.com/AlexGalhardo/toolsusy/app/tools"
-	"github.com/AlexGalhardo/toolsusy/internal/audio"
 	"github.com/AlexGalhardo/toolsusy/internal/detect"
 	"github.com/AlexGalhardo/toolsusy/internal/httpx"
 	"github.com/AlexGalhardo/toolsusy/internal/jobs"
-	"github.com/AlexGalhardo/toolsusy/internal/video"
 )
 
 // The security scheme names used by the OpenAPI document. Both authenticate
@@ -198,10 +196,56 @@ func describeExamples(doc *openapi.Document) {
 
 	// Each domain keeps its own examples in its own route file, so adding a
 	// tool is one line here instead of a conflict in the map above.
-	applyDomainExamples(doc, downloadExamples())
 	applyDomainExamples(doc, DomainExamples{
-		Components: map[string]any{"SpriteCapabilities": spriteCapabilitiesExample()},
+		Components: map[string]any{
+			"SpriteCapabilities": spriteCapabilitiesExample(),
+			"CapabilitiesView":   capabilitiesExample(),
+			"EngineView":         engineExample(),
+		},
 	})
+}
+
+// DomainExamples is one domain's contribution to the document: examples for
+// its component schemas and for its request bodies.
+type DomainExamples struct {
+	Components map[string]any
+	Requests   map[string]any
+}
+
+// applyDomainExamples attaches one domain's examples to the document.
+func applyDomainExamples(doc *openapi.Document, ex DomainExamples) {
+	for name, example := range ex.Components {
+		if schema, ok := doc.Components.Schemas[name]; ok {
+			schema["examples"] = []any{example}
+		}
+	}
+
+	for _, methods := range doc.Paths {
+		for _, op := range methods {
+			example, ok := ex.Requests[op.OperationID]
+			if !ok || op.RequestBody == nil {
+				continue
+			}
+
+			for _, mt := range op.RequestBody.Content {
+				mt.Schema["examples"] = []any{example}
+			}
+		}
+	}
+}
+
+func capabilitiesExample() map[string]any {
+	return map[string]any{
+		"engines": []any{
+			engineExample(),
+			map[string]any{"name": "gs", "present": true, "version": "10.05.1"},
+		},
+		"tools": []any{"pixels-to-svg", "image-convert", "pdf-merge"},
+	}
+}
+
+func engineExample() map[string]any {
+	return map[string]any{"name": "vips", "present": true, "version": "8.16.1"}
 }
 
 // exampleResponse gives one shared response its own example without touching
@@ -290,47 +334,90 @@ func requestExamples() map[string]any {
 				"max_colors":      0,
 			},
 		},
-		"tools.video-convert": map[string]any{
+		"tools.image-resize": map[string]any{
 			"file_id":         "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
-			"idempotency_key": "lecture-7-720p",
+			"idempotency_key": "resize-banner-1",
 			"options": map[string]any{
-				"container":     "mp4",
-				"video":         "h264",
-				"audio":         "aac",
-				"crf":           23,
-				"height":        720,
-				"audio_bitrate": 128,
+				"width":   1200,
+				"height":  630,
+				"mode":    "fill",
+				"upscale": false,
 			},
 		},
-		"tools.video-to-gif": map[string]any{
+		"tools.image-crop": map[string]any{
 			"file_id":         "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
-			"idempotency_key": "reaction-clip-1",
+			"idempotency_key": "crop-square-1",
 			"options": map[string]any{
-				"fps":              12,
-				"width":            480,
-				"start_seconds":    4.5,
-				"duration_seconds": 6,
-				"dither":           "sierra2_4a",
+				"aspect":  "1:1",
+				"gravity": "center",
 			},
 		},
-		"tools.transcribe": map[string]any{
+		"tools.image-rotate": map[string]any{
 			"file_id":         "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
-			"idempotency_key": "interview-4",
+			"idempotency_key": "rotate-portrait-1",
 			"options": map[string]any{
-				"language": "en",
-				"model":    "base",
-				"formats":  []any{"srt", "txt"},
+				"degrees": 90,
+				"flip":    "horizontal",
 			},
 		},
-		"tools.audio-convert": map[string]any{
+		"tools.image-watermark": map[string]any{
 			"file_id":         "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
-			"idempotency_key": "episode-12-mp3",
+			"idempotency_key": "watermark-proof-1",
 			"options": map[string]any{
-				"to":        "mp3",
-				"bitrate":   192,
-				"channels":  2,
-				"normalise": true,
-				"two_pass":  true,
+				"text":     "DRAFT",
+				"position": "bottom-right",
+				"opacity":  0.45,
+				"scale":    3,
+				"color":    "white",
+			},
+		},
+		"tools.image-meme": map[string]any{
+			"file_id":         "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
+			"idempotency_key": "meme-1",
+			"options": map[string]any{
+				"top_text":    "WHEN TESTS PASS",
+				"bottom_text": "ON THE FIRST RUN",
+				"uppercase":   true,
+			},
+		},
+		"tools.image-blur": map[string]any{
+			"file_id":         "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
+			"idempotency_key": "blur-redact-1",
+			"options": map[string]any{
+				"effect":   "pixelate",
+				"strength": 12,
+				"left":     100,
+				"top":      80,
+				"width":    240,
+				"height":   180,
+			},
+		},
+		"tools.image-adjust": map[string]any{
+			"file_id":         "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
+			"idempotency_key": "adjust-photo-1",
+			"options": map[string]any{
+				"filter":     "warm",
+				"brightness": 8,
+				"contrast":   12,
+				"sharpen":    20,
+			},
+		},
+		"tools.image-upscale": map[string]any{
+			"file_id":         "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
+			"idempotency_key": "upscale-2x-1",
+			"options": map[string]any{
+				"scale":   2,
+				"sharpen": 35,
+			},
+		},
+		"tools.image-remove-bg": map[string]any{
+			"file_id":         "01JQ8Z5X0K7M3N9P2R4T6V8W0Y",
+			"idempotency_key": "remove-bg-1",
+			"options": map[string]any{
+				"tolerance": 24,
+				"mode":      "edges",
+				"color":     "auto",
+				"feather":   2,
 			},
 		},
 	}
@@ -411,17 +498,6 @@ func componentExamples() map[string]any {
 		// probing it exists to publish.
 		"MediaCapabilities": mediaCapabilitiesExample(),
 		"ImageFormat":       imageFormatExample(),
-		"VideoCapabilities": videoCapabilitiesExample(),
-		"AudioCapabilities": audioCapabilitiesExample(),
-
-		"TranscriptionCapabilities": map[string]any{
-			"available":     true,
-			"models":        []any{"base", "small"},
-			"default_model": "base",
-			"formats":       toAny(tools.TranscribeFormats()),
-			"readable":      toAny(audio.MIMETypes()),
-			"max_seconds":   tools.TranscribeMaxDuration.Seconds(),
-		},
 	}
 }
 
@@ -454,53 +530,6 @@ func imageFormatExample() map[string]any {
 	return map[string]any{
 		"name": "webp", "label": "WebP", "mime": "image/webp",
 		"extension": ".webp", "read": true, "write": true, "animated": true,
-	}
-}
-
-// videoCapabilitiesExample is the video-convert capability answer on the GPL
-// build this project ships, where H.264 and H.265 exist. gpl_build is in the
-// example because it is the field that explains their absence elsewhere.
-func videoCapabilitiesExample() map[string]any {
-	return map[string]any{
-		"containers": []any{
-			map[string]any{
-				"name": "mp4", "label": "MP4", "extension": ".mp4",
-				"video_codecs": []any{"h264", "h265", "av1"},
-				"audio_codecs": []any{"aac", "mp3", "copy", "mute"},
-			},
-			map[string]any{
-				"name": "webm", "label": "WebM", "extension": ".webm",
-				"video_codecs": []any{"vp9", "av1"},
-				"audio_codecs": []any{"opus", "vorbis", "copy", "mute"},
-			},
-		},
-		"codecs":          []any{"h264", "h265", "vp9", "av1"},
-		"gpl_build":       true,
-		"dithers":         toAny(video.DitherNames()),
-		"max_gif_seconds": video.MaxGIFDuration.Seconds(),
-		"max_seconds":     video.MaxDuration.Seconds(),
-	}
-}
-
-// audioCapabilitiesExample is the audio-convert capability answer, with one
-// lossy and one lossless format so the bit-rate rule is visible.
-func audioCapabilitiesExample() map[string]any {
-	return map[string]any{
-		"formats": []any{
-			map[string]any{
-				"name": "mp3", "label": "MP3", "mime": "audio/mpeg",
-				"extension": ".mp3", "write": true, "lossy": true,
-			},
-			map[string]any{
-				"name": "flac", "label": "FLAC", "mime": "audio/flac",
-				"extension": ".flac", "write": true, "lossy": false,
-			},
-		},
-		"writable":        []any{"mp3", "wav", "flac", "opus", "aac"},
-		"readable":        toAny(audio.MIMETypes()),
-		"sample_rates":    []any{44100, 48000},
-		"loudness_target": audio.LoudnessTarget,
-		"max_seconds":     audio.MaxDuration.Seconds(),
 	}
 }
 

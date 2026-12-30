@@ -7,8 +7,6 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-
-	"github.com/AlexGalhardo/toolsusy/app/tools"
 )
 
 // urlField is the option that takes the place of the file zone.
@@ -214,6 +212,10 @@ func (a *App) toolFileList(b *toolBench, status BatchStatus) {
 					a.toolFileRow(b, status, i, len(list), f)
 				}
 
+				if len(list) > 0 && isPrintablePath(list[0].Path) {
+					a.mediaPreviewStrip(a.t("preview.input"), list[0].Path)
+				}
+
 				if len(results) > 0 {
 					a.toolResults(b.name, results)
 				} else if b.spec.max > 1 && status != BatchRunning && len(list) < b.spec.max {
@@ -331,14 +333,24 @@ func (a *App) toolResults(tool string, results []savedFile) {
 					})
 				})
 
-				if canOpenResult(tool, r.Name) {
-					ui.Button("").Label(a.t("tool.open_file", r.Name)).Style(styleSecondaryBtn, s.NoShrink(true)).
-						OnClick(func() { a.OpenResult(tool, r.Path) }).
-						Children(func() {
-							ui.Text(a.t("tool.open")).Style(s.FontSize(13), s.FontWeight(s.Semibold))
+				ui.Row().Style(s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+					if isPrintablePath(r.Path) {
+						ActionButton(a.t("preview.print"), iconPrinter, "secondary", func() {
+							a.PrintLocalFile(r.Path)
 						})
-				}
+					}
+					if canOpenResult(tool, r.Name) {
+						ui.Button("").Label(a.t("tool.open_file", r.Name)).Style(styleSecondaryBtn, s.NoShrink(true)).
+							OnClick(func() { a.OpenResult(tool, r.Path) }).
+							Children(func() {
+								ui.Text(a.t("tool.open")).Style(s.FontSize(13), s.FontWeight(s.Semibold))
+							})
+					}
+				})
 			})
+			if isPrintablePath(r.Path) {
+				a.mediaPreviewStrip(a.t("preview.output"), r.Path)
+			}
 		}
 	})
 }
@@ -422,11 +434,6 @@ func (a *App) toolOptionsPanel(b *toolBench, ready bool, missing []string) {
 
 		if !ready {
 			reason := a.missingEngineReason(missing)
-			// whisper.cpp alone is not enough: the tool also needs a model.
-			if len(missing) == 0 && b.name == tools.NameTranscribe {
-				reason = a.t("tool.no_speech_model")
-			}
-
 			a.engineMissingFor(reason, missing)
 		}
 
@@ -436,13 +443,6 @@ func (a *App) toolOptionsPanel(b *toolBench, ready bool, missing []string) {
 
 		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
 			ui.Column().Style(s.Width(s.Fill), s.Gap(14), s.Padding(2, 2, 8, 2)).Children(func() {
-				if b.name == tools.NameTranscribe {
-					if slices.Contains(missing, "whisper-cli") {
-						a.whisperEnginePanel()
-					}
-					a.speechModelsPanel()
-				}
-
 				if len(fields) == 0 {
 					ui.Text(a.t("tool.no_options")).Style(s.FontSize(12), s.TextColor(colorDim))
 				}

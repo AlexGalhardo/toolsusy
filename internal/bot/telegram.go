@@ -470,14 +470,3 @@ func formatBytes(n int64) string {
 
 	return strconv.FormatFloat(float64(n)/float64(unit), 'f', 1, 64) + " MB"
 }
-
-// formatDuration renders a duration as minutes and seconds.
-func formatDuration(seconds float64) string {
-	if seconds <= 0 {
-		return "unknown length"
-	}
-
-	total := int(seconds)
-
-	return strconv.Itoa(total/60) + "m" + strconv.Itoa(total%60) + "s"
-}

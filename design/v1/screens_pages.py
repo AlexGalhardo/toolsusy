@@ -565,16 +565,13 @@ def transcribe_result(v: View) -> list[Node]:
 # name, src, dst, actor_kind, actor_label, status, telemetry, saved, dt_exact, rel, has_link
 HISTORY = [
 	("https://api.acme.dev/v1/invoices", "POST", "200", "human", "Human", "Done", "142 ms · 4.2 KB", "", "2026-12-29 15:28:14", "2m ago", True),
-	("lecture-week-3.mp4", "MP4", "MP4", "human", "Human", "Done", "18.4 s · 610→274 MB", "-55%", "2026-12-29 15:11:02", "19m ago", False),
+	("hero-banner.png", "PNG", "PNG", "human", "Human", "Done", "0.4 s · 1920→1200 px", "-42%", "2026-12-29 15:11:02", "19m ago", False),
 	("8 product images", "PNG", "WEBP", "agent", "Agent", "Done", "2.1 s · 31.6→6.4 MB", "-80%", "2026-12-29 14:49:33", "41m ago", False),
-	("youtube.com/watch?v=4k-timelapse", "URL", "MP4", "human", "Human", "Done", "11.2 s · 86.0 MB", "", "2026-12-29 14:22:09", "1h ago", True),
 	("invoices-q3.pdf", "PDF", "PDF", "rpa", "RPA", "Done", "6.8 s · 31 pages OCR", "", "2026-12-29 13:11:45", "2h ago", False),
 	("brand-mark.png", "PNG", "SVG", "cli", "CLI", "Done", "0.4 s · 42→8 KB", "-81%", "2026-12-29 12:30:18", "3h ago", False),
 	("report-annex.pdf", "PDF", "PDF", "human", "Human", "Failed", "0.2 s · Password protected", "", "2026-12-28 18:02:51", "1d ago", False),
 	("api.acme.dev/graphql", "GQL", "200", "agent", "Agent", "Done", "89 ms · 11.8 KB", "", "2026-12-28 17:19:04", "1d ago", True),
 	("sprites.zip", "ZIP", "PNG", "rpa", "RPA", "Done", "1.9 s · 48 frames packed", "1 atlas", "2026-12-28 16:45:12", "1d ago", False),
-	("voice-note.wav", "WAV", "MP3", "human", "Human", "Done", "3.4 s · 61→5.8 MB", "-90%", "2026-12-28 11:40:27", "1d ago", False),
-	("intro.mov", "MOV", "GIF", "cli", "CLI", "Cancelled", "4.1 s · Stopped at 40%", "", "2026-12-27 15:04:00", "2d ago", False),
 	("contract.docx", "DOCX", "PDF", "human", "Human", "Done", "2.7 s · 12 pages", "", "2026-12-26 17:31:09", "3d ago", False),
 ]
 
@@ -602,8 +599,8 @@ def history(v: View) -> list[Node]:
 	out += cores(lx - 98, y + 15, 6, CPU_TOTAL)
 	for i, (name, src, dst, part, note) in enumerate(
 		[
-			("screen-recording.mov and 4 more", "MOV", "MP4", 0.29, "about 12 min left"),
-			("Sample: city lights at night", "URL", "MP4", 0.62, "20 s left"),
+			("product-shot-01.png and 9 more", "PNG", "WEBP", 0.49, "about 4 s left"),
+			("report-2026.pdf (42 pages)", "PDF", "PDF", 0.74, "OCR pass"),
 		]
 	):
 		ry = y + 48 + i * 42
@@ -688,7 +685,6 @@ def history(v: View) -> list[Node]:
 
 ARTICLES = [
 	("Images", ["PNG, JPEG, WebP or AVIF?", "Why EXIF can reveal where you were", "Pixel art and vectors"]),
-	("Video and audio", ["Containers and codecs", "What CRF means", "Lossy and lossless audio"]),
 	("PDF", ["What PDF/A is for", "OCR: text you can search"]),
 	("Files", ["ZIP, TAR and GZ"]),
 ]
@@ -809,16 +805,14 @@ CONFIG = [
 ASKS = [
 	"Vectorize this PNG logo to clean SVG with vtracer.",
 	"Convert every PNG in this folder to WebP at quality 82.",
+	"Resize and watermark this product banner for social media.",
 	"Merge these PDFs and then compress the result.",
-	"Transcribe this recording and save it as SRT.",
 ]
 AGENT_SCOPES = [
 	("images", True),
-	("media", True),
 	("pdf", True),
 	("archives", True),
 	("devtools", True),
-	("transcribe", False),
 	("apiclient:send", False),
 ]
 
@@ -1073,31 +1067,16 @@ def settings(v: View) -> list[Node]:
 		return o
 
 	def keys(x: float, y: float) -> list[Node]:
-		o = card(x, y, cw, 268, "key-round", "API keys")
-		o += field(
-			x + 20,
-			y + 50,
-			iw - 80,
-			"Transcription provider key",
-			"••••••••••••••••3f9a",
-			None,
-			34,
-			13,
-			mono=True,
-			trail="eye",
-		)
-		o += button(x + cw - 20 - 70, y + 72, "Test", None, "secondary", 34, 13, 70)
-		o.append(T(x + 20, y + 118, "Stored on this computer only.", 12, "dim", 0, iw))
-		o.append(hr(x + 20, y + 144, iw))
-		o.append(T(x + 20, y + 156, "Keys for the CLI and assistants", 12.6, "muted", 1))
+		o = card(x, y, cw, 194, "key-round", "API keys")
+		o.append(T(x + 20, y + 54, "Keys for the CLI, REST API and MCP assistants", 12.6, "muted", 1, iw))
 		for i, (name, scope) in enumerate([("assistant", "Images, PDF"), ("build server", "All tools")]):
-			ry = y + 182 + i * 26
+			ry = y + 84 + i * 30
 			o += [
 				M(x + 20, ry + 9, name, 13, "text", 0, iw * 0.4),
 				M(x + 20 + iw * 0.45, ry + 9, scope, 12, "muted", 0, iw * 0.3),
 				M(x + 20, ry + 9, "Revoke", 12, "danger", 1, iw, "right"),
 			]
-		o += button(x + 20, y + 232, "New key", "plus", "quiet", 28, 12, 96)
+		o += button(x + 20, y + 150, "New key", "plus", "quiet", 28, 12, 96)
 		return o
 
 	def folders(x: float, y: float) -> list[Node]:
@@ -1165,69 +1144,22 @@ def settings(v: View) -> list[Node]:
 		]
 		return o
 
-	def error_reports(x: float, y: float) -> list[Node]:
-		o = card(x, y, cw, 318, "triangle-alert", "Error reports")
-		o += switch(x + cw - 20 - 36, y + 18, True)
-		o.append(
-			T(
-				x + 20,
-				y + 48,
-				"Sanitizes secrets, paths & PII locally.",
-				12,
-				"muted",
-				0,
-				iw,
-			)
-		)
-		o.append(hr(x + 20, y + 74, iw))
-		o.append(T(x + 20, y + 84, "Recent sanitized errors (2)", 12, "dim", 1))
-		for idx, (area, summary) in enumerate(
-			[
-				("pdf-repair · 14m ago", "qpdf exit 2 · fp:9c4a12"),
-				("grpc-reflect · 2h ago", "deadline exceeded · fp:3e81f0"),
-			]
-		):
-			ry = y + 108 + idx * 46
-			o += [
-				R(x + 20, ry, iw, 38, "bg", 7, "line"),
-				T(x + 30, ry + 5, area, 12, "text", 1, iw - 124),
-				T(x + 30, ry + 21, summary, 12, "dim", 0, iw - 124, mono=True),
-			]
-			o += iconbtn(x + cw - 20 - 70, ry + 4, "copy", 30, "muted", "raised")
-			o += iconbtn(x + cw - 20 - 34, ry + 4, "external-link", 30, "acc", "soft")
-		o.append(hr(x + 20, y + 208, iw))
-		o += field(
-			x + 20,
-			y + 218,
-			iw - 126,
-			"Optional GitHub token (Issues: R/W)",
-			"github_pat_••••8a2f",
-			None,
-			34,
-			12,
-			mono=True,
-		)
-		o += button(x + cw - 20 - 118, y + 240, "Save", None, "secondary", 34, 12, 56)
-		o += button(x + cw - 20 - 56, y + 240, "Test", None, "secondary", 34, 12, 56)
-		o.append(T(x + 20, y + 286, "Stored in 0600 file, never in prefs · labels=auto-report", 12, "dim", 0, iw))
-		return o
-
 	blocks = [
-		[(language, 130), (appearance, 130), (performance, 166), (updates, 176)],
-		[(keys, 268), (account, 236)],
-		[(folders, 236), (error_reports, 318)],
+		[(language, 130), (appearance, 130), (performance, 166)],
+		[(keys, 194), (account, 236)],
+		[(folders, 236), (updates, 176)],
 	]
 	if cols == 2:
 		blocks = [
-			[(language, 130), (appearance, 130), (performance, 166), (folders, 236), (updates, 176)],
-			[(keys, 268), (account, 236), (error_reports, 318)],
+			[(language, 130), (appearance, 130), (performance, 166), (updates, 176)],
+			[(keys, 194), (account, 236), (folders, 236)],
 		]
 	if cols == 4:
 		blocks = [
-			[(language, 130), (appearance, 130), (performance, 166)],
-			[(keys, 268)],
-			[(account, 236), (updates, 176)],
-			[(folders, 236), (error_reports, 318)],
+			[(language, 130), (appearance, 130)],
+			[(performance, 166), (updates, 176)],
+			[(keys, 194), (account, 236)],
+			[(folders, 236)],
 		]
 	hidden = 0
 	for i, stack in enumerate(blocks):
@@ -1320,13 +1252,76 @@ def update_ready(v: View) -> list[Node]:
 	return update_dialog(v, "ready")
 
 
+# ---------------------------------------------------------------- report bug --
+
+
+def report_bug(v: View) -> list[Node]:
+	out = base(v, "report_bug")
+	out += header(
+		v,
+		"Report a bug",
+		"Inspect sanitized local error logs, copy them for an issue, or open GitHub Issues directly.",
+		actions=200,
+	)
+	out += button(v.right - 36 - 8 - 186, 32, "Open GitHub Issues", "external-link", "primary", 36, 13, 186)
+	y = 108
+	half = (v.cw - 16) / 2
+	lx, rx = v.x, v.x + half + 16
+	iw = half - 40
+
+	# Left column: automatic error reporting toggle + GitHub PAT + direct link card
+	out += card(lx, y, half, 138, "bug", "Automatic error reporting")
+	out += switch(lx + half - 20 - 36, y + 18, True)
+	out += [
+		T(lx + 20, y + 54, "Sanitizes secrets, local paths and PII before storing any report.", 13, "muted", 0, iw),
+		T(lx + 20, y + 84, "Nothing is sent automatically without your consent or token.", 12, "dim", 0, iw),
+	]
+	py = y + 154
+	out += card(lx, py, half, 206, "key-round", "Optional GitHub token (Issues: Read & Write)")
+	out += field(lx + 20, py + 54, iw - 134, "Fine-grained PAT", "github_pat_••••8a2f", None, 36, 12, mono=True)
+	out += button(lx + half - 20 - 126, py + 76, "Save", None, "secondary", 36, 12, 60)
+	out += button(lx + half - 20 - 60, py + 76, "Test", None, "secondary", 36, 12, 60)
+	out.append(T(lx + 20, py + 128, "Stored in a 0600 file only, never in preferences.", 12, "dim", 0, iw))
+	out += button(lx + 20, py + 158, "Remove token", "trash-2", "danger", 32, 12, 124)
+
+	gy = py + 222
+	if gy + 150 <= v.bottom:
+		out += card(lx, gy, half, 146, "external-link", "GitHub Issues")
+		out.append(T(lx + 20, gy + 54, "https://github.com/AlexGalhardo/toolsusy/issues", 13, "acc", 1, iw, mono=True))
+		out.append(T(lx + 20, gy + 82, "Copy your sanitized error logs on the right and paste them into a new issue.", 12, "muted", 0, iw))
+		out += button(lx + 20, gy + 106, "Open GitHub Issues", "external-link", "secondary", 32, 12, 168)
+
+	# Right column: sanitized local error logs + Copy all error logs
+	rh = v.bottom - y
+	out += card(rx, y, half, rh, "file-text", "Recent sanitized error logs (3)")
+	out += button(rx + half - 20 - 168, y + 14, "Copy all error logs", "copy", "secondary", 32, 12, 168)
+	ly = y + 62
+	for area, summary, detail in [
+		("pdf-repair · 14m ago", "qpdf exit 2 · fp:9c4a12", "Input stream truncated near xref table (sanitized path: <file>.pdf)"),
+		("grpc-reflect · 2h ago", "deadline exceeded · fp:3e81f0", "Server reflection v1 timed out after 10s on <redacted-host>"),
+		("image-convert · Yesterday", "libvips decode · fp:7d20b4", "Corrupt PNG chunk header at offset 0x4120"),
+	]:
+		if ly + 96 > v.bottom - 16:
+			break
+		out += [
+			R(rx + 20, ly, iw, 84, "bg", 8, "line"),
+			T(rx + 32, ly + 12, area, 13, "text", 1, iw - 120),
+			T(rx + 32, ly + 34, summary, 12, "acc", 0, iw - 120, mono=True),
+			T(rx + 32, ly + 56, detail, 12, "dim", 0, iw - 32),
+		]
+		out += iconbtn(rx + half - 20 - 72, ly + 10, "copy", 30, "muted", "raised")
+		out += iconbtn(rx + half - 20 - 36, ly + 10, "external-link", 30, "acc", "soft")
+		ly += 96
+	return out
+
+
 # ---------------------------------------------------------------- fullscreen --
 
 
 def fullscreen(v: View) -> list[Node]:
 	"""Full screen: the sidebar folds to a rail so the batch gets the room, and a notice says how to leave."""
 	rail = View(v.w, v.h, rail=True)
-	out = tool_screen(rail, "video", "running")
+	out = tool_screen(rail, "image", "running")
 	text = "Full screen. Press Esc or F11 to leave."
 	w = tw(text, 13, 1) + 62
 	x = (rail.w - w) / 2
@@ -1339,11 +1334,8 @@ def fullscreen(v: View) -> list[Node]:
 
 
 SCREENS = [
-	("40-download-media", download),
 	("41-developer-json", dev_json),
 	("42-developer-json-error", dev_json_error),
-	("43-transcription-setup", transcribe_setup),
-	("44-transcription-result", transcribe_result),
 	("50-queue-history", history),
 	("51-learn", learn),
 	("52-assistants", assistants),
@@ -1353,4 +1345,5 @@ SCREENS = [
 	("56-update-downloading", update_downloading),
 	("57-update-ready", update_ready),
 	("58-fullscreen", fullscreen),
+	("59-report-bug", report_bug),
 ]

@@ -5,10 +5,12 @@ on:
   push:
     branches: [main]
     paths:
+      - "package.json"
       - "site/**"
       - ".github/workflows/site.yml"
   pull_request:
     paths:
+      - "package.json"
       - "site/**"
       - ".github/workflows/site.yml"
   workflow_dispatch:

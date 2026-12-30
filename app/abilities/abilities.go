@@ -11,17 +11,12 @@ import "slices"
 
 // The abilities, in the order the roadmap introduces their tools.
 const (
-	PixelsSVG       = "pixels:svg"
-	VideoDownload   = "video:download"
-	VideoEdit       = "video:edit"
-	VideoConvert    = "video:convert"
-	AudioConvert    = "audio:convert"
-	ImageConvert    = "image:convert"
-	ImageCompress   = "image:compress"
-	ImageEdit       = "image:edit"
-	PDFCompress     = "pdf:compress"
-	VideoTranscribe = "video:transcribe"
-	SpriteSheet     = "sprite:sheet"
+	PixelsSVG     = "pixels:svg"
+	ImageConvert  = "image:convert"
+	ImageCompress = "image:compress"
+	ImageEdit     = "image:edit"
+	PDFCompress   = "pdf:compress"
+	SpriteSheet   = "sprite:sheet"
 	// Archive covers both directions. One ability rather than two because
 	// creating and extracting are one family: a key minted to zip files up is
 	// a key minted to work with archives.
@@ -42,15 +37,10 @@ var all = slices.Concat(coreAbilities, pdfAbilities)
 // coreAbilities are the abilities declared in this file.
 var coreAbilities = []string{
 	PixelsSVG,
-	VideoDownload,
-	VideoEdit,
-	VideoConvert,
-	AudioConvert,
 	ImageConvert,
 	ImageCompress,
 	ImageEdit,
 	PDFCompress,
-	VideoTranscribe,
 	SpriteSheet,
 	Archive,
 	APIClientSend,

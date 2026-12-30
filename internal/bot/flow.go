@@ -18,13 +18,6 @@ type flow struct {
 	tool   *Tool
 	files  []stagedFile
 	choice string
-	// download is set for the link-based flow, which has no tool in the table.
-	download bool
-	url      string
-	title    string
-	// kind is the format chosen for a download ("video" or "audio"), empty
-	// until the first question is answered.
-	kind string
 	// menu is the message to keep editing as the person moves along.
 	menu int64
 	at   time.Time
@@ -150,9 +143,11 @@ func (b *Bot) showMain(ctx context.Context, id who, messageID int64) {
 		}
 	}
 
-	pair = append(pair, Button{Text: "Download a video", Data: "dl"})
+	if len(pair) > 0 {
+		rows = append(rows, pair)
+	}
 
-	rows = append(rows, pair, []Button{{Text: "Refresh", Data: "m"}, {Text: "Sign out", Data: "logout"}})
+	rows = append(rows, []Button{{Text: "Refresh", Data: "m"}, {Text: "Sign out", Data: "logout"}})
 
 	b.show(ctx, id.chat, messageID, text.String(), &Keyboard{Rows: rows})
 }
@@ -242,18 +237,10 @@ func (b *Bot) press(ctx context.Context, id who, messageID int64, data string) {
 		b.showGroup(ctx, id, messageID, arg)
 	case "t":
 		b.selectTool(ctx, id, messageID, arg)
-	case "dl":
-		b.setFlow(id.user, &flow{download: true, menu: messageID})
-		b.show(ctx, id.chat, messageID,
-			"Send me the link to a video on X, TikTok or Instagram.\n\n"+
-				"Downloading may breach the platform's terms of service, and you are responsible for what you download.",
-			&Keyboard{Rows: [][]Button{{{Text: "Cancel", Data: "cancel"}}}})
 	case "c":
 		b.choose(ctx, id, s, messageID, arg)
 	case "done":
 		b.finishCollecting(ctx, id, s, messageID)
-	case "dv":
-		b.chooseDownload(ctx, id, s, messageID, arg)
 	case "x":
 		b.cancelConversion(ctx, id, s, messageID, arg)
 	default:
@@ -542,126 +529,4 @@ func (b *Bot) launch(ctx context.Context, id who, s *session, f *flow) {
 	}
 
 	b.watch(ctx, id, s, menu, conversion, tool.Label, false)
-}
-
-// ---------------------------------------------------------------------------
-// Downloads by link.
-// ---------------------------------------------------------------------------
-
-// handleLink is a pasted link: it starts the download flow from anywhere.
-func (b *Bot) handleLink(ctx context.Context, id who, link string) {
-	s, ok := b.sessionOf(id.user)
-	if !ok {
-		b.offerLogin(ctx, id, 0, "Sign in first.")
-
-		return
-	}
-
-	media, err := s.API.ToolsVideoDownloadMetadata(ctx, apiclient.ToolsVideoDownloadMetadataBody{URL: link})
-	if err != nil {
-		if isUnauthorised(err) {
-			b.lostSession(ctx, id, 0)
-
-			return
-		}
-
-		b.say(ctx, id.chat, apiMessage(err))
-
-		return
-	}
-
-	if valueOr(media.TooLarge, false) {
-		b.say(ctx, id.chat, fmt.Sprintf("That video is about %s, and this server downloads at most %s.",
-			formatBytes(valueOr(media.EstimatedBytes, 0)), formatBytes(valueOr(media.MaxBytes, 0))))
-
-		return
-	}
-
-	title := plain(valueOr(media.Title, "that video"), 120)
-
-	summary := fmt.Sprintf("%s\nby %s · %s · about %s\n\nMP4 or MP3?",
-		title, plain(valueOr(media.Uploader, "unknown"), 60),
-		formatDuration(valueOr(media.DurationSeconds, 0)), formatBytes(valueOr(media.EstimatedBytes, 0)))
-
-	menu := b.show(ctx, id.chat, 0, summary, &Keyboard{Rows: [][]Button{
-		{{Text: "MP4", Data: "dv:video"}, {Text: "MP3", Data: "dv:audio"}},
-		{{Text: "Cancel", Data: "cancel"}},
-	}})
-
-	b.setFlow(id.user, &flow{download: true, url: link, title: title, menu: menu})
-}
-
-// chooseDownload runs the download with the format the person pressed.
-func (b *Bot) chooseDownload(ctx context.Context, id who, s *session, messageID int64, choice string) {
-	f := b.flowOf(id.user)
-	if f == nil || !f.download || f.url == "" {
-		b.show(ctx, id.chat, messageID, "That link has expired. Send it again.", nil)
-		b.showMain(ctx, id, 0)
-
-		return
-	}
-
-	// A closed set, asked in two steps: the format first, then, for video
-	// only, the whole video or 60-second cuts. Clips are refused by the API
-	// for audio, so MP3 skips the second question.
-	var kind string
-
-	var clips bool
-
-	switch {
-	case choice == "video" && f.kind == "":
-		f.kind, f.menu = "video", messageID
-		b.setFlow(id.user, f)
-		b.show(ctx, id.chat, messageID, f.title+"\n\nFull video or 60-second cuts for Shorts?",
-			&Keyboard{Rows: [][]Button{
-				{{Text: "Full video", Data: "dv:full"}, {Text: "60-second cuts", Data: "dv:clips"}},
-				{{Text: "Cancel", Data: "cancel"}},
-			}})
-
-		return
-	case choice == "audio" && f.kind == "":
-		kind = "audio"
-	case choice == "full" && f.kind == "video":
-		kind = "video"
-	case choice == "clips" && f.kind == "video":
-		kind, clips = "video", true
-	default:
-		b.show(ctx, id.chat, messageID, "I do not recognise that choice.", nil)
-		b.showMain(ctx, id, 0)
-
-		return
-	}
-
-	quality := "best"
-
-	url := f.url
-	b.clearFlow(id.user)
-
-	conversion, err := s.API.ToolsVideoDownload(ctx, apiclient.ToolsVideoDownloadBody{
-		Options: &apiclient.DownloadOptions{
-			URL: url, Kind: &kind, Quality: &quality, Clips: &clips,
-			// Compression is a separate choice the bot does not offer: a chat
-			// wants the file now, and a second re-encode doubles the wait.
-			Compress: new(false),
-		},
-	})
-	if err != nil {
-		if isUnauthorised(err) {
-			b.lostSession(ctx, id, messageID)
-
-			return
-		}
-
-		b.show(
-			ctx,
-			id.chat,
-			messageID,
-			apiMessage(err),
-			&Keyboard{Rows: [][]Button{{{Text: "Back to the menu", Data: "m"}}}},
-		)
-
-		return
-	}
-
-	b.watch(ctx, id, s, messageID, conversion, "Download", clips)
 }

@@ -89,8 +89,8 @@ func TestToolsAndMCPListTheSameNames(t *testing.T) {
 	slices.Sort(cliNames)
 	slices.Sort(mcpNames)
 
-	if len(cliNames) != 57 || !slices.Equal(cliNames, mcpNames) {
-		t.Fatalf("cli lists %d names, mcp %d; want the same 57", len(cliNames), len(mcpNames))
+	if len(cliNames) != 66 || !slices.Equal(cliNames, mcpNames) {
+		t.Fatalf("cli lists %d names, mcp %d; want the same 66", len(cliNames), len(mcpNames))
 	}
 }
 
@@ -130,8 +130,8 @@ func TestEveryPipelineToolIsReachableAsAreaAndTool(t *testing.T) {
 		}
 	}
 
-	if pipeline != 39 {
-		t.Fatalf("%d pipeline tools reachable, want 39", pipeline)
+	if pipeline != 41 {
+		t.Fatalf("%d pipeline tools reachable, want 41", pipeline)
 	}
 }
 

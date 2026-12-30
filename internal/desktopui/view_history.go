@@ -20,8 +20,7 @@ func (a *App) historyView() {
 	ui.Show(func() bool {
 		return len(a.RunningTools.Get()) > 0 ||
 			a.BatchStatus.Get() == BatchRunning ||
-			a.PDFStatus.Get() == BatchRunning ||
-			a.VideoStatus.Get() == BatchRunning
+			a.PDFStatus.Get() == BatchRunning
 	}, func() {
 		ui.Column().Style(stylePanel, s.Width(s.Fill), s.Padding(14, 16), s.Gap(10), s.NoShrink(true)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
@@ -29,7 +28,7 @@ func (a *App) historyView() {
 					Style(s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(colorText))
 				ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
 					used := func() int {
-						return a.ActiveCores.Get() + a.PDFActiveCore.Get() + a.VideoActiveCore.Get() +
+						return a.ActiveCores.Get() + a.PDFActiveCore.Get() +
 							len(a.RunningTools.Get())
 					}
 					a.coreMeter(used, a.TotalCores)
@@ -50,9 +49,6 @@ func (a *App) historyView() {
 			})
 			ui.Show(func() bool { return a.PDFStatus.Get() == BatchRunning }, func() {
 				a.runningJobRow(a.t("history.job_pdf"), "PDF", "PDF", a.PDFProgress.Get, a.CancelPDFMerge)
-			})
-			ui.Show(func() bool { return a.VideoStatus.Get() == BatchRunning }, func() {
-				a.runningJobRow(a.t("history.job_media"), "MEDIA", "MP4", a.VideoProgress.Get, a.CancelVideoCompress)
 			})
 			ui.Dynamic(func() {
 				for _, name := range a.RunningTools.Get() {

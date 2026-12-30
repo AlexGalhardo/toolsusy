@@ -25,7 +25,6 @@ from ds import (
 CATALOG: list[dict] = json.loads((ds.HERE / "catalog.json").read_text(encoding="utf-8"))
 GROUP_ICON = {
 	"Images": "image",
-	"Video and audio": "film",
 	"PDF tools": "file-text",
 	"Archives and data": "archive",
 	"Developer tools": "code-xml",
@@ -37,25 +36,27 @@ CPU_SET = 6
 
 
 def count(*groups: str) -> int:
-	return sum(t["group"] in groups and t["name"] != "video-download" for t in CATALOG)
+	return sum(t["group"] in groups for t in CATALOG)
 
 
 NAV_TOOLS = [
 	("images", "Images", "image", str(count("Images"))),
-	("media", "Video & audio", "film", str(count("Video and audio"))),
 	("pdf", "PDF tools", "file-text", str(count("PDF tools"))),
 	("archives", "Archives", "archive", str(count("Archives and data"))),
-	("download", "Download media", "download", None),
 	("dev", "Developer tools", "code-xml", str(count("Developer tools", "Brazil", "LLM and agents"))),
 	("apiclient", "API Client", "plug", "5"),
-	("transcribe", "Transcription", "captions", None),
+]
+NAV_ECOSYSTEM = [
+	("doclip", "DoClip", "external-link"),
+	("stuarty", "Stuarty", "external-link"),
 ]
 NAV_APP = [
 	("history", "Queue & history", "history"),
 	("learn", "Learn", "book-open"),
 	("assistants", "Agents", "bot"),
 	("changelog", "Changelog", "sparkles"),
-	("licenses", "Licenses", "shield-check"),
+	("licenses", "Licenses", "scale"),
+	("report_bug", "Report Bug", "bug"),
 	("settings", "Settings", "settings"),
 ]
 
@@ -141,36 +142,39 @@ def sidebar(v: View, active: str, queue: int = 0, update: bool = False) -> list[
 
 	y = 108
 	item(y, "home", "Home", "house")
-	y += 46
+	y += 42
 	out.append(T(24, y, "TOOLS", 12, "dim", 1))
-	y += 24
+	y += 22
 	for key, label, icon, badge in NAV_TOOLS:
 		item(y, key, label, icon, badge)
-		y += 38
+		y += 36
 
-	# Foot: utility links pinned above the theme toggle and local account + version.
+	# Ecosystem links separated by <hr/> (Toolsusy -> DoClip & Stuarty)
+	y += 6
+	out.append(hr(16, y, side - 32))
+	y += 8
+	for key, label, icon in NAV_ECOSYSTEM:
+		item(y, key, label, icon)
+		y += 34
+
+	# Foot: utility links pinned above the DoClip-style single-row theme toggle and user + version.
 	fy = v.h - 108
-	ay = max(y + 8, fy - len(NAV_APP) * 36 - 14)
+	ay = max(y + 8, fy - len(NAV_APP) * 34 - 14)
 	out.append(hr(16, ay, side - 32))
 	ay += 8
 	for key, label, icon in NAV_APP:
 		item(ay, key, label, icon, str(queue) if key == "history" and queue else None)
-		ay += 36
+		ay += 34
 
 	out.append(hr(12, fy, side - 24))
-	half = (side - 30) / 2
-	out.append(R(12, fy + 12, side - 24, 34, "bg", 8, "line", name="theme toggle"))
-	for i, (label, icon) in enumerate([("Light", "sun"), ("Dark", "moon")]):
-		on = (label == "Light") == light
-		cx = 15 + i * half
-		if on:
-			out.append(R(cx, fy + 15, half, 28, "raised", 6, "line"))
-		content = 14 + 6 + tw(label, 12, 1 if on else 0)
-		tx = cx + (half - content) / 2
-		out += [
-			I(tx, fy + 22, icon, 14, "text" if on else "muted"),
-			M(tx + 20, fy + 29, label, 12, "text" if on else "muted", 1 if on else 0),
-		]
+	# DoClip-style single-row theme toggle button
+	theme_label = "Dark theme" if light else "Light theme"
+	theme_icon = "moon" if light else "sun"
+	out += [
+		R(12, fy + 12, side - 24, 34, "bg", 8, "line", name="theme toggle"),
+		I(24, fy + 21, theme_icon, 16, "muted"),
+		M(48, fy + 29, theme_label, 13, "muted", 1),
+	]
 	out += [
 		R(16, fy + 60, 32, 32, "raised", 16, "line"),
 		M(16, fy + 76, "D", 13, "text", 1, 32, "center"),
@@ -191,18 +195,27 @@ def base(v: View, active: str, queue: int = 0, update: bool = False) -> list[Nod
 
 
 def header(
-	v: View, title: str, sub: str | None = None, crumb: str | None = None, fullscreen: bool = True, actions: int = 0
+	v: View,
+	title: str,
+	sub: str | None = None,
+	crumb: str | None = None,
+	fullscreen: bool = True,
+	actions: int = 0,
+	back: bool = True,
 ) -> list[Node]:
-	"""Title block on the left, window actions on the right. Content starts at y = 108."""
-	room = v.cw - 120 - actions
+	"""Title block on the left (with Go Back button), window actions on the right. Content starts at y = 108."""
+	tx = v.x + (44 if back else 0)
+	room = v.cw - 120 - actions - (44 if back else 0)
 	out = []
+	if back:
+		out += iconbtn(v.x, 34 if crumb else 28, "arrow-left", 34, "muted", "surface", "line")
 	if crumb:
-		out.append(T(v.x, 20, crumb, 12, "dim", 0, room))
-		out.append(T(v.x, 38, title, 24, "text", 2, room))
+		out.append(T(tx, 20, crumb, 12, "dim", 0, room))
+		out.append(T(tx, 38, title, 24, "text", 2, room))
 	else:
-		out.append(T(v.x, 30, title, 24, "text", 2, room))
+		out.append(T(tx, 30, title, 24, "text", 2, room))
 	if sub:
-		out.append(T(v.x, 72, sub, 13, "muted", 0, v.cw - 20))
+		out.append(T(tx, 72, sub, 13, "muted", 0, v.cw - (44 if back else 0) - 20))
 	if fullscreen:
 		out += iconbtn(v.right - 36, 32, "minimize" if v.rail else "maximize", 36, "muted", None, "line")
 	return out

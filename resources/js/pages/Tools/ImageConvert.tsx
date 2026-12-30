@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import ConversionQueue from "../../components/ConversionQueue";
 import DropZone from "../../components/DropZone";
+import GoBackButton from "../../components/GoBackButton";
 import Icon from "../../components/Icon";
 import {
   imageCapabilities,
@@ -88,12 +89,17 @@ export default function ImageConvert({
       <Head title={tool.title} />
 
       <div className="max-w-[70ch]">
-        <h1 className="text-3xl font-semibold tracking-tight">{tool.title}</h1>
-        <p className="mt-3 text-ink-soft">{tool.summary}</p>
-        <p className="tabular mt-2 text-xs text-ink-faint">
-          {tool.in.join(" · ")} <span aria-hidden="true">&rarr;</span>
-          <span className="sr-only">to</span> {tool.out.join(" · ")}
-        </p>
+        <div className="flex items-start gap-3">
+          <GoBackButton />
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">{tool.title}</h1>
+            <p className="mt-3 text-ink-soft">{tool.summary}</p>
+            <p className="tabular mt-2 text-xs text-ink-faint">
+              {tool.in.join(" · ")} <span aria-hidden="true">&rarr;</span>
+              <span className="sr-only">to</span> {tool.out.join(" · ")}
+            </p>
+          </div>
+        </div>
       </div>
 
       {failed ? (

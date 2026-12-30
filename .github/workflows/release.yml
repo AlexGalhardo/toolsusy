@@ -35,6 +35,22 @@ jobs:
           if [ "$REF_TYPE" = tag ]; then version="${REF_NAME#v}"; else version="$INPUT_VERSION"; fi
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::version must be X.Y.Z, got $version"; exit 1; }
           echo "version=$version" >>"$GITHUB_OUTPUT"
+      - name: Verify package.json matches tag (keeps landing-page direct installer links in sync)
+        if: github.ref_type == 'tag'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: package.json
+          persist-credentials: false
+      - name: Check package.json version matches release tag
+        if: github.ref_type == 'tag'
+        env:
+          TAG_VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          pkg_version="$(node -p "require('./package.json').version")"
+          if [ "$pkg_version" != "$TAG_VERSION" ]; then
+            echo "::error::package.json version ($pkg_version) != tag version ($TAG_VERSION); landing page installer download URLs would be stale"
+            exit 1
+          fi
 
   test:
     name: Tests before anything is published

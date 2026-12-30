@@ -169,6 +169,10 @@ func (a *App) pdfListZone(status BatchStatus) {
 					a.pdfFileRow(i, len(files), item, status)
 				}
 
+				if len(files) > 0 && files[0].Info.Path != "" {
+					a.mediaPreviewStrip(a.t("preview.input"), files[0].Info.Path)
+				}
+
 				if status == BatchFiles {
 					ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Padding(8, 6)).Children(func() {
 						ui.Icon(iconInfo).Style(s.Width(14), s.Height(14), s.TextColor(colorDim))
@@ -227,8 +231,18 @@ func (a *App) pdfListZone(status BatchStatus) {
 									)
 								})
 							})
-							ActionButton(a.t("common.open_folder"), iconFolderOpen, "secondary", a.OpenOutputFolder)
+							ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+								if res.OutputPath != "" {
+									ActionButton(a.t("preview.print"), iconPrinter, "secondary", func() {
+										a.PrintLocalFile(res.OutputPath)
+									})
+								}
+								ActionButton(a.t("common.open_folder"), iconFolderOpen, "secondary", a.OpenOutputFolder)
+							})
 						})
+						if res.OutputPath != "" {
+							a.mediaPreviewStrip(a.t("preview.output"), res.OutputPath)
+						}
 					}
 				}
 			})

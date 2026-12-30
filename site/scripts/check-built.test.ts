@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { basePathProblems, foreignOriginProblems, pageProblems, searchProblems, twinProblems } from "./check-built.ts";
+import { basePathProblems, foreignOriginProblems, installerLinkProblems, pageProblems, searchProblems, twinProblems } from "./check-built.ts";
 
 const own = "alexgalhardo.github.io";
 
@@ -140,4 +140,16 @@ test("a query whose first result is on another page, or an unreadable index, is 
 		'search "device links": the first result is /docs/api/overview, want /docs/api/schemas',
 	]);
 	assert.deepEqual(searchProblems(() => "not json"), ["search-index.json is missing or is not JSON"]);
+});
+
+test("landing page OS download buttons must point directly to versioned installer assets", () => {
+	const good = [
+		'<a href="https://github.com/AlexGalhardo/toolsusy/releases/download/v0.12.0/toolsusy-0-12-0-windows-amd64-setup.exe" data-os-download="windows" download>Windows</a>',
+		'<a href="https://github.com/AlexGalhardo/toolsusy/releases/download/v0.12.0/toolsusy-0-12-0-darwin-arm64.dmg" data-os-download="macos" download>macOS</a>',
+		'<a href="https://github.com/AlexGalhardo/toolsusy/releases/download/v0.12.0/toolsusy-0-12-0-linux-amd64.AppImage" data-os-download="linux" download>Linux</a>',
+	].join("");
+	assert.deepEqual(installerLinkProblems(good, "0.12.0"), []);
+
+	const bad = '<a href="https://github.com/AlexGalhardo/toolsusy/releases/latest" data-os-download="windows">Windows</a>';
+	assert.ok(installerLinkProblems(bad, "0.12.0").some((p) => p.includes("/releases/latest")));
 });

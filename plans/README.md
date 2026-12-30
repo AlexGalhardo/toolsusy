@@ -42,6 +42,8 @@ and update your row when done.
 | [019](019-cli-mcp-docs-and-openapi-parity.md) | Expose `toolsusy` CLI commands, collection runner, opt-in MCP support, brand/screenshots refresh, dependency bump & permanent release rules | P2 | M | dx | 015, 016, 017, 018, 020, 021 | DONE |
 | [020](020-rich-history-datetime-actor-and-links.md) | Upgrade History with exact date/time, actor attribution (Human / Agent / RPA), Copy/Open Link buttons, and run telemetry | P1 | M | feature | 014, 016 | DONE |
 | [021](021-error-reporting-telemetry-and-github-issues.md) | Add privacy-safe error-reporting telemetry, sanitized logs, Copy Report & GitHub `auto-report` issues (DoClip pattern) | P1 | M | feature | `v0.12.0` on `main` | DONE |
+| [022](022-v013-media-removal-iloveimg-preview-print-and-design-parity.md) | Remove Video/Audio/Download/Transcription, add 9 pure-Go iLoveIMG tools, inline Preview & Print, unified Design System with DoClip, FigCraft `design/v1/`, and direct installer links on landing page | P1 | L | feature | 021 | DONE |
+| [023](023-productivity-network-system-and-qr-suite.md) | Add 7 new Toolsusy tools: QR Code Generator, Obsidian-style Markdown Notes, Connected Wi-Fi Password Viewer, Categorized TodoList, Network Diagnostics (DNS/Ping/Traceroute/TCP-UDP/Local Ports), System Information, and Regex Playground | P1 | XL | feature | 022 | DONE |
 
 Status values: `TODO` | `IN PROGRESS` | `DONE` | `BLOCKED` (with one-line reason) | `REJECTED` (with one-line rationale)
 

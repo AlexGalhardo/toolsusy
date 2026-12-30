@@ -12,7 +12,7 @@ func TestCatalogLoadsRealToolsAndMetadata(t *testing.T) {
 		t.Fatalf("expected full catalog from app/catalog, got only %d tools", len(entries))
 	}
 
-	var foundImageConvert, foundDownload bool
+	var foundImageConvert, foundCEP bool
 	for _, e := range entries {
 		if e.Name == "image-convert" {
 			foundImageConvert = true
@@ -24,10 +24,10 @@ func TestCatalogLoadsRealToolsAndMetadata(t *testing.T) {
 			}
 		}
 
-		if e.Name == "video-download" {
-			foundDownload = true
+		if e.Name == "cep-lookup" {
+			foundCEP = true
 			if !e.Online {
-				t.Error("video-download must be flagged Online")
+				t.Error("cep-lookup must be flagged Online")
 			}
 		}
 	}
@@ -35,8 +35,8 @@ func TestCatalogLoadsRealToolsAndMetadata(t *testing.T) {
 	if !foundImageConvert {
 		t.Fatal("image-convert missing from loaded catalog")
 	}
-	if !foundDownload {
-		t.Fatal("video-download missing from loaded catalog")
+	if !foundCEP {
+		t.Fatal("cep-lookup missing from loaded catalog")
 	}
 }
 

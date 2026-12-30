@@ -33,42 +33,45 @@ export type Section = {
 	image: { src: string; alt: string; width: number; height: number };
 };
 
+import { REPO_URL, installerDownloadUrls } from "./latest-release";
+
 const screen = (src: string, alt: string) => ({ src, alt, width: 1366, height: 840 });
-const releasesUrl = "https://github.com/AlexGalhardo/toolsusy/releases/latest";
+const releasesUrl = `${REPO_URL}/releases/latest`;
+const installers = installerDownloadUrls();
 
 export const landing = {
-	title: "Toolsusy: convert, compress, transcribe and edit files on your own machine",
+	title: "Toolsusy: convert, compress, edit and print files on your own machine",
 	description:
-		"An open source, self-hosted file toolbox with a native desktop app and a web app: 57 PDF, image, video, audio, transcription, API client and developer tools, plus CLI, REST API and MCP.",
+		"An open source, self-hosted file toolbox with a native desktop app and a web app: 66 PDF, image, archive, productivity, network, system, API client and developer tools, plus CLI, REST API and MCP.",
 	sectionsLabel: "Sections",
 	hero: {
 		id: "top",
 		nav: "Start",
-		eyebrow: "57 tools · Native desktop & self-hosted web · Open source",
-		title: "Convert, compress, transcribe and edit files on your own machine.",
-		lead: "One private toolbox for PDF, image, video, audio, archives, speech transcription and developer utilities — in a native Go desktop app, a self-hosted web app, and your AI assistant.",
-		download: { label: "Download", href: releasesUrl, external: true },
+		eyebrow: "66 tools · Native desktop & self-hosted web · Open source",
+		title: "Convert, compress, edit and print files on your own machine.",
+		lead: "One private toolbox for PDF, image editing, archives, QR codes, Markdown notes, TodoLists, network diagnostics, system info, API client and developer utilities — in a native Go desktop app, a self-hosted web app, and your AI assistant.",
+		download: { label: "Download", href: "#start", external: false },
 		docs: { label: "Read the docs", href: "/docs/quick-start/" },
 		osDownloads: [
 			{
 				id: "windows",
 				label: "Windows",
 				meta: ".exe",
-				href: releasesUrl,
+				href: installers.windows,
 				external: true,
 			},
 			{
 				id: "macos",
 				label: "macOS",
 				meta: ".dmg",
-				href: releasesUrl,
+				href: installers.macos,
 				external: true,
 			},
 			{
 				id: "linux",
 				label: "Linux",
 				meta: ".AppImage",
-				href: releasesUrl,
+				href: installers.linux,
 				external: true,
 			},
 		] satisfies OSDownload[],
@@ -76,27 +79,19 @@ export const landing = {
 		stageTabs: [
 			{
 				id: "home",
-				label: "Home (57)",
+				label: "Home (66)",
 				image: "/screens/desktop-home.webp",
-				alt: "Toolsusy desktop Home screen listing all 57 tools with search, drag-and-drop card, and favourites",
+				alt: "Toolsusy desktop Home screen listing all 66 tools with search, drag-and-drop card, and favourites",
 				caption:
-					"Drop any file on Home to see the tools that read it, or search all 57 image, PDF, media, archive, API client and developer tools in one place.",
+					"Drop any file on Home to see the tools that read it, or search all 66 image, PDF, archive, productivity, network, system, API client and developer tools in one place.",
 			},
 			{
 				id: "images",
-				label: "Images",
+				label: "Images (15)",
 				image: "/screens/desktop-images.webp",
-				alt: "Toolsusy Images category showing pixel art to SVG, image conversion, compression, colour vectorization with vtracer, and sprite sheet tools",
+				alt: "Toolsusy Images category showing convert, compress, resize, crop, rotate, watermark, meme, blur, adjust, upscale, remove background, SVG vectorization and sprite sheet tools",
 				caption:
-					"Convert, compress, OCR, trace pixel art to SVG, vectorize colour photos with vtracer, and split or build sprite sheets.",
-			},
-			{
-				id: "media",
-				label: "Video & Audio",
-				image: "/screens/desktop-media.webp",
-				alt: "Toolsusy Video and audio category listing video conversion, GIF, audio conversion, local speech transcription, downloader, clip and compress tools",
-				caption:
-					"Convert and compress video or audio, cut clips, make GIFs, download media, and transcribe speech locally.",
+					"15 local image tools: convert, compress, resize, crop, rotate, watermark, meme, blur, adjust, upscale, remove background, vectorize SVG, inline preview and direct print.",
 			},
 			{
 				id: "pdf",
@@ -104,7 +99,7 @@ export const landing = {
 				image: "/screens/desktop-pdf.webp",
 				alt: "Toolsusy PDF tools category listing all 24 local PDF tools",
 				caption:
-					"24 PDF tools — merge, split, rotate, crop, compress, OCR, protect, unlock, fill forms, sign, and Office-to-PDF — running locally.",
+					"24 PDF tools — merge, split, rotate, crop, compress, OCR, protect, unlock, fill forms, sign, Office-to-PDF, inline preview and direct print — running locally.",
 			},
 			{
 				id: "archives",
@@ -115,20 +110,12 @@ export const landing = {
 					"Pack ZIP, TAR, TAR.GZ and GZ archives and safely extract ZIP, TAR, 7z and RAR 5 under strict size and memory limits.",
 			},
 			{
-				id: "download",
-				label: "Downloader",
-				image: "/screens/desktop-download.webp",
-				alt: "Toolsusy Download media screen for YouTube, Instagram, X and TikTok",
-				caption:
-					"Download video or audio from YouTube, Instagram, X and TikTok directly to your local folder with yt-dlp.",
-			},
-			{
 				id: "dev",
-				label: "Developer (18)",
+				label: "Developer (25)",
 				image: "/screens/desktop-dev.webp",
-				alt: "Toolsusy Developer tools category listing API Client, JSON, JSON Schema, YAML/CSV/XML conversion, diff, hashes, passwords, UUID/ULID, Base64 and JWT tools",
+				alt: "Toolsusy Developer tools category listing API Client, QR Code, Markdown Notes, Wi-Fi Password, TodoList, Network Diagnostics, System Info, Regex Playground, JSON, YAML, CSV, XML, diff, hashes, passwords, UUID/ULID, Base64 and JWT tools",
 				caption:
-					"18 instant offline utilities: API Client, JSON, YAML, CSV, XML, JSON Schema, diffs, hashes, passwords, JWTs, CPF/CNPJ and LLM cost estimation.",
+					"25 instant offline & local utilities: API Client, QR Code generator, Obsidian-style Markdown Notes, local Wi-Fi Password Viewer, Categorized TodoList, Network Diagnostics, System Info, Regex Playground (JS + Go RE2), JSON/YAML/CSV/XML, diffs, hashes, JWTs, CPF/CNPJ and LLM cost estimation.",
 			},
 			{
 				id: "apiclient",
@@ -139,18 +126,10 @@ export const landing = {
 					"Minimalist pure-Go API Client for REST, GraphQL introspection, JSON-RPC 2.0, gRPC, WebSocket and SSE with encrypted environments and cURL/Postman/OpenAPI import.",
 			},
 			{
-				id: "transcribe",
-				label: "Transcription",
-				image: "/screens/desktop-transcribe.webp",
-				alt: "Toolsusy Transcription screen with local whisper.cpp speech model downloads and TXT/SRT/VTT output",
-				caption:
-					"Transcribe audio and video locally with whisper.cpp to TXT, SRT and VTT subtitles, with SHA-256 verified model downloads.",
-			},
-			{
 				id: "history",
-				label: "Queue & History",
+				label: "History",
 				image: "/screens/desktop-history.webp",
-				alt: "Toolsusy Queue and history screen tracking completed conversions locally",
+				alt: "Toolsusy History screen tracking completed conversions locally",
 				caption:
 					"Every batch runs in the background within your CPU core budget and stays searchable in local SQLite history.",
 			},
@@ -225,65 +204,17 @@ export const landing = {
 		{
 			id: "images",
 			nav: "Images",
-			eyebrow: "Images, vectors and sprites",
-			title: "Convert, compress, OCR and vectorize images.",
-			text: "From libvips format conversion and lossless compression to pixel-art SVG tracing, full-colour vectorization with vtracer, and Tesseract image OCR.",
+			eyebrow: "Images, editing, vectors and sprites · 15 tools",
+			title: "Convert, resize, crop, edit, vectorize and print images.",
+			text: "Everything from libvips format conversion and lossless compression to pure-Go resize, crop, rotate, watermark, meme, blur, colour adjustments, upscaling, background removal, vtracer SVG vectorization, inline preview and direct printing.",
 			points: [
-				"Convert and compress PNG, JPEG, WebP, AVIF, GIF, TIFF, BMP and SVG.",
-				"Vectorize colour photos and logos to SVG with vtracer 1.1.0, or trace pixel art cleanly.",
-				"Split a sprite sheet into frames and an atlas, or pack frames into one sheet.",
+				"Convert and compress PNG, JPEG, WebP, AVIF, GIF, TIFF, BMP and SVG with inline preview and print.",
+				"Resize, crop, rotate/flip, watermark, create memes, blur, adjust brightness/contrast, upscale and remove flat backgrounds locally.",
+				"Vectorize colour photos and logos to SVG with vtracer, trace pixel art, and split or pack sprite sheets.",
 			],
 			image: screen(
 				"/screens/desktop-images.webp",
-				"Toolsusy Images category listing conversion, compression, pixel art to SVG, vtracer colour vectorization and sprite sheet tools.",
-			),
-		},
-		{
-			id: "media",
-			nav: "Video & audio",
-			eyebrow: "Video & audio",
-			title: "Convert, cut, compress and turn clips into GIFs.",
-			text: "Video and audio conversion runs on FFmpeg under resource limits, supporting modern and legacy formats alike.",
-			points: [
-				"Convert video between MP4, WebM, MKV and GIF with codec and resolution control.",
-				"Convert audio across MP3, WAV, FLAC, Ogg, AAC, M4A, AIFF, AMR and WMA.",
-				"Trim, crop or split a recording into clips, or compress large recordings cleanly.",
-			],
-			image: screen(
-				"/screens/desktop-media.webp",
-				"Toolsusy Video and audio category listing video conversion, GIF, audio conversion, transcription, downloader, clip and compress tools.",
-			),
-		},
-		{
-			id: "transcribe",
-			nav: "Transcription",
-			eyebrow: "whisper.cpp · Local speech-to-text",
-			title: "Transcribe audio and video completely offline.",
-			text: "Download SHA-256 verified whisper.cpp speech models once with live progress and turn recordings into plain text, SRT, and WebVTT subtitles on your own CPU.",
-			points: [
-				"Supports MP3, WAV, FLAC, OGG, AAC, M4A, AIFF, AMR, WMA, MP4, WebM, MKV, MOV and AVI.",
-				"Download tiny, base, small, medium or large-v3-turbo models directly inside the tool.",
-				"Auto-detect spoken language or specify any BCP-47 tag such as en, pt-BR or es.",
-			],
-			image: screen(
-				"/screens/desktop-transcribe.webp",
-				"Toolsusy Transcription screen with downloadable whisper.cpp speech models and TXT, SRT and VTT options.",
-			),
-		},
-		{
-			id: "download",
-			nav: "Downloader",
-			eyebrow: "Media downloader · yt-dlp",
-			title: "Save videos and audio from YouTube, X, Instagram and TikTok.",
-			text: "Paste a link, pick video or audio quality, and save directly to your local folder with zero ad-ridden websites.",
-			points: [
-				"Clearly marked Online so you always know which tools touch the network.",
-				"Saves finished downloads straight into your local output directory and history.",
-				"Works identically from the desktop app, web app, CLI and MCP server.",
-			],
-			image: screen(
-				"/screens/desktop-download.webp",
-				"Toolsusy Download media screen saving videos and audio from YouTube, Instagram, X and TikTok.",
+				"Toolsusy Images category listing conversion, editing, compression, pixel art to SVG, vtracer colour vectorization and sprite sheet tools.",
 			),
 		},
 		{
@@ -305,14 +236,14 @@ export const landing = {
 		{
 			id: "dev",
 			nav: "Developer tools",
-			eyebrow: "Developer, Brazil & LLM · 18 tools",
+			eyebrow: "Productivity, Network, System & Developer · 25 tools",
 			title: "Instant utilities that never upload a thing.",
-			text: "Run in the browser tab or natively in the desktop app. What you paste stays on your machine: nothing is sent over the network unless you run a registry lookup or an API Client call.",
+			text: "Run in the browser tab or natively in the desktop app. What you paste stays on your machine: nothing is sent over the network unless you run a diagnostic, registry lookup or API Client call.",
 			points: [
-				"Format, validate and convert JSON, YAML, CSV and XML, and check JSON Schema.",
-				"Diff text or JSON key-by-key, compute MD5/SHA/HMAC hashes, decode JWTs and encode Base64.",
-				"Generate strong passwords, UUIDs/ULIDs, and validate CPF/CNPJ numbers.",
-				"Count tokens, clean LLM output, convert OpenAI/Anthropic chat logs and estimate LLM cost.",
+				"Generate crisp SVG/PNG QR codes, write Obsidian-style Markdown notes with [[wikilinks]], and organize categorized TodoLists.",
+				"Inspect local Wi-Fi passwords, System Information (CPU/RAM/Disks/GPU), DNS, Ping, Traceroute, TCP/UDP ports and local PIDs.",
+				"Test Regex live in JS RegExp or linear-time Go RE2, send REST/GraphQL/gRPC/WS/SSE requests, and convert JSON/YAML/CSV/XML.",
+				"Diff text or JSON, compute MD5/SHA/HMAC hashes, decode JWTs, validate CPF/CNPJ and estimate LLM token costs.",
 			],
 			image: screen(
 				"/screens/desktop-dev.webp",
@@ -411,8 +342,8 @@ export const landing = {
 			title: "Every open-source engine, library and font credited in full.",
 			text: "Toolsusy's own code is MIT. The built-in Licenses screen lists every open-source conversion engine, Go library, UI framework and OFL typeface with exact SPDX identifiers and project links.",
 			points: [
-				"Transparent copyleft notice covering FFmpeg, Ghostscript, Poppler and ClamAV.",
-				"Credits Vukem, MyGo, vtracer, whisper.cpp, qpdf, libvips, Inter, Liberation Mono and Lucide Icons.",
+				"Transparent copyleft notice covering Ghostscript, Poppler and ClamAV.",
+				"Credits Vukem, MyGo, vtracer, qpdf, libvips, Inter, Liberation Mono and Lucide Icons.",
 			],
 			links: [{ label: "Licences guide", href: "/docs/self-hosting/licences/" }],
 			image: screen(
@@ -430,7 +361,7 @@ export const landing = {
 				"Switch Light or Dark theme, scale the interface (80%, 100%, 120%), toggle fullscreen with F11, and pick English, Portuguese or Spanish.",
 				"Enrol TOTP two-factor authentication with a native SVG QR code and 8 recovery codes.",
 				"Bound CPU cores for parallel batches and check GitHub Releases for updates.",
-				"Not for commercial use: FFmpeg, Ghostscript and Poppler are GPL or AGPL, listed on /licenses.",
+				"Not for commercial use: Ghostscript, Poppler and ClamAV are GPL or AGPL, listed on /licenses.",
 			],
 			links: [
 				{ label: "Installation", href: "/docs/installation/" },

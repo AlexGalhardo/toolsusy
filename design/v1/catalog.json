@@ -32,62 +32,6 @@
 		"group": "Archives and data"
 	},
 	{
-		"name": "audio-convert",
-		"title": "Convert audio",
-		"summary": "To MP3, WAV, FLAC, Ogg or AAC from any audio recording, or takes the audio out of a video, with the bitrate under your control.",
-		"in": [
-			"MP3",
-			"WAV",
-			"FLAC",
-			"OGG",
-			"AAC",
-			"M4A",
-			"AIFF",
-			"AMR",
-			"WMA",
-			"MP4",
-			"WebM",
-			"MKV",
-			"MOV",
-			"AVI"
-		],
-		"out": [
-			"MP3",
-			"WAV",
-			"FLAC",
-			"OGG",
-			"AAC"
-		],
-		"group": "Video and audio"
-	},
-	{
-		"name": "transcribe",
-		"title": "Transcribe audio and video",
-		"summary": "Writes down what is said in an audio or video file, as plain text or as SRT and VTT subtitles. It runs on this server: the recording is not sent anywhere else.",
-		"in": [
-			"MP3",
-			"WAV",
-			"FLAC",
-			"OGG",
-			"AAC",
-			"M4A",
-			"AIFF",
-			"AMR",
-			"WMA",
-			"MP4",
-			"WebM",
-			"MKV",
-			"MOV",
-			"AVI"
-		],
-		"out": [
-			"TXT",
-			"SRT",
-			"VTT"
-		],
-		"group": "Video and audio"
-	},
-	{
 		"name": "pixels-to-svg",
 		"title": "Pixel art to SVG",
 		"summary": "Traces pixel art into clean vector shapes, one path per colour region, with no blurring or smoothing.",
@@ -101,6 +45,22 @@
 			"SVG"
 		],
 		"group": "Images"
+	},
+	{
+		"name": "api-client",
+		"title": "API Client Workbench",
+		"summary": "Send REST, GraphQL, JSON-RPC, WebSocket and SSE requests with collections, environments and cURL import.",
+		"in": [
+			"REST",
+			"GraphQL",
+			"JSON-RPC",
+			"WS",
+			"SSE"
+		],
+		"out": [
+			"Response"
+		],
+		"group": "Developer tools"
 	},
 	{
 		"name": "json-format",
@@ -320,58 +280,6 @@
 		"group": "LLM and agents"
 	},
 	{
-		"name": "video-download",
-		"title": "Download a video",
-		"summary": "Fetches a video from YouTube, Instagram, X or TikTok at the quality you pick, keeps the audio only if you prefer, and can split it into short clips.",
-		"in": [
-			"URL"
-		],
-		"out": [
-			"MP4",
-			"MP3",
-			"ZIP"
-		],
-		"group": "Video and audio"
-	},
-	{
-		"name": "video-clip",
-		"title": "Cut and crop a video",
-		"summary": "Trims to a range, crops the frame, or splits a long recording into clips of up to a minute. Cuts on a keyframe without re-encoding unless you ask for an exact cut.",
-		"in": [
-			"MP4",
-			"WebM",
-			"MKV",
-			"MOV",
-			"AVI"
-		],
-		"out": [
-			"MP4"
-		],
-		"group": "Video and audio"
-	},
-	{
-		"name": "video-compress",
-		"title": "Compress a video or audio file",
-		"summary": "Makes a video or an audio file smaller and reports exactly how much was saved. When it cannot be improved you get the original back, unchanged, and it says so.",
-		"in": [
-			"MP4",
-			"WebM",
-			"MKV",
-			"MOV",
-			"AVI",
-			"MP3",
-			"WAV",
-			"FLAC",
-			"OGG",
-			"AAC"
-		],
-		"out": [
-			"MP4",
-			"MP3"
-		],
-		"group": "Video and audio"
-	},
-	{
 		"name": "image-convert",
 		"title": "Convert an image",
 		"summary": "Between PNG, JPEG, WebP, AVIF and more, with control over quality and whether transparency is kept.",
@@ -425,6 +333,167 @@
 		],
 		"out": [
 			"SVG"
+		],
+		"group": "Images"
+	},
+	{
+		"name": "image-resize",
+		"title": "Resize an image",
+		"summary": "Changes image dimensions by exact pixels or percentage with high-quality Catmull-Rom scaling.",
+		"in": [
+			"PNG",
+			"JPEG",
+			"WebP",
+			"GIF",
+			"BMP",
+			"TIFF"
+		],
+		"out": [
+			"PNG",
+			"JPEG"
+		],
+		"group": "Images"
+	},
+	{
+		"name": "image-crop",
+		"title": "Crop an image",
+		"summary": "Crops an image to exact pixel coordinates or preset aspect ratios like 1:1, 16:9 and 4:3.",
+		"in": [
+			"PNG",
+			"JPEG",
+			"WebP",
+			"GIF",
+			"BMP",
+			"TIFF"
+		],
+		"out": [
+			"PNG",
+			"JPEG"
+		],
+		"group": "Images"
+	},
+	{
+		"name": "image-rotate",
+		"title": "Rotate & flip an image",
+		"summary": "Rotates an image by 90\u00b0, 180\u00b0 or 270\u00b0 and mirrors it horizontally or vertically without quality loss.",
+		"in": [
+			"PNG",
+			"JPEG",
+			"WebP",
+			"GIF",
+			"BMP",
+			"TIFF"
+		],
+		"out": [
+			"PNG",
+			"JPEG"
+		],
+		"group": "Images"
+	},
+	{
+		"name": "image-watermark",
+		"title": "Watermark an image",
+		"summary": "Stamps a custom text watermark in a corner, centre or tiled grid with adjustable opacity and colour.",
+		"in": [
+			"PNG",
+			"JPEG",
+			"WebP",
+			"GIF",
+			"BMP",
+			"TIFF"
+		],
+		"out": [
+			"PNG",
+			"JPEG"
+		],
+		"group": "Images"
+	},
+	{
+		"name": "image-meme",
+		"title": "Meme generator",
+		"summary": "Adds classic bold outlined top and bottom captions to any image with automatic line wrapping.",
+		"in": [
+			"PNG",
+			"JPEG",
+			"WebP",
+			"GIF",
+			"BMP",
+			"TIFF"
+		],
+		"out": [
+			"PNG",
+			"JPEG"
+		],
+		"group": "Images"
+	},
+	{
+		"name": "image-blur",
+		"title": "Blur or pixelate image",
+		"summary": "Blurs or pixelates an entire image or a specific rectangular region to redact faces and sensitive data.",
+		"in": [
+			"PNG",
+			"JPEG",
+			"WebP",
+			"GIF",
+			"BMP",
+			"TIFF"
+		],
+		"out": [
+			"PNG",
+			"JPEG"
+		],
+		"group": "Images"
+	},
+	{
+		"name": "image-adjust",
+		"title": "Photo editor & filters",
+		"summary": "Applies colour filters (grayscale, sepia, vintage), brightness, contrast, saturation, sharpen and frames.",
+		"in": [
+			"PNG",
+			"JPEG",
+			"WebP",
+			"GIF",
+			"BMP",
+			"TIFF"
+		],
+		"out": [
+			"PNG",
+			"JPEG"
+		],
+		"group": "Images"
+	},
+	{
+		"name": "image-upscale",
+		"title": "Upscale an image",
+		"summary": "Enlarges images 2x, 3x or 4x with Catmull-Rom interpolation and optional edge detail sharpening.",
+		"in": [
+			"PNG",
+			"JPEG",
+			"WebP",
+			"GIF",
+			"BMP",
+			"TIFF"
+		],
+		"out": [
+			"PNG",
+			"JPEG"
+		],
+		"group": "Images"
+	},
+	{
+		"name": "image-remove-bg",
+		"title": "Remove background",
+		"summary": "Removes uniform or near-uniform backgrounds to transparent PNG using corner sampling and edge flood-fill.",
+		"in": [
+			"PNG",
+			"JPEG",
+			"WebP",
+			"GIF",
+			"BMP",
+			"TIFF"
+		],
+		"out": [
+			"PNG"
 		],
 		"group": "Images"
 	},
@@ -772,38 +841,98 @@
 		"group": "Images"
 	},
 	{
-		"name": "video-convert",
-		"title": "Convert a video",
-		"summary": "Between MP4, WebM and MKV, or from an animated GIF, with the codec and the resolution under your control.",
+		"name": "qr-generate",
+		"title": "QR Code generator",
+		"summary": "Generates crisp SVG and PNG QR codes for URLs, Wi-Fi, email, phone and vCard payloads with custom colors and error correction.",
 		"in": [
-			"MP4",
-			"WebM",
-			"MKV",
-			"MOV",
-			"AVI",
-			"GIF"
+			"Text",
+			"Wi-Fi",
+			"vCard"
 		],
 		"out": [
-			"MP4",
-			"WebM",
-			"MKV"
+			"SVG",
+			"PNG"
 		],
-		"group": "Video and audio"
+		"group": "Developer tools"
 	},
 	{
-		"name": "video-to-gif",
-		"title": "Video to GIF",
-		"summary": "Turns a few seconds of a video into an animated GIF, with a palette computed from the clip itself rather than a fixed one.",
+		"name": "markdown-notes",
+		"title": "Markdown Notes",
+		"summary": "Obsidian-style local Markdown notes vault with folders, #tags, [[wikilinks]], live GFM preview, backlinks and export.",
 		"in": [
-			"MP4",
-			"WebM",
-			"MKV",
-			"MOV",
-			"AVI"
+			"Markdown"
 		],
 		"out": [
-			"GIF"
+			"MD",
+			"HTML",
+			"PDF"
 		],
-		"group": "Video and audio"
+		"group": "Developer tools"
+	},
+	{
+		"name": "wifi-password",
+		"title": "Wi-Fi Password Viewer",
+		"summary": "Local-only viewer showing the active Wi-Fi SSID, security type and saved passphrase with one-click QR code sharing.",
+		"in": [
+			"Local OS"
+		],
+		"out": [
+			"Text",
+			"QR"
+		],
+		"group": "Developer tools"
+	},
+	{
+		"name": "todo-list",
+		"title": "Categorized TodoList",
+		"summary": "Organize tasks into custom colored categories with priorities, due dates, search, Markdown checklist export and print.",
+		"in": [
+			"Tasks"
+		],
+		"out": [
+			"JSON",
+			"MD"
+		],
+		"group": "Developer tools"
+	},
+	{
+		"name": "network-tools",
+		"title": "Network & Diagnostics",
+		"summary": "DNS record lookup, Ping latency & packet loss, Traceroute hops, TCP/UDP port checker and local open ports with processes.",
+		"in": [
+			"Host",
+			"Port"
+		],
+		"out": [
+			"Report"
+		],
+		"group": "Developer tools"
+	},
+	{
+		"name": "system-info",
+		"title": "System Information",
+		"summary": "Inspect local CPU, RAM, disks, GPU, OS, architecture, uptime and network interfaces with Markdown and JSON export.",
+		"in": [
+			"Local OS"
+		],
+		"out": [
+			"MD",
+			"JSON"
+		],
+		"group": "Developer tools"
+	},
+	{
+		"name": "regex-playground",
+		"title": "Regex Playground",
+		"summary": "Real-time pattern matching with JS RegExp and Go RE2 verification, flags, capture groups, replacement preview and presets.",
+		"in": [
+			"Regex",
+			"Text"
+		],
+		"out": [
+			"Matches",
+			"Text"
+		],
+		"group": "Developer tools"
 	}
 ]

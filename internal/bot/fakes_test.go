@@ -382,13 +382,6 @@ func (a *fakeAPI) ToolsImageConvert(
 	return a.submitted("image-convert", b)
 }
 
-func (a *fakeAPI) ToolsTranscribe(
-	_ context.Context,
-	b apiclient.ToolsTranscribeBody,
-) (apiclient.ConversionView, error) {
-	return a.submitted("transcribe", b)
-}
-
 func (a *fakeAPI) ToolsPdfMerge(_ context.Context, b apiclient.ToolsPdfMergeBody) (apiclient.ConversionView, error) {
 	return a.submitted("pdf-merge", b)
 }
@@ -398,23 +391,6 @@ func (a *fakeAPI) ToolsPdfCompress(
 	b apiclient.ToolsPdfCompressBody,
 ) (apiclient.ConversionView, error) {
 	return a.submitted("pdf-compress", b)
-}
-
-func (a *fakeAPI) ToolsVideoDownload(
-	_ context.Context,
-	b apiclient.ToolsVideoDownloadBody,
-) (apiclient.ConversionView, error) {
-	return a.submitted("video-download", b)
-}
-
-func (a *fakeAPI) ToolsVideoDownloadMetadata(
-	context.Context,
-	apiclient.ToolsVideoDownloadMetadataBody,
-) (apiclient.MediaView, error) {
-	return apiclient.MediaView{
-		Title: new("A fine video"), Uploader: new("someone"),
-		DurationSeconds: new(125.0), EstimatedBytes: new(int64(5 << 20)),
-	}, nil
 }
 
 func (a *fakeAPI) ConversionsShow(context.Context, string) (apiclient.ConversionView, error) {

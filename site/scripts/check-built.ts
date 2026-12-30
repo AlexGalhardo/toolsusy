@@ -8,6 +8,7 @@
 // Node strips the types (no build step).
 import fs from "node:fs";
 import path from "node:path";
+import { RELEASE_VERSION, installerDownloadUrls } from "../lib/latest-release.ts";
 import { search } from "../lib/search-rank.ts";
 
 const outDir = path.join(import.meta.dirname, "..", "dist");
@@ -209,6 +210,24 @@ export function searchProblems(read: (rel: string) => string, expectations = SEA
 	return problems;
 }
 
+/** Ensures every landing-page OS download button links directly to the latest installer artifact, never /releases/latest. */
+export function installerLinkProblems(html: string, version = RELEASE_VERSION): string[] {
+	const expected = installerDownloadUrls(version);
+	const problems: string[] = [];
+	const matches = [...html.matchAll(/<a\b[^>]*\bdata-os-download="(windows|macos|linux)"[^>]*>/gi)];
+	if (matches.length === 0) return ["index.html: missing data-os-download installer links"];
+	for (const m of matches) {
+		const os = m[1].toLowerCase() as keyof typeof expected;
+		const href = /\bhref="([^"]*)"/i.exec(m[0])?.[1] ?? "";
+		if (href.includes("/releases/latest")) {
+			problems.push(`index.html: ${os} download button points to /releases/latest instead of a direct installer`);
+		} else if (href !== expected[os]) {
+			problems.push(`index.html: ${os} download button href is ${href}, want ${expected[os]}`);
+		}
+	}
+	return problems;
+}
+
 function main(): number {
 	if (!fs.existsSync(outDir)) {
 		console.error("dist/ does not exist: run `bun run build` first");
@@ -238,6 +257,7 @@ function main(): number {
 	problems.push(...twinProblems(rels, read, siteUrl.origin + base));
 	problems.push(...pageProblems(rels, read, siteUrl.origin + base));
 	problems.push(...searchProblems(read));
+	if (rels.includes("index.html")) problems.push(...installerLinkProblems(read("index.html")));
 
 	for (const p of problems) console.error(p);
 	console.log(`check:built: ${files.length} files, ${problems.length} problems`);

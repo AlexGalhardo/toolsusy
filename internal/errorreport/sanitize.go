@@ -35,15 +35,16 @@ var (
 	reAWSPrefix   = regexp.MustCompile(`\b(?:AKIA|ASIA)[0-9A-Z]{16}\b`)
 	reJWTPattern  = regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{4,}\.eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*\b`)
 	reJSONField   = regexp.MustCompile(
-		`(?i)"(password|passwd|pass|pwd|secret|token|api_key|apikey|access_token|refresh_token|client_secret|private_key)"\s*:\s*"[^"]*"`,
+		`(?i)"(password|passwd|pass|pwd|passphrase|psk|wifi_password|key_content|secret|token|api_key|apikey|access_token|refresh_token|client_secret|private_key)"\s*:\s*"[^"]*"`,
 	)
 	reKVQuoted = regexp.MustCompile(
-		`(?i)\b(password|passwd|pwd|secret|token|api_key|apikey|access_token|refresh_token|client_secret|private_key)\s*([=:])\s*(?:"[^"]*"|'[^']*')`,
+		`(?i)\b(password|passwd|pwd|passphrase|psk|wifi_password|key_content|secret|token|api_key|apikey|access_token|refresh_token|client_secret|private_key)\s*([=:])\s*(?:"[^"]*"|'[^']*')`,
 	)
 	reKVUnquoted = regexp.MustCompile(
-		`(?i)\b(password|passwd|pwd|secret|token|api_key|apikey|access_token|refresh_token|client_secret|private_key)\s*([=:])\s*[^\s"'` + "`" + `&;,\]\)}<>]+`,
+		`(?i)\b(password|passwd|pwd|passphrase|psk|wifi_password|key_content|secret|token|api_key|apikey|access_token|refresh_token|client_secret|private_key)\s*([=:])\s*[^\s"'` + "`" + `&;,\]\)}<>]+`,
 	)
-	reURLFull = regexp.MustCompile(
+	reWiFiQRPass = regexp.MustCompile(`(?i)(WIFI:[^;\r\n]*;[^;\r\n]*;P:)([^;\r\n]+)`)
+	reURLFull    = regexp.MustCompile(
 		`(?i)\b((?:https?|ftp|wss?|postgres(?:ql)?|mysql|redis|amqps?|mongodb(?:\+srv)?)://)([^\s"'` + "`" + `<>)\]}]+)`,
 	)
 	reRelativeQuery = regexp.MustCompile(`(/[A-Za-z0-9._~/%-]+)\?[^\s"'` + "`" + `<>)\]}]+`)
@@ -73,6 +74,9 @@ var (
 		"password",
 		"passwd",
 		"pwd",
+		"passphrase",
+		"psk",
+		"key_content",
 		"secret",
 		"token",
 		"authorization",
@@ -104,6 +108,7 @@ func Sanitize(input string, private ...string) string {
 	out = reJSONField.ReplaceAllString(out, `"${1}":"`+maskGeneric+`"`)
 	out = reKVQuoted.ReplaceAllString(out, `${1}${2}"`+maskGeneric+`"`)
 	out = reKVUnquoted.ReplaceAllString(out, `${1}${2}`+maskGeneric)
+	out = reWiFiQRPass.ReplaceAllString(out, `${1}`+maskGeneric)
 	out = redactHomePaths(out)
 	out = reEmail.ReplaceAllString(out, maskEmail)
 	out = redactIPv6(out)

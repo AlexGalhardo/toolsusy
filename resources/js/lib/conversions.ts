@@ -186,36 +186,6 @@ export interface ImageConvertOptions {
   keep_animation?: boolean;
 }
 
-/** VideoConvertOptions mirrors tools.VideoConvertOptions. */
-export interface VideoConvertOptions {
-  container: string;
-  video?: string;
-  audio?: string;
-  crf?: number;
-  height?: number;
-  frame_rate?: number;
-  audio_bitrate?: number;
-}
-
-/** VideoToGifOptions mirrors tools.VideoToGIFOptions. */
-export interface VideoToGifOptions {
-  fps?: number;
-  width?: number;
-  start_seconds?: number;
-  duration_seconds?: number;
-  dither?: string;
-}
-
-/** AudioConvertOptions mirrors tools.AudioConvertOptions. */
-export interface AudioConvertOptions {
-  to: string;
-  bitrate?: number;
-  sample_rate?: number;
-  channels?: 1 | 2;
-  normalise?: boolean;
-  two_pass?: boolean;
-}
-
 /** ImageFormat is one format's support in this build. */
 export interface ImageFormat {
   name: string;
@@ -237,62 +207,9 @@ export interface MediaCapabilities {
   rotations: number[];
 }
 
-/** VideoContainer is one container and the codecs it carries here. */
-export interface VideoContainer {
-  name: string;
-  label: string;
-  extension: string;
-  video_codecs: string[];
-  audio_codecs: string[];
-}
-
-/** VideoCapabilities is what GET /tools/video-convert/capabilities answers.
- *  gpl_build is published so a client can explain why H.264 is missing rather
- *  than only report that it is. */
-export interface VideoCapabilities {
-  containers: VideoContainer[];
-  codecs: string[];
-  gpl_build: boolean;
-  dithers: string[];
-  max_gif_seconds: number;
-  max_seconds: number;
-}
-
-/** AudioFormat is one output format; lossy decides whether a bit rate applies
- *  at all, so a client hides the control rather than sending one and being
- *  refused. */
-export interface AudioFormat {
-  name: string;
-  label: string;
-  mime: string;
-  extension: string;
-  write: boolean;
-  lossy: boolean;
-}
-
-/** AudioCapabilities is what GET /tools/audio-convert/formats answers. */
-export interface AudioCapabilities {
-  formats: AudioFormat[];
-  writable: string[];
-  readable: string[];
-  sample_rates: number[];
-  loudness_target: number;
-  max_seconds: number;
-}
-
 /** imageCapabilities reads what this server can read and write. */
 export function imageCapabilities(): Promise<MediaCapabilities> {
   return request("/api/v1/tools/image-convert/formats");
-}
-
-/** videoCapabilities reads the containers and codecs this server can produce. */
-export function videoCapabilities(): Promise<VideoCapabilities> {
-  return request("/api/v1/tools/video-convert/capabilities");
-}
-
-/** audioCapabilities reads the audio formats this server can write. */
-export function audioCapabilities(): Promise<AudioCapabilities> {
-  return request("/api/v1/tools/audio-convert/formats");
 }
 
 /** submitImageConvert converts, resizes, crops, rotates or flips an image. */
@@ -301,47 +218,7 @@ export function submitImageConvert(
   options: ImageConvertOptions,
   idempotencyKey?: string,
 ): Promise<Conversion> {
-  return submitTool("image-convert", fileID, options, idempotencyKey);
-}
-
-/** submitVideoConvert transcodes a video. */
-export function submitVideoConvert(
-  fileID: string,
-  options: VideoConvertOptions,
-  idempotencyKey?: string,
-): Promise<Conversion> {
-  return submitTool("video-convert", fileID, options, idempotencyKey);
-}
-
-/** submitVideoToGif turns part of a video into an animated GIF. */
-export function submitVideoToGif(
-  fileID: string,
-  options: VideoToGifOptions,
-  idempotencyKey?: string,
-): Promise<Conversion> {
-  return submitTool("video-to-gif", fileID, options, idempotencyKey);
-}
-
-/** submitAudioConvert converts audio, or extracts a video's soundtrack. */
-export function submitAudioConvert(
-  fileID: string,
-  options: AudioConvertOptions,
-  idempotencyKey?: string,
-): Promise<Conversion> {
-  return submitTool("audio-convert", fileID, options, idempotencyKey);
-}
-
-/** submitTool is the body every per-tool submit shares. The tool name is a
- *  literal at each call site rather than a parameter a caller chooses, so a
- *  typo is a compile error in the four functions above and not a 404 at
- *  runtime. */
-function submitTool(
-  tool: "image-convert" | "video-convert" | "video-to-gif" | "audio-convert",
-  fileID: string,
-  options: object,
-  idempotencyKey?: string,
-): Promise<Conversion> {
-  return request(`/api/v1/tools/${tool}`, {
+  return request("/api/v1/tools/image-convert", {
     method: "POST",
     body: JSON.stringify({
       file_id: fileID,
@@ -492,122 +369,6 @@ export interface ResultFile {
  *  than stored with the row. */
 export function results(id: string): Promise<{ data: ResultFile[] }> {
   return request(`/api/v1/conversions/${encodeURIComponent(id)}/result`);
-}
-
-/** MediaFormat mirrors apiv1.MediaFormat: one stream a platform offers. */
-export interface MediaFormat {
-  id: string;
-  ext: string;
-  resolution: string;
-  vcodec: string;
-  acodec: string;
-  bytes: number;
-  bitrate_kbps: number;
-}
-
-/** Media mirrors apiv1.MediaView: what a platform says before anything is
- *  fetched. */
-export interface Media {
-  platform: string;
-  title: string;
-  uploader: string;
-  thumbnail: string;
-  duration_seconds: number;
-  estimated_bytes: number;
-  smallest_bytes: number;
-  max_bytes: number;
-  /** too_large means even the smallest stream is past this server's cap, so
-   *  no quality would succeed. */
-  too_large: boolean;
-  formats: MediaFormat[];
-}
-
-/** DownloadOptions mirrors tools.DownloadOptions. Only the URL is required. */
-export interface DownloadOptions {
-  url: string;
-  kind?: "video" | "audio";
-  quality?: "best" | "smallest";
-  compress?: boolean;
-  clips?: boolean;
-  clip_seconds?: number;
-}
-
-/** probe asks what a platform has, without downloading anything.
- *
- *  A POST rather than a GET even though it changes nothing: a URL in a query
- *  string ends up in every log between here and the server, and the URL is the
- *  one part of this request that is the user's own business. */
-export function probe(url: string, signal?: AbortSignal): Promise<Media> {
-  return request("/api/v1/tools/video-download/metadata", {
-    method: "POST",
-    body: JSON.stringify({ url }),
-    signal,
-  });
-}
-
-/** submitVideoDownload starts a download from a URL. It is the one conversion
- *  with no upload, so there is no file id. */
-export function submitVideoDownload(
-  options: DownloadOptions,
-  idempotencyKey?: string,
-): Promise<Conversion> {
-  return request("/api/v1/tools/video-download", {
-    method: "POST",
-    body: JSON.stringify({
-      options,
-      ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
-    }),
-  });
-}
-
-/** Crop mirrors editor.Crop: the area to keep, in pixels from the top left. */
-export interface Crop {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** ClipOptions mirrors tools.ClipOptions. */
-export interface ClipOptions {
-  mode?: "trim" | "split";
-  start_seconds?: number;
-  duration_seconds?: number;
-  frame_accurate?: boolean;
-  crop?: Crop;
-  clip_seconds?: number;
-}
-
-/** submitVideoClip starts a cut, a crop or a split of an uploaded video. */
-export function submitVideoClip(
-  fileID: string,
-  options: ClipOptions,
-  idempotencyKey?: string,
-): Promise<Conversion> {
-  return request("/api/v1/tools/video-clip", {
-    method: "POST",
-    body: JSON.stringify({
-      file_id: fileID,
-      options,
-      ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
-    }),
-  });
-}
-
-/** submitVideoCompress starts a compression. It carries no options: every knob
- *  that could be exposed is a number nobody should have to choose, and the
- *  profile is picked from what the file actually holds. */
-export function submitVideoCompress(
-  fileID: string,
-  idempotencyKey?: string,
-): Promise<Conversion> {
-  return request("/api/v1/tools/video-compress", {
-    method: "POST",
-    body: JSON.stringify({
-      file_id: fileID,
-      ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
-    }),
-  });
 }
 
 /** formatDuration renders a length in seconds as minutes and seconds. */

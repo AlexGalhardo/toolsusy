@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import CommandPalette from "./CommandPalette";
 import Icon, { type IconName } from "./Icon";
 import ThemeToggle from "./ThemeToggle";
-import { footerPages, mainPages, type Page } from "../lib/nav";
+import { ecosystemPages, footerPages, mainPages, type Page } from "../lib/nav";
 import type { SharedProps, ToolGroup } from "../types";
 
 /**
@@ -157,19 +157,27 @@ export default function Sidebar(): React.ReactElement {
               <Group key={group.name} group={group} current={current} />
             ))}
           </div>
+
+          <hr className="my-3 border-edge" />
+
+          <div className="space-y-0.5">
+            {ecosystemPages.map((item) => (
+              <NavLink key={item.href} item={item} path={path} compact />
+            ))}
+          </div>
         </nav>
 
         <div className="space-y-1 border-t border-edge px-3 py-3">
-          {mainPages.slice(2).map((item) => (
-            <NavLink key={item.href} item={item} path={path} compact />
-          ))}
           {footerPages.map((item) => (
             <NavLink key={item.href} item={item} path={path} compact />
           ))}
+          {mainPages.slice(2).map((item) => (
+            <NavLink key={item.href} item={item} path={path} compact />
+          ))}
 
-          <div className="px-1 pt-2">
-            <ThemeToggle />
-          </div>
+          <hr className="my-2 border-edge" />
+
+          <ThemeToggle />
 
           {signedIn && auth?.user ? (
             <div className="mt-2 flex items-center gap-2 border-t border-edge px-1 pt-3">

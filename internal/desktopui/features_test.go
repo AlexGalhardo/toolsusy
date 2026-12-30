@@ -1,16 +1,12 @@
 package desktopui
 
 import (
-	"context"
 	"encoding/json"
-	"fmt"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -120,7 +116,7 @@ func TestAssistantsMCPKeyAndSnippets(t *testing.T) {
 		t.Fatalf("minted key missing requested abilities: %v", tok.Abilities)
 	}
 
-	if tok.Can(abilities.VideoDownload) || tok.Can(abilities.PDFSecurity) || tok.Can(abilities.TokensManage) {
+	if tok.Can(abilities.PDFSecurity) || tok.Can(abilities.TokensManage) {
 		t.Fatalf("minted key granted unselected/privileged abilities: %v", tok.Abilities)
 	}
 
@@ -191,175 +187,6 @@ func TestAssistantsMCPKeyAndSnippets(t *testing.T) {
 	checkHygiene(t, tt)
 }
 
-func TestTranscribeScreenShowsSpeechModelsPanel(t *testing.T) {
-	b := openWith(t, BackendOptions{DataDir: dataDirFor(t)})
-	signUp(t, b, "speech@example.com")
-
-	app, err := NewApp(t.Context(), b, &fakeHost{})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	tt := ui.NewTester(app.View, 1366, 840)
-	t.Cleanup(tt.Close)
-
-	app.SignedIn.Set(true)
-	app.OpenTool("transcribe")
-	tt.Frame()
-
-	if !tt.HasText("Speech models (whisper.cpp)") || !tt.HasText("base") {
-		t.Fatal("expected transcription screen to list whisper.cpp speech models")
-	}
-
-	if u := tt.Untracked(); len(u) > 0 {
-		t.Errorf("untracked reads: %v", u)
-	}
-}
-
-type httpSpeechModelStore struct {
-	baseURL string
-	client  *http.Client
-
-	mu        sync.Mutex
-	installed []string
-}
-
-func (s *httpSpeechModelStore) Installed() ([]string, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	return slices.Clone(s.installed), nil
-}
-
-func (s *httpSpeechModelStore) Download(
-	ctx context.Context,
-	name string,
-	progress func(done, total int64),
-) (string, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.baseURL+"/"+name, http.NoBody)
-	if err != nil {
-		return "", err
-	}
-
-	resp, err := s.client.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("HTTP %d", resp.StatusCode)
-	}
-
-	buf := make([]byte, 1024)
-	var done int64
-	total := resp.ContentLength
-
-	for {
-		n, readErr := resp.Body.Read(buf)
-		if n > 0 {
-			done += int64(n)
-			if progress != nil {
-				progress(done, total)
-			}
-		}
-		if readErr == io.EOF {
-			break
-		}
-		if readErr != nil {
-			return "", readErr
-		}
-	}
-
-	s.mu.Lock()
-	if !slices.Contains(s.installed, name) {
-		s.installed = append(s.installed, name)
-	}
-	s.mu.Unlock()
-
-	return name, nil
-}
-
-func TestSpeechModelDownloadAndCancel(t *testing.T) {
-	startedSlow := make(chan struct{})
-	var cancelledSlow atomic.Bool
-
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case "/tiny":
-			body := []byte("fake-tiny-ggml-weights")
-			w.Header().Set("Content-Length", strconv.Itoa(len(body)))
-			w.WriteHeader(http.StatusOK)
-			_, _ = w.Write(body)
-		case "/base":
-			w.WriteHeader(http.StatusOK)
-			_, _ = w.Write([]byte("chunk"))
-			if f, ok := w.(http.Flusher); ok {
-				f.Flush()
-			}
-			close(startedSlow)
-			<-r.Context().Done()
-			cancelledSlow.Store(true)
-		default:
-			http.NotFound(w, r)
-		}
-	}))
-	defer srv.Close()
-
-	b := openWith(t, BackendOptions{
-		DataDir: dataDirFor(t),
-		Secrets: newMemorySecrets(),
-	})
-	signUp(t, b, "models@example.com")
-
-	app, err := NewApp(t.Context(), b, &fakeHost{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = app.Close(t.Context()) })
-
-	store := &httpSpeechModelStore{baseURL: srv.URL, client: srv.Client()}
-	app.speechModels.openStore = func() (speechModelStore, error) { return store, nil }
-
-	tt := ui.NewTester(app.View, 1366, 840)
-	t.Cleanup(tt.Close)
-
-	app.OpenTool("transcribe")
-	tt.Frame()
-
-	// 1. Download tiny model to completion.
-	app.DownloadSpeechModel("tiny")
-	waitFor(t, tt, "tiny download complete", func() bool {
-		return app.speechModels.downloading.Peek() == "" && slices.Contains(app.speechModels.installed.Peek(), "tiny")
-	})
-
-	if app.speechModels.err.Peek() != "" {
-		t.Fatalf("unexpected download error: %q", app.speechModels.err.Peek())
-	}
-
-	// 2. Start slow download and cancel it.
-	app.DownloadSpeechModel("base")
-	<-startedSlow
-	tt.Frame()
-
-	app.CancelSpeechModelDownload()
-	waitFor(t, tt, "base download cancelled", func() bool {
-		return app.speechModels.downloading.Peek() == ""
-	})
-
-	if !cancelledSlow.Load() {
-		t.Error("expected server request context to be cancelled")
-	}
-	if slices.Contains(app.speechModels.installed.Peek(), "base") {
-		t.Error("cancelled model should not be marked installed")
-	}
-	if app.speechModels.err.Peek() != "" {
-		t.Errorf("cancelled download should not set error, got %q", app.speechModels.err.Peek())
-	}
-
-	checkHygiene(t, tt)
-}
-
 type blockingRoundTripper struct {
 	started chan struct{}
 	once    sync.Once
@@ -371,18 +198,7 @@ func (rt *blockingRoundTripper) RoundTrip(req *http.Request) (*http.Response, er
 	return nil, req.Context().Err()
 }
 
-func TestSignOutResetsSpeechWhisperAndUpdateState(t *testing.T) {
-	speechStarted := make(chan struct{})
-	speechSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		if f, ok := w.(http.Flusher); ok {
-			f.Flush()
-		}
-		close(speechStarted)
-		<-r.Context().Done()
-	}))
-	defer speechSrv.Close()
-
+func TestSignOutResetsUpdateState(t *testing.T) {
 	updateRT := &blockingRoundTripper{started: make(chan struct{})}
 	b := openWith(t, BackendOptions{
 		DataDir:        dataDirFor(t),
@@ -398,59 +214,21 @@ func TestSignOutResetsSpeechWhisperAndUpdateState(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = app.Close(t.Context()) })
 
-	store := &httpSpeechModelStore{baseURL: speechSrv.URL, client: speechSrv.Client()}
-	app.speechModels.openStore = func() (speechModelStore, error) { return store, nil }
-
 	tt := ui.NewTester(app.View, 1366, 840)
 	t.Cleanup(tt.Close)
-
-	// Start in-flight speech model download.
-	app.DownloadSpeechModel("tiny")
-	<-speechStarted
 
 	// Start in-flight update check.
 	app.CheckForUpdates()
 	<-updateRT.started
-
-	// Simulate an active whisper install with cancel func.
-	whisperCtx, whisperCancel := context.WithCancel(context.Background())
-	app.whisperInstall.mu.Lock()
-	app.whisperInstall.cancel = whisperCancel
-	app.whisperInstall.mu.Unlock()
-	app.whisperInstall.busy.Set(true)
-	app.whisperInstall.doneBytes.Set(4096)
-	app.whisperInstall.totalBytes.Set(8192)
-	app.whisperInstall.status.Set("Downloading...")
-	app.whisperInstall.err.Set("prior error")
-
 	tt.Frame()
 
-	if app.speechModels.downloading.Peek() == "" || !app.updates.busy.Peek() || !app.whisperInstall.busy.Peek() {
-		t.Fatal("expected all three background tasks to be active before SignOut")
+	if !app.updates.busy.Peek() {
+		t.Fatal("expected update check to be active before SignOut")
 	}
 
 	app.SignOut()
 	tt.Frame()
 
-	if whisperCtx.Err() == nil {
-		t.Error("expected SignOut to cancel active whisperInstall context")
-	}
-	if app.speechModels.downloading.Peek() != "" || app.speechModels.doneBytes.Peek() != 0 ||
-		app.speechModels.err.Peek() != "" {
-		t.Errorf("speechModels not reset on SignOut: downloading=%q done=%d err=%q",
-			app.speechModels.downloading.Peek(), app.speechModels.doneBytes.Peek(), app.speechModels.err.Peek())
-	}
-	if app.whisperInstall.busy.Peek() || app.whisperInstall.status.Peek() != "" ||
-		app.whisperInstall.doneBytes.Peek() != 0 ||
-		app.whisperInstall.err.Peek() != "" {
-		t.Errorf(
-			"whisperInstall not reset on SignOut: busy=%v status=%q done=%d err=%q",
-			app.whisperInstall.busy.Peek(),
-			app.whisperInstall.status.Peek(),
-			app.whisperInstall.doneBytes.Peek(),
-			app.whisperInstall.err.Peek(),
-		)
-	}
 	if app.updates.busy.Peek() || app.updates.status.Peek() != UpdateIdle || app.updates.err.Peek() != "" {
 		t.Errorf("updates not reset on SignOut: busy=%v status=%q err=%q",
 			app.updates.busy.Peek(), app.updates.status.Peek(), app.updates.err.Peek())

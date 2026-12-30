@@ -12,46 +12,9 @@ export type ArchiveCreateOptions = {
 
 export type ArchiveExtractOptions = Record<string, unknown>;
 
-export type AudioCapabilities = {
-  formats?: AudioFormat[];
-  loudness_target?: number;
-  max_seconds?: number;
-  readable?: string[];
-  sample_rates?: number[];
-  writable?: string[];
-};
-
-export type AudioConvertOptions = {
-  bitrate?: number;
-  channels?: number;
-  normalise?: boolean;
-  sample_rate?: number;
-  to?: string;
-  two_pass?: boolean;
-};
-
-export type AudioFormat = {
-  extension?: string;
-  label?: string;
-  lossy?: boolean;
-  mime?: string;
-  name?: string;
-  write?: boolean;
-};
-
 export type CapabilitiesView = {
   engines?: EngineView[];
-  limits?: LimitsView;
   tools?: string[];
-};
-
-export type ClipOptions = {
-  clip_seconds?: number;
-  crop?: Crop;
-  duration_seconds?: number;
-  frame_accurate?: boolean;
-  mode?: string;
-  start_seconds?: number;
 };
 
 export type ConversionList = {
@@ -75,22 +38,6 @@ export type ConversionView = {
   tool?: string;
 };
 
-export type Crop = {
-  height?: number;
-  width?: number;
-  x?: number;
-  y?: number;
-};
-
-export type DownloadOptions = {
-  clip_seconds?: number;
-  clips?: boolean;
-  compress?: boolean;
-  kind?: string;
-  quality?: string;
-  url: string;
-};
-
 export type EngineView = {
   name?: string;
   present?: boolean;
@@ -105,6 +52,25 @@ export type ErrorCatalogEntry = {
   message?: string;
   retry?: boolean;
   type?: string;
+};
+
+export type ImageAdjustOptions = {
+  border_color?: string;
+  border_px?: number;
+  brightness?: number;
+  contrast?: number;
+  filter?: string;
+  saturation?: number;
+  sharpen?: number;
+};
+
+export type ImageBlurOptions = {
+  effect?: string;
+  height?: number;
+  left?: number;
+  strength?: number;
+  top?: number;
+  width?: number;
 };
 
 export type ImageCompressOptions = {
@@ -132,6 +98,16 @@ export type ImageConvertOptions = {
   width?: number;
 };
 
+export type ImageCropOptions = {
+  aspect?: string;
+  format?: string;
+  gravity?: string;
+  height?: number;
+  left?: number;
+  top?: number;
+  width?: number;
+};
+
 export type ImageFormat = {
   animated?: boolean;
   extension?: string;
@@ -142,6 +118,36 @@ export type ImageFormat = {
   write?: boolean;
 };
 
+export type ImageMemeOptions = {
+  bottom_text?: string;
+  scale?: number;
+  top_text?: string;
+  uppercase?: boolean;
+};
+
+export type ImageRemoveBGOptions = {
+  color?: string;
+  feather?: number;
+  mode?: string;
+  tolerance?: number;
+};
+
+export type ImageResizeOptions = {
+  format?: string;
+  height?: number;
+  mode?: string;
+  percent?: number;
+  quality?: number;
+  upscale?: boolean;
+  width?: number;
+};
+
+export type ImageRotateOptions = {
+  degrees?: number;
+  flip?: string;
+  format?: string;
+};
+
 export type ImageToSVGOptions = {
   color_precision?: number;
   filter_speckle?: number;
@@ -150,6 +156,20 @@ export type ImageToSVGOptions = {
   max_colors?: number;
   mode?: string;
   preset?: string;
+};
+
+export type ImageUpscaleOptions = {
+  format?: string;
+  scale?: number;
+  sharpen?: number;
+};
+
+export type ImageWatermarkOptions = {
+  color?: string;
+  opacity?: number;
+  position?: string;
+  scale?: number;
+  text: string;
 };
 
 export type ImagesToPDFOptions = {
@@ -167,13 +187,6 @@ export type Issue = {
   on?: string;
   params?: Record<string, unknown>;
   path?: string;
-};
-
-export type LimitsView = {
-  max_clip_seconds?: number;
-  max_clips?: number;
-  max_download_bytes?: number;
-  max_output_seconds?: number;
 };
 
 export type LinkStarted = {
@@ -200,33 +213,6 @@ export type MediaCapabilities = {
   resize_modes?: string[];
   rotations?: number[];
   writable?: string[];
-};
-
-export type MediaFormat = {
-  acodec?: string;
-  bitrate_kbps?: number;
-  bytes?: number;
-  ext?: string;
-  id?: string;
-  resolution?: string;
-  vcodec?: string;
-};
-
-export type MediaView = {
-  duration_seconds?: number;
-  estimated_bytes?: number;
-  formats?: MediaFormat[];
-  max_bytes?: number;
-  platform?: string;
-  smallest_bytes?: number;
-  thumbnail?: string;
-  title?: string;
-  too_large?: boolean;
-  uploader?: string;
-};
-
-export type NameList = {
-  data?: string[];
 };
 
 export type PDFCompareOptions = Record<string, unknown>;
@@ -346,16 +332,6 @@ export type PixelSVGOptions = {
   tolerance?: number;
 };
 
-export type PlatformList = {
-  data?: PlatformView[];
-};
-
-export type PlatformView = {
-  hosts?: string[];
-  label?: string;
-  name?: string;
-};
-
 export type Problem = {
   detail?: string;
   errors?: Record<string, string[]>;
@@ -453,21 +429,6 @@ export type ToolList = {
   data?: string[];
 };
 
-export type TranscribeOptions = {
-  formats?: string[];
-  language?: string;
-  model?: string;
-};
-
-export type TranscriptionCapabilities = {
-  available?: boolean;
-  default_model?: string;
-  formats?: string[];
-  max_seconds?: number;
-  models?: string[];
-  readable?: string[];
-};
-
 export type TypeList = {
   data?: string[];
 };
@@ -504,41 +465,6 @@ export type User = {
   updated_at?: string;
 };
 
-export type VideoCapabilities = {
-  codecs?: string[];
-  containers?: VideoContainer[];
-  dithers?: string[];
-  gpl_build?: boolean;
-  max_gif_seconds?: number;
-  max_seconds?: number;
-};
-
-export type VideoContainer = {
-  audio_codecs?: string[];
-  extension?: string;
-  label?: string;
-  name?: string;
-  video_codecs?: string[];
-};
-
-export type VideoConvertOptions = {
-  audio?: string;
-  audio_bitrate?: number;
-  container?: string;
-  crf?: number;
-  frame_rate?: number;
-  height?: number;
-  video?: string;
-};
-
-export type VideoToGIFOptions = {
-  dither?: string;
-  duration_seconds?: number;
-  fps?: number;
-  start_seconds?: number;
-  width?: number;
-};
-
 export type AbilitiesResponse = AbilityList;
 
 export type CapabilitiesResponse = CapabilitiesView;
@@ -569,10 +495,6 @@ export type DevicelinksTokenBody = {
 };
 
 export type DevicelinksTokenResponse = LinkToken;
-
-export type DownloadsClipModesResponse = NameList;
-
-export type DownloadsPlatformsResponse = PlatformList;
 
 export type MeResponse = User;
 
@@ -609,16 +531,6 @@ export type ToolsArchiveExtractBody = {
 
 export type ToolsArchiveExtractResponse = ConversionView;
 
-export type ToolsAudioConvertBody = {
-  file_id: string;
-  idempotency_key?: string;
-  options?: AudioConvertOptions;
-};
-
-export type ToolsAudioConvertResponse = ConversionView;
-
-export type ToolsAudioConvertFormatsResponse = AudioCapabilities;
-
 export type ToolsExcelToPdfBody = {
   file_id: string;
   idempotency_key?: string;
@@ -626,6 +538,22 @@ export type ToolsExcelToPdfBody = {
 };
 
 export type ToolsExcelToPdfResponse = ConversionView;
+
+export type ToolsImageAdjustBody = {
+  file_id: string;
+  idempotency_key?: string;
+  options?: ImageAdjustOptions;
+};
+
+export type ToolsImageAdjustResponse = ConversionView;
+
+export type ToolsImageBlurBody = {
+  file_id: string;
+  idempotency_key?: string;
+  options?: ImageBlurOptions;
+};
+
+export type ToolsImageBlurResponse = ConversionView;
 
 export type ToolsImageCompressBody = {
   file_id: string;
@@ -645,6 +573,54 @@ export type ToolsImageConvertResponse = ConversionView;
 
 export type ToolsImageConvertFormatsResponse = MediaCapabilities;
 
+export type ToolsImageCropBody = {
+  file_id: string;
+  idempotency_key?: string;
+  options?: ImageCropOptions;
+};
+
+export type ToolsImageCropResponse = ConversionView;
+
+export type ToolsImageMemeBody = {
+  file_id: string;
+  idempotency_key?: string;
+  options?: ImageMemeOptions;
+};
+
+export type ToolsImageMemeResponse = ConversionView;
+
+export type ToolsImageRemoveBgBody = {
+  file_id: string;
+  idempotency_key?: string;
+  options?: ImageRemoveBGOptions;
+};
+
+export type ToolsImageRemoveBgResponse = ConversionView;
+
+export type ToolsImageResizeBody = {
+  file_id: string;
+  idempotency_key?: string;
+  options?: ImageResizeOptions;
+};
+
+export type ToolsImageResizeResponse = ConversionView;
+
+export type ToolsImageRotateBody = {
+  file_id: string;
+  idempotency_key?: string;
+  options?: ImageRotateOptions;
+};
+
+export type ToolsImageRotateResponse = ConversionView;
+
+export type ToolsImageUpscaleBody = {
+  file_id: string;
+  idempotency_key?: string;
+  options?: ImageUpscaleOptions;
+};
+
+export type ToolsImageUpscaleResponse = ConversionView;
+
 export type ToolsImageVectorizeBody = {
   file_id: string;
   idempotency_key?: string;
@@ -652,6 +628,14 @@ export type ToolsImageVectorizeBody = {
 };
 
 export type ToolsImageVectorizeResponse = ConversionView;
+
+export type ToolsImageWatermarkBody = {
+  file_id: string;
+  idempotency_key?: string;
+  options?: ImageWatermarkOptions;
+};
+
+export type ToolsImageWatermarkResponse = ConversionView;
 
 export type ToolsImagesToPdfBody = {
   file_ids: string[];
@@ -857,62 +841,6 @@ export type ToolsSpriteSplitResponse = ConversionView;
 
 export type ToolsSpriteSplitFormatsResponse = SpriteCapabilities;
 
-export type ToolsTranscribeBody = {
-  file_id: string;
-  idempotency_key?: string;
-  options?: TranscribeOptions;
-};
-
-export type ToolsTranscribeResponse = ConversionView;
-
-export type ToolsTranscribeModelsResponse = TranscriptionCapabilities;
-
-export type ToolsVideoClipBody = {
-  file_id: string;
-  idempotency_key?: string;
-  options?: ClipOptions;
-};
-
-export type ToolsVideoClipResponse = ConversionView;
-
-export type ToolsVideoCompressBody = {
-  file_id: string;
-  idempotency_key?: string;
-};
-
-export type ToolsVideoCompressResponse = ConversionView;
-
-export type ToolsVideoConvertBody = {
-  file_id: string;
-  idempotency_key?: string;
-  options?: VideoConvertOptions;
-};
-
-export type ToolsVideoConvertResponse = ConversionView;
-
-export type ToolsVideoConvertCapabilitiesResponse = VideoCapabilities;
-
-export type ToolsVideoDownloadBody = {
-  idempotency_key?: string;
-  options?: DownloadOptions;
-};
-
-export type ToolsVideoDownloadResponse = ConversionView;
-
-export type ToolsVideoDownloadMetadataBody = {
-  url: string;
-};
-
-export type ToolsVideoDownloadMetadataResponse = MediaView;
-
-export type ToolsVideoToGifBody = {
-  file_id: string;
-  idempotency_key?: string;
-  options?: VideoToGIFOptions;
-};
-
-export type ToolsVideoToGifResponse = ConversionView;
-
 export type ToolsWordToPdfBody = {
   file_id: string;
   idempotency_key?: string;
@@ -1076,7 +1004,7 @@ export interface Client {
   abilities(): Promise<AbilitiesResponse>;
 
   /**
-   * GET /api/v1/capabilities: Report which engines this server has and what its limits are
+   * GET /api/v1/capabilities: Report which engines this server has and which tools are live
    */
   capabilities(): Promise<CapabilitiesResponse>;
 
@@ -1116,16 +1044,6 @@ export interface Client {
   devicelinksToken(args: { body: DevicelinksTokenBody }): Promise<DevicelinksTokenResponse>;
 
   /**
-   * GET /api/v1/clip-modes: List the cut modes
-   */
-  downloadsClipModes(): Promise<DownloadsClipModesResponse>;
-
-  /**
-   * GET /api/v1/download-platforms: List the platforms a video can be downloaded from
-   */
-  downloadsPlatforms(): Promise<DownloadsPlatformsResponse>;
-
-  /**
    * GET /api/v1/me: Show the authenticated account
    */
   me(): Promise<MeResponse>;
@@ -1161,19 +1079,19 @@ export interface Client {
   toolsArchiveExtract(args: { body: ToolsArchiveExtractBody }): Promise<ToolsArchiveExtractResponse>;
 
   /**
-   * POST /api/v1/tools/audio-convert: Convert audio, or extract a video's soundtrack
-   */
-  toolsAudioConvert(args: { body: ToolsAudioConvertBody }): Promise<ToolsAudioConvertResponse>;
-
-  /**
-   * GET /api/v1/tools/audio-convert/formats: List the audio formats this server can write
-   */
-  toolsAudioConvertFormats(): Promise<ToolsAudioConvertFormatsResponse>;
-
-  /**
    * POST /api/v1/tools/excel-to-pdf: Convert a spreadsheet to PDF
    */
   toolsExcelToPdf(args: { body: ToolsExcelToPdfBody }): Promise<ToolsExcelToPdfResponse>;
+
+  /**
+   * POST /api/v1/tools/image-adjust: Apply photo filters, tone adjustments and frames
+   */
+  toolsImageAdjust(args: { body: ToolsImageAdjustBody }): Promise<ToolsImageAdjustResponse>;
+
+  /**
+   * POST /api/v1/tools/image-blur: Blur or pixelate an image or region
+   */
+  toolsImageBlur(args: { body: ToolsImageBlurBody }): Promise<ToolsImageBlurResponse>;
 
   /**
    * POST /api/v1/tools/image-compress: Make an image smaller without changing what it is
@@ -1191,9 +1109,44 @@ export interface Client {
   toolsImageConvertFormats(): Promise<ToolsImageConvertFormatsResponse>;
 
   /**
+   * POST /api/v1/tools/image-crop: Crop an image by coordinates or aspect ratio
+   */
+  toolsImageCrop(args: { body: ToolsImageCropBody }): Promise<ToolsImageCropResponse>;
+
+  /**
+   * POST /api/v1/tools/image-meme: Add top and bottom meme captions to an image
+   */
+  toolsImageMeme(args: { body: ToolsImageMemeBody }): Promise<ToolsImageMemeResponse>;
+
+  /**
+   * POST /api/v1/tools/image-remove-bg: Remove a uniform background to transparent PNG
+   */
+  toolsImageRemoveBg(args: { body: ToolsImageRemoveBgBody }): Promise<ToolsImageRemoveBgResponse>;
+
+  /**
+   * POST /api/v1/tools/image-resize: Resize an image by pixels or percentage
+   */
+  toolsImageResize(args: { body: ToolsImageResizeBody }): Promise<ToolsImageResizeResponse>;
+
+  /**
+   * POST /api/v1/tools/image-rotate: Rotate and flip an image
+   */
+  toolsImageRotate(args: { body: ToolsImageRotateBody }): Promise<ToolsImageRotateResponse>;
+
+  /**
+   * POST /api/v1/tools/image-upscale: Upscale an image 2x, 3x or 4x
+   */
+  toolsImageUpscale(args: { body: ToolsImageUpscaleBody }): Promise<ToolsImageUpscaleResponse>;
+
+  /**
    * POST /api/v1/tools/image-vectorize: Vectorize a colour raster image into SVG with vtracer
    */
   toolsImageVectorize(args: { body: ToolsImageVectorizeBody }): Promise<ToolsImageVectorizeResponse>;
+
+  /**
+   * POST /api/v1/tools/image-watermark: Stamp a text watermark onto an image
+   */
+  toolsImageWatermark(args: { body: ToolsImageWatermarkBody }): Promise<ToolsImageWatermarkResponse>;
 
   /**
    * POST /api/v1/tools/images-to-pdf: Bind images into a PDF, one per page
@@ -1331,53 +1284,6 @@ export interface Client {
   toolsSpriteSplitFormats(): Promise<ToolsSpriteSplitFormatsResponse>;
 
   /**
-   * POST /api/v1/tools/transcribe: Transcribe an audio or video file to TXT, SRT and VTT
-   */
-  toolsTranscribe(args: { body: ToolsTranscribeBody }): Promise<ToolsTranscribeResponse>;
-
-  /**
-   * GET /api/v1/tools/transcribe/models: List the speech models this server can transcribe with
-   */
-  toolsTranscribeModels(): Promise<ToolsTranscribeModelsResponse>;
-
-  /**
-   * POST /api/v1/tools/video-clip: Cut, crop or split a video
-   */
-  toolsVideoClip(args: { body: ToolsVideoClipBody }): Promise<ToolsVideoClipResponse>;
-
-  /**
-   * POST /api/v1/tools/video-compress: Make a video or an audio file smaller
-   */
-  toolsVideoCompress(args: { body: ToolsVideoCompressBody }): Promise<ToolsVideoCompressResponse>;
-
-  /**
-   * POST /api/v1/tools/video-convert: Convert a video between containers and codecs
-   */
-  toolsVideoConvert(args: { body: ToolsVideoConvertBody }): Promise<ToolsVideoConvertResponse>;
-
-  /**
-   * GET /api/v1/tools/video-convert/capabilities: List the containers and codecs this server can produce
-   */
-  toolsVideoConvertCapabilities(): Promise<ToolsVideoConvertCapabilitiesResponse>;
-
-  /**
-   * POST /api/v1/tools/video-download: Download a video from a URL
-   */
-  toolsVideoDownload(args: { body: ToolsVideoDownloadBody }): Promise<ToolsVideoDownloadResponse>;
-
-  /**
-   * POST /api/v1/tools/video-download/metadata: Report what a platform says about a URL
-   */
-  toolsVideoDownloadMetadata(args: {
-    body: ToolsVideoDownloadMetadataBody;
-  }): Promise<ToolsVideoDownloadMetadataResponse>;
-
-  /**
-   * POST /api/v1/tools/video-to-gif: Turn part of a video into an animated GIF
-   */
-  toolsVideoToGif(args: { body: ToolsVideoToGifBody }): Promise<ToolsVideoToGifResponse>;
-
-  /**
    * POST /api/v1/tools/word-to-pdf: Convert a Word or OpenDocument text file to PDF
    */
   toolsWordToPdf(args: { body: ToolsWordToPdfBody }): Promise<ToolsWordToPdfResponse>;
@@ -1412,8 +1318,6 @@ export function createClient(options: ClientOptions = {}): Client {
     conversionsShow: (args) => request<ConversionsShowResponse>("GET", "/api/v1/conversions/{id}", args),
     devicelinksStart: (args) => request<DevicelinksStartResponse>("POST", "/api/v1/device-links", args),
     devicelinksToken: (args) => request<DevicelinksTokenResponse>("POST", "/api/v1/device-links/token", args),
-    downloadsClipModes: () => request<DownloadsClipModesResponse>("GET", "/api/v1/clip-modes"),
-    downloadsPlatforms: () => request<DownloadsPlatformsResponse>("GET", "/api/v1/download-platforms"),
     me: () => request<MeResponse>("GET", "/api/v1/me"),
     tokensDestroy: () => request<TokensDestroyResponse>("DELETE", "/api/v1/tokens/current"),
     tokensIndex: () => request<TokensIndexResponse>("GET", "/api/v1/tokens"),
@@ -1421,15 +1325,21 @@ export function createClient(options: ClientOptions = {}): Client {
     tokensStore: (args) => request<TokensStoreResponse>("POST", "/api/v1/tokens", args),
     toolsArchiveCreate: (args) => request<ToolsArchiveCreateResponse>("POST", "/api/v1/tools/archive-create", args),
     toolsArchiveExtract: (args) => request<ToolsArchiveExtractResponse>("POST", "/api/v1/tools/archive-extract", args),
-    toolsAudioConvert: (args) => request<ToolsAudioConvertResponse>("POST", "/api/v1/tools/audio-convert", args),
-    toolsAudioConvertFormats: () =>
-      request<ToolsAudioConvertFormatsResponse>("GET", "/api/v1/tools/audio-convert/formats"),
     toolsExcelToPdf: (args) => request<ToolsExcelToPdfResponse>("POST", "/api/v1/tools/excel-to-pdf", args),
+    toolsImageAdjust: (args) => request<ToolsImageAdjustResponse>("POST", "/api/v1/tools/image-adjust", args),
+    toolsImageBlur: (args) => request<ToolsImageBlurResponse>("POST", "/api/v1/tools/image-blur", args),
     toolsImageCompress: (args) => request<ToolsImageCompressResponse>("POST", "/api/v1/tools/image-compress", args),
     toolsImageConvert: (args) => request<ToolsImageConvertResponse>("POST", "/api/v1/tools/image-convert", args),
     toolsImageConvertFormats: () =>
       request<ToolsImageConvertFormatsResponse>("GET", "/api/v1/tools/image-convert/formats"),
+    toolsImageCrop: (args) => request<ToolsImageCropResponse>("POST", "/api/v1/tools/image-crop", args),
+    toolsImageMeme: (args) => request<ToolsImageMemeResponse>("POST", "/api/v1/tools/image-meme", args),
+    toolsImageRemoveBg: (args) => request<ToolsImageRemoveBgResponse>("POST", "/api/v1/tools/image-remove-bg", args),
+    toolsImageResize: (args) => request<ToolsImageResizeResponse>("POST", "/api/v1/tools/image-resize", args),
+    toolsImageRotate: (args) => request<ToolsImageRotateResponse>("POST", "/api/v1/tools/image-rotate", args),
+    toolsImageUpscale: (args) => request<ToolsImageUpscaleResponse>("POST", "/api/v1/tools/image-upscale", args),
     toolsImageVectorize: (args) => request<ToolsImageVectorizeResponse>("POST", "/api/v1/tools/image-vectorize", args),
+    toolsImageWatermark: (args) => request<ToolsImageWatermarkResponse>("POST", "/api/v1/tools/image-watermark", args),
     toolsImagesToPdf: (args) => request<ToolsImagesToPdfResponse>("POST", "/api/v1/tools/images-to-pdf", args),
     toolsIndex: () => request<ToolsIndexResponse>("GET", "/api/v1/tools"),
     toolsPdfCompare: (args) => request<ToolsPdfCompareResponse>("POST", "/api/v1/tools/pdf-compare", args),
@@ -1460,17 +1370,6 @@ export function createClient(options: ClientOptions = {}): Client {
     toolsSpriteSplit: (args) => request<ToolsSpriteSplitResponse>("POST", "/api/v1/tools/sprite-split", args),
     toolsSpriteSplitFormats: () =>
       request<ToolsSpriteSplitFormatsResponse>("GET", "/api/v1/tools/sprite-split/formats"),
-    toolsTranscribe: (args) => request<ToolsTranscribeResponse>("POST", "/api/v1/tools/transcribe", args),
-    toolsTranscribeModels: () => request<ToolsTranscribeModelsResponse>("GET", "/api/v1/tools/transcribe/models"),
-    toolsVideoClip: (args) => request<ToolsVideoClipResponse>("POST", "/api/v1/tools/video-clip", args),
-    toolsVideoCompress: (args) => request<ToolsVideoCompressResponse>("POST", "/api/v1/tools/video-compress", args),
-    toolsVideoConvert: (args) => request<ToolsVideoConvertResponse>("POST", "/api/v1/tools/video-convert", args),
-    toolsVideoConvertCapabilities: () =>
-      request<ToolsVideoConvertCapabilitiesResponse>("GET", "/api/v1/tools/video-convert/capabilities"),
-    toolsVideoDownload: (args) => request<ToolsVideoDownloadResponse>("POST", "/api/v1/tools/video-download", args),
-    toolsVideoDownloadMetadata: (args) =>
-      request<ToolsVideoDownloadMetadataResponse>("POST", "/api/v1/tools/video-download/metadata", args),
-    toolsVideoToGif: (args) => request<ToolsVideoToGifResponse>("POST", "/api/v1/tools/video-to-gif", args),
     toolsWordToPdf: (args) => request<ToolsWordToPdfResponse>("POST", "/api/v1/tools/word-to-pdf", args),
     uploadsIndex: () => request<UploadsIndexResponse>("GET", "/api/v1/uploads"),
     uploadsTypes: () => request<UploadsTypesResponse>("GET", "/api/v1/upload-types"),

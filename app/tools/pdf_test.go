@@ -388,6 +388,10 @@ func TestPDFToolsWithoutConfiguredEnginesFailCleanly(t *testing.T) {
 	}
 }
 
+type mapLookup map[string]string
+
+func (m mapLookup) Get(key string) string { return m[key] }
+
 // PDF tools must use the injected Registry and Runner directly rather than
 // resolving binaries lazily via os.Getenv or caching a failed sync.Once from
 // a cancelled context.

@@ -340,7 +340,7 @@ func (a *App) ClearPDFs() {
 	if a.PDFStatus.Peek() == BatchRunning {
 		return
 	}
-	a.pdfState.cancelProbes()
+	a.cancelProbes()
 	a.PDFProbing.Set(false)
 	a.PDFFiles.Set(nil)
 	a.PDFStatus.Set(BatchEmpty)

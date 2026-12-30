@@ -75,30 +75,6 @@ func Media(c *services.Conversions) func(r *router.Router, app *vukem.App) error
 				Tags: []string{tagMedia},
 			}, h.ImageCapabilities)
 
-			api.Register(g, "GET /tools/video-convert/capabilities", api.Op{
-				Name:    "tools.video-convert.capabilities",
-				Summary: "List the containers and codecs this server can produce",
-				Description: "H.264 and H.265 come from x264 and x265, which are GPL-only, so an " +
-					"ffmpeg built without GPL support has neither. gpl_build says which build " +
-					"this is, and codecs lists what can actually be encoded.",
-				Tags: []string{tagMedia},
-			}, h.VideoCapabilities)
-
-			api.Register(g, "GET /tools/audio-convert/formats", api.Op{
-				Name:        "tools.audio-convert.formats",
-				Summary:     "List the audio formats this server can write",
-				Description: "With whether each one takes a bit rate: FLAC and WAV are lossless and refuse one.",
-				Tags:        []string{tagMedia},
-			}, h.AudioCapabilities)
-
-			api.Register(g, "GET /tools/transcribe/models", api.Op{
-				Name:    "tools.transcribe.models",
-				Summary: "List the speech models this server can transcribe with",
-				Description: "With the output formats, the media types accepted and the longest " +
-					"recording. available is false on a server without the speech engine or a model.",
-				Tags: []string{tagMedia},
-			}, h.TranscriptionCapabilities)
-
 			g.Group("", func(p *router.Group) {
 				// Session first, key second, and the order is load-bearing: Required stops
 				// at the first guard whose failure is not "unauthenticated", so
@@ -151,48 +127,77 @@ func Media(c *services.Conversions) func(r *router.Router, app *vukem.App) error
 					Security: []string{SchemeBearer},
 				}, h.ImageVectorize).Use(submit)
 
-				api.Register(p, "POST /tools/video-convert", api.Op{
-					Name:    "tools.video-convert",
-					Summary: "Convert a video between containers and codecs",
-					Description: "Progress is reported on the conversion's event stream. A codec " +
-						"the container cannot carry usefully, or that this build cannot encode, " +
-						"is refused here rather than by the engine a minute later.",
-					Tags:     []string{tagMedia},
-					Security: []string{SchemeBearer},
-				}, h.VideoConvert).Use(submit)
+				api.Register(p, "POST /tools/image-resize", api.Op{
+					Name:        "tools.image-resize",
+					Summary:     "Resize an image by pixels or percentage",
+					Description: "Scales an image using high-quality Catmull-Rom interpolation in fit, fill or exact mode.",
+					Tags:        []string{tagMedia},
+					Security:    []string{SchemeBearer},
+				}, h.ImageResize).Use(submit)
 
-				api.Register(p, "POST /tools/video-to-gif", api.Op{
-					Name:    "tools.video-to-gif",
-					Summary: "Turn part of a video into an animated GIF",
-					Description: "Two passes: a palette is computed from the frames in the clip and " +
-						"the frames are then mapped onto it, which is the difference between a GIF " +
-						"that looks like the video and one that bands. Capped at 15 seconds, " +
-						"because a GIF's size grows linearly with its duration.",
-					Tags:     []string{tagMedia},
-					Security: []string{SchemeBearer},
-				}, h.VideoToGIF).Use(submit)
+				api.Register(p, "POST /tools/image-crop", api.Op{
+					Name:        "tools.image-crop",
+					Summary:     "Crop an image by coordinates or aspect ratio",
+					Description: "Extracts an exact pixel rectangle or centres a preset aspect ratio (1:1, 16:9, 4:3, etc.).",
+					Tags:        []string{tagMedia},
+					Security:    []string{SchemeBearer},
+				}, h.ImageCrop).Use(submit)
 
-				api.Register(p, "POST /tools/audio-convert", api.Op{
-					Name:    "tools.audio-convert",
-					Summary: "Convert audio, or extract a video's soundtrack",
-					Description: "The same operation either way: a video input has its picture " +
-						"dropped and its audio encoded. Loudness normalisation aims at -16 LUFS, " +
-						"the figure streaming platforms use, and the two-pass form measures the " +
-						"whole recording first so it actually hits the target.",
-					Tags:     []string{tagMedia},
-					Security: []string{SchemeBearer},
-				}, h.AudioConvert).Use(submit)
+				api.Register(p, "POST /tools/image-rotate", api.Op{
+					Name:        "tools.image-rotate",
+					Summary:     "Rotate and flip an image",
+					Description: "Applies lossless 90/180/270 degree rotation and horizontal or vertical mirroring.",
+					Tags:        []string{tagMedia},
+					Security:    []string{SchemeBearer},
+				}, h.ImageRotate).Use(submit)
 
-				api.Register(p, "POST /tools/transcribe", api.Op{
-					Name:    "tools.transcribe",
-					Summary: "Transcribe an audio or video file to TXT, SRT and VTT",
-					Description: "Speech is recognised on this server with whisper.cpp; the file is " +
-						"not sent to anybody else. Progress advances as each five minutes of audio " +
-						"are done, and the result is one file per format asked for. A server with no " +
-						"speech model answers 503.",
-					Tags:     []string{tagMedia},
-					Security: []string{SchemeBearer},
-				}, h.Transcribe).Use(submit)
+				api.Register(p, "POST /tools/image-watermark", api.Op{
+					Name:        "tools.image-watermark",
+					Summary:     "Stamp a text watermark onto an image",
+					Description: "Overlays semi-transparent text in a corner, centre or tiled pattern.",
+					Tags:        []string{tagMedia},
+					Security:    []string{SchemeBearer},
+				}, h.ImageWatermark).Use(submit)
+
+				api.Register(p, "POST /tools/image-meme", api.Op{
+					Name:        "tools.image-meme",
+					Summary:     "Add top and bottom meme captions to an image",
+					Description: "Renders bold outlined white captions at the top and bottom with automatic wrapping.",
+					Tags:        []string{tagMedia},
+					Security:    []string{SchemeBearer},
+				}, h.ImageMeme).Use(submit)
+
+				api.Register(p, "POST /tools/image-blur", api.Op{
+					Name:        "tools.image-blur",
+					Summary:     "Blur or pixelate an image or region",
+					Description: "Redacts sensitive areas or whole images with Gaussian-like box blur or mosaic pixelation.",
+					Tags:        []string{tagMedia},
+					Security:    []string{SchemeBearer},
+				}, h.ImageBlur).Use(submit)
+
+				api.Register(p, "POST /tools/image-adjust", api.Op{
+					Name:        "tools.image-adjust",
+					Summary:     "Apply photo filters, tone adjustments and frames",
+					Description: "Adjusts brightness, contrast, saturation, sharpening, preset filters and border frames.",
+					Tags:        []string{tagMedia},
+					Security:    []string{SchemeBearer},
+				}, h.ImageAdjust).Use(submit)
+
+				api.Register(p, "POST /tools/image-upscale", api.Op{
+					Name:        "tools.image-upscale",
+					Summary:     "Upscale an image 2x, 3x or 4x",
+					Description: "Enlarges an image with Catmull-Rom interpolation and optional unsharp detail enhancement.",
+					Tags:        []string{tagMedia},
+					Security:    []string{SchemeBearer},
+				}, h.ImageUpscale).Use(submit)
+
+				api.Register(p, "POST /tools/image-remove-bg", api.Op{
+					Name:        "tools.image-remove-bg",
+					Summary:     "Remove a uniform background to transparent PNG",
+					Description: "Samples background colour (or uses an explicit hex colour) and removes it via border flood-fill or globally with edge feathering.",
+					Tags:        []string{tagMedia},
+					Security:    []string{SchemeBearer},
+				}, h.ImageRemoveBG).Use(submit)
 			})
 		}).Name("api.v1.")
 

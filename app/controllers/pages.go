@@ -147,27 +147,15 @@ var pages = map[string]toolPage{ //nolint:gochecknoglobals // read-only table
 	"image-vectorize": {
 		component: "Tools/ToolForm",
 	},
-	"video-convert": {
-		component: "Tools/VideoConvert",
-		// No props: the containers and codecs this build can encode come
-		// from GET /api/v1/tools/video-convert/capabilities, which also
-		// carries gpl_build so the page can explain why H.264 is missing
-		// rather than only report that it is.
-		props: func() inertia.Props { return inertia.Props{} },
-	},
-	"video-to-gif": {
-		component: "Tools/VideoToGif",
-		// No props: the dithering modes and the length limit come from the
-		// same capability endpoint.
-		props: func() inertia.Props { return inertia.Props{} },
-	},
-	"audio-convert": {
-		component: "Tools/AudioConvert",
-		// No props: the formats, sample rates and loudness target come from
-		// GET /api/v1/tools/audio-convert/formats, which also says which
-		// formats take a bit rate at all.
-		props: func() inertia.Props { return inertia.Props{} },
-	},
+	"image-resize":    {component: "Tools/ToolForm"},
+	"image-crop":      {component: "Tools/ToolForm"},
+	"image-rotate":    {component: "Tools/ToolForm"},
+	"image-watermark": {component: "Tools/ToolForm"},
+	"image-meme":      {component: "Tools/ToolForm"},
+	"image-blur":      {component: "Tools/ToolForm"},
+	"image-adjust":    {component: "Tools/ToolForm"},
+	"image-upscale":   {component: "Tools/ToolForm"},
+	"image-remove-bg": {component: "Tools/ToolForm"},
 
 	// Every live PDF tool renders the generic form page: the form is
 	// described client-side from the tool's own field list, so there are no
@@ -227,9 +215,6 @@ var pages = map[string]toolPage{ //nolint:gochecknoglobals // read-only table
 	// that page does. Their fields live in resources/js/lib/forms/archive.ts.
 	"archive-create":  {component: "Tools/ToolForm"},
 	"archive-extract": {component: "Tools/ToolForm"},
-
-	// The speech models it offers come from the capability endpoint.
-	"transcribe": {component: "Tools/ToolForm"},
 }
 
 // spriteLimits is what the sprite pages need to refuse a sheet before
@@ -256,5 +241,12 @@ func (*Pages) Licenses(c *web.Ctx) error {
 		"project":    licenses.Project(),
 		"components": licenses.Components(),
 		"copyleft":   licenses.Copyleft(),
+	})
+}
+
+// ReportBug renders the dedicated Report Bug & Error Logs page: GET /report-bug.
+func (*Pages) ReportBug(c *web.Ctx) error {
+	return inertia.Render(c, "ReportBug", inertia.Props{
+		"issuesUrl": "https://github.com/AlexGalhardo/toolsusy/issues",
 	})
 }

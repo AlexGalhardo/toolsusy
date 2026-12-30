@@ -1,7 +1,7 @@
 import { Head, Link, useForm, usePage } from "@inertiajs/react";
 import { useEffect, useState } from "react";
 
-import ErrorReportsCard from "../../components/ErrorReportsCard";
+import GoBackButton from "../../components/GoBackButton";
 import HistorySection from "../../components/HistorySection";
 import PasswordField from "../../components/PasswordField";
 import PasswordStrength from "../../components/PasswordStrength";
@@ -73,9 +73,12 @@ export default function AccountIndex({
 			<Head title="Account" />
 
 			<div className="max-w-[70ch]">
-				<h1 className="text-3xl font-semibold tracking-tight">
-					Account
-				</h1>
+				<div className="flex items-start gap-3">
+					<GoBackButton />
+					<h1 className="text-3xl font-semibold tracking-tight">
+						Account &amp; Settings
+					</h1>
+				</div>
 
 				{freshKey && <NewKey value={freshKey} />}
 
@@ -87,10 +90,9 @@ export default function AccountIndex({
 				<TwoFactorSection enabled={twoFactor === true} />
 				<KeysSection keys={keys} abilities={abilities} />
 				{usage && <UsageSection usage={usage} />}
-				<ErrorReportsCard />
 			</div>
 
-			<div className="max-w-4xl">
+			<div id="history" className="max-w-4xl">
 				<HistorySection items={history} />
 			</div>
 		</>

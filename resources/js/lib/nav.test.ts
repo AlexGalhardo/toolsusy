@@ -13,7 +13,16 @@ import { headerPages } from "./nav";
  * Add a page here when the app starts rendering it; mark it `document`
  * otherwise.
  */
-const inertiaPages = new Set(["/", "/tools/api-client", "/licenses", "/account", "/login", "/register"]);
+const inertiaPages = new Set([
+  "/",
+  "/tools/api-client",
+  "/licenses",
+  "/report-bug",
+  "/account",
+  "/account#history",
+  "/login",
+  "/register",
+]);
 
 test("a header link that leaves the app is a document link", () => {
   for (const page of headerPages) {

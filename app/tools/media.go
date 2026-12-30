@@ -11,14 +11,11 @@ import (
 	"strings"
 
 	"github.com/AlexGalhardo/toolsusy/app/models"
-	"github.com/AlexGalhardo/toolsusy/internal/audio"
 	"github.com/AlexGalhardo/toolsusy/internal/detect"
 	"github.com/AlexGalhardo/toolsusy/internal/engine"
-	"github.com/AlexGalhardo/toolsusy/internal/ffmpeg"
 	"github.com/AlexGalhardo/toolsusy/internal/files"
 	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
 	"github.com/AlexGalhardo/toolsusy/internal/jobs"
-	"github.com/AlexGalhardo/toolsusy/internal/video"
 )
 
 // MediaEngines resolves an engine's path. *engine.Registry satisfies it.
@@ -55,17 +52,12 @@ type Media struct {
 	Runner  MediaRunner
 	// Image is what libvips can read and write in this build.
 	Image []vipsimage.Capability
-	// FFmpeg is what this ffmpeg build is and what it can encode, including
-	// whether it is the GPL build that has H.264 and H.265 at all.
-	FFmpeg ffmpeg.Capabilities
 }
 
 // The engine names, as app/services/engines.go registers them.
 const (
 	engineVips       = "vips"
 	engineVipsHeader = "vipsheader"
-	engineFFmpeg     = "ffmpeg"
-	engineFFprobe    = "ffprobe"
 )
 
 // ResolveMedia probes what the media engines can do, once, at boot.
@@ -107,21 +99,6 @@ func ResolveMedia(
 			onBroken(engineVips, err)
 
 			hidden[engineVips], hidden[engineVipsHeader] = true, true
-		}
-	}
-
-	if ff, ok := ffmpegEngine(engines); ok {
-		caps, err := ffmpeg.ReadCapabilities(ctx, ff, runner, dir)
-
-		switch {
-		case err == nil:
-			m.FFmpeg = caps
-		case onBroken == nil:
-			return nil, fmt.Errorf("tools: probe ffmpeg: %w", err)
-		default:
-			onBroken(engineFFmpeg, err)
-
-			hidden[engineFFmpeg], hidden[engineFFprobe] = true, true
 		}
 	}
 
@@ -170,18 +147,6 @@ func vipsEngine(engines MediaEngines) (vipsimage.Engine, bool) {
 	return vipsimage.Engine{Vips: vips, VipsHeader: header}, true
 }
 
-// ffmpegEngine returns the ffmpeg programs, and whether both are present.
-func ffmpegEngine(engines MediaEngines) (ffmpeg.Engine, bool) {
-	binary, okFFmpeg := engines.Path(engineFFmpeg)
-	probe, okProbe := engines.Path(engineFFprobe)
-
-	if !okFFmpeg || !okProbe {
-		return ffmpeg.Engine{}, false
-	}
-
-	return ffmpeg.Engine{FFmpeg: binary, FFprobe: probe}, true
-}
-
 // HasImageEngine reports whether the image tools can run.
 func (m *Media) HasImageEngine() bool {
 	if m == nil {
@@ -189,17 +154,6 @@ func (m *Media) HasImageEngine() bool {
 	}
 
 	_, ok := vipsEngine(m.Engines)
-
-	return ok
-}
-
-// HasFFmpeg reports whether the video and audio tools can run.
-func (m *Media) HasFFmpeg() bool {
-	if m == nil {
-		return false
-	}
-
-	_, ok := ffmpegEngine(m.Engines)
 
 	return ok
 }
@@ -234,26 +188,6 @@ func (m *Media) ReadableImageTypes() []string {
 	}
 
 	return out
-}
-
-// WritableAudioFormats returns the audio formats this build can produce.
-func (m *Media) WritableAudioFormats() []audio.Format {
-	if m == nil {
-		return nil
-	}
-
-	return audio.Available(m.FFmpeg)
-}
-
-// WritableVideoCodecs returns the video codecs this build can produce, which
-// is where the GPL question surfaces: an LGPL build has no H.264 and no
-// H.265, and the interface must not offer them.
-func (m *Media) WritableVideoCodecs() []video.Codec {
-	if m == nil {
-		return nil
-	}
-
-	return video.AvailableCodecs(m.FFmpeg)
 }
 
 // localInputName is what every tool's local copy of its input is called.
@@ -466,59 +400,8 @@ func engineFailure(err error, kind, detail string) error {
 	}
 }
 
-// classifyFFmpeg maps internal/ffmpeg's, internal/video's and
-// internal/audio's errors onto the taxonomy.
-func classifyFFmpeg(err error) error {
-	if err == nil {
-		return nil
-	}
-
-	// A cancellation the owner asked for travels back out as itself, so the
-	// pipeline settles the conversion as cancelled rather than failed.
-	if _, ok := errors.AsType[*jobs.ConversionError](err); ok {
-		return err
-	}
-
-	// Every refusal this layer makes carries its own sentence, and that
-	// sentence is better than the taxonomy's: "That video is 3h12m long, and
-	// the limit for this tool is 2h0m0s" against "that file is past the
-	// limit for this tool".
-	switch {
-	case isAnyType[*video.DurationError](err), isAnyType[*audio.DurationError](err):
-		return jobs.Refuse(jobs.InputTooLarge, err, messageOf(err), err.Error())
-	case isAnyType[*video.IncompatibleError](err),
-		isAnyType[*video.NoVideoError](err),
-		isAnyType[*video.NoReplacementAudioError](err),
-		isAnyType[*video.UnknownDitherError](err),
-		isAnyType[*audio.NoAudioError](err),
-		isAnyType[*audio.MissingFormatError](err),
-		isAnyType[*ffmpeg.MissingEncoderError](err):
-		return jobs.Refuse(jobs.UnsupportedInput, err, messageOf(err), err.Error())
-	case errors.Is(err, ffmpeg.ErrNoStreams):
-		return jobs.Refuse(jobs.UnsupportedInput, err,
-			"That file holds no audio or video, whatever its name says.", err.Error())
-	}
-
-	if engineErr, ok := errors.AsType[*ffmpeg.EngineError](err); ok {
-		return engineFailure(err, string(engineErr.Kind), engineErr.Error())
-	}
-
-	return jobs.Fail(jobs.Internal, err, "the conversion failed")
-}
-
 // isAnyType reports whether err is, or wraps, a T.
 func isAnyType[T error](err error) bool {
 	_, ok := errors.AsType[T](err)
 	return ok
-}
-
-// messageOf returns the public sentence an error carries, or the taxonomy's
-// when it carries none.
-func messageOf(err error) string {
-	var carrier interface{ Message() string }
-	if errors.As(err, &carrier) {
-		return carrier.Message()
-	}
-
-	return jobs.MessageOf(err)
 }

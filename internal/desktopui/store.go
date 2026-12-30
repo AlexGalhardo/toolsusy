@@ -121,11 +121,10 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (_ *Backend, err erro
 		return nil, fmt.Errorf("desktopui: create data dir: %w", err)
 	}
 
-	// Pick up managed engines (libvips, FFmpeg, qpdf, Poppler, vtracer, yt-dlp,
-	// whisper-cli) previously installed via the 1-click desktop installer before
-	// the engine registry probes PATH / WHISPER_PATH.
+	// Pick up managed engines (libvips, qpdf, Poppler, vtracer, Ghostscript,
+	// LibreOffice, OCRmyPDF) previously installed via the 1-click desktop installer
+	// before the engine registry probes PATH.
 	ensureManagedEnginesPath(dataDir)
-	ensureWhisperPathEnv(dataDir)
 
 	b := &Backend{dataDir: dataDir}
 
@@ -302,9 +301,6 @@ func (b *Backend) Images() ImageConverter { return pipelineImages{b.work} }
 
 // PDFs merges and probes PDFs through the pipeline.
 func (b *Backend) PDFs() PDFMerger { return pipelinePDFs{b.work} }
-
-// Media compresses and probes video and audio through the pipeline.
-func (b *Backend) Media() MediaCompressor { return pipelineMedia{b.work} }
 
 // HasAnyUser reports whether at least one local account exists in SQLite.
 // When false, the app presents the First-Run Create Account screen.

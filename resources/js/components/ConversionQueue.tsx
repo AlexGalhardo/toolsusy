@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import Icon, { type IconName } from "./Icon";
+import MediaPreview from "./MediaPreview";
 import {
   cancel as cancelConversion,
   expiresIn,
@@ -10,6 +11,7 @@ import {
   type Conversion,
   type Status,
 } from "../lib/conversions";
+import { isPreviewableImage, isPreviewablePDF, printMedia } from "../lib/print";
 
 /** Job is one row: a local upload, or a conversion the server owns. */
 export interface Job {
@@ -35,6 +37,12 @@ export interface Job {
   note?: string;
   /** download is the signed link, once the result exists. */
   download?: string;
+  /** resultName & resultMime describe the primary finished file for preview & print. */
+  resultName?: string;
+  resultMime?: string;
+  /** previewUrl & previewMime hold a local object URL for previewing the uploaded file. */
+  previewUrl?: string;
+  previewMime?: string;
   /** cancel stops the upload; a conversion is cancelled through the API. */
   cancelUpload?: () => void;
 }
@@ -140,8 +148,23 @@ function Row({ job, onChange, onRemove }: { job: Job } & Omit<Props, "jobs">): R
             </p>
           )}
 
+          {job.previewUrl && !done && (
+            <MediaPreview
+              src={job.previewUrl}
+              name={job.name}
+              mime={job.previewMime}
+              label="Uploaded"
+              compact
+            />
+          )}
+
           {done && job.download && job.conversion && (
-            <Result conversion={job.conversion} href={job.download} />
+            <Result
+              conversion={job.conversion}
+              href={job.download}
+              name={job.resultName ?? job.name}
+              mime={job.resultMime}
+            />
           )}
         </div>
 
@@ -157,11 +180,17 @@ function Row({ job, onChange, onRemove }: { job: Job } & Omit<Props, "jobs">): R
 function Result({
   conversion,
   href,
+  name,
+  mime,
 }: {
   conversion: Conversion;
   href: string;
+  name: string;
+  mime?: string;
 }): React.ReactElement {
   const [left, setLeft] = useState(() => expiresIn(conversion.expires_at));
+  const isImg = isPreviewableImage(mime, name);
+  const isPdf = !isImg && isPreviewablePDF(mime, name);
 
   useEffect(() => {
     const initial = expiresIn(conversion.expires_at);
@@ -192,19 +221,35 @@ function Result({
   }
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-3">
-      <a
-        href={href}
-        download
-        className="inline-flex items-center gap-1.5 rounded-field bg-signal px-3 py-1.5 text-sm font-medium text-raised transition-opacity duration-100 hover:opacity-90 dark:text-surface"
-      >
-        <Icon name="download" className="size-4" />
-        Download
-      </a>
-      <span className="tabular flex items-center gap-1.5 text-xs text-ink-faint">
-        <Icon name="clock" className="size-3.5" />
-        deleted in {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
-      </span>
+    <div className="mt-3 space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <a
+          href={href}
+          download
+          className="inline-flex items-center gap-1.5 rounded-field bg-signal px-3 py-1.5 text-sm font-medium text-raised transition-opacity duration-100 hover:opacity-90 dark:text-surface"
+        >
+          <Icon name="download" className="size-4" />
+          Download
+        </a>
+        {(isImg || isPdf) && (
+          <button
+            type="button"
+            onClick={() => printMedia(href, isImg ? "image" : "pdf", name)}
+            className="inline-flex items-center gap-1.5 rounded-field border border-edge bg-raised px-3 py-1.5 text-sm font-medium text-ink transition-colors duration-100 hover:bg-sunken"
+          >
+            <Icon name="printer" className="size-4" />
+            Print
+          </button>
+        )}
+        <span className="tabular flex items-center gap-1.5 text-xs text-ink-faint">
+          <Icon name="clock" className="size-3.5" />
+          deleted in {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+        </span>
+      </div>
+
+      {(isImg || isPdf) && (
+        <MediaPreview src={href} name={name} mime={mime} label="Result" />
+      )}
     </div>
   );
 }

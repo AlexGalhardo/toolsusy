@@ -31,7 +31,6 @@ import (
 	"github.com/AlexGalhardo/toolsusy/app/tools"
 	"github.com/AlexGalhardo/toolsusy/internal/cpu"
 	"github.com/AlexGalhardo/toolsusy/internal/detect"
-	"github.com/AlexGalhardo/toolsusy/internal/editor"
 	"github.com/AlexGalhardo/toolsusy/internal/engine"
 	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
 	"github.com/AlexGalhardo/toolsusy/internal/ingest"
@@ -40,9 +39,8 @@ import (
 )
 
 const (
-	toolImageConvert  = "image-convert"
-	toolPDFMerge      = "pdf-merge"
-	toolVideoCompress = "video-compress"
+	toolImageConvert = "image-convert"
+	toolPDFMerge     = "pdf-merge"
 )
 
 // screenError is a sentence written for the person, shown on the screen as it
@@ -160,7 +158,7 @@ func (p *pipeline) hasEngine(name string) bool {
 	}
 
 	switch name {
-	case engineVips, engineVipsHeader, engineFFmpeg, engineFFprobe:
+	case engineVips, engineVipsHeader:
 		return p.conv.Media().Engines.Has(name)
 	}
 
@@ -691,57 +689,6 @@ func (p pipelineImages) ConvertFile(
 	return outcome, nil
 }
 
-// --- video and audio ---
-
-type pipelineMedia struct{ *pipeline }
-
-func (p pipelineMedia) Available() bool { _, ok := p.tool(toolVideoCompress); return ok }
-
-func (p pipelineMedia) EngineLabel() string {
-	if !p.Available() {
-		return "ffmpeg not installed"
-	}
-
-	return "ffmpeg"
-}
-
-// ProbeMedia identifies a file by its bytes and reads its streams with ffprobe.
-func (p pipelineMedia) ProbeMedia(ctx context.Context, path string) (MediaFileInfo, error) {
-	if err := ctx.Err(); err != nil {
-		return MediaFileInfo{}, err
-	}
-
-	size, name, kind, err := statFile(path)
-	if err != nil {
-		return MediaFileInfo{}, err
-	}
-
-	video := strings.HasPrefix(kind.MIME, "video/")
-	if (!video && !strings.HasPrefix(kind.MIME, "audio/")) || !p.accepts(toolVideoCompress, kind) {
-		return MediaFileInfo{}, screenError(
-			fmt.Sprintf("That file is %s, which Video & Audio Compress cannot read.", kind.Label),
-		)
-	}
-
-	info := MediaFileInfo{
-		Path: path, Name: name, MIME: kind.MIME, SizeBytes: size, IsVideo: video, IsAudio: !video,
-		FormatTag: strings.ToUpper(strings.TrimPrefix(kind.Extension, ".")),
-	}
-
-	// Without ffprobe the row shows no duration or size in pixels.
-	media, err := p.probeStreams(ctx, path, kind.Extension)
-	if err != nil {
-		slog.DebugContext(ctx, "desktopui: no stream details", "file", name, "err", err)
-
-		return info, nil
-	}
-
-	info.IsVideo, info.IsAudio = media.HasVideo(), media.HasAudio()
-	info.Width, info.Height, info.Duration = media.Width, media.Height, media.Duration
-
-	return info, nil
-}
-
 // scratch copies path under a fixed name into a private directory, so no engine
 // ever reads a name the person chose.
 func (p *pipeline) scratch(path, name string) (dir, staged string, remove func(), err error) {
@@ -765,61 +712,6 @@ func (p *pipeline) scratch(path, name string) (dir, staged string, remove func()
 	}
 
 	return dir, staged, remove, nil
-}
-
-func (p *pipeline) probeStreams(ctx context.Context, path, ext string) (editor.Media, error) {
-	ffmpegPath, ok1 := p.conv.Engines().Path("ffmpeg")
-	ffprobePath, ok2 := p.conv.Engines().Path("ffprobe")
-
-	if !ok1 || !ok2 {
-		return editor.Media{}, ErrEngineMissing
-	}
-
-	ed, err := editor.New(editor.Options{Runner: p.conv.Runner(), FFmpeg: ffmpegPath, FFprobe: ffprobePath})
-	if err != nil {
-		return editor.Media{}, err
-	}
-
-	dir, staged, remove, err := p.scratch(path, "probe"+ext)
-	if err != nil {
-		return editor.Media{}, err
-	}
-
-	defer remove()
-
-	return ed.Probe(ctx, dir, staged)
-}
-
-// CompressFile runs one video-compress conversion.
-func (p pipelineMedia) CompressFile(
-	ctx context.Context,
-	input MediaFileInfo,
-	outputDir string,
-	onProgress func(float64),
-) (VideoCompressOutcome, error) {
-	started := time.Now()
-	outcome := VideoCompressOutcome{InputPath: input.Path, BytesIn: input.SizeBytes}
-
-	saved, err := p.run(ctx, request{
-		tool: toolVideoCompress, inputs: []string{input.Path}, outputDir: outputDir,
-		progress: func(percent int) {
-			if onProgress != nil {
-				onProgress(float64(percent) / 100)
-			}
-		},
-	})
-	outcome.Elapsed = time.Since(started)
-
-	if err != nil {
-		outcome.Err = err
-
-		return outcome, err
-	}
-
-	outcome.OutputPath, outcome.OutputName, outcome.BytesOut = saved[0].Path, saved[0].Name, saved[0].Bytes
-	outcome.Smaller = outcome.BytesOut < outcome.BytesIn
-
-	return outcome, nil
 }
 
 // --- PDF ---

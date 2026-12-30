@@ -154,19 +154,6 @@ var components = []Component{
 		Role: "Scanning every upload before it is stored",
 	},
 	{
-		Name:     "FFmpeg",
-		SPDX:     "GPL-2.0-or-later",
-		URL:      "https://ffmpeg.org",
-		Role:     "Video and audio conversion. Built with --enable-gpl, which makes the build GPL rather than LGPL",
-		Copyleft: true,
-	},
-	{
-		Name: "yt-dlp",
-		SPDX: "Unlicense",
-		URL:  "https://github.com/yt-dlp/yt-dlp",
-		Role: "Fetching a video from a URL",
-	},
-	{
 		Name: "libvips",
 		SPDX: "LGPL-2.1-or-later",
 		URL:  "https://www.libvips.org",
@@ -219,20 +206,6 @@ var components = []Component{
 		SPDX: "GPL-2.0-or-later",
 		URL:  "https://github.com/util-linux/util-linux",
 		Role: "prlimit, which applies the resource limits to every conversion engine",
-	},
-	{
-		Name: "whisper.cpp",
-		SPDX: "MIT",
-		URL:  "https://github.com/ggml-org/whisper.cpp",
-		Role: "Speech to text, on this server",
-	},
-	{
-		// The ggml files are conversions of these weights, published by the
-		// whisper.cpp project under the same MIT terms.
-		Name: "Whisper models",
-		SPDX: "MIT",
-		URL:  "https://github.com/openai/whisper",
-		Role: "The speech models whisper.cpp runs, installed by the operator",
 	},
 	{
 		Name: "LibreOffice",

@@ -61,7 +61,9 @@ func registerWeb(
 			// origin. The directive is images only — script-src and the rest
 			// are untouched, and vukem refuses a scheme source in a script
 			// directive anyway.
-			cfg.CSPSources = map[string][]string{"img-src": {"blob:"}}
+			cfg.CSPSources = map[string][]string{
+				"img-src": {"blob:"},
+			}
 		},
 	}); err != nil {
 		return err
@@ -143,6 +145,7 @@ func registerWeb(
 
 	r.Get("/", pages.Index).Name("home")
 	r.Get("/licenses", pages.Licenses).Name("licenses")
+	r.Get("/report-bug", pages.ReportBug).Name("report-bug")
 	// Absolute URLs built from APP_URL, not from the request's Host: see the
 	// controller. No auth, because a crawler has no account — which is also
 	// why the tool pages are not in it.

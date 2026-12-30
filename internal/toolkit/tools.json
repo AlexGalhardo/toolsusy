@@ -66,59 +66,6 @@
 		}
 	},
 	{
-		"name": "audio-convert",
-		"title": "Convert audio",
-		"summary": "To MP3, WAV, FLAC, Ogg or AAC from any audio recording, or takes the audio out of a video, with the bitrate under your control.",
-		"description": "The same operation either way: a video input has its picture dropped and its audio encoded. Loudness normalisation aims at -16 LUFS, the figure streaming platforms use, and the two-pass form measures the whole recording first so it actually hits the target.",
-		"group": "Video and audio",
-		"kind": "pipeline",
-		"area": "audio",
-		"command": "convert",
-		"operation": "tools.audio-convert",
-		"files": {
-			"field": "file_id",
-			"min": 1,
-			"max": 1
-		},
-		"options": {
-			"description": "How to convert. Only the output format is required. A video input has its soundtrack extracted.",
-			"properties": {
-				"bitrate": {
-					"description": "Bit rate in kbit/s for MP3, Opus and AAC. 0 uses the format's default. Ignored by FLAC and WAV, which are lossless.",
-					"maximum": 320,
-					"minimum": 0,
-					"type": "integer"
-				},
-				"channels": {
-					"description": "1 for mono, 2 for stereo. 0 keeps the source's.",
-					"maximum": 2,
-					"minimum": 0,
-					"type": "integer"
-				},
-				"normalise": {
-					"description": "Normalise the loudness to -16 LUFS, the figure streaming platforms use.",
-					"type": "boolean"
-				},
-				"sample_rate": {
-					"description": "Resample, in hertz. 0 keeps the source's rate.",
-					"maximum": 192000,
-					"minimum": 0,
-					"type": "integer"
-				},
-				"to": {
-					"description": "mp3, wav, flac, opus or aac. GET /api/v1/tools/audio-convert/formats lists what this server can write.",
-					"maxLength": 8,
-					"type": "string"
-				},
-				"two_pass": {
-					"description": "Measure the whole recording before correcting it. Costs a second decode and is the only way to hit the target reliably.",
-					"type": "boolean"
-				}
-			},
-			"type": "object"
-		}
-	},
-	{
 		"name": "base64",
 		"title": "Base64 encode and decode",
 		"summary": "Encodes and decodes text or a file as Base64 or URL-safe Base64.",
@@ -201,6 +148,125 @@
 		"summary": "MD5, SHA-1, SHA-256, SHA-384 and SHA-512 of a text or a file, with an optional HMAC key.",
 		"group": "Developer tools",
 		"kind": "browser"
+	},
+	{
+		"name": "image-adjust",
+		"title": "Photo editor \u0026 filters",
+		"summary": "Applies colour filters (grayscale, sepia, vintage), brightness, contrast, saturation, sharpen and frames.",
+		"description": "Adjusts brightness, contrast, saturation, sharpening, preset filters and border frames.",
+		"group": "Images",
+		"kind": "pipeline",
+		"area": "image",
+		"command": "adjust",
+		"operation": "tools.image-adjust",
+		"files": {
+			"field": "file_id",
+			"min": 1,
+			"max": 1
+		},
+		"options": {
+			"description": "Filters, tone adjustments and border frame.",
+			"properties": {
+				"border_color": {
+					"description": "Border colour: white, black, gray or #RRGGBB.",
+					"maxLength": 16,
+					"type": "string"
+				},
+				"border_px": {
+					"description": "Optional frame width in pixels (0 to 200).",
+					"maximum": 200,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"brightness": {
+					"description": "Brightness shift (-100 to 100).",
+					"maximum": 100,
+					"minimum": -100,
+					"type": "integer"
+				},
+				"contrast": {
+					"description": "Contrast shift (-100 to 100).",
+					"maximum": 100,
+					"minimum": -100,
+					"type": "integer"
+				},
+				"filter": {
+					"description": "none, grayscale, sepia, invert, warm, cool or vintage.",
+					"maxLength": 16,
+					"type": "string"
+				},
+				"saturation": {
+					"description": "Saturation shift (-100 to 100).",
+					"maximum": 100,
+					"minimum": -100,
+					"type": "integer"
+				},
+				"sharpen": {
+					"description": "Edge sharpening strength (0 to 100).",
+					"maximum": 100,
+					"minimum": 0,
+					"type": "integer"
+				}
+			},
+			"type": "object"
+		}
+	},
+	{
+		"name": "image-blur",
+		"title": "Blur or pixelate image",
+		"summary": "Blurs or pixelates an entire image or a specific rectangular region to redact faces and sensitive data.",
+		"description": "Redacts sensitive areas or whole images with Gaussian-like box blur or mosaic pixelation.",
+		"group": "Images",
+		"kind": "pipeline",
+		"area": "image",
+		"command": "blur",
+		"operation": "tools.image-blur",
+		"files": {
+			"field": "file_id",
+			"min": 1,
+			"max": 1
+		},
+		"options": {
+			"description": "Blur or pixelate settings and optional region.",
+			"properties": {
+				"effect": {
+					"description": "blur or pixelate.",
+					"maxLength": 16,
+					"type": "string"
+				},
+				"height": {
+					"description": "Optional region height (0 blurs the whole image).",
+					"maximum": 20000,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"left": {
+					"description": "Optional region X offset in pixels.",
+					"maximum": 20000,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"strength": {
+					"description": "Blur radius or pixel block size (1 to 50, default 12).",
+					"maximum": 50,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"top": {
+					"description": "Optional region Y offset in pixels.",
+					"maximum": 20000,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"width": {
+					"description": "Optional region width (0 blurs the whole image).",
+					"maximum": 20000,
+					"minimum": 0,
+					"type": "integer"
+				}
+			},
+			"type": "object"
+		}
 	},
 	{
 		"name": "image-compress",
@@ -349,6 +415,288 @@
 		}
 	},
 	{
+		"name": "image-crop",
+		"title": "Crop an image",
+		"summary": "Crops an image to exact pixel coordinates or preset aspect ratios like 1:1, 16:9 and 4:3.",
+		"description": "Extracts an exact pixel rectangle or centres a preset aspect ratio (1:1, 16:9, 4:3, etc.).",
+		"group": "Images",
+		"kind": "pipeline",
+		"area": "image",
+		"command": "crop",
+		"operation": "tools.image-crop",
+		"files": {
+			"field": "file_id",
+			"min": 1,
+			"max": 1
+		},
+		"options": {
+			"description": "Crop rectangle or aspect ratio preset.",
+			"properties": {
+				"aspect": {
+					"description": "Aspect ratio preset (1:1, 16:9, 9:16, 4:3, 3:2, 4:5, 21:9).",
+					"maxLength": 16,
+					"type": "string"
+				},
+				"format": {
+					"description": "Output format: empty keeps same, or png / jpeg.",
+					"maxLength": 16,
+					"type": "string"
+				},
+				"gravity": {
+					"description": "Anchor when using aspect: center, top, bottom, left or right.",
+					"maxLength": 16,
+					"type": "string"
+				},
+				"height": {
+					"description": "Crop height in pixels.",
+					"maximum": 20000,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"left": {
+					"description": "Crop X offset in pixels.",
+					"maximum": 20000,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"top": {
+					"description": "Crop Y offset in pixels.",
+					"maximum": 20000,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"width": {
+					"description": "Crop width in pixels.",
+					"maximum": 20000,
+					"minimum": 0,
+					"type": "integer"
+				}
+			},
+			"type": "object"
+		}
+	},
+	{
+		"name": "image-meme",
+		"title": "Meme generator",
+		"summary": "Adds classic bold outlined top and bottom captions to any image with automatic line wrapping.",
+		"description": "Renders bold outlined white captions at the top and bottom with automatic wrapping.",
+		"group": "Images",
+		"kind": "pipeline",
+		"area": "image",
+		"command": "meme",
+		"operation": "tools.image-meme",
+		"files": {
+			"field": "file_id",
+			"min": 1,
+			"max": 1
+		},
+		"options": {
+			"description": "Top and bottom meme captions.",
+			"properties": {
+				"bottom_text": {
+					"description": "Caption at the bottom of the image.",
+					"maxLength": 140,
+					"type": "string"
+				},
+				"scale": {
+					"description": "Text scale (1 to 8; 0 for automatic).",
+					"maximum": 8,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"top_text": {
+					"description": "Caption at the top of the image.",
+					"maxLength": 140,
+					"type": "string"
+				},
+				"uppercase": {
+					"description": "Convert captions to uppercase.",
+					"type": "boolean"
+				}
+			},
+			"type": "object"
+		}
+	},
+	{
+		"name": "image-remove-bg",
+		"title": "Remove background",
+		"summary": "Removes uniform or near-uniform backgrounds to transparent PNG using corner sampling and edge flood-fill.",
+		"description": "Samples background colour (or uses an explicit hex colour) and removes it via border flood-fill or globally with edge feathering.",
+		"group": "Images",
+		"kind": "pipeline",
+		"area": "image",
+		"command": "remove-bg",
+		"operation": "tools.image-remove-bg",
+		"files": {
+			"field": "file_id",
+			"min": 1,
+			"max": 1
+		},
+		"options": {
+			"description": "Background removal tolerance and colour.",
+			"properties": {
+				"color": {
+					"description": "auto (corner-sampled), named colour or #RRGGBB.",
+					"maxLength": 16,
+					"type": "string"
+				},
+				"feather": {
+					"description": "Soft edge feathering (0 to 10, default 2).",
+					"maximum": 10,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"mode": {
+					"description": "edges (flood-fill from borders) or global.",
+					"maxLength": 16,
+					"type": "string"
+				},
+				"tolerance": {
+					"description": "Colour distance tolerance (1 to 100, default 24).",
+					"maximum": 100,
+					"minimum": 0,
+					"type": "integer"
+				}
+			},
+			"type": "object"
+		}
+	},
+	{
+		"name": "image-resize",
+		"title": "Resize an image",
+		"summary": "Changes image dimensions by exact pixels or percentage with high-quality Catmull-Rom scaling.",
+		"description": "Scales an image using high-quality Catmull-Rom interpolation in fit, fill or exact mode.",
+		"group": "Images",
+		"kind": "pipeline",
+		"area": "image",
+		"command": "resize",
+		"operation": "tools.image-resize",
+		"files": {
+			"field": "file_id",
+			"min": 1,
+			"max": 1
+		},
+		"options": {
+			"description": "Target dimensions or percentage.",
+			"properties": {
+				"format": {
+					"description": "Output format: empty keeps same, or png / jpeg.",
+					"maxLength": 16,
+					"type": "string"
+				},
+				"height": {
+					"description": "Target height in pixels.",
+					"maximum": 20000,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"mode": {
+					"description": "fit, fill or exact.",
+					"maxLength": 16,
+					"type": "string"
+				},
+				"percent": {
+					"description": "Resize percentage (1 to 400). Overrides width and height.",
+					"maximum": 400,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"quality": {
+					"description": "JPEG quality (1 to 100).",
+					"maximum": 100,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"upscale": {
+					"description": "Allow enlarging images beyond their original dimensions.",
+					"type": "boolean"
+				},
+				"width": {
+					"description": "Target width in pixels.",
+					"maximum": 20000,
+					"minimum": 0,
+					"type": "integer"
+				}
+			},
+			"type": "object"
+		}
+	},
+	{
+		"name": "image-rotate",
+		"title": "Rotate \u0026 flip an image",
+		"summary": "Rotates an image by 90°, 180° or 270° and mirrors it horizontally or vertically without quality loss.",
+		"description": "Applies lossless 90/180/270 degree rotation and horizontal or vertical mirroring.",
+		"group": "Images",
+		"kind": "pipeline",
+		"area": "image",
+		"command": "rotate",
+		"operation": "tools.image-rotate",
+		"files": {
+			"field": "file_id",
+			"min": 1,
+			"max": 1
+		},
+		"options": {
+			"description": "Rotation degrees and optional flip.",
+			"properties": {
+				"degrees": {
+					"description": "Clockwise rotation in degrees: 0, 90, 180 or 270.",
+					"type": "integer"
+				},
+				"flip": {
+					"description": "Optional mirror: horizontal, vertical or both.",
+					"maxLength": 16,
+					"type": "string"
+				},
+				"format": {
+					"description": "Output format: empty keeps same, or png / jpeg.",
+					"maxLength": 16,
+					"type": "string"
+				}
+			},
+			"type": "object"
+		}
+	},
+	{
+		"name": "image-upscale",
+		"title": "Upscale an image",
+		"summary": "Enlarges images 2x, 3x or 4x with Catmull-Rom interpolation and optional edge detail sharpening.",
+		"description": "Enlarges an image with Catmull-Rom interpolation and optional unsharp detail enhancement.",
+		"group": "Images",
+		"kind": "pipeline",
+		"area": "image",
+		"command": "upscale",
+		"operation": "tools.image-upscale",
+		"files": {
+			"field": "file_id",
+			"min": 1,
+			"max": 1
+		},
+		"options": {
+			"description": "Upscale factor and sharpening.",
+			"properties": {
+				"format": {
+					"description": "Output format: empty keeps same, or png / jpeg.",
+					"maxLength": 16,
+					"type": "string"
+				},
+				"scale": {
+					"description": "Upscale factor: 2, 3 or 4 (default 2).",
+					"maximum": 4,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"sharpen": {
+					"description": "Post-upscale detail sharpening (0 to 100, default 35).",
+					"maximum": 100,
+					"minimum": 0,
+					"type": "integer"
+				}
+			},
+			"type": "object"
+		}
+	},
+	{
 		"name": "image-vectorize",
 		"title": "Vectorize an image",
 		"summary": "Traces a colour photo, illustration or logo into clean SVG vector paths with vtracer.",
@@ -406,6 +754,60 @@
 					"type": "string"
 				}
 			},
+			"type": "object"
+		}
+	},
+	{
+		"name": "image-watermark",
+		"title": "Watermark an image",
+		"summary": "Stamps a custom text watermark in a corner, centre or tiled grid with adjustable opacity and colour.",
+		"description": "Overlays semi-transparent text in a corner, centre or tiled pattern.",
+		"group": "Images",
+		"kind": "pipeline",
+		"area": "image",
+		"command": "watermark",
+		"operation": "tools.image-watermark",
+		"files": {
+			"field": "file_id",
+			"min": 1,
+			"max": 1
+		},
+		"options": {
+			"description": "Text watermark styling and placement.",
+			"properties": {
+				"color": {
+					"description": "white, black, red, yellow, blue or #RRGGBB.",
+					"maxLength": 16,
+					"type": "string"
+				},
+				"opacity": {
+					"description": "Opacity from 0.05 to 1.0 (default 0.45).",
+					"format": "double",
+					"maximum": 1,
+					"minimum": 0,
+					"type": "number"
+				},
+				"position": {
+					"description": "bottom-right, bottom-left, top-right, top-left, center or tile.",
+					"maxLength": 24,
+					"type": "string"
+				},
+				"scale": {
+					"description": "Font size scale (1 to 8; 0 for automatic).",
+					"maximum": 8,
+					"minimum": 0,
+					"type": "integer"
+				},
+				"text": {
+					"description": "Watermark text to stamp.",
+					"maxLength": 120,
+					"minLength": 1,
+					"type": "string"
+				}
+			},
+			"required": [
+				"text"
+			],
 			"type": "object"
 		}
 	},
@@ -492,6 +894,20 @@
 		"title": "Estimate LLM cost",
 		"summary": "Turns input and output token counts into a price for the models in a table you can edit.",
 		"group": "LLM and agents",
+		"kind": "browser"
+	},
+	{
+		"name": "markdown-notes",
+		"title": "Markdown Notes",
+		"summary": "Obsidian-style local Markdown notes vault with folders, #tags, [[wikilinks]], live GFM preview, backlinks and export.",
+		"group": "Developer tools",
+		"kind": "browser"
+	},
+	{
+		"name": "network-tools",
+		"title": "Network \u0026 Diagnostics",
+		"summary": "DNS record lookup, Ping latency \u0026 packet loss, Traceroute hops, TCP/UDP port checker and local open ports with processes.",
+		"group": "Developer tools",
 		"kind": "browser"
 	},
 	{
@@ -1357,6 +1773,20 @@
 		}
 	},
 	{
+		"name": "qr-generate",
+		"title": "QR Code generator",
+		"summary": "Generates crisp SVG and PNG QR codes for URLs, Wi-Fi, email, phone and vCard payloads with custom colors and error correction.",
+		"group": "Developer tools",
+		"kind": "browser"
+	},
+	{
+		"name": "regex-playground",
+		"title": "Regex Playground",
+		"summary": "Real-time pattern matching with JS RegExp and Go RE2 verification, flags, capture groups, replacement preview and presets.",
+		"group": "Developer tools",
+		"kind": "browser"
+	},
+	{
 		"name": "sprite-build",
 		"title": "Build a sprite sheet",
 		"summary": "Packs a ZIP of frames into one sheet, with the atlas that describes it.",
@@ -1539,52 +1969,25 @@
 		}
 	},
 	{
+		"name": "system-info",
+		"title": "System Information",
+		"summary": "Inspect local CPU, RAM, disks, GPU, OS, architecture, uptime and network interfaces with Markdown and JSON export.",
+		"group": "Developer tools",
+		"kind": "browser"
+	},
+	{
+		"name": "todo-list",
+		"title": "Categorized TodoList",
+		"summary": "Organize tasks into custom colored categories with priorities, due dates, search, Markdown checklist export and print.",
+		"group": "Developer tools",
+		"kind": "browser"
+	},
+	{
 		"name": "token-count",
 		"title": "Count tokens",
 		"summary": "Estimates how many tokens a text costs in GPT and Claude models. The count is an estimate, not the provider's tokenizer.",
 		"group": "LLM and agents",
 		"kind": "browser"
-	},
-	{
-		"name": "transcribe",
-		"title": "Transcribe audio and video",
-		"summary": "Writes down what is said in an audio or video file, as plain text or as SRT and VTT subtitles. It runs on this server: the recording is not sent anywhere else.",
-		"description": "Speech is recognised on this server with whisper.cpp; the file is not sent to anybody else. Progress advances as each five minutes of audio are done, and the result is one file per format asked for. A server with no speech model answers 503.",
-		"group": "Video and audio",
-		"kind": "pipeline",
-		"area": "misc",
-		"command": "transcribe",
-		"operation": "tools.transcribe",
-		"files": {
-			"field": "file_id",
-			"min": 1,
-			"max": 1
-		},
-		"options": {
-			"description": "How to transcribe. Every field is optional.",
-			"properties": {
-				"formats": {
-					"description": "Any of txt, srt and vtt. Empty writes all three.",
-					"items": {
-						"maxLength": 8,
-						"type": "string"
-					},
-					"maxItems": 3,
-					"type": "array"
-				},
-				"language": {
-					"description": "The spoken language as a BCP 47 tag, such as en or pt-BR. Empty detects it.",
-					"maxLength": 16,
-					"type": "string"
-				},
-				"model": {
-					"description": "One of the models of GET /api/v1/tools/transcribe/models. Empty uses the server's default. A larger model is more accurate and slower.",
-					"maxLength": 32,
-					"type": "string"
-				}
-			},
-			"type": "object"
-		}
 	},
 	{
 		"name": "uuid",
@@ -1594,250 +1997,11 @@
 		"kind": "browser"
 	},
 	{
-		"name": "video-clip",
-		"title": "Cut and crop a video",
-		"summary": "Trims to a range, crops the frame, or splits a long recording into clips of up to a minute. Cuts on a keyframe without re-encoding unless you ask for an exact cut.",
-		"description": "Trims an uploaded video to a range, crops the frame, or splits it into consecutive clips of up to a minute. A cut that lands on a keyframe is copied rather than re-encoded, which is an order of magnitude cheaper; frame_accurate forces the re-encode. A crop is validated against the real stream dimensions, and a crop outside them is refused with those dimensions named.",
-		"group": "Video and audio",
-		"kind": "pipeline",
-		"area": "video",
-		"command": "clip",
-		"operation": "tools.video-clip",
-		"files": {
-			"field": "file_id",
-			"min": 1,
-			"max": 1
-		},
-		"options": {
-			"description": "How to cut. Every field is optional.",
-			"properties": {
-				"clip_seconds": {
-					"description": "Clip length in seconds for split mode, 1 to 60. Default 60.",
-					"maximum": 60,
-					"minimum": 0,
-					"type": "integer"
-				},
-				"crop": {
-					"description": "The area to keep, in pixels. Leave it out to keep the whole frame.",
-					"properties": {
-						"height": {
-							"type": "integer"
-						},
-						"width": {
-							"type": "integer"
-						},
-						"x": {
-							"type": "integer"
-						},
-						"y": {
-							"type": "integer"
-						}
-					},
-					"type": "object"
-				},
-				"duration_seconds": {
-					"description": "How much to keep, in seconds. 0 means to the end.",
-					"format": "double",
-					"minimum": 0,
-					"type": "number"
-				},
-				"frame_accurate": {
-					"description": "Cut exactly, by re-encoding. Slower; off by default, which cuts at the nearest keyframe.",
-					"type": "boolean"
-				},
-				"mode": {
-					"description": "trim keeps one range, split cuts the whole video into clips. Default trim.",
-					"maxLength": 16,
-					"type": "string"
-				},
-				"start_seconds": {
-					"description": "Where the cut starts, in seconds. Default 0.",
-					"format": "double",
-					"minimum": 0,
-					"type": "number"
-				}
-			},
-			"type": "object"
-		}
-	},
-	{
-		"name": "video-compress",
-		"title": "Compress a video or audio file",
-		"summary": "Makes a video or an audio file smaller and reports exactly how much was saved. When it cannot be improved you get the original back, unchanged, and it says so.",
-		"description": "Re-encodes an uploaded file and returns whichever is smaller, the result or the original. When the original wins, the conversion still finishes: bytes_out equals bytes_in and the result is the file you sent, which is the honest answer for something that is already optimal.",
-		"group": "Video and audio",
-		"kind": "pipeline",
-		"area": "video",
-		"command": "compress",
-		"operation": "tools.video-compress",
-		"files": {
-			"field": "file_id",
-			"min": 1,
-			"max": 1
-		}
-	},
-	{
-		"name": "video-convert",
-		"title": "Convert a video",
-		"summary": "Between MP4, WebM and MKV, or from an animated GIF, with the codec and the resolution under your control.",
-		"description": "Progress is reported on the conversion's event stream. A codec the container cannot carry usefully, or that this build cannot encode, is refused here rather than by the engine a minute later.",
-		"group": "Video and audio",
-		"kind": "pipeline",
-		"area": "video",
-		"command": "convert",
-		"operation": "tools.video-convert",
-		"files": {
-			"field": "file_id",
-			"min": 1,
-			"max": 1
-		},
-		"options": {
-			"description": "How to convert. Only the container is required; the codecs default to the ones that container plays everywhere.",
-			"properties": {
-				"audio": {
-					"description": "aac, opus, mp3, flac, vorbis, copy or mute. Empty uses the container's default.",
-					"maxLength": 8,
-					"type": "string"
-				},
-				"audio_bitrate": {
-					"description": "Audio bit rate in kbit/s. 0 uses the codec's default.",
-					"maximum": 512,
-					"minimum": 0,
-					"type": "integer"
-				},
-				"container": {
-					"description": "mp4, webm, mkv or mov.",
-					"maxLength": 8,
-					"type": "string"
-				},
-				"crf": {
-					"description": "Quality on the codec's own scale; the scales are not comparable between codecs. 0 uses the codec's default.",
-					"maximum": 63,
-					"minimum": 0,
-					"type": "integer"
-				},
-				"frame_rate": {
-					"description": "Cap the frame rate. 0 leaves it alone.",
-					"format": "double",
-					"maximum": 240,
-					"minimum": 0,
-					"type": "number"
-				},
-				"height": {
-					"description": "Scale to this height, keeping the shape. Only downwards. 0 leaves the resolution alone.",
-					"maximum": 4320,
-					"minimum": 0,
-					"type": "integer"
-				},
-				"video": {
-					"description": "h264, h265, vp9 or av1. Empty uses the container's default. GET /api/v1/tools/video-convert/capabilities lists what this server has.",
-					"maxLength": 8,
-					"type": "string"
-				}
-			},
-			"type": "object"
-		}
-	},
-	{
-		"name": "video-download",
-		"title": "Download a video",
-		"summary": "Fetches a video from YouTube, Instagram, X or TikTok at the quality you pick, keeps the audio only if you prefer, and can split it into short clips.",
-		"description": "Fetches a video from YouTube, Instagram, X or TikTok. This is the one conversion with no upload: the input is the URL, so bytes_in is 0 until the download has happened. Ask for audio to get MP3, for clips to get consecutive segments delivered individually and as a zip, and for compression to have the result re-encoded and whichever file is smaller delivered. Downloading may breach a platform's terms of service and you are responsible for what you download.",
-		"group": "Video and audio",
-		"kind": "pipeline",
-		"area": "video",
-		"command": "download",
-		"operation": "tools.video-download",
-		"options": {
-			"description": "What to download and how.",
-			"properties": {
-				"clip_seconds": {
-					"description": "Clip length in seconds, 1 to 60. Default 60.",
-					"maximum": 60,
-					"minimum": 0,
-					"type": "integer"
-				},
-				"clips": {
-					"description": "Split the result into consecutive clips, delivered individually and as a zip.",
-					"type": "boolean"
-				},
-				"compress": {
-					"description": "Compress afterwards and keep whichever file is smaller.",
-					"type": "boolean"
-				},
-				"kind": {
-					"description": "video keeps the picture, audio gives MP3. Default video.",
-					"maxLength": 8,
-					"type": "string"
-				},
-				"quality": {
-					"description": "best or smallest. Default best.",
-					"maxLength": 16,
-					"type": "string"
-				},
-				"url": {
-					"description": "A YouTube, Instagram, X or TikTok URL.",
-					"maxLength": 2048,
-					"minLength": 1,
-					"type": "string"
-				}
-			},
-			"required": [
-				"url"
-			],
-			"type": "object"
-		}
-	},
-	{
-		"name": "video-to-gif",
-		"title": "Video to GIF",
-		"summary": "Turns a few seconds of a video into an animated GIF, with a palette computed from the clip itself rather than a fixed one.",
-		"description": "Two passes: a palette is computed from the frames in the clip and the frames are then mapped onto it, which is the difference between a GIF that looks like the video and one that bands. Capped at 15 seconds, because a GIF's size grows linearly with its duration.",
-		"group": "Video and audio",
-		"kind": "pipeline",
-		"area": "video",
-		"command": "to-gif",
-		"operation": "tools.video-to-gif",
-		"files": {
-			"field": "file_id",
-			"min": 1,
-			"max": 1
-		},
-		"options": {
-			"description": "Which part of the video, and how. Every field is optional.",
-			"properties": {
-				"dither": {
-					"description": "Dithering mode. Empty uses sierra2_4a.",
-					"maxLength": 20,
-					"type": "string"
-				},
-				"duration_seconds": {
-					"description": "How long, in seconds. 0 takes the rest of the video, up to the 15 second limit.",
-					"format": "double",
-					"minimum": 0,
-					"type": "number"
-				},
-				"fps": {
-					"description": "Frames per second. 0 uses 12, which divides 100 evenly and so plays evenly.",
-					"maximum": 50,
-					"minimum": 0,
-					"type": "integer"
-				},
-				"start_seconds": {
-					"description": "Where to start, in seconds.",
-					"format": "double",
-					"minimum": 0,
-					"type": "number"
-				},
-				"width": {
-					"description": "Width in pixels. 0 uses 480: a GIF has no interframe compression, so doubling the width quadruples the file.",
-					"maximum": 1920,
-					"minimum": 0,
-					"type": "integer"
-				}
-			},
-			"type": "object"
-		}
+		"name": "wifi-password",
+		"title": "Wi-Fi Password Viewer",
+		"summary": "Local-only viewer showing the active Wi-Fi SSID, security type and saved passphrase with one-click QR code sharing.",
+		"group": "Developer tools",
+		"kind": "browser"
 	},
 	{
 		"name": "word-to-pdf",

@@ -57,9 +57,7 @@ type Conversions struct {
 
 	engines *engine.Registry
 	runner  *engine.Runner
-	// speechRunner runs whisper-cli, under its own limits.
-	speechRunner *engine.Runner
-	media        *tools.Media
+	media   *tools.Media
 
 	// telemetry is set before Resolve, so the pipeline can record into
 	// instruments the telemetry provider owns. It may be nil in a test that
@@ -342,7 +340,7 @@ func (c *Conversions) SetExtraTools(build func(*files.Store) []jobs.Tool) { c.ex
 
 func (c *Conversions) tools(app *vukem.App) []jobs.Tool {
 	all := tools.All(c.files, tools.Engines{
-		Registry: c.engines, Runner: c.runner, SpeechRunner: c.speechRunner, Config: app.Source,
+		Registry: c.engines, Runner: c.runner, Config: app.Source,
 	}, c.media)
 
 	if c.extraTools == nil {

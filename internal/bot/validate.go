@@ -92,42 +92,6 @@ var fileSchema = z.Struct[inboundFile](z.Shape{
 	"size": z.Int64().Min(0).Max(MaxFileBytes),
 })
 
-// webURL accepts what a person pastes as a link to a video: http or https,
-// with a host, and nothing a chat client would break across a line.
-var webURL = z.String().Min(8).Max(2048).URL().Refine(func(s string) error {
-	u, err := url.Parse(s)
-	if err != nil {
-		return errors.New("is not a URL")
-	}
-
-	if (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
-		return errors.New("must be an http or https link")
-	}
-
-	if u.User != nil {
-		return errors.New("must not carry a username or password")
-	}
-
-	for _, r := range s {
-		if unicode.IsSpace(r) || unicode.IsControl(r) {
-			return errors.New("must be one link with no spaces")
-		}
-	}
-
-	return nil
-})
-
-// checkLink validates a pasted link and returns it cleaned.
-func checkLink(raw string) (string, error) {
-	raw = strings.TrimSpace(raw)
-
-	if _, err := webURL.Parse(raw); err != nil {
-		return "", err
-	}
-
-	return raw, nil
-}
-
 // ---------------------------------------------------------------------------
 // What the server sends back.
 // ---------------------------------------------------------------------------

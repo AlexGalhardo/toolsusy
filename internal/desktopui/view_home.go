@@ -404,8 +404,6 @@ func (a *App) categoryLabel(key string) string {
 		return a.t("home.cat_all")
 	case "images":
 		return a.t("home.cat_images")
-	case "media":
-		return a.t("home.cat_media")
 	case "pdf":
 		return a.t("home.cat_pdf")
 	case "archives":
@@ -425,8 +423,6 @@ func (a *App) groupLabel(group string) string {
 	switch group {
 	case catalog.GroupImages:
 		return a.t("home.group_images")
-	case catalog.GroupVideo:
-		return a.t("home.group_media")
 	case catalog.GroupArchives:
 		return a.t("home.group_archives")
 	case catalog.GroupDocuments:

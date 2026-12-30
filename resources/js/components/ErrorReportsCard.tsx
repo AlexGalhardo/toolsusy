@@ -156,6 +156,22 @@ export default function ErrorReportsCard(): React.ReactElement {
     }
   };
 
+  const onCopyAllLogs = async (): Promise<void> => {
+    const items = state?.recent ?? [];
+    if (items.length === 0) {
+      flash("bad", "No error logs available to copy.");
+      return;
+    }
+
+    try {
+      const combined = items.map((rep) => formatFallbackMarkdown(rep)).join("\n\n---\n\n");
+      await navigator.clipboard.writeText(combined);
+      flash("ok", "Copied all sanitized error logs to clipboard.");
+    } catch {
+      flash("bad", "Clipboard access was denied by the browser.");
+    }
+  };
+
   const recent = (state?.recent ?? []).slice(0, 5);
 
   return (
@@ -196,7 +212,18 @@ export default function ErrorReportsCard(): React.ReactElement {
       )}
 
       <div className="mt-5">
-        <p className="label">Recent sanitized errors</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="label">Recent sanitized errors &amp; logs</p>
+          <button
+            type="button"
+            disabled={recent.length === 0}
+            onClick={() => void onCopyAllLogs()}
+            className="inline-flex items-center gap-1.5 rounded-field border border-edge bg-surface px-2.5 py-1 text-xs font-medium text-ink transition-colors duration-100 hover:bg-sunken disabled:opacity-40"
+          >
+            <Icon name="copy" className="size-3.5" />
+            Copy all error logs
+          </button>
+        </div>
         {loading ? (
           <p className="mt-2 text-sm text-ink-faint">Loading error ledger…</p>
         ) : recent.length === 0 ? (

@@ -67,15 +67,6 @@ func (a *App) localizedLearnArticles() []learnArticle {
 			ctaTool:  "image-convert",
 		},
 		{
-			group:    a.t("learn.art3_group"),
-			title:    a.t("learn.art3_title"),
-			readTime: a.t("learn.art3_read_time"),
-			intro:    a.t("learn.art3_intro"),
-			tip:      a.t("learn.art3_tip"),
-			ctaLabel: a.t("learn.art3_cta"),
-			ctaTool:  "video-compress",
-		},
-		{
 			group:    a.t("learn.art4_group"),
 			title:    a.t("learn.art4_title"),
 			readTime: a.t("learn.art4_read_time"),

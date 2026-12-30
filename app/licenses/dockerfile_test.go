@@ -14,7 +14,6 @@ import (
 // page must list for it. A package missing here fails the test, so a new
 // engine cannot reach the image without a decision about its licence entry.
 var engineOf = map[string]string{
-	"ffmpeg":              "FFmpeg",
 	"libvips-tools":       "libvips",
 	"ghostscript":         "Ghostscript",
 	"poppler-utils":       "Poppler",
@@ -28,8 +27,6 @@ var engineOf = map[string]string{
 	"tesseract-ocr-por":   "Tesseract",
 	"clamav":              "ClamAV",
 	"util-linux":          "util-linux",
-	"yt-dlp":              "yt-dlp",
-	"whisper.cpp":         "whisper.cpp",
 	"vtracer":             "vtracer",
 }
 
@@ -91,14 +88,6 @@ func installed(t *testing.T, text string) (packages []string, unpinned []string)
 		}
 
 		unpinned = append(unpinned, token)
-	}
-
-	if strings.Contains(text, "ARG YTDLP_VERSION=") {
-		packages = append(packages, "yt-dlp")
-	}
-
-	if strings.Contains(text, "ARG WHISPER_VERSION=") {
-		packages = append(packages, "whisper.cpp")
 	}
 
 	if strings.Contains(text, "ARG VTRACER_VERSION=") {
@@ -187,27 +176,9 @@ func TestEveryEngineInTheImageIsPinned(t *testing.T) {
 		t.Fatal("no pinned package found; the parser is out of step with the Dockerfile")
 	}
 
-	if args["YTDLP_VERSION"] == "" || len(args["YTDLP_SHA256"]) != 64 {
-		t.Errorf(
-			"yt-dlp needs an exact version and a SHA-256 (got %q, %q)",
-			args["YTDLP_VERSION"],
-			args["YTDLP_SHA256"],
-		)
-	}
-
-	if args["WHISPER_VERSION"] == "" || len(args["WHISPER_SHA256"]) != 64 {
-		t.Errorf("whisper.cpp needs an exact version and a SHA-256 (got %q, %q)",
-			args["WHISPER_VERSION"], args["WHISPER_SHA256"])
-	}
-
 	if args["VTRACER_VERSION"] == "" || len(args["VTRACER_SHA256"]) != 64 {
 		t.Errorf("vtracer needs an exact version and a SHA-256 (got %q, %q)",
 			args["VTRACER_VERSION"], args["VTRACER_SHA256"])
-	}
-
-	// Built for this machine, it would crash on a server with an older CPU.
-	if !strings.Contains(text, "-DGGML_NATIVE=OFF") {
-		t.Error("whisper.cpp must be built without -march=native")
 	}
 
 	if strings.Contains(text, ":latest") {

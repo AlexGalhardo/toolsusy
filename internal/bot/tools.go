@@ -30,7 +30,6 @@ type Group struct {
 // its own.
 var groups = []Group{ //nolint:gochecknoglobals // read-only table
 	{ID: "img", Label: "Images"},
-	{ID: "av", Label: "Audio and video"},
 	{ID: "pdf", Label: "PDF"},
 	{ID: "doc", Label: "Documents to PDF"},
 	{ID: "arc", Label: "Archives"},
@@ -120,8 +119,6 @@ var (
 		"application/vnd.ms-excel",
 		"application/vnd.oasis.opendocument.spreadsheet",
 	}
-	mediaTypes   = []string{"audio/", "video/"}
-	videoTypes   = []string{"video/"}
 	archiveTypes = []string{
 		"application/zip", "application/gzip", "application/x-tar",
 		"application/x-7z-compressed", "application/vnd.rar",
@@ -178,82 +175,6 @@ var tools = []Tool{ //nolint:gochecknoglobals // read-only table
 		Accept: imageTypes, Min: 1, Max: 20,
 		Submit: func(ctx context.Context, api API, ids []string, _ string) (apiclient.ConversionView, error) {
 			return api.ToolsImagesToPdf(ctx, apiclient.ToolsImagesToPdfBody{FileIds: ids})
-		},
-	},
-	{
-		ID:      "audconv",
-		Group:   "av",
-		Label:   "Convert audio",
-		API:     "audio-convert",
-		Ability: abilities.AudioConvert,
-		Prompt:  "Send the audio file, a voice note, or a video to take the sound from.",
-		Accept:  mediaTypes,
-		Min:     1,
-		Max:     1,
-		Choice: &Choice{
-			Question: "Convert to which format?",
-			Options:  opts("MP3", "mp3", "Opus", "opus", "AAC", "aac", "FLAC", "flac", "WAV", "wav"),
-		},
-		Submit: func(ctx context.Context, api API, ids []string, choice string) (apiclient.ConversionView, error) {
-			return api.ToolsAudioConvert(ctx, apiclient.ToolsAudioConvertBody{
-				FileID: one(ids), Options: &apiclient.AudioConvertOptions{To: &choice},
-			})
-		},
-	},
-	{
-		ID:      "transcr",
-		Group:   "av",
-		Label:   "Transcribe speech",
-		API:     "transcribe",
-		Ability: abilities.VideoTranscribe,
-		Prompt:  "Send the audio file, a voice note, or a video. The language is detected.",
-		Accept:  mediaTypes,
-		Min:     1,
-		Max:     1,
-		Choice: &Choice{
-			Question: "What do you want back?",
-			Options:  opts("Text", "txt", "Subtitles (SRT)", "srt", "Web captions (VTT)", "vtt"),
-		},
-		Submit: func(ctx context.Context, api API, ids []string, choice string) (apiclient.ConversionView, error) {
-			return api.ToolsTranscribe(ctx, apiclient.ToolsTranscribeBody{
-				FileID: one(ids), Options: &apiclient.TranscribeOptions{Formats: []string{choice}},
-			})
-		},
-	},
-	{
-		ID:      "vidconv",
-		Group:   "av",
-		Label:   "Convert a video",
-		API:     "video-convert",
-		Ability: abilities.VideoConvert,
-		Prompt:  "Send the video or the animated GIF, as a file.",
-		Accept:  append(videoTypes, "image/gif"),
-		Min:     1,
-		Max:     1,
-		Choice: &Choice{
-			Question: "Convert to which container?",
-			Options:  opts("MP4", "mp4", "WebM", "webm", "MKV", "mkv", "MOV", "mov"),
-		},
-		Submit: func(ctx context.Context, api API, ids []string, choice string) (apiclient.ConversionView, error) {
-			return api.ToolsVideoConvert(ctx, apiclient.ToolsVideoConvertBody{
-				FileID: one(ids), Options: &apiclient.VideoConvertOptions{Container: &choice},
-			})
-		},
-	},
-	{
-		ID: "vidcomp", Group: "av", Label: "Make a video smaller", API: "video-compress", Ability: abilities.VideoEdit,
-		Prompt: "Send the video, as a file.",
-		Accept: videoTypes, Min: 1, Max: 1,
-		Submit: func(ctx context.Context, api API, ids []string, _ string) (apiclient.ConversionView, error) {
-			return api.ToolsVideoCompress(ctx, apiclient.ToolsVideoCompressBody{FileID: one(ids)})
-		},
-	},
-	{
-		ID: "vid2gif", Group: "av", Label: "Video to GIF", API: "video-to-gif", Ability: abilities.VideoConvert,
-		Prompt: "Send the video, as a file. The GIF is the first 15 seconds at most.",
-		Accept: videoTypes, Min: 1, Max: 1,
-		Submit: func(ctx context.Context, api API, ids []string, _ string) (apiclient.ConversionView, error) {
-			return api.ToolsVideoToGif(ctx, apiclient.ToolsVideoToGifBody{FileID: one(ids)})
 		},
 	},
 	{
@@ -381,10 +302,6 @@ var tools = []Tool{ //nolint:gochecknoglobals // read-only table
 	},
 }
 
-// download is the link-based flow. It has no entry in tools: it takes a URL,
-// not a file.
-const downloadAbility = abilities.VideoDownload
-
 // toolByID finds a tool by its button key.
 func toolByID(id string) (Tool, bool) {
 	i := slices.IndexFunc(tools, func(t Tool) bool { return t.ID == id })
@@ -431,7 +348,7 @@ func (t Tool) choiceAllows(value string) bool {
 // UsedAbilities is every ability the table needs, for the test that holds
 // the server's grant to it.
 func UsedAbilities() []string {
-	seen := map[string]bool{downloadAbility: true}
+	seen := map[string]bool{}
 
 	for i := range tools {
 		seen[tools[i].Ability] = true
@@ -450,7 +367,7 @@ func UsedAbilities() []string {
 // APITools lists the API tool names the menus run, with the ability each
 // needs, for the same test.
 func APITools() map[string]string {
-	out := map[string]string{"video-download": downloadAbility}
+	out := map[string]string{}
 	for i := range tools {
 		out[tools[i].API] = tools[i].Ability
 	}

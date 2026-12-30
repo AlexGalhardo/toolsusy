@@ -125,18 +125,7 @@ func TestOptionFormBuildsTypedJSON(t *testing.T) {
 		return out, nil
 	}
 
-	got, err := encode(t, "video-clip", map[string]string{
-		"crop.width": "640", "crop.height": "360", "start_seconds": "1.5",
-	}, "frame_accurate")
-	if err != nil {
-		t.Fatalf("video-clip: %v", err)
-	}
-	crop, ok := got["crop"].(map[string]any)
-	if !ok || crop["width"] != float64(640) || got["start_seconds"] != 1.5 || got["frame_accurate"] != true {
-		t.Errorf("video-clip options = %v", got)
-	}
-
-	got, err = encode(t, "pdf-split", map[string]string{"mode": "ranges", "ranges": "1-3\n\n5\n"})
+	got, err := encode(t, "pdf-split", map[string]string{"mode": "ranges", "ranges": "1-3\n\n5\n"})
 	if err != nil {
 		t.Fatalf("pdf-split: %v", err)
 	}

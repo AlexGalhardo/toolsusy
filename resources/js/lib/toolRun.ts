@@ -87,8 +87,19 @@ export function createToolRunner(getDeps: () => ToolRunnerDeps): ToolRunner {
   let mounted = true;
   const uploadsInFlight = new Map<string, AbortController>();
   const watchers = new Map<string, () => void>();
+  const previewURLs = new Map<string, string>();
   const cancelled = new Set<string>();
   const claimedIds = new Set<string>();
+
+  const revokePreview = (key: string): void => {
+    const url = previewURLs.get(key);
+    if (url) {
+      previewURLs.delete(key);
+      if (typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+        URL.revokeObjectURL(url);
+      }
+    }
+  };
 
   const isActive = (key: string): boolean => mounted && !cancelled.has(key);
 
@@ -115,7 +126,11 @@ export function createToolRunner(getDeps: () => ToolRunnerDeps): ToolRunner {
         return;
       }
 
-      safePatch(key, { download: body.data[0]?.url });
+      safePatch(key, {
+        download: body.data[0]?.url,
+        resultName: body.data[0]?.name,
+        resultMime: body.data[0]?.mime,
+      });
       getDeps().onResults?.(key, body.data);
     } catch {
       // The row still says "done" and a reload will fetch the link. A
@@ -203,6 +218,7 @@ export function createToolRunner(getDeps: () => ToolRunnerDeps): ToolRunner {
     uploadsInFlight.delete(key);
     watchers.get(key)?.();
     watchers.delete(key);
+    revokePreview(key);
 
     if (mounted) {
       getDeps().drop(key);
@@ -224,12 +240,24 @@ export function createToolRunner(getDeps: () => ToolRunnerDeps): ToolRunner {
     const controller = new AbortController();
     uploadsInFlight.set(key, controller);
 
+    let previewUrl: string | undefined;
+    if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+      try {
+        previewUrl = URL.createObjectURL(file);
+        previewURLs.set(key, previewUrl);
+      } catch {
+        previewUrl = undefined;
+      }
+    }
+
     getDeps().prepend({
       key,
       name: file.name,
       sizeIn: file.size,
       stage: "uploading",
       sent: 0,
+      previewUrl,
+      previewMime: file.type,
       cancelUpload: () => {
         cancelled.add(key);
         controller.abort();
@@ -319,6 +347,10 @@ export function createToolRunner(getDeps: () => ToolRunnerDeps): ToolRunner {
     }
 
     watchers.clear();
+
+    for (const key of Array.from(previewURLs.keys())) {
+      revokePreview(key);
+    }
   };
 
   return { start, remove, dispose, isMounted: () => mounted };

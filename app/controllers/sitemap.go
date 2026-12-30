@@ -64,6 +64,7 @@ var sitemapPages = []sitemapURL{
 	{Loc: "/", ChangeFreq: "weekly", Priority: "1.0"},
 	{Loc: "/docs", ChangeFreq: "weekly", Priority: "0.8"},
 	{Loc: "/licenses", ChangeFreq: "monthly", Priority: "0.3"},
+	{Loc: "/report-bug", ChangeFreq: "monthly", Priority: "0.3"},
 }
 
 // sitemapOmission is a public page left out of the sitemap, and why.
