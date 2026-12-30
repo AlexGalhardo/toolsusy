@@ -26,18 +26,25 @@ type Register struct {
 	PasswordConfirmation string `json:"password_confirmation" form:"password_confirmation"`
 }
 
+// PasswordRules is the shared Vukem v0.51.0 declarative password strength
+// policy mirrored by resources/js/components/PasswordStrength.tsx.
+var PasswordRules = z.PasswordPolicy{
+	Min:    PasswordMinLength,
+	Max:    PasswordMaxLength,
+	Lower:  true,
+	Upper:  true,
+	Digit:  true,
+	Symbol: true,
+}
+
 // RegisterSchema validates Register (DoClip name/email/password rules live here).
 var RegisterSchema = z.Struct[Register](z.Shape{
-	"name":                  z.String().Trim().Min(NameMinLength).Max(NameMaxLength),
+	"name":                  z.String().Trim().Min(NameMinLength).Max(NameMaxLength).NoSpaces().ASCIIAlnum(),
 	"email":                 z.String().Trim().Email().Min(EmailMinLength).Max(EmailMaxLength),
-	"password":              z.String().Min(PasswordMinLength).Max(PasswordMaxLength),
+	"password":              z.String().PasswordPolicy(PasswordRules),
 	"password_confirmation": z.String(),
 }).Refine(func(r Register) error {
 	if err := ValidateName(r.Name); err != nil {
-		return err
-	}
-
-	if err := ValidatePassword(r.Password); err != nil {
 		return err
 	}
 
@@ -68,13 +75,9 @@ type ResetPassword struct {
 var ResetPasswordSchema = z.Struct[ResetPassword](z.Shape{
 	"token":                 z.String().Min(1),
 	"email":                 z.String().Trim().Email(),
-	"password":              z.String().Min(PasswordMinLength).Max(PasswordMaxLength),
+	"password":              z.String().PasswordPolicy(PasswordRules),
 	"password_confirmation": z.String(),
 }).Refine(func(r ResetPassword) error {
-	if err := ValidatePassword(r.Password); err != nil {
-		return err
-	}
-
 	if r.Password != r.PasswordConfirmation {
 		return z.FieldError("password_confirmation", "The password confirmation does not match.")
 	}
@@ -95,7 +98,7 @@ type UpdateProfile struct {
 
 // UpdateProfileSchema validates UpdateProfile.
 var UpdateProfileSchema = z.Struct[UpdateProfile](z.Shape{
-	"name": z.String().Trim().Min(NameMinLength).Max(NameMaxLength),
+	"name": z.String().Trim().Min(NameMinLength).Max(NameMaxLength).NoSpaces().ASCIIAlnum(),
 }).Refine(func(u UpdateProfile) error {
 	return ValidateName(u.Name)
 })
@@ -114,13 +117,9 @@ type ChangePassword struct {
 // over the account.
 var ChangePasswordSchema = z.Struct[ChangePassword](z.Shape{
 	"current_password":      z.String().Min(1).Max(256),
-	"password":              z.String().Min(PasswordMinLength).Max(PasswordMaxLength),
+	"password":              z.String().PasswordPolicy(PasswordRules),
 	"password_confirmation": z.String(),
 }).Refine(func(r ChangePassword) error {
-	if err := ValidatePassword(r.Password); err != nil {
-		return err
-	}
-
 	if r.Password != r.PasswordConfirmation {
 		return z.FieldError("password_confirmation", "The password confirmation does not match.")
 	}

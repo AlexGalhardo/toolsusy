@@ -1,9 +1,6 @@
 package routes
 
 import (
-	"bytes"
-	"encoding/json"
-	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -65,7 +62,12 @@ func API(r *router.Router, app *vukem.App) error {
 	perIP := ratelimit.Middleware(limiters("api.ip", 120, time.Minute), ratelimit.ByIP)
 	perToken := ratelimit.Middleware(limiters("api.token", 60, time.Minute), ratelimit.ByToken)
 	issue := ratelimit.Middleware(limiters("api.tokens", 5, time.Minute), ratelimit.ByIP)
-	issueAccount := ratelimit.Middleware(limiters("login.account", 20, 10*time.Minute), tokenAccountThrottleKey)
+	issueAccount := ratelimit.Middleware(
+		limiters("login.account", 20, 10*time.Minute),
+		ratelimit.ByJSONField("email", 64<<10, func(v string) string {
+			return "login-account:" + strings.ToLower(strings.TrimSpace(v))
+		}),
+	)
 
 	// Every route is registered with api.Register: the input and output types
 	// are what routes/apidocs.go generates /openapi.json from, so a route
@@ -171,49 +173,4 @@ func API(r *router.Router, app *vukem.App) error {
 	}).Name("api.v1.")
 
 	return nil
-}
-
-// tokenAccountThrottleKey limits POST /api/v1/tokens attempts per normalized
-// email across all IP addresses, sharing the login-account bucket format.
-// It peeks at most 64 KiB and re-attaches the remainder of r.Body so
-// downstream body-size limits (413) still see oversized payloads intact.
-func tokenAccountThrottleKey(r *http.Request) string {
-	if r.Method != http.MethodPost {
-		return ""
-	}
-
-	orig := r.Body
-	if orig == nil {
-		return "login-account-malformed:" + ratelimit.ByIP(r)
-	}
-
-	const peekLimit = 64 << 10
-
-	peek, err := io.ReadAll(io.LimitReader(orig, peekLimit))
-	r.Body = struct {
-		io.Reader
-		io.Closer
-	}{
-		Reader: io.MultiReader(bytes.NewReader(peek), orig),
-		Closer: orig,
-	}
-
-	if err != nil {
-		return "login-account-malformed:" + ratelimit.ByIP(r)
-	}
-
-	var in struct {
-		Email string `json:"email"`
-	}
-
-	if err := json.Unmarshal(peek, &in); err != nil {
-		return "login-account-malformed:" + ratelimit.ByIP(r)
-	}
-
-	email := strings.ToLower(strings.TrimSpace(in.Email))
-	if email == "" {
-		return "login-account-malformed:" + ratelimit.ByIP(r)
-	}
-
-	return "login-account:" + email
 }

@@ -5,6 +5,7 @@ package bootstrap
 import (
 	"context"
 	"os"
+	"strconv"
 
 	vukem "github.com/AlexGalhardo/vukem"
 	"github.com/AlexGalhardo/vukem/drivers/postgres"
@@ -16,6 +17,7 @@ import (
 	"github.com/AlexGalhardo/toolsusy/app/services"
 	"github.com/AlexGalhardo/toolsusy/database/migrations"
 	"github.com/AlexGalhardo/toolsusy/database/seeders"
+	"github.com/AlexGalhardo/toolsusy/internal/errorreport"
 	"github.com/AlexGalhardo/toolsusy/resources"
 	"github.com/AlexGalhardo/toolsusy/routes"
 )
@@ -58,6 +60,7 @@ func NewWithConversions(conversions *services.Conversions, opts ...vukem.Option)
 		vukem.WithInertia(inertia.Config{}),
 		vukem.WithOpenAPI(routes.OpenAPIInfo()),
 		vukem.WithOpenAPIHook(routes.EnrichOpenAPI),
+		vukem.WithOnError(recordVukemError),
 	}
 
 	local, isLocal, err := localOption(os.LookupEnv)
@@ -123,5 +126,44 @@ func addHealthChecks(app *vukem.App) {
 		}
 
 		return nil
+	})
+}
+
+// recordVukemError forwards HTTP 5xx, recovered panics, failed queue jobs and
+// explicit app reports from Vukem's unified OnError hook into the local
+// sanitized error ledger when a process-wide reporter is installed.
+func recordVukemError(ctx context.Context, ev vukem.ErrorEvent) {
+	rep := errorreport.Default()
+	if rep == nil || ev.Err == nil {
+		return
+	}
+
+	target := ev.Route
+	if target == "" {
+		target = ev.Job
+	}
+
+	extra := map[string]string{
+		"source": ev.Source,
+	}
+	if ev.Method != "" {
+		extra["method"] = ev.Method
+	}
+	if ev.Status > 0 {
+		extra["status"] = strconv.Itoa(ev.Status)
+	}
+	if ev.RequestID != "" {
+		extra["request_id"] = ev.RequestID
+	}
+	if ev.Queue != "" {
+		extra["queue"] = ev.Queue
+	}
+
+	_, _ = rep.Record(ctx, errorreport.Event{
+		Area:    ev.Source,
+		Target:  target,
+		Err:     ev.Err,
+		Stack:   string(ev.Stack),
+		Context: extra,
 	})
 }

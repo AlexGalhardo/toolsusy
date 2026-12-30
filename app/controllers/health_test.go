@@ -350,7 +350,11 @@ func TestAnUnconfiguredDependencyFails(t *testing.T) {
 func openDB(t *testing.T) *database.DB {
 	t.Helper()
 
-	db, err := database.Open(t.Context(), "sqlite:"+filepath.Join(t.TempDir(), "health.db"))
+	db, err := database.Open(
+		t.Context(),
+		"sqlite:"+filepath.Join(t.TempDir(), "health.db"),
+		database.WithSQLiteDesktopDefaults(),
+	)
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}
