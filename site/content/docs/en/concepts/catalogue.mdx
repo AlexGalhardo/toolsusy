@@ -1,28 +1,27 @@
 ---
 title: "Catalogue"
-description: "The 57 tools: the 39 that run on the server and the 18 that run in the browser."
+description: "The 66 tools: the 41 that run on the server and the 25 that run in the browser."
 ---
 
-The catalogue has 57 tools. Each has a name, and the name is the same everywhere: the page `/tools/<name>`, the API route `POST /api/v1/tools/<name>`, and the MCP tool. `toolsusy tools` prints the list as JSON.
+The catalogue has 66 tools. Each has a name, and the name is the same everywhere: the page `/tools/<name>`, the API route `POST /api/v1/tools/<name>`, and the MCP tool. `toolsusy tools` prints the list as JSON.
 
-## Tools that run on the server (39)
+## Tools that run on the server (41)
 
 They go through the conversion pipeline: upload, convert in an engine, download. You can run them from the web app, the API, the CLI and MCP. Each row links to the arguments and options of its tools.
 
 | Group | Tools | Reference |
 | --- | --- | --- |
 | PDF (24) | `pdf-merge`, `pdf-split`, `pdf-extract-pages`, `pdf-remove-pages`, `pdf-organise`, `pdf-rotate`, `pdf-crop`, `pdf-compress`, `pdf-repair`, `pdf-protect`, `pdf-unlock`, `pdf-sign`, `pdf-compare`, `pdf-forms`, `pdf-watermark`, `pdf-page-numbers`, `pdf-ocr`, `pdf-to-image`, `pdf-to-pdfa`, `pdf-to-text`, `images-to-pdf`, `word-to-pdf`, `powerpoint-to-pdf`, `excel-to-pdf` | [PDF tools](/docs/mcp/tools#pdf-tools-24) |
-| Images (6) | `image-convert`, `image-compress`, `pixels-to-svg`, `image-vectorize`, `sprite-split`, `sprite-build` | [Image tools](/docs/mcp/tools#image-tools-6) |
-| Video and audio (7) | `video-convert`, `video-compress`, `video-clip`, `video-to-gif`, `video-download`, `audio-convert`, `transcribe` | [Video and audio tools](/docs/mcp/tools#video-and-audio-tools-7) |
+| Images (15) | `image-adjust`, `image-blur`, `image-compress`, `image-convert`, `image-crop`, `image-meme`, `image-remove-bg`, `image-resize`, `image-rotate`, `image-upscale`, `image-vectorize`, `image-watermark`, `pixels-to-svg`, `sprite-build`, `sprite-split` | [Image tools](/docs/mcp/tools#image-tools-15) |
 | Archives (2) | `archive-create`, `archive-extract` | [Archive tools](/docs/mcp/tools#archive-tools-2) |
 
-## Tools that run in the browser (18)
+## Tools that run in the browser (25)
 
 They run in the page. Nothing is uploaded to a conversion engine, and they have no conversion pipeline route. In the catalogue they are marked `Client`.
 
 | Group | Tools |
 | --- | --- |
-| Developer tools (10) | `api-client`, `base64`, `data-convert`, `diff`, `hash`, `json-format`, `json-schema`, `jwt-decode`, `password`, `uuid` |
+| Developer tools (17) | `api-client`, `base64`, `data-convert`, `diff`, `hash`, `json-format`, `json-schema`, `jwt-decode`, `markdown-notes`, `network-tools`, `password`, `qr-generate`, `regex-playground`, `system-info`, `todo-list`, `uuid`, `wifi-password` |
 | LLM and agents (4) | `chat-template`, `llm-clean`, `llm-cost`, `token-count` |
 | Brazil (4) | `cep-lookup`, `cnpj-lookup`, `cpf-cnpj`, `fake-person` |
 
@@ -30,7 +29,7 @@ They run in the page. Nothing is uploaded to a conversion engine, and they have 
 
 ## What a server offers
 
-A server only offers a tool whose engine it has. Engines such as qpdf, ffmpeg, libvips and LibreOffice run as separate processes, each with a time limit. When one is missing, the server logs it and hides the tools that need it. `GET /api/v1/tools` lists what a server offers and `GET /api/v1/capabilities` says which engines it found and what its limits are. See [Endpoints](/docs/api/endpoints).
+A server only offers a tool whose engine it has. Engines such as qpdf, Ghostscript, libvips and LibreOffice run as separate processes, each with a time limit. When one is missing, the server logs it and hides the tools that need it. `GET /api/v1/tools` lists what a server offers and `GET /api/v1/capabilities` says which engines it found and what its limits are. See [Endpoints](/docs/api/endpoints).
 
 ## Next step
 

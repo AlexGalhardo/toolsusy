@@ -9,7 +9,7 @@
 set -euo pipefail
 
 image="${1:-toolsusy:local}"
-packages=(audio compressor downloader editor engine image pdf transcribe video vtracer toolkit cli mcp)
+packages=(engine image imagelab pdf vtracer toolkit cli mcp)
 # Inside the repository rather than mktemp: Docker Desktop on Windows cannot
 # mount a Git Bash /tmp path.
 out="$PWD/.engine-tests"
