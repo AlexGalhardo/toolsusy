@@ -9,10 +9,77 @@ package tools
 
 import (
 	"slices"
+	"strings"
 
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
 	"github.com/AlexGalhardo/toolsusy/internal/files"
 	"github.com/AlexGalhardo/toolsusy/internal/jobs"
 )
+
+// Engines carries the resolved external programs, the runner that applies
+// their limits and the configuration they are tuned from.
+type Engines struct {
+	Registry *engine.Registry
+	Runner   *engine.Runner
+	Config   engine.Lookup
+}
+
+// available reports whether every named engine was resolved, which is what a
+// tool asks before offering itself.
+func (e Engines) available(names ...string) bool {
+	if e.Registry == nil || e.Runner == nil {
+		return false
+	}
+
+	for _, name := range names {
+		if !e.Registry.Has(name) {
+			return false
+		}
+	}
+
+	return true
+}
+
+func (e Engines) path(name string) string {
+	if e.Registry == nil {
+		return ""
+	}
+
+	p, _ := e.Registry.Path(name)
+
+	return p
+}
+
+// safeStem turns a filename or title into a safe ASCII file stem.
+func safeStem(title string) string {
+	var b strings.Builder
+
+	lastDash := true
+
+	for _, r := range title {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
+			b.WriteRune(r)
+			lastDash = false
+		case r == ' ' || r == '-' || r == '_' || r == '.':
+			if !lastDash && b.Len() > 0 {
+				b.WriteByte('-')
+				lastDash = true
+			}
+		}
+
+		if b.Len() >= 64 {
+			break
+		}
+	}
+
+	out := strings.TrimRight(b.String(), "-")
+	if out == "" {
+		return "file"
+	}
+
+	return out
+}
 
 // All returns every registered tool. Registering one is what makes it
 // submittable, listed by GET /api/v1/tools and described in the OpenAPI
@@ -36,14 +103,10 @@ func All(f *files.Store, e Engines, m *Media) []jobs.Tool {
 	return slices.Concat(
 		pixelTools(f),
 		ImageTools(f, m),
-		VideoTools(f, m),
-		AudioTools(f, m),
-		downloadTools(f, e),
-		editTools(f, e),
+		imageEditTools(f),
 		pdfTools(f, e),
 		spriteTools(f),
 		archiveTools(f),
-		transcribeTools(f, e, m),
 		vtracerTools(f, e),
 	)
 }

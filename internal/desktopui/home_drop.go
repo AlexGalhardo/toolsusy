@@ -159,7 +159,7 @@ func (a *App) reads(entry ToolEntry, d droppedKind) bool {
 // fileLimit is the most files a tool takes at once.
 func fileLimit(name string) int {
 	switch name {
-	case toolImageConvert, toolPDFMerge, toolVideoCompress:
+	case toolImageConvert, toolPDFMerge:
 		return maxDropped
 	case "diff":
 		return 2
@@ -255,8 +255,6 @@ func (a *App) openDropped(name string) {
 		a.AddImagePaths(paths)
 	case toolPDFMerge:
 		a.AddPDFPaths(paths)
-	case toolVideoCompress:
-		a.AddMediaPaths(paths)
 	case "json-format", "data-convert":
 		a.loadDevFile(dataToolNotice, path, func(_ string, data []byte) error {
 			a.DataFrom.Set(string(first.format))

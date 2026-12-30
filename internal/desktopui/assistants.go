@@ -63,38 +63,16 @@ var MCPAbilityFamilies = []MCPAbilityFamily{
 		},
 	},
 	{
-		ID:        "media",
-		LabelKey:  "assistants.scope_media",
-		DefaultOn: true,
-		Abilities: []string{
-			abilities.VideoConvert,
-			abilities.VideoEdit,
-			abilities.AudioConvert,
-		},
-	},
-	{
 		ID:        "archives",
 		LabelKey:  "assistants.scope_archives",
 		DefaultOn: true,
 		Abilities: []string{abilities.Archive},
 	},
 	{
-		ID:        "transcribe",
-		LabelKey:  "assistants.scope_transcribe",
-		DefaultOn: true,
-		Abilities: []string{abilities.VideoTranscribe},
-	},
-	{
 		ID:        "pdf_security",
 		LabelKey:  "assistants.scope_pdf_security",
 		DefaultOn: false,
 		Abilities: []string{abilities.PDFSecurity},
-	},
-	{
-		ID:        "download",
-		LabelKey:  "assistants.scope_download",
-		DefaultOn: false,
-		Abilities: []string{abilities.VideoDownload},
 	},
 }
 

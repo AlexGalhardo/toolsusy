@@ -8,13 +8,15 @@ ICONS = {
 	"image-convert": "image",
 	"image-compress": "shrink",
 	"image-vectorize": "wand-sparkles",
-	"video-convert": "film",
-	"video-to-gif": "file-video",
-	"audio-convert": "audio-lines",
-	"video-download": "download",
-	"video-clip": "scissors",
-	"video-compress": "shrink",
-	"transcribe": "captions",
+	"image-resize": "maximize",
+	"image-crop": "crop",
+	"image-rotate": "rotate-cw",
+	"image-watermark": "stamp",
+	"image-meme": "type",
+	"image-blur": "droplet",
+	"image-adjust": "sliders-horizontal",
+	"image-upscale": "zoom-in",
+	"image-remove-bg": "eraser",
 	"pdf-merge": "combine",
 	"pdf-split": "scissors",
 	"pdf-compress": "shrink",
@@ -47,10 +49,9 @@ ICONS = {
 	"llm-cost": "coins",
 	"chat-template": "message-square",
 }
-ONLINE = {"video-download", "cep-lookup", "cnpj-lookup"}
+ONLINE = {"cep-lookup", "cnpj-lookup"}
 GROUPS = [
 	("Images", "Images"),
-	("Video and audio", "Video & audio"),
 	("Archives and data", "Archives"),
 	("PDF tools", "PDF tools"),
 	("Developer tools", "Developer"),
@@ -59,15 +60,14 @@ GROUPS = [
 ]
 FAVOURITES = [
 	("image-convert", "Convert an image"),
+	("image-resize", "Resize an image"),
 	("pdf-merge", "Merge PDFs"),
-	("video-compress", "Compress a video or audio file"),
 	("json-format", "Format and validate JSON"),
 ]
 RECENT = [
-	("lecture-week-3.mp4", "Compress video", "2 min ago", "ok"),
 	("8 images", "Convert to WEBP", "25 min ago", "ok"),
 	("invoices-q3.pdf", "OCR a PDF", "1 h ago", "ok"),
-	("voice-note.wav", "Convert audio", "3 h ago", "ok"),
+	("hero-banner.png", "Resize image", "2 h ago", "ok"),
 	("report-annex.pdf", "Merge PDFs", "Yesterday", "danger"),
 ]
 
@@ -252,7 +252,7 @@ def home_screen(v: View, query: str = "") -> list[Node]:
 		out += chips(
 			v.x,
 			y,
-			["All", "Images", "Video & audio", "PDF", "Archives", "Developer", "Brazil", "LLM & agents"],
+			["All", "Images", "PDF", "Archives", "Developer", "Brazil", "LLM & agents"],
 			0,
 			limit=v.x + iw,
 		)

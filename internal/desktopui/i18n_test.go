@@ -271,12 +271,6 @@ func TestI18nReactiveLanguageSwitchAndPersistence(t *testing.T) {
 		t.Fatalf("expected Portuguese PDF Merge drop text, texts=%q", tt.Texts())
 	}
 
-	app1.OpenTool("video-compress")
-	tt.Frame()
-	if !tt.HasText("Solte vídeos ou áudios aqui") {
-		t.Fatalf("expected Portuguese Video Compress drop text, texts=%q", tt.Texts())
-	}
-
 	app1.OpenTool("json-format")
 	waitFor(t, tt, "Portuguese Data tool texts", func() bool {
 		return tt.HasText("Formatar, validar e converter dados") && tt.HasText("JSON válido")

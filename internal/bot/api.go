@@ -40,16 +40,6 @@ type API interface {
 	ToolsImageCompress(ctx context.Context, body apiclient.ToolsImageCompressBody) (apiclient.ConversionView, error)
 	ToolsPixelsToSvg(ctx context.Context, body apiclient.ToolsPixelsToSvgBody) (apiclient.ConversionView, error)
 	ToolsImagesToPdf(ctx context.Context, body apiclient.ToolsImagesToPdfBody) (apiclient.ConversionView, error)
-	ToolsAudioConvert(ctx context.Context, body apiclient.ToolsAudioConvertBody) (apiclient.ConversionView, error)
-	ToolsTranscribe(ctx context.Context, body apiclient.ToolsTranscribeBody) (apiclient.ConversionView, error)
-	ToolsVideoConvert(ctx context.Context, body apiclient.ToolsVideoConvertBody) (apiclient.ConversionView, error)
-	ToolsVideoCompress(ctx context.Context, body apiclient.ToolsVideoCompressBody) (apiclient.ConversionView, error)
-	ToolsVideoToGif(ctx context.Context, body apiclient.ToolsVideoToGifBody) (apiclient.ConversionView, error)
-	ToolsVideoDownloadMetadata(
-		ctx context.Context,
-		body apiclient.ToolsVideoDownloadMetadataBody,
-	) (apiclient.MediaView, error)
-	ToolsVideoDownload(ctx context.Context, body apiclient.ToolsVideoDownloadBody) (apiclient.ConversionView, error)
 	ToolsPdfCompress(ctx context.Context, body apiclient.ToolsPdfCompressBody) (apiclient.ConversionView, error)
 	ToolsPdfToText(ctx context.Context, body apiclient.ToolsPdfToTextBody) (apiclient.ConversionView, error)
 	ToolsPdfOcr(ctx context.Context, body apiclient.ToolsPdfOcrBody) (apiclient.ConversionView, error)

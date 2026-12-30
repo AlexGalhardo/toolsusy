@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
@@ -69,7 +68,7 @@ func TestSigningInNeedsNoPasswordInTheChatAndEndsAtTheMainMenu(t *testing.T) {
 	}
 
 	buttons := main.buttons()
-	for _, want := range []string{"Images", "Audio and video", "PDF", "Documents to PDF", "Archives", "Download a video", "Refresh", "Sign out"} {
+	for _, want := range []string{"Images", "PDF", "Documents to PDF", "Archives", "Refresh", "Sign out"} {
 		if _, ok := buttons[want]; !ok {
 			t.Errorf("the main menu has no %q button: %v", want, buttons)
 		}
@@ -458,79 +457,6 @@ func TestAConversionTheServerDescribesStrangelyIsNotFollowed(t *testing.T) {
 	}
 }
 
-func TestAPastedLinkStartsADownloadAndRunsOnlyAKnownFormat(t *testing.T) {
-	t.Parallel()
-
-	h := newHarness(t)
-	h.api.results = []apiclient.ResultFile{
-		{Name: new("v.mp4"), Mime: new("video/mp4"), SizeBytes: new(int64(10)), URL: new(apiBase + "/files/v")},
-	}
-	h.signIn()
-	h.say("https://x.com/someone/status/123")
-
-	offer := h.tg.last()
-	if !strings.Contains(offer.text, "A fine video") || offer.buttons()["MP3"] != "dv:audio" ||
-		offer.buttons()["MP4"] != "dv:video" {
-		t.Fatalf("the offer is %q %v", offer.text, offer.buttons())
-	}
-
-	h.press("dv:audio")
-
-	body, ok := h.api.body.(apiclient.ToolsVideoDownloadBody)
-	if !ok || body.Options.URL != "https://x.com/someone/status/123" || valueOr(body.Options.Kind) != "audio" {
-		t.Fatalf("the download was submitted as %+v", h.api.body)
-	}
-
-	if len(h.tg.sent) != 1 || !strings.HasPrefix(h.tg.sent[0], "video:") {
-		t.Errorf("the result was sent as %v", h.tg.sent)
-	}
-}
-
-func TestMP4AsksFullOrSixtySecondCutsBeforeDownloading(t *testing.T) {
-	t.Parallel()
-
-	for _, tc := range []struct {
-		press string
-		clips bool
-	}{{"dv:full", false}, {"dv:clips", true}} {
-		h := newHarness(t)
-		h.api.results = []apiclient.ResultFile{
-			{Name: new("v.mp4"), Mime: new("video/mp4"), SizeBytes: new(int64(10)), URL: new(apiBase + "/files/v")},
-		}
-		h.signIn()
-		h.say("https://www.tiktok.com/@a/video/1")
-		h.press("dv:video")
-
-		if h.api.body != nil {
-			t.Fatalf("%s: the download started before the second question: %+v", tc.press, h.api.body)
-		}
-
-		if got := h.tg.last().buttons(); got["Full video"] != "dv:full" || got["60-second cuts"] != "dv:clips" {
-			t.Fatalf("%s: the second question is %v", tc.press, got)
-		}
-
-		h.press(tc.press)
-
-		body, ok := h.api.body.(apiclient.ToolsVideoDownloadBody)
-		if !ok || valueOr(body.Options.Kind) != "video" || valueOr(body.Options.Clips) != tc.clips {
-			t.Errorf("%s: the download was submitted as %+v", tc.press, h.api.body)
-		}
-	}
-}
-
-func TestAnAnswerToTheSecondQuestionBeforeTheFirstIsRefused(t *testing.T) {
-	t.Parallel()
-
-	h := newHarness(t)
-	h.signIn()
-	h.say("https://www.instagram.com/reel/abc/")
-	h.press("dv:clips")
-
-	if h.api.body != nil {
-		t.Errorf("a download started without a format: %+v", h.api.body)
-	}
-}
-
 func TestOnlyLinksAreTakenAsLinks(t *testing.T) {
 	t.Parallel()
 
@@ -654,38 +580,5 @@ func TestAnUploadTheServerRefusesIsExplained(t *testing.T) {
 
 	if errors.Is(h.up.fail, context.Canceled) {
 		t.Fatal("unreachable")
-	}
-}
-
-func TestAVoiceNoteBecomesSubtitles(t *testing.T) {
-	t.Parallel()
-
-	h := newHarness(t)
-	h.up.mime = "audio/ogg"
-	h.api.status = []string{"finished"}
-	h.api.results = []apiclient.ResultFile{{
-		Name: new("voice.srt"), Mime: new("application/x-subrip"), SizeBytes: new(int64(90)),
-		URL: new(apiBase + "/files/srt?sig=1"),
-	}}
-	h.signIn()
-
-	h.press("g:av")
-	h.press("t:transcr")
-	h.sendFile("v1", []byte("opus-bytes"))
-
-	question := h.tg.find("What do you want back?")
-	if question == nil || question.buttons()["Subtitles (SRT)"] != "c:srt" {
-		t.Fatalf("the question was not asked:\n%s", h.tg.texts())
-	}
-
-	h.press("c:srt")
-
-	body, ok := h.api.body.(apiclient.ToolsTranscribeBody)
-	if !ok || body.FileID != "UP1" || body.Options == nil || !slices.Equal(body.Options.Formats, []string{"srt"}) {
-		t.Fatalf("the conversion was submitted as %+v", h.api.body)
-	}
-
-	if len(h.tg.sent) != 1 || !strings.HasPrefix(h.tg.sent[0], "document:"+apiBase+"/files/srt") {
-		t.Fatalf("the result was sent as %v", h.tg.sent)
 	}
 }

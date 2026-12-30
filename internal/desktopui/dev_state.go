@@ -29,21 +29,28 @@ type devTools struct {
 	// drop is what was dropped on Home.
 	drop *ui.Signal[homeDrop]
 
-	schema schemaScreen
-	diff   diffScreen
-	hash   hashScreen
-	pass   passwordScreen
-	uuid   uuidScreen
-	base64 base64Screen
-	jwt    jwtScreen
-	docs   documentsScreen
-	cep    lookupScreen
-	cnpj   lookupScreen
-	people peopleScreen
-	tokens tokensScreen
-	clean  cleanScreen
-	price  costScreen
-	chat   chatScreen
+	schema  schemaScreen
+	diff    diffScreen
+	hash    hashScreen
+	pass    passwordScreen
+	uuid    uuidScreen
+	base64  base64Screen
+	jwt     jwtScreen
+	docs    documentsScreen
+	cep     lookupScreen
+	cnpj    lookupScreen
+	people  peopleScreen
+	tokens  tokensScreen
+	clean   cleanScreen
+	price   costScreen
+	chat    chatScreen
+	qr      qrScreen
+	notes   notesScreen
+	wifi    wifiScreen
+	todo    todoScreen
+	network networkScreen
+	sysinfo sysinfoScreen
+	regex   regexScreen
 }
 
 // devNotice is a message about the control named by at.
@@ -69,6 +76,13 @@ func newDevTools() *devTools {
 	d.clean = newCleanScreen()
 	d.price = newCostScreen()
 	d.chat = newChatScreen()
+	d.qr = newQRScreen()
+	d.notes = newNotesScreen()
+	d.wifi = newWifiScreen()
+	d.todo = newTodoScreen()
+	d.network = newNetworkScreen()
+	d.sysinfo = newSysinfoScreen()
+	d.regex = newRegexScreen()
 
 	return d
 }

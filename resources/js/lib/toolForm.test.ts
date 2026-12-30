@@ -29,14 +29,26 @@ test("every Office converter's picker names the types the server reads", () => {
   }
 });
 
-test("a transcription format becomes a list, and leaving it alone asks for all", () => {
-  const form = forms["transcribe"]!;
+test("image-resize serialises dimensions and fit mode cleanly", () => {
+  const form = forms["image-resize"]!;
 
-  expect(optionsFrom(form, { formats: "srt", model: "", language: "pt" })).toEqual({
-    formats: ["srt"],
-    language: "pt",
+  expect(optionsFrom(form, { width: "1200", height: "", percent: "", mode: "fit", format: "png" })).toEqual({
+    width: 1200,
+    mode: "fit",
+    format: "png",
   });
-  expect(optionsFrom(form, { formats: "" })).toEqual({});
+});
+
+test("image-watermark serialises text, position and opacity", () => {
+  const form = forms["image-watermark"]!;
+
+  expect(optionsFrom(form, { text: "© Toolsusy", position: "bottom-right", opacity: "45", scale: "12", color: "#FFFFFF" })).toEqual({
+    text: "© Toolsusy",
+    position: "bottom-right",
+    opacity: 45,
+    scale: 12,
+    color: "#FFFFFF",
+  });
 });
 
 test("pdf-split serialises ranges into a list when mode is ranges and omits them otherwise", () => {

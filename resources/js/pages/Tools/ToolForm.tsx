@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import ConversionQueue, { type Job } from "../../components/ConversionQueue";
 import DropZone from "../../components/DropZone";
+import GoBackButton from "../../components/GoBackButton";
 import Icon from "../../components/Icon";
+import MediaPreview from "../../components/MediaPreview";
 import { Button } from "../../components/ui/button";
 import {
   ApiError,
@@ -39,6 +41,8 @@ let nextKey = 0;
 interface Staged {
   key: string;
   name: string;
+  mime?: string;
+  previewUrl?: string;
   sizeBytes: number;
   /** id is the stored upload's id, set once the upload finishes. */
   id?: string;
@@ -107,6 +111,7 @@ function ToolFormBody({ tool, maxBytes, tusPath }: Props): React.ReactElement {
   // effects, and putting them in state would re-subscribe on every render.
   const watchers = useRef(new Map<string, () => void>());
   const controllers = useRef(new Map<string, AbortController>());
+  const stagedUrls = useRef(new Map<string, string>());
 
   useEffect(
     () => () => {
@@ -121,6 +126,13 @@ function ToolFormBody({ tool, maxBytes, tusPath }: Props): React.ReactElement {
       }
 
       controllers.current.clear();
+
+      for (const url of stagedUrls.current.values()) {
+        if (typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+          URL.revokeObjectURL(url);
+        }
+      }
+      stagedUrls.current.clear();
     },
     [],
   );
@@ -151,7 +163,11 @@ function ToolFormBody({ tool, maxBytes, tusPath }: Props): React.ReactElement {
           const files = await results(conversion.id);
 
           setDownloads((current) => ({ ...current, [key]: files }));
-          patch(key, { download: files[0]?.url });
+          patch(key, {
+            download: files[0]?.url,
+            resultName: files[0]?.name,
+            resultMime: files[0]?.mime,
+          });
         } catch {
           // The row still says "done" and a reload will fetch the links; a
           // failure here must not claim the conversion failed.
@@ -213,8 +229,21 @@ function ToolFormBody({ tool, maxBytes, tusPath }: Props): React.ReactElement {
       const key = `file-${nextKey++}`;
       const controller = new AbortController();
 
+      let previewUrl: string | undefined;
+      if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+        try {
+          previewUrl = URL.createObjectURL(file);
+          stagedUrls.current.set(key, previewUrl);
+        } catch {
+          previewUrl = undefined;
+        }
+      }
+
       controllers.current.set(key, controller);
-      setStaged((current) => [...current, { key, name: file.name, sizeBytes: file.size }]);
+      setStaged((current) => [
+        ...current,
+        { key, name: file.name, mime: file.type, previewUrl, sizeBytes: file.size },
+      ]);
       setProblem(undefined);
 
       try {
@@ -277,6 +306,13 @@ function ToolFormBody({ tool, maxBytes, tusPath }: Props): React.ReactElement {
   const unstage = useCallback((key: string) => {
     controllers.current.get(key)?.abort();
     controllers.current.delete(key);
+    const url = stagedUrls.current.get(key);
+    if (url) {
+      stagedUrls.current.delete(key);
+      if (typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+        URL.revokeObjectURL(url);
+      }
+    }
     setStaged((current) => current.filter((item) => item.key !== key));
   }, []);
 
@@ -340,12 +376,17 @@ function ToolFormBody({ tool, maxBytes, tusPath }: Props): React.ReactElement {
       <Head title={tool.title} />
 
       <div className="max-w-[70ch]">
-        <h1 className="text-3xl font-semibold tracking-tight">{tool.title}</h1>
-        <p className="mt-3 text-ink-soft">{tool.summary}</p>
-        <p className="tabular mt-2 text-xs text-ink-faint">
-          {tool.in.join(" · ")} <span aria-hidden="true">&rarr;</span>
-          <span className="sr-only">to</span> {tool.out.join(" · ")}
-        </p>
+        <div className="flex items-start gap-3">
+          <GoBackButton />
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">{tool.title}</h1>
+            <p className="mt-3 text-ink-soft">{tool.summary}</p>
+            <p className="tabular mt-2 text-xs text-ink-faint">
+              {tool.in.join(" · ")} <span aria-hidden="true">&rarr;</span>
+              <span className="sr-only">to</span> {tool.out.join(" · ")}
+            </p>
+          </div>
+        </div>
       </div>
 
       {form.note ? (
@@ -428,30 +469,42 @@ function StagedList({
       {items.map((item, index) => (
         <li
           key={item.key}
-          className="flex items-center gap-3 rounded-panel border border-edge bg-raised px-3 py-2 text-sm"
+          className="rounded-panel border border-edge bg-raised px-3 py-2 text-sm"
         >
-          {multiple ? <span className="tabular w-5 text-ink-faint">{index + 1}</span> : null}
+          <div className="flex items-center gap-3">
+            {multiple ? <span className="tabular w-5 text-ink-faint">{index + 1}</span> : null}
 
-          <span className="min-w-0 flex-1 truncate">{item.name}</span>
+            <span className="min-w-0 flex-1 truncate">{item.name}</span>
 
-          <span className="tabular text-xs text-ink-faint">{formatBytes(item.sizeBytes)}</span>
+            <span className="tabular text-xs text-ink-faint">{formatBytes(item.sizeBytes)}</span>
 
-          {item.error ? (
-            <span className="text-xs text-bad">{item.error}</span>
-          ) : item.id ? (
-            <span className="text-xs text-ink-faint">ready</span>
-          ) : (
-            <span className="text-xs text-ink-faint">uploading…</span>
-          )}
+            {item.error ? (
+              <span className="text-xs text-bad">{item.error}</span>
+            ) : item.id ? (
+              <span className="text-xs text-ink-faint">ready</span>
+            ) : (
+              <span className="text-xs text-ink-faint">uploading…</span>
+            )}
 
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={`Remove ${item.name}`}
-            onClick={() => onRemove(item.key)}
-          >
-            <Icon name="close" className="size-4" />
-          </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Remove ${item.name}`}
+              onClick={() => onRemove(item.key)}
+            >
+              <Icon name="close" className="size-4" />
+            </Button>
+          </div>
+
+          {item.previewUrl ? (
+            <MediaPreview
+              src={item.previewUrl}
+              name={item.name}
+              mime={item.mime}
+              label="Uploaded"
+              compact
+            />
+          ) : null}
         </li>
       ))}
     </ol>
@@ -493,6 +546,7 @@ function Results({
                 {file.name}
               </a>
               <span className="tabular block text-xs text-ink-faint">{formatBytes(file.size_bytes)}</span>
+              <MediaPreview src={file.url} name={file.name} mime={file.mime} label="Result" compact />
             </li>
           ))}
         </ul>

@@ -157,7 +157,7 @@ func allDeclaredTools(t *testing.T) map[string]jobs.Tool {
 	engineNames := []string{
 		"ffmpeg", "ffprobe", "yt-dlp", "vips", "vipsheader",
 		"gs", "pdftoppm", "pdftotext", "qpdf", "soffice",
-		"ocrmypdf", "tesseract", "whisper-cli", "vtracer",
+		"ocrmypdf", "tesseract", "vtracer",
 	}
 
 	lookup := make(staticLookup, len(engineNames))
@@ -182,23 +182,15 @@ func allDeclaredTools(t *testing.T) map[string]jobs.Tool {
 	}
 
 	eng := tools.Engines{
-		Registry:     registry,
-		Runner:       runner,
-		SpeechRunner: runner,
-		Config:       lookup,
+		Registry: registry,
+		Runner:   runner,
+		Config:   lookup,
 	}
 	media := &tools.Media{Engines: registry, Runner: runner}
 
 	byName := make(map[string]jobs.Tool)
 	for _, tool := range tools.All(nil, eng, media) {
 		byName[tool.Name()] = tool
-	}
-
-	// Transcribe is omitted by tools.All when no speech model file is present
-	// on disk; include it directly so its declared ability is still verified.
-	if _, ok := byName[tools.NameTranscribe]; !ok {
-		transcribe := tools.NewTranscribe(nil, tools.Speech{})
-		byName[transcribe.Name()] = transcribe
 	}
 
 	return byName
@@ -396,9 +388,9 @@ func TestEveryS3ToolHasItsOwnPage(t *testing.T) {
 		}
 	}
 
-	for _, path := range []string{"/tools/video-download", "/tools/video-clip", "/tools/video-compress"} {
+	for _, path := range []string{"/tools/{name}", "/licenses", "/report-bug"} {
 		if !served[path] {
-			t.Errorf("no route serves %s, so it would render another tool's page", path)
+			t.Errorf("no route serves %s", path)
 		}
 	}
 }

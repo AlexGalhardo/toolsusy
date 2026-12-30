@@ -20,3 +20,7 @@
   Bump compatible latest stable versions (keeping pinned runtime/compatibility constraints such as
   `typescript` in `site/` for `typescript-eslint` and `mygo` at its approved pin), re-run
   `go tool govulncheck ./...` and `bun audit --audit-level=high`, and verify all test gates pass.
+- Landing-page OS download buttons (`site/lib/latest-release.ts` → `site/lib/landing.ts`) must
+  always point directly to versioned release installer assets (`/releases/download/vX.Y.Z/...`),
+  never `/releases/latest`. `site/scripts/check-built.ts` (`installerLinkProblems`) and
+  `.github/workflows/release.yml` enforce this automatically on every PR and release.

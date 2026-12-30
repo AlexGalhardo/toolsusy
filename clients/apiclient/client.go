@@ -192,51 +192,6 @@ type ArchiveCreateOptions struct {
 
 type ArchiveExtractOptions map[string]any
 
-type AudioFormat struct {
-	// The canonical extension, with the dot.
-	Extension *string `json:"extension,omitempty"`
-	// What to call it in an interface.
-	Label *string `json:"label,omitempty"`
-	// Whether a bit rate applies. FLAC and WAV are lossless and refuse one.
-	Lossy *bool `json:"lossy,omitempty"`
-	// The media type a file of this format has.
-	Mime *string `json:"mime,omitempty"`
-	// The identifier to send as options.to.
-	Name *string `json:"name,omitempty"`
-	// Whether this server can produce it.
-	Write *bool `json:"write,omitempty"`
-}
-
-type AudioCapabilities struct {
-	// Every output format, with whether this server can write it.
-	Formats []AudioFormat `json:"formats,omitempty"`
-	// The integrated loudness normalisation aims at, in LUFS.
-	LoudnessTarget *float64 `json:"loudness_target,omitempty"`
-	// The longest recording this server converts, in seconds.
-	MaxSeconds *float64 `json:"max_seconds,omitempty"`
-	// The media types this server accepts, including video, since extracting a soundtrack is the same conversion.
-	Readable []string `json:"readable,omitempty"`
-	// The sample rates a conversion may ask for. 0 keeps the source's.
-	SampleRates []int64 `json:"sample_rates,omitempty"`
-	// The formats this server can write, by name.
-	Writable []string `json:"writable,omitempty"`
-}
-
-type AudioConvertOptions struct {
-	// Bit rate in kbit/s for MP3, Opus and AAC. 0 uses the format's default. Ignored by FLAC and WAV, which are lossless.
-	Bitrate *int64 `json:"bitrate,omitempty"`
-	// 1 for mono, 2 for stereo. 0 keeps the source's.
-	Channels *int64 `json:"channels,omitempty"`
-	// Normalise the loudness to -16 LUFS, the figure streaming platforms use.
-	Normalise *bool `json:"normalise,omitempty"`
-	// Resample, in hertz. 0 keeps the source's rate.
-	SampleRate *int64 `json:"sample_rate,omitempty"`
-	// mp3, wav, flac, opus or aac. GET /api/v1/tools/audio-convert/formats lists what this server can write.
-	To *string `json:"to,omitempty"`
-	// Measure the whole recording before correcting it. Costs a second decode and is the only way to hit the target reliably.
-	TwoPass *bool `json:"two_pass,omitempty"`
-}
-
 type EngineView struct {
 	// The engine, as the configuration names it.
 	Name *string `json:"name,omitempty"`
@@ -246,46 +201,11 @@ type EngineView struct {
 	Version *string `json:"version,omitempty"`
 }
 
-type LimitsView struct {
-	// The longest clip a split produces.
-	MaxClipSeconds *int64 `json:"max_clip_seconds,omitempty"`
-	// The most clips one conversion delivers.
-	MaxClips *int64 `json:"max_clips,omitempty"`
-	// The largest download allowed, 0 for no cap.
-	MaxDownloadBytes *int64 `json:"max_download_bytes,omitempty"`
-	// The longest output a cut produces, 0 for no cap.
-	MaxOutputSeconds *int64 `json:"max_output_seconds,omitempty"`
-}
-
 type CapabilitiesView struct {
 	// Every external program, and whether this server has it.
 	Engines []EngineView `json:"engines,omitempty"`
-	// The numbers this server enforces.
-	Limits *LimitsView `json:"limits,omitempty"`
 	// Every tool that can be submitted.
 	Tools []string `json:"tools,omitempty"`
-}
-
-type Crop struct {
-	Height *int64 `json:"height,omitempty"`
-	Width  *int64 `json:"width,omitempty"`
-	X      *int64 `json:"x,omitempty"`
-	Y      *int64 `json:"y,omitempty"`
-}
-
-type ClipOptions struct {
-	// Clip length in seconds for split mode, 1 to 60. Default 60.
-	ClipSeconds *int64 `json:"clip_seconds,omitempty"`
-	// The area to keep, in pixels. Leave it out to keep the whole frame.
-	Crop *Crop `json:"crop,omitempty"`
-	// How much to keep, in seconds. 0 means to the end.
-	DurationSeconds *float64 `json:"duration_seconds,omitempty"`
-	// Cut exactly, by re-encoding. Slower; off by default, which cuts at the nearest keyframe.
-	FrameAccurate *bool `json:"frame_accurate,omitempty"`
-	// trim keeps one range, split cuts the whole video into clips. Default trim.
-	Mode *string `json:"mode,omitempty"`
-	// Where the cut starts, in seconds. Default 0.
-	StartSeconds *float64 `json:"start_seconds,omitempty"`
 }
 
 type ConversionView struct {
@@ -324,21 +244,6 @@ type ConversionList struct {
 	Data []ConversionView `json:"data,omitempty"`
 }
 
-type DownloadOptions struct {
-	// Clip length in seconds, 1 to 60. Default 60.
-	ClipSeconds *int64 `json:"clip_seconds,omitempty"`
-	// Split the result into consecutive clips, delivered individually and as a zip.
-	Clips *bool `json:"clips,omitempty"`
-	// Compress afterwards and keep whichever file is smaller.
-	Compress *bool `json:"compress,omitempty"`
-	// video keeps the picture, audio gives MP3. Default video.
-	Kind *string `json:"kind,omitempty"`
-	// best or smallest. Default best.
-	Quality *string `json:"quality,omitempty"`
-	// A YouTube, Instagram, X or TikTok URL.
-	URL string `json:"url"`
-}
-
 type ErrorCatalogEntry struct {
 	// What to tell the user.
 	Message *string `json:"message,omitempty"`
@@ -351,6 +256,38 @@ type ErrorCatalogEntry struct {
 type ErrorCatalog struct {
 	// Every error code a conversion can end with.
 	Data []ErrorCatalogEntry `json:"data,omitempty"`
+}
+
+type ImageAdjustOptions struct {
+	// Border colour: white, black, gray or #RRGGBB.
+	BorderColor *string `json:"border_color,omitempty"`
+	// Optional frame width in pixels (0 to 200).
+	BorderPx *int64 `json:"border_px,omitempty"`
+	// Brightness shift (-100 to 100).
+	Brightness *int64 `json:"brightness,omitempty"`
+	// Contrast shift (-100 to 100).
+	Contrast *int64 `json:"contrast,omitempty"`
+	// none, grayscale, sepia, invert, warm, cool or vintage.
+	Filter *string `json:"filter,omitempty"`
+	// Saturation shift (-100 to 100).
+	Saturation *int64 `json:"saturation,omitempty"`
+	// Edge sharpening strength (0 to 100).
+	Sharpen *int64 `json:"sharpen,omitempty"`
+}
+
+type ImageBlurOptions struct {
+	// blur or pixelate.
+	Effect *string `json:"effect,omitempty"`
+	// Optional region height (0 blurs the whole image).
+	Height *int64 `json:"height,omitempty"`
+	// Optional region X offset in pixels.
+	Left *int64 `json:"left,omitempty"`
+	// Blur radius or pixel block size (1 to 50, default 12).
+	Strength *int64 `json:"strength,omitempty"`
+	// Optional region Y offset in pixels.
+	Top *int64 `json:"top,omitempty"`
+	// Optional region width (0 blurs the whole image).
+	Width *int64 `json:"width,omitempty"`
 }
 
 type ImageCompressOptions struct {
@@ -397,6 +334,23 @@ type ImageConvertOptions struct {
 	Width *int64 `json:"width,omitempty"`
 }
 
+type ImageCropOptions struct {
+	// Aspect ratio preset (1:1, 16:9, 9:16, 4:3, 3:2, 4:5, 21:9).
+	Aspect *string `json:"aspect,omitempty"`
+	// Output format: empty keeps same, or png / jpeg.
+	Format *string `json:"format,omitempty"`
+	// Anchor when using aspect: center, top, bottom, left or right.
+	Gravity *string `json:"gravity,omitempty"`
+	// Crop height in pixels.
+	Height *int64 `json:"height,omitempty"`
+	// Crop X offset in pixels.
+	Left *int64 `json:"left,omitempty"`
+	// Crop Y offset in pixels.
+	Top *int64 `json:"top,omitempty"`
+	// Crop width in pixels.
+	Width *int64 `json:"width,omitempty"`
+}
+
 type ImageFormat struct {
 	// Whether the format can hold more than one frame.
 	Animated *bool `json:"animated,omitempty"`
@@ -414,6 +368,54 @@ type ImageFormat struct {
 	Write *bool `json:"write,omitempty"`
 }
 
+type ImageMemeOptions struct {
+	// Caption at the bottom of the image.
+	BottomText *string `json:"bottom_text,omitempty"`
+	// Text scale (1 to 8; 0 for automatic).
+	Scale *int64 `json:"scale,omitempty"`
+	// Caption at the top of the image.
+	TopText *string `json:"top_text,omitempty"`
+	// Convert captions to uppercase.
+	Uppercase *bool `json:"uppercase,omitempty"`
+}
+
+type ImageRemoveBGOptions struct {
+	// auto (corner-sampled), named colour or #RRGGBB.
+	Color *string `json:"color,omitempty"`
+	// Soft edge feathering (0 to 10, default 2).
+	Feather *int64 `json:"feather,omitempty"`
+	// edges (flood-fill from borders) or global.
+	Mode *string `json:"mode,omitempty"`
+	// Colour distance tolerance (1 to 100, default 24).
+	Tolerance *int64 `json:"tolerance,omitempty"`
+}
+
+type ImageResizeOptions struct {
+	// Output format: empty keeps same, or png / jpeg.
+	Format *string `json:"format,omitempty"`
+	// Target height in pixels.
+	Height *int64 `json:"height,omitempty"`
+	// fit, fill or exact.
+	Mode *string `json:"mode,omitempty"`
+	// Resize percentage (1 to 400). Overrides width and height.
+	Percent *int64 `json:"percent,omitempty"`
+	// JPEG quality (1 to 100).
+	Quality *int64 `json:"quality,omitempty"`
+	// Allow enlarging images beyond their original dimensions.
+	Upscale *bool `json:"upscale,omitempty"`
+	// Target width in pixels.
+	Width *int64 `json:"width,omitempty"`
+}
+
+type ImageRotateOptions struct {
+	// Clockwise rotation in degrees: 0, 90, 180 or 270.
+	Degrees *int64 `json:"degrees,omitempty"`
+	// Optional mirror: horizontal, vertical or both.
+	Flip *string `json:"flip,omitempty"`
+	// Output format: empty keeps same, or png / jpeg.
+	Format *string `json:"format,omitempty"`
+}
+
 type ImageToSVGOptions struct {
 	// Significant bits per RGB channel (1 to 8). Zero uses the default.
 	ColorPrecision *int64 `json:"color_precision,omitempty"`
@@ -429,6 +431,28 @@ type ImageToSVGOptions struct {
 	Mode *string `json:"mode,omitempty"`
 	// Starting preset: poster, photo or bw. Empty uses vtracer's defaults.
 	Preset *string `json:"preset,omitempty"`
+}
+
+type ImageUpscaleOptions struct {
+	// Output format: empty keeps same, or png / jpeg.
+	Format *string `json:"format,omitempty"`
+	// Upscale factor: 2, 3 or 4 (default 2).
+	Scale *int64 `json:"scale,omitempty"`
+	// Post-upscale detail sharpening (0 to 100, default 35).
+	Sharpen *int64 `json:"sharpen,omitempty"`
+}
+
+type ImageWatermarkOptions struct {
+	// white, black, red, yellow, blue or #RRGGBB.
+	Color *string `json:"color,omitempty"`
+	// Opacity from 0.05 to 1.0 (default 0.45).
+	Opacity *float64 `json:"opacity,omitempty"`
+	// bottom-right, bottom-left, top-right, top-left, center or tile.
+	Position *string `json:"position,omitempty"`
+	// Font size scale (1 to 8; 0 for automatic).
+	Scale *int64 `json:"scale,omitempty"`
+	// Watermark text to stamp.
+	Text string `json:"text"`
 }
 
 type ImagesToPDFOptions struct {
@@ -494,51 +518,6 @@ type MediaCapabilities struct {
 	Rotations []int64 `json:"rotations,omitempty"`
 	// The formats this server can write, by name.
 	Writable []string `json:"writable,omitempty"`
-}
-
-type MediaFormat struct {
-	// Its audio codec, or none.
-	Acodec *string `json:"acodec,omitempty"`
-	// Its total bitrate in kilobits per second.
-	BitrateKbps *float64 `json:"bitrate_kbps,omitempty"`
-	// Its size, 0 when the platform does not say.
-	Bytes *int64 `json:"bytes,omitempty"`
-	// Its container extension.
-	Ext *string `json:"ext,omitempty"`
-	// The platform's own format id.
-	ID *string `json:"id,omitempty"`
-	// Its frame size, empty for an audio-only stream.
-	Resolution *string `json:"resolution,omitempty"`
-	// Its video codec, or none.
-	Vcodec *string `json:"vcodec,omitempty"`
-}
-
-type MediaView struct {
-	// How long it is.
-	DurationSeconds *float64 `json:"duration_seconds,omitempty"`
-	// The expected size at best quality. The cap is checked against this for quality=best.
-	EstimatedBytes *int64 `json:"estimated_bytes,omitempty"`
-	// Every stream the platform offers.
-	Formats []MediaFormat `json:"formats,omitempty"`
-	// The largest download this server allows.
-	MaxBytes *int64 `json:"max_bytes,omitempty"`
-	// youtube, instagram, x or tiktok.
-	Platform *string `json:"platform,omitempty"`
-	// The expected size at quality=smallest, 0 when the platform declares none.
-	SmallestBytes *int64 `json:"smallest_bytes,omitempty"`
-	// A link to the platform's own thumbnail.
-	Thumbnail *string `json:"thumbnail,omitempty"`
-	// The video's title, as the platform gives it.
-	Title *string `json:"title,omitempty"`
-	// Whether even the smallest stream is past the cap.
-	TooLarge *bool `json:"too_large,omitempty"`
-	// Who posted it.
-	Uploader *string `json:"uploader,omitempty"`
-}
-
-type NameList struct {
-	// The accepted values, in the order to show them.
-	Data []string `json:"data,omitempty"`
 }
 
 type PDFCompareOptions map[string]any
@@ -716,20 +695,6 @@ type PixelSVGOptions struct {
 	Tolerance *int64 `json:"tolerance,omitempty"`
 }
 
-type PlatformView struct {
-	// The domains a URL may be on.
-	Hosts []string `json:"hosts,omitempty"`
-	// What to call it in an interface.
-	Label *string `json:"label,omitempty"`
-	// The stable id, as a conversion reports it.
-	Name *string `json:"name,omitempty"`
-}
-
-type PlatformList struct {
-	// Every platform a URL may belong to.
-	Data []PlatformView `json:"data,omitempty"`
-}
-
 type ResultFile struct {
 	// When the file is deleted and the link stops working.
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
@@ -864,30 +829,6 @@ type ToolList struct {
 	Data []string `json:"data,omitempty"`
 }
 
-type TranscribeOptions struct {
-	// Any of txt, srt and vtt. Empty writes all three.
-	Formats []string `json:"formats,omitempty"`
-	// The spoken language as a BCP 47 tag, such as en or pt-BR. Empty detects it.
-	Language *string `json:"language,omitempty"`
-	// One of the models of GET /api/v1/tools/transcribe/models. Empty uses the server's default. A larger model is more accurate and slower.
-	Model *string `json:"model,omitempty"`
-}
-
-type TranscriptionCapabilities struct {
-	// Whether this server can transcribe. False without the speech engine or an installed model.
-	Available *bool `json:"available,omitempty"`
-	// The model used when options.model is empty.
-	DefaultModel *string `json:"default_model,omitempty"`
-	// The files a transcription can write.
-	Formats []string `json:"formats,omitempty"`
-	// The longest recording this server transcribes, in seconds.
-	MaxSeconds *float64 `json:"max_seconds,omitempty"`
-	// The installed speech models, smallest first. Any of them may be sent as options.model.
-	Models []string `json:"models,omitempty"`
-	// The media types this server transcribes.
-	Readable []string `json:"readable,omitempty"`
-}
-
 type TypeList struct {
 	// Every MIME type an upload may have.
 	Data []string `json:"data,omitempty"`
@@ -937,64 +878,6 @@ type User struct {
 	ID              *int64     `json:"id,omitempty"`
 	Name            *string    `json:"name,omitempty"`
 	UpdatedAt       *time.Time `json:"updated_at,omitempty"`
-}
-
-type VideoContainer struct {
-	// The audio codecs this container carries here, plus copy and mute.
-	AudioCodecs []string `json:"audio_codecs,omitempty"`
-	// The canonical extension, with the dot.
-	Extension *string `json:"extension,omitempty"`
-	// What to call it in an interface.
-	Label *string `json:"label,omitempty"`
-	// The identifier to send as options.container.
-	Name *string `json:"name,omitempty"`
-	// The video codecs this container carries here.
-	VideoCodecs []string `json:"video_codecs,omitempty"`
-}
-
-type VideoCapabilities struct {
-	// The video codecs this server can encode. An ffmpeg built without GPL support has no H.264 or H.265.
-	Codecs []string `json:"codecs,omitempty"`
-	// Every output container, with the codecs it carries.
-	Containers []VideoContainer `json:"containers,omitempty"`
-	// The dithering modes video-to-gif accepts.
-	Dithers []string `json:"dithers,omitempty"`
-	// Whether the video engine is built with GPL support, which H.264 and H.265 require.
-	GplBuild *bool `json:"gpl_build,omitempty"`
-	// The longest range video-to-gif will convert, in seconds.
-	MaxGifSeconds *float64 `json:"max_gif_seconds,omitempty"`
-	// The longest video this server converts, in seconds.
-	MaxSeconds *float64 `json:"max_seconds,omitempty"`
-}
-
-type VideoConvertOptions struct {
-	// aac, opus, mp3, flac, vorbis, copy or mute. Empty uses the container's default.
-	Audio *string `json:"audio,omitempty"`
-	// Audio bit rate in kbit/s. 0 uses the codec's default.
-	AudioBitrate *int64 `json:"audio_bitrate,omitempty"`
-	// mp4, webm, mkv or mov.
-	Container *string `json:"container,omitempty"`
-	// Quality on the codec's own scale; the scales are not comparable between codecs. 0 uses the codec's default.
-	Crf *int64 `json:"crf,omitempty"`
-	// Cap the frame rate. 0 leaves it alone.
-	FrameRate *float64 `json:"frame_rate,omitempty"`
-	// Scale to this height, keeping the shape. Only downwards. 0 leaves the resolution alone.
-	Height *int64 `json:"height,omitempty"`
-	// h264, h265, vp9 or av1. Empty uses the container's default. GET /api/v1/tools/video-convert/capabilities lists what this server has.
-	Video *string `json:"video,omitempty"`
-}
-
-type VideoToGIFOptions struct {
-	// Dithering mode. Empty uses sierra2_4a.
-	Dither *string `json:"dither,omitempty"`
-	// How long, in seconds. 0 takes the rest of the video, up to the 15 second limit.
-	DurationSeconds *float64 `json:"duration_seconds,omitempty"`
-	// Frames per second. 0 uses 12, which divides 100 evenly and so plays evenly.
-	Fps *int64 `json:"fps,omitempty"`
-	// Where to start, in seconds.
-	StartSeconds *float64 `json:"start_seconds,omitempty"`
-	// Width in pixels. 0 uses 480: a GIF has no interframe compression, so doubling the width quadruples the file.
-	Width *int64 `json:"width,omitempty"`
 }
 
 type ConversionsIndexQuery struct {
@@ -1062,15 +945,6 @@ type ToolsArchiveExtractBody struct {
 	Options ArchiveExtractOptions `json:"options,omitempty"`
 }
 
-type ToolsAudioConvertBody struct {
-	// The id of an upload of yours, from the resumable upload endpoint.
-	FileID string `json:"file_id"`
-	// Repeat a submission safely: the same key returns the same conversion.
-	IdempotencyKey *string `json:"idempotency_key,omitempty"`
-	// How to convert. Only the output format is required. A video input has its soundtrack extracted.
-	Options *AudioConvertOptions `json:"options,omitempty"`
-}
-
 type ToolsExcelToPdfBody struct {
 	// The id of an upload of yours.
 	FileID string `json:"file_id"`
@@ -1078,6 +952,24 @@ type ToolsExcelToPdfBody struct {
 	IdempotencyKey *string `json:"idempotency_key,omitempty"`
 	// No options.
 	Options PDFOfficeOptions `json:"options,omitempty"`
+}
+
+type ToolsImageAdjustBody struct {
+	// The id of an upload of yours, from the resumable upload endpoint.
+	FileID string `json:"file_id"`
+	// Repeat a submission safely: the same key returns the same conversion.
+	IdempotencyKey *string `json:"idempotency_key,omitempty"`
+	// Filters, tone adjustments and border frame.
+	Options *ImageAdjustOptions `json:"options,omitempty"`
+}
+
+type ToolsImageBlurBody struct {
+	// The id of an upload of yours, from the resumable upload endpoint.
+	FileID string `json:"file_id"`
+	// Repeat a submission safely: the same key returns the same conversion.
+	IdempotencyKey *string `json:"idempotency_key,omitempty"`
+	// Blur or pixelate settings and optional region.
+	Options *ImageBlurOptions `json:"options,omitempty"`
 }
 
 type ToolsImageCompressBody struct {
@@ -1098,6 +990,60 @@ type ToolsImageConvertBody struct {
 	Options *ImageConvertOptions `json:"options,omitempty"`
 }
 
+type ToolsImageCropBody struct {
+	// The id of an upload of yours, from the resumable upload endpoint.
+	FileID string `json:"file_id"`
+	// Repeat a submission safely: the same key returns the same conversion.
+	IdempotencyKey *string `json:"idempotency_key,omitempty"`
+	// Crop rectangle or aspect ratio preset.
+	Options *ImageCropOptions `json:"options,omitempty"`
+}
+
+type ToolsImageMemeBody struct {
+	// The id of an upload of yours, from the resumable upload endpoint.
+	FileID string `json:"file_id"`
+	// Repeat a submission safely: the same key returns the same conversion.
+	IdempotencyKey *string `json:"idempotency_key,omitempty"`
+	// Top and bottom meme captions.
+	Options *ImageMemeOptions `json:"options,omitempty"`
+}
+
+type ToolsImageRemoveBgBody struct {
+	// The id of an upload of yours, from the resumable upload endpoint.
+	FileID string `json:"file_id"`
+	// Repeat a submission safely: the same key returns the same conversion.
+	IdempotencyKey *string `json:"idempotency_key,omitempty"`
+	// Background removal tolerance and colour.
+	Options *ImageRemoveBGOptions `json:"options,omitempty"`
+}
+
+type ToolsImageResizeBody struct {
+	// The id of an upload of yours, from the resumable upload endpoint.
+	FileID string `json:"file_id"`
+	// Repeat a submission safely: the same key returns the same conversion.
+	IdempotencyKey *string `json:"idempotency_key,omitempty"`
+	// Target dimensions or percentage.
+	Options *ImageResizeOptions `json:"options,omitempty"`
+}
+
+type ToolsImageRotateBody struct {
+	// The id of an upload of yours, from the resumable upload endpoint.
+	FileID string `json:"file_id"`
+	// Repeat a submission safely: the same key returns the same conversion.
+	IdempotencyKey *string `json:"idempotency_key,omitempty"`
+	// Rotation degrees and optional flip.
+	Options *ImageRotateOptions `json:"options,omitempty"`
+}
+
+type ToolsImageUpscaleBody struct {
+	// The id of an upload of yours, from the resumable upload endpoint.
+	FileID string `json:"file_id"`
+	// Repeat a submission safely: the same key returns the same conversion.
+	IdempotencyKey *string `json:"idempotency_key,omitempty"`
+	// Upscale factor and sharpening.
+	Options *ImageUpscaleOptions `json:"options,omitempty"`
+}
+
 type ToolsImageVectorizeBody struct {
 	// The id of an upload of yours, from the resumable upload endpoint.
 	FileID string `json:"file_id"`
@@ -1105,6 +1051,15 @@ type ToolsImageVectorizeBody struct {
 	IdempotencyKey *string `json:"idempotency_key,omitempty"`
 	// Vectorization options. Every field is optional.
 	Options *ImageToSVGOptions `json:"options,omitempty"`
+}
+
+type ToolsImageWatermarkBody struct {
+	// The id of an upload of yours, from the resumable upload endpoint.
+	FileID string `json:"file_id"`
+	// Repeat a submission safely: the same key returns the same conversion.
+	IdempotencyKey *string `json:"idempotency_key,omitempty"`
+	// Text watermark styling and placement.
+	Options *ImageWatermarkOptions `json:"options,omitempty"`
 }
 
 type ToolsImagesToPdfBody struct {
@@ -1332,61 +1287,6 @@ type ToolsSpriteSplitBody struct {
 	Options *SpriteSplitOptions `json:"options,omitempty"`
 }
 
-type ToolsTranscribeBody struct {
-	// The id of an upload of yours, from the resumable upload endpoint.
-	FileID string `json:"file_id"`
-	// Repeat a submission safely: the same key returns the same conversion.
-	IdempotencyKey *string `json:"idempotency_key,omitempty"`
-	// How to transcribe. Every field is optional.
-	Options *TranscribeOptions `json:"options,omitempty"`
-}
-
-type ToolsVideoClipBody struct {
-	// The id of an upload of yours, from the resumable upload endpoint.
-	FileID string `json:"file_id"`
-	// Repeat a submission safely: the same key returns the same conversion.
-	IdempotencyKey *string `json:"idempotency_key,omitempty"`
-	// How to cut. Every field is optional.
-	Options *ClipOptions `json:"options,omitempty"`
-}
-
-type ToolsVideoCompressBody struct {
-	// The id of an upload of yours, from the resumable upload endpoint.
-	FileID string `json:"file_id"`
-	// Repeat a submission safely: the same key returns the same conversion.
-	IdempotencyKey *string `json:"idempotency_key,omitempty"`
-}
-
-type ToolsVideoConvertBody struct {
-	// The id of an upload of yours, from the resumable upload endpoint.
-	FileID string `json:"file_id"`
-	// Repeat a submission safely: the same key returns the same conversion.
-	IdempotencyKey *string `json:"idempotency_key,omitempty"`
-	// How to convert. Only the container is required; the codecs default to the ones that container plays everywhere.
-	Options *VideoConvertOptions `json:"options,omitempty"`
-}
-
-type ToolsVideoDownloadBody struct {
-	// Repeat a submission safely: the same key returns the same conversion.
-	IdempotencyKey *string `json:"idempotency_key,omitempty"`
-	// What to download and how.
-	Options *DownloadOptions `json:"options,omitempty"`
-}
-
-type ToolsVideoDownloadMetadataBody struct {
-	// A YouTube, Instagram, X or TikTok URL.
-	URL string `json:"url"`
-}
-
-type ToolsVideoToGifBody struct {
-	// The id of an upload of yours, from the resumable upload endpoint.
-	FileID string `json:"file_id"`
-	// Repeat a submission safely: the same key returns the same conversion.
-	IdempotencyKey *string `json:"idempotency_key,omitempty"`
-	// Which part of the video, and how. Every field is optional.
-	Options *VideoToGIFOptions `json:"options,omitempty"`
-}
-
 type ToolsWordToPdfBody struct {
 	// The id of an upload of yours.
 	FileID string `json:"file_id"`
@@ -1404,7 +1304,7 @@ func (c *Client) Abilities(ctx context.Context) (AbilityList, error) {
 	return out, err
 }
 
-// Capabilities calls GET /api/v1/capabilities: Report which engines this server has and what its limits are.
+// Capabilities calls GET /api/v1/capabilities: Report which engines this server has and which tools are live.
 func (c *Client) Capabilities(ctx context.Context) (CapabilitiesView, error) {
 	var out CapabilitiesView
 	err := c.do(ctx, "GET", "/api/v1/capabilities", nil, nil, &out)
@@ -1468,22 +1368,6 @@ func (c *Client) DevicelinksToken(ctx context.Context, body DevicelinksTokenBody
 	return out, err
 }
 
-// DownloadsClipModes calls GET /api/v1/clip-modes: List the cut modes.
-func (c *Client) DownloadsClipModes(ctx context.Context) (NameList, error) {
-	var out NameList
-	err := c.do(ctx, "GET", "/api/v1/clip-modes", nil, nil, &out)
-
-	return out, err
-}
-
-// DownloadsPlatforms calls GET /api/v1/download-platforms: List the platforms a video can be downloaded from.
-func (c *Client) DownloadsPlatforms(ctx context.Context) (PlatformList, error) {
-	var out PlatformList
-	err := c.do(ctx, "GET", "/api/v1/download-platforms", nil, nil, &out)
-
-	return out, err
-}
-
 // Me calls GET /api/v1/me: Show the authenticated account.
 func (c *Client) Me(ctx context.Context) (User, error) {
 	var out User
@@ -1534,26 +1418,26 @@ func (c *Client) ToolsArchiveExtract(ctx context.Context, body ToolsArchiveExtra
 	return out, err
 }
 
-// ToolsAudioConvert calls POST /api/v1/tools/audio-convert: Convert audio, or extract a video's soundtrack.
-func (c *Client) ToolsAudioConvert(ctx context.Context, body ToolsAudioConvertBody) (ConversionView, error) {
-	var out ConversionView
-	err := c.do(ctx, "POST", "/api/v1/tools/audio-convert", nil, body, &out)
-
-	return out, err
-}
-
-// ToolsAudioConvertFormats calls GET /api/v1/tools/audio-convert/formats: List the audio formats this server can write.
-func (c *Client) ToolsAudioConvertFormats(ctx context.Context) (AudioCapabilities, error) {
-	var out AudioCapabilities
-	err := c.do(ctx, "GET", "/api/v1/tools/audio-convert/formats", nil, nil, &out)
-
-	return out, err
-}
-
 // ToolsExcelToPdf calls POST /api/v1/tools/excel-to-pdf: Convert a spreadsheet to PDF.
 func (c *Client) ToolsExcelToPdf(ctx context.Context, body ToolsExcelToPdfBody) (ConversionView, error) {
 	var out ConversionView
 	err := c.do(ctx, "POST", "/api/v1/tools/excel-to-pdf", nil, body, &out)
+
+	return out, err
+}
+
+// ToolsImageAdjust calls POST /api/v1/tools/image-adjust: Apply photo filters, tone adjustments and frames.
+func (c *Client) ToolsImageAdjust(ctx context.Context, body ToolsImageAdjustBody) (ConversionView, error) {
+	var out ConversionView
+	err := c.do(ctx, "POST", "/api/v1/tools/image-adjust", nil, body, &out)
+
+	return out, err
+}
+
+// ToolsImageBlur calls POST /api/v1/tools/image-blur: Blur or pixelate an image or region.
+func (c *Client) ToolsImageBlur(ctx context.Context, body ToolsImageBlurBody) (ConversionView, error) {
+	var out ConversionView
+	err := c.do(ctx, "POST", "/api/v1/tools/image-blur", nil, body, &out)
 
 	return out, err
 }
@@ -1582,10 +1466,66 @@ func (c *Client) ToolsImageConvertFormats(ctx context.Context) (MediaCapabilitie
 	return out, err
 }
 
+// ToolsImageCrop calls POST /api/v1/tools/image-crop: Crop an image by coordinates or aspect ratio.
+func (c *Client) ToolsImageCrop(ctx context.Context, body ToolsImageCropBody) (ConversionView, error) {
+	var out ConversionView
+	err := c.do(ctx, "POST", "/api/v1/tools/image-crop", nil, body, &out)
+
+	return out, err
+}
+
+// ToolsImageMeme calls POST /api/v1/tools/image-meme: Add top and bottom meme captions to an image.
+func (c *Client) ToolsImageMeme(ctx context.Context, body ToolsImageMemeBody) (ConversionView, error) {
+	var out ConversionView
+	err := c.do(ctx, "POST", "/api/v1/tools/image-meme", nil, body, &out)
+
+	return out, err
+}
+
+// ToolsImageRemoveBg calls POST /api/v1/tools/image-remove-bg: Remove a uniform background to transparent PNG.
+func (c *Client) ToolsImageRemoveBg(ctx context.Context, body ToolsImageRemoveBgBody) (ConversionView, error) {
+	var out ConversionView
+	err := c.do(ctx, "POST", "/api/v1/tools/image-remove-bg", nil, body, &out)
+
+	return out, err
+}
+
+// ToolsImageResize calls POST /api/v1/tools/image-resize: Resize an image by pixels or percentage.
+func (c *Client) ToolsImageResize(ctx context.Context, body ToolsImageResizeBody) (ConversionView, error) {
+	var out ConversionView
+	err := c.do(ctx, "POST", "/api/v1/tools/image-resize", nil, body, &out)
+
+	return out, err
+}
+
+// ToolsImageRotate calls POST /api/v1/tools/image-rotate: Rotate and flip an image.
+func (c *Client) ToolsImageRotate(ctx context.Context, body ToolsImageRotateBody) (ConversionView, error) {
+	var out ConversionView
+	err := c.do(ctx, "POST", "/api/v1/tools/image-rotate", nil, body, &out)
+
+	return out, err
+}
+
+// ToolsImageUpscale calls POST /api/v1/tools/image-upscale: Upscale an image 2x, 3x or 4x.
+func (c *Client) ToolsImageUpscale(ctx context.Context, body ToolsImageUpscaleBody) (ConversionView, error) {
+	var out ConversionView
+	err := c.do(ctx, "POST", "/api/v1/tools/image-upscale", nil, body, &out)
+
+	return out, err
+}
+
 // ToolsImageVectorize calls POST /api/v1/tools/image-vectorize: Vectorize a colour raster image into SVG with vtracer.
 func (c *Client) ToolsImageVectorize(ctx context.Context, body ToolsImageVectorizeBody) (ConversionView, error) {
 	var out ConversionView
 	err := c.do(ctx, "POST", "/api/v1/tools/image-vectorize", nil, body, &out)
+
+	return out, err
+}
+
+// ToolsImageWatermark calls POST /api/v1/tools/image-watermark: Stamp a text watermark onto an image.
+func (c *Client) ToolsImageWatermark(ctx context.Context, body ToolsImageWatermarkBody) (ConversionView, error) {
+	var out ConversionView
+	err := c.do(ctx, "POST", "/api/v1/tools/image-watermark", nil, body, &out)
 
 	return out, err
 }
@@ -1802,78 +1742,6 @@ func (c *Client) ToolsSpriteSplit(ctx context.Context, body ToolsSpriteSplitBody
 func (c *Client) ToolsSpriteSplitFormats(ctx context.Context) (SpriteCapabilities, error) {
 	var out SpriteCapabilities
 	err := c.do(ctx, "GET", "/api/v1/tools/sprite-split/formats", nil, nil, &out)
-
-	return out, err
-}
-
-// ToolsTranscribe calls POST /api/v1/tools/transcribe: Transcribe an audio or video file to TXT, SRT and VTT.
-func (c *Client) ToolsTranscribe(ctx context.Context, body ToolsTranscribeBody) (ConversionView, error) {
-	var out ConversionView
-	err := c.do(ctx, "POST", "/api/v1/tools/transcribe", nil, body, &out)
-
-	return out, err
-}
-
-// ToolsTranscribeModels calls GET /api/v1/tools/transcribe/models: List the speech models this server can transcribe with.
-func (c *Client) ToolsTranscribeModels(ctx context.Context) (TranscriptionCapabilities, error) {
-	var out TranscriptionCapabilities
-	err := c.do(ctx, "GET", "/api/v1/tools/transcribe/models", nil, nil, &out)
-
-	return out, err
-}
-
-// ToolsVideoClip calls POST /api/v1/tools/video-clip: Cut, crop or split a video.
-func (c *Client) ToolsVideoClip(ctx context.Context, body ToolsVideoClipBody) (ConversionView, error) {
-	var out ConversionView
-	err := c.do(ctx, "POST", "/api/v1/tools/video-clip", nil, body, &out)
-
-	return out, err
-}
-
-// ToolsVideoCompress calls POST /api/v1/tools/video-compress: Make a video or an audio file smaller.
-func (c *Client) ToolsVideoCompress(ctx context.Context, body ToolsVideoCompressBody) (ConversionView, error) {
-	var out ConversionView
-	err := c.do(ctx, "POST", "/api/v1/tools/video-compress", nil, body, &out)
-
-	return out, err
-}
-
-// ToolsVideoConvert calls POST /api/v1/tools/video-convert: Convert a video between containers and codecs.
-func (c *Client) ToolsVideoConvert(ctx context.Context, body ToolsVideoConvertBody) (ConversionView, error) {
-	var out ConversionView
-	err := c.do(ctx, "POST", "/api/v1/tools/video-convert", nil, body, &out)
-
-	return out, err
-}
-
-// ToolsVideoConvertCapabilities calls GET /api/v1/tools/video-convert/capabilities: List the containers and codecs this server can produce.
-func (c *Client) ToolsVideoConvertCapabilities(ctx context.Context) (VideoCapabilities, error) {
-	var out VideoCapabilities
-	err := c.do(ctx, "GET", "/api/v1/tools/video-convert/capabilities", nil, nil, &out)
-
-	return out, err
-}
-
-// ToolsVideoDownload calls POST /api/v1/tools/video-download: Download a video from a URL.
-func (c *Client) ToolsVideoDownload(ctx context.Context, body ToolsVideoDownloadBody) (ConversionView, error) {
-	var out ConversionView
-	err := c.do(ctx, "POST", "/api/v1/tools/video-download", nil, body, &out)
-
-	return out, err
-}
-
-// ToolsVideoDownloadMetadata calls POST /api/v1/tools/video-download/metadata: Report what a platform says about a URL.
-func (c *Client) ToolsVideoDownloadMetadata(ctx context.Context, body ToolsVideoDownloadMetadataBody) (MediaView, error) {
-	var out MediaView
-	err := c.do(ctx, "POST", "/api/v1/tools/video-download/metadata", nil, body, &out)
-
-	return out, err
-}
-
-// ToolsVideoToGif calls POST /api/v1/tools/video-to-gif: Turn part of a video into an animated GIF.
-func (c *Client) ToolsVideoToGif(ctx context.Context, body ToolsVideoToGifBody) (ConversionView, error) {
-	var out ConversionView
-	err := c.do(ctx, "POST", "/api/v1/tools/video-to-gif", nil, body, &out)
 
 	return out, err
 }

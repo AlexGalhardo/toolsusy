@@ -18,6 +18,7 @@ import screens_apiclient
 import screens_auth
 import screens_home
 import screens_pages
+import screens_suite
 import screens_tools
 import system
 from ds import FigCraft, Node
@@ -31,6 +32,7 @@ SCREENS = (
 	+ screens_tools.SCREENS
 	+ screens_pages.SCREENS
 	+ screens_apiclient.SCREENS
+	+ screens_suite.SCREENS
 )
 LIGHT = [
 	"01-sign-in",
@@ -42,9 +44,17 @@ LIGHT = [
 	"50-queue-history",
 	"54-settings",
 	"55-update-available",
+	"59-report-bug",
 	"60-api-client-rest",
 	"61-api-client-graphql",
 	"63-api-client-grpc",
+	"65-qr-code-generator",
+	"66-markdown-notes",
+	"67-wifi-password",
+	"68-todo-list",
+	"69-network-diagnostics",
+	"70-system-info",
+	"71-regex-playground",
 ]
 MONITOR_SCREENS = ["06-home", "11-image-convert-files", "50-queue-history", "54-settings"]
 # rank, width, height, scale (how many physical pixels one layout unit takes). The ten sizes of the reference README.

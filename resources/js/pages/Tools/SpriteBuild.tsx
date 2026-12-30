@@ -2,6 +2,7 @@ import { Head } from "@inertiajs/react";
 import { useEffect, useId, useMemo, useState } from "react";
 
 import DropZone from "../../components/DropZone";
+import GoBackButton from "../../components/GoBackButton";
 import Icon from "../../components/Icon";
 import { SpriteResults, useSpriteRun } from "../../components/SpriteRun";
 import { capabilities, zipEntryCount, type Capabilities } from "../../lib/sprite";
@@ -104,12 +105,17 @@ export default function SpriteBuild({ tool, maxBytes, tusPath, layouts, limits }
       <Head title={tool.title} />
 
       <header className="max-w-[70ch]">
-        <h1 className="text-3xl font-semibold tracking-tight">{tool.title}</h1>
-        <p className="mt-3 text-ink-soft">{tool.summary}</p>
-        <p className="tabular mt-2 text-xs text-ink-faint">
-          {tool.in.join(" · ")} <span aria-hidden="true">&rarr;</span>
-          <span className="sr-only">to</span> {tool.out.join(" · ")}
-        </p>
+        <div className="flex items-start gap-3">
+          <GoBackButton />
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">{tool.title}</h1>
+            <p className="mt-3 text-ink-soft">{tool.summary}</p>
+            <p className="tabular mt-2 text-xs text-ink-faint">
+              {tool.in.join(" · ")} <span aria-hidden="true">&rarr;</span>
+              <span className="sr-only">to</span> {tool.out.join(" · ")}
+            </p>
+          </div>
+        </div>
       </header>
 
       <div className="mt-6">

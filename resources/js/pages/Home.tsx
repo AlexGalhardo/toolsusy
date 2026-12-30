@@ -1,6 +1,7 @@
 import { Head, Link } from "@inertiajs/react";
 import { useDeferredValue, useId, useMemo, useState } from "react";
 
+import GoBackButton from "../components/GoBackButton";
 import Icon, { type IconName } from "../components/Icon";
 
 /** Status mirrors app/catalog.Status. */
@@ -83,16 +84,21 @@ export default function Home({ groups, counts }: Props): React.ReactElement {
       <Head title="Convert, compress and trace files" />
 
       <div className="max-w-[70ch]">
-        <h1 className="text-4xl font-semibold tracking-tight">
-          Convert, compress and trace files.
-        </h1>
-        <p className="mt-4 text-lg text-ink-soft">
-          Self-hosted and open source, running on its own Go framework. {counts.live} tool
-          {counts.live === 1 ? "" : "s"} work today
-          {counts.planned > 0 ? `; ${counts.planned} more are on the way` : ""}. Results
-          are deleted <strong className="font-semibold text-ink">5 minutes</strong> after they are
-          made, so download yours before you walk away.
-        </p>
+        <div className="flex items-start gap-3">
+          <GoBackButton />
+          <div>
+            <h1 className="text-4xl font-semibold tracking-tight">
+              Convert, compress and trace files.
+            </h1>
+            <p className="mt-4 text-lg text-ink-soft">
+              Self-hosted and open source, running on its own Go framework. {counts.live} tool
+              {counts.live === 1 ? "" : "s"} work today
+              {counts.planned > 0 ? `; ${counts.planned} more are on the way` : ""}. Results
+              are deleted <strong className="font-semibold text-ink">5 minutes</strong> after they are
+              made, so download yours before you walk away.
+            </p>
+          </div>
+        </div>
       </div>
 
       <div className="mt-10">

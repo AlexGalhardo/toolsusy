@@ -29,9 +29,9 @@ func All(
 		PDF(conversions),
 		Archives(conversions),
 		Sprites(conversions),
-		Downloads(conversions),
 		Uploads(conversions),
 		APIClient,
+		Suite,
 		TelemetryAPI,
 	}
 }

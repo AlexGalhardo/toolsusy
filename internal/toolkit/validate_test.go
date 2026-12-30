@@ -36,14 +36,7 @@ func TestValidateRefusesWhatTheSchemaRefusesBeforeAnyCall(t *testing.T) {
 		{"wrong type", "image-convert", 1, map[string]any{"quality": "high"}, "options.quality"},
 		{"above maximum", "image-convert", 1, map[string]any{"quality": 101}, "at most 100"},
 		{"fraction for an integer", "image-convert", 1, map[string]any{"quality": 80.5}, "whole number"},
-		{"a required option", "video-download", 0, map[string]any{}, "options.url is required"},
-		{
-			"a file for a tool that reads none",
-			"video-download",
-			1,
-			map[string]any{"url": "https://example.com/v"},
-			"no file",
-		},
+		{"a required option", "image-watermark", 1, map[string]any{}, "options.text is required"},
 		{"merge needs two", "pdf-merge", 1, nil, "at least 2 files"},
 	}
 

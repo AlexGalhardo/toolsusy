@@ -384,7 +384,7 @@ func TestDroppingOnHomeSuggestsTheToolsThatReadTheFiles(t *testing.T) {
 
 	png := writeSeedPNG(t, t.TempDir(), "photo.png", 8, 8)
 	got := suggested(png)
-	has(t, got, []string{"image-convert", "pixels-to-svg", "hash", "base64"}, "pdf-merge", "token-count", "transcribe")
+	has(t, got, []string{"image-convert", "pixels-to-svg", "hash", "base64"}, "pdf-merge", "token-count")
 
 	if len(got) == 0 || got[0] != "image-convert" {
 		t.Errorf("first suggestion of an image = %q", got)

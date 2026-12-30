@@ -27,7 +27,7 @@ func (r failingRunner) Run(context.Context, engine.Command) (engine.Result, erro
 }
 
 func TestABrokenEngineStopsTheBootWithoutAHandler(t *testing.T) {
-	engines := fakeMediaEngines{engineFFmpeg: "ffmpeg", engineFFprobe: "ffprobe"}
+	engines := fakeMediaEngines{engineVips: "vips", engineVipsHeader: "vipsheader"}
 
 	if _, err := ResolveMedia(t.Context(), engines, failingRunner{errors.New("exit")}, t.TempDir(), nil); err == nil {
 		t.Fatal("a broken engine must fail the boot of a deploy")
@@ -35,7 +35,7 @@ func TestABrokenEngineStopsTheBootWithoutAHandler(t *testing.T) {
 }
 
 func TestAHandlerKeepsTheAppUpAndHidesTheBrokenEngine(t *testing.T) {
-	engines := fakeMediaEngines{engineFFmpeg: "ffmpeg", engineFFprobe: "ffprobe"}
+	engines := fakeMediaEngines{engineVips: "vips", engineVipsHeader: "vipsheader"}
 
 	var reported []string
 
@@ -45,15 +45,15 @@ func TestAHandlerKeepsTheAppUpAndHidesTheBrokenEngine(t *testing.T) {
 		t.Fatalf("the app must start without the engine: %v", err)
 	}
 
-	if len(reported) != 1 || reported[0] != engineFFmpeg {
-		t.Fatalf("reported %v, want only %s", reported, engineFFmpeg)
+	if len(reported) != 1 || reported[0] != engineVips {
+		t.Fatalf("reported %v, want only %s", reported, engineVips)
 	}
 
-	if media.HasFFmpeg() {
+	if media.HasImageEngine() {
 		t.Fatal("a tool must not be offered on an engine that failed its probe")
 	}
 
-	if media.Engines.Has(engineFFprobe) {
-		t.Fatal("ffprobe belongs to the broken engine and must be hidden with it")
+	if media.Engines.Has(engineVipsHeader) {
+		t.Fatal("vipsheader belongs to the broken engine and must be hidden with it")
 	}
 }

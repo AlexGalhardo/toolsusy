@@ -223,8 +223,10 @@ def image_video_rows(v: View, kind: str, state: str, x: float, y: float, w: floa
 		if not bad:
 			out.append(M(size_x, ry + 26, size, 12, "muted", mono=True))
 		if state == "files":
-			out.append(M(x + w - 190, ry + 26, name.rsplit(".", 1)[1].upper(), 12, "muted", mono=True))
-			out += iconbtn(x + w - 52, ry + 10, "x", 32)
+			out.append(M(x + w - 210, ry + 26, name.rsplit(".", 1)[1].upper(), 12, "muted", mono=True))
+			out += iconbtn(x + w - 122, ry + 10, "eye", 32, "acc", "soft")
+			out += iconbtn(x + w - 86, ry + 10, "printer", 32, "muted", "raised")
+			out += iconbtn(x + w - 50, ry + 10, "x", 32)
 		elif state == "running":
 			px = size_x + 100
 			pw = x + w - 62 - px
@@ -252,6 +254,7 @@ def image_video_rows(v: View, kind: str, state: str, x: float, y: float, w: floa
 					I(size_x + 220, ry + 19, "arrow-down" if saved != "0%" else "check", 14, tone),
 					M(size_x + 238, ry + 26, saved, 12, tone, 1, mono=True),
 				]
+				out += iconbtn(x + w - 88, ry + 10, "printer", 32, "muted", "raised")
 				out += iconbtn(x + w - 52, ry + 10, "folder-open", 32)
 		ry += rh
 		shown += 1
@@ -367,7 +370,7 @@ def pdf_rows(v: View, state: str, x: float, y: float, w: float, h: float) -> lis
 			T(x + 92, cy + 48, "96 pages · 5.2 MB · saved to Documents/Toolsusy", 12, "muted", 0, w - 440),
 		]
 		bx = x + w - 36
-		for label, icon, kind in [("Compress this PDF", "shrink", "secondary"), ("Open", "external-link", "secondary")]:
+		for label, icon, kind in [("Print", "printer", "secondary"), ("Compress", "shrink", "secondary"), ("Open", "external-link", "secondary")]:
 			bw = button_width(label, icon, 13, 34)
 			bx -= bw
 			out += button(bx, cy + 25, label, icon, kind, 34, 13, bw)
@@ -682,7 +685,6 @@ SCREENS = [
 	(f"{base_no + i}-{slug}-{state}", screen(kind, state))
 	for base_no, slug, kind in [
 		(10, "image-convert", "image"),
-		(20, "video-compress", "video"),
 		(30, "pdf-merge", "pdf"),
 	]
 	for i, state in enumerate(STATES)

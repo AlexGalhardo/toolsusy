@@ -9,8 +9,6 @@ import (
 
 	"github.com/AlexGalhardo/toolsusy/internal/cpu"
 	"github.com/AlexGalhardo/toolsusy/internal/engine"
-	"github.com/AlexGalhardo/toolsusy/internal/ffmpeg"
-	"github.com/AlexGalhardo/toolsusy/internal/transcribe"
 )
 
 // engines is every external program the site can use, with the setting that
@@ -25,11 +23,6 @@ import (
 //
 // Versions are pinned in the Dockerfile. These are only the paths.
 var engines = []engine.Binary{
-	// ffmpeg: video and audio (S3, S4). GPL-3.0 build.
-	{Name: "ffmpeg", EnvVar: "FFMPEG_PATH", VersionArgs: []string{"-version"}},
-	{Name: "ffprobe", EnvVar: "FFPROBE_PATH", VersionArgs: []string{"-version"}},
-	// yt-dlp: the downloader (S3). Unlicense.
-	{Name: "yt-dlp", EnvVar: "YTDLP_PATH", VersionArgs: []string{"--version"}},
 	// libvips: the primary raster image engine (S2). LGPL-2.1-or-later.
 	{Name: "vips", EnvVar: "VIPS_PATH", VersionArgs: []string{"--version"}},
 	{Name: "vipsheader", EnvVar: "VIPSHEADER_PATH", VersionArgs: []string{"--vips-version"}},
@@ -49,8 +42,6 @@ var engines = []engine.Binary{
 	{Name: "ocrmypdf", EnvVar: "OCRMYPDF_PATH", VersionArgs: []string{"--version"}},
 	// Tesseract on its own: the text of a picture. Apache-2.0.
 	{Name: "tesseract", EnvVar: "TESSERACT_PATH", VersionArgs: []string{"--version"}},
-	// whisper.cpp: speech to text, built from source in the image. MIT.
-	{Name: "whisper-cli", EnvVar: "WHISPER_PATH", VersionArgs: []string{"--version"}},
 	// vtracer: colour raster images to SVG. MIT.
 	{Name: "vtracer", EnvVar: "VTRACER_PATH", VersionArgs: []string{"--version"}},
 }
@@ -76,15 +67,11 @@ const (
 	// unbounded.
 	engineProcesses = 512
 	engineOpenFiles = 512
-	// engineTimeout is the wall-clock ceiling of the shared runner. It matches
-	// the longest tool on the shared runner (VideoConvert, 30m); shorter tools
-	// still enforce their own tighter timeout through the request context.
+	// engineTimeout is the wall-clock ceiling of the shared runner. Shorter
+	// tools still enforce their own tighter timeout through the request context.
 	engineTimeout = 30 * time.Minute
-	// engineCPU caps RLIMIT_CPU across every thread the process spawns. Because
-	// the kernel sums CPU time across threads (see transcribe.EngineLimits), a
-	// multi-threaded ffmpeg encode at ffmpeg.MaxThreads can burn up to
-	// MaxThreads * wall-clock seconds before the timeout elapses.
-	engineCPU = ffmpeg.MaxThreads * engineTimeout
+	// engineCPU caps RLIMIT_CPU across every thread the process spawns.
+	engineCPU = 4 * engineTimeout
 )
 
 // resolveEngines finds every engine, logs each one's version, and fails when a
@@ -126,43 +113,7 @@ func (c *Conversions) resolveEngines(app *vukem.App) error {
 		return fmt.Errorf("services: engine runner: %w", err)
 	}
 
-	// A transcription outlasts every limit above, so whisper-cli has a runner
-	// of its own.
-	c.speechRunner, err = runner(transcribe.EngineLimits())
-	if err != nil {
-		return fmt.Errorf("services: speech engine runner: %w", err)
-	}
-
-	if registry.Has("whisper-cli") {
-		warnWithoutModel(ctx, app)
-	}
-
 	return nil
-}
-
-// warnWithoutModel says why transcription is off when the engine is there and
-// no model is: nothing downloads one by itself.
-func warnWithoutModel(ctx context.Context, app *vukem.App) {
-	dir := transcribe.ModelDir(app.Source.Get)
-
-	store, err := transcribe.NewStore(dir)
-	if err != nil {
-		app.Log.WarnContext(ctx, "transcription is off", "err", err)
-
-		return
-	}
-
-	installed, err := store.Installed()
-
-	switch {
-	case err != nil:
-		app.Log.WarnContext(ctx, "transcription is off, the model directory cannot be read", "dir", dir, "err", err)
-	case len(installed) == 0:
-		app.Log.WarnContext(ctx, "transcription is off, no speech model is installed: run "+
-			"`app transcribe:model base`", "dir", dir)
-	default:
-		app.Log.InfoContext(ctx, "speech models installed", "models", installed, "dir", dir)
-	}
 }
 
 // engineProbeTimeout bounds the whole boot-time version probe. An engine that

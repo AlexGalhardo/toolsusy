@@ -1,6 +1,7 @@
 import { Head } from "@inertiajs/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import GoBackButton from "../../components/GoBackButton";
 import RequestPane from "../../components/apiclient/RequestPane";
 import ResponsePane from "../../components/apiclient/ResponsePane";
 import SidebarPane from "../../components/apiclient/SidebarPane";
@@ -315,14 +316,17 @@ export default function ApiClient({ tool, relayEnabled = false }: Props): React.
       <Head title={tool?.title ?? "API Client Workbench"} />
 
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">
-            {tool?.title ?? "API Client Workbench"}
-          </h1>
-          <p className="mt-1 text-sm text-ink-soft">
-            {tool?.summary ??
-              "REST, GraphQL, JSON-RPC 2.0 (MCP), WebSocket, and SSE in your browser."}
-          </p>
+        <div className="flex items-start gap-3">
+          <GoBackButton />
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">
+              {tool?.title ?? "API Client Workbench"}
+            </h1>
+            <p className="mt-1 text-sm text-ink-soft">
+              {tool?.summary ??
+                "REST, GraphQL, JSON-RPC 2.0 (MCP), WebSocket, and SSE in your browser."}
+            </p>
+          </div>
         </div>
         {activeEnv && (
           <span className="rounded-full border border-signal/30 bg-signal-soft px-2.5 py-0.5 text-xs font-medium text-signal">

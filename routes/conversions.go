@@ -48,6 +48,7 @@ func Conversions(c *services.Conversions) func(r *router.Router, app *vukem.App)
 		}
 
 		h := apiv1.NewConversions(c.Pipeline(), c.Store(), c.Files(), c.Quota(), c.Hub())
+		capabilities := apiv1.NewCapabilities(c.Engines(), c.Pipeline())
 
 		perIP := ratelimit.Middleware(limiters("api.ip", 120, time.Minute), ratelimit.ByIP)
 		perToken := ratelimit.Middleware(limiters("api.token", 60, time.Minute), ratelimit.ByToken)
@@ -95,6 +96,15 @@ func Conversions(c *services.Conversions) func(r *router.Router, app *vukem.App)
 
 				// One route per tool, so the document describes each
 				// tool's options exactly rather than saying "an object".
+				api.Register(p, "GET /capabilities", api.Op{
+					Name:    "capabilities",
+					Summary: "Report which engines this server has and which tools are live",
+					Description: "Every external program, whether it was resolved at startup and the " +
+						"version it reported, plus the registered tools.",
+					Tags:     []string{tagCatalog},
+					Security: []string{SchemeBearer},
+				}, capabilities.Show)
+
 				api.Register(p, "POST /tools/pixels-to-svg", api.Op{
 					Name:    "tools.pixels-to-svg",
 					Summary: "Turn pixel art into SVG",

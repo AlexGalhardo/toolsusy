@@ -1,5 +1,6 @@
 import { Head } from "@inertiajs/react";
 
+import GoBackButton from "../components/GoBackButton";
 import Icon from "../components/Icon";
 
 interface Component {
@@ -31,12 +32,17 @@ export default function Licenses({ project, components, copyleft }: Props): Reac
       <Head title="Licences" />
 
       <div className="max-w-[70ch]">
-        <h1 className="text-3xl font-semibold tracking-tight">Licences</h1>
-        <p className="mt-4 text-ink-soft">
+        <div className="flex items-start gap-3">
+          <GoBackButton />
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">Licences</h1>
+            <p className="mt-4 text-ink-soft">
           Everything this service runs, and the terms it runs under. Each licence was read from the
           project&rsquo;s own repository rather than assumed; where one could not be confirmed, the
           row says so instead of guessing.
         </p>
+          </div>
+        </div>
 
         <div className="mt-6 rounded-panel border border-edge bg-raised p-5">
           <p className="text-sm">

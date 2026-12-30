@@ -68,7 +68,6 @@ type Tool struct {
 // Groups, in the order the index shows them.
 const (
 	GroupImages    = "Images"
-	GroupVideo     = "Video and audio"
 	GroupDocuments = "PDF tools"
 	GroupArchives  = "Archives and data"
 	GroupDeveloper = "Developer tools"
@@ -89,10 +88,6 @@ const (
 var tools = slices.Concat(
 	pixelCatalog,
 	imageCatalog,
-	videoCatalog,
-	audioCatalog,
-	downloadCatalog,
-	editCatalog,
 	pdfCatalog,
 	spriteCatalog,
 	archiveCatalog,
@@ -116,7 +111,7 @@ var pixelCatalog = []Tool{
 
 // groupOrder is the order the index shows the groups in.
 var groupOrder = []string{
-	GroupImages, GroupVideo, GroupDocuments, GroupArchives, GroupDeveloper, GroupBrazil, GroupLLM,
+	GroupImages, GroupDocuments, GroupArchives, GroupDeveloper, GroupBrazil, GroupLLM,
 }
 
 // Group is a heading with its tools.

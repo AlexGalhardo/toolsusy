@@ -1,15 +1,10 @@
 package desktopui
 
 import (
-	"slices"
 	"strconv"
-	"strings"
 
 	"github.com/AlexGalhardo/toolsusy/app/tools"
-	"github.com/AlexGalhardo/toolsusy/internal/audio"
 	"github.com/AlexGalhardo/toolsusy/internal/pdf"
-	"github.com/AlexGalhardo/toolsusy/internal/transcribe"
-	"github.com/AlexGalhardo/toolsusy/internal/video"
 	"github.com/AlexGalhardo/toolsusy/internal/vtracer"
 )
 
@@ -30,25 +25,19 @@ type toolSpec struct {
 
 // ownScreens are the pipeline tools with a screen designed for them.
 var ownScreens = map[string]Route{
-	toolImageConvert:  RouteImageConvert,
-	toolPDFMerge:      RoutePDFMerge,
-	toolVideoCompress: RouteVideoCompress,
+	toolImageConvert: RouteImageConvert,
+	toolPDFMerge:     RoutePDFMerge,
 }
 
 // toolEngines are the programs the tools with a screen of their own run.
 var toolEngines = map[string][]string{
-	toolImageConvert:  {engineVips, engineVipsHeader},
-	toolPDFMerge:      {pdf.EngineQPDF},
-	toolVideoCompress: {engineFFmpeg, engineFFprobe},
+	toolImageConvert: {engineVips, engineVipsHeader},
+	toolPDFMerge:     {pdf.EngineQPDF},
 }
 
 const (
 	engineVips       = "vips"
 	engineVipsHeader = "vipsheader"
-	engineFFmpeg     = "ffmpeg"
-	engineFFprobe    = "ffprobe"
-	engineYTDLP      = "yt-dlp"
-	engineWhisper    = "whisper-cli"
 	engineVTracer    = "vtracer"
 
 	maxArchiveFiles = 64
@@ -58,10 +47,6 @@ const (
 var engineTitles = map[string]string{
 	engineVips:            "libvips",
 	engineVipsHeader:      "libvips",
-	engineFFmpeg:          "FFmpeg",
-	engineFFprobe:         "FFmpeg",
-	engineYTDLP:           "yt-dlp",
-	engineWhisper:         "whisper.cpp (whisper-cli)",
 	engineVTracer:         "vtracer",
 	pdf.EngineQPDF:        "qpdf",
 	pdf.EngineGhostscript: "Ghostscript (gs)",
@@ -80,7 +65,6 @@ func enginesOf(name string) []string {
 }
 
 var (
-	ffmpegEngines = []string{engineFFmpeg, engineFFprobe}
 	vipsEngines   = []string{engineVips, engineVipsHeader}
 	qpdfEngines   = []string{pdf.EngineQPDF}
 	officeEngines = []string{pdf.EngineLibreOffice}
@@ -107,6 +91,70 @@ var toolSpecs = map[string]toolSpec{
 			"hierarchical": withDefaultChoice(vtracer.Hierarchicals()),
 		},
 	},
+	tools.NameImageResize: {
+		min: 1, max: 1, options: tools.ImageResizeOptions{},
+		choices: map[string][]string{
+			"mode":   {"fit", "fill", "exact"},
+			"format": withDefaultChoice([]string{"png", "jpeg"}),
+		},
+		defaults: map[string]string{"mode": "fit"},
+	},
+	tools.NameImageCrop: {
+		min: 1, max: 1, options: tools.ImageCropOptions{},
+		choices: map[string][]string{
+			"aspect":  withDefaultChoice(tools.ImageCropAspects()),
+			"gravity": withDefaultChoice(tools.ImageCropGravities()),
+			"format":  withDefaultChoice([]string{"png", "jpeg"}),
+		},
+		defaults: map[string]string{"aspect": "1:1", "gravity": "center"},
+	},
+	tools.NameImageRotate: {
+		min: 1, max: 1, options: tools.ImageRotateOptions{},
+		choices: map[string][]string{
+			"degrees": {"90", "180", "270", "0"},
+			"flip":    withDefaultChoice([]string{"horizontal", "vertical", "both"}),
+			"format":  withDefaultChoice([]string{"png", "jpeg"}),
+		},
+		defaults: map[string]string{"degrees": "90"},
+	},
+	tools.NameImageWatermark: {
+		min: 1, max: 1, options: tools.ImageWatermarkOptions{},
+		choices: map[string][]string{
+			"position": tools.ImageWatermarkPositions(),
+			"color":    {"white", "black", "red", "yellow", "blue"},
+		},
+		defaults: map[string]string{"position": "bottom-right", "opacity": "0.45", "color": "white"},
+	},
+	tools.NameImageMeme: {
+		min: 1, max: 1, options: tools.ImageMemeOptions{},
+		defaults: map[string]string{"uppercase": "true"},
+	},
+	tools.NameImageBlur: {
+		min: 1, max: 1, options: tools.ImageBlurOptions{},
+		choices:  map[string][]string{"effect": {"blur", "pixelate"}},
+		defaults: map[string]string{"effect": "blur", "strength": "12"},
+	},
+	tools.NameImageAdjust: {
+		min: 1, max: 1, options: tools.ImageAdjustOptions{},
+		choices: map[string][]string{
+			"filter":       tools.ImageAdjustFilters(),
+			"border_color": {"white", "black", "gray"},
+		},
+		defaults: map[string]string{"filter": "none", "border_color": "white"},
+	},
+	tools.NameImageUpscale: {
+		min: 1, max: 1, options: tools.ImageUpscaleOptions{},
+		choices: map[string][]string{
+			"scale":  {"2", "3", "4"},
+			"format": withDefaultChoice([]string{"png", "jpeg"}),
+		},
+		defaults: map[string]string{"scale": "2", "sharpen": "35"},
+	},
+	tools.NameImageRemoveBG: {
+		min: 1, max: 1, options: tools.ImageRemoveBGOptions{},
+		choices:  map[string][]string{"mode": {"edges", "global"}},
+		defaults: map[string]string{"tolerance": "24", "mode": "edges", "color": "auto", "feather": "2"},
+	},
 	tools.NameSpriteSplit: {
 		min: 1, max: 1, options: tools.SpriteSplitOptions{},
 		choices: map[string][]string{"mode": tools.SpriteModes(), "metadata": tools.SpriteMetaFormats()},
@@ -118,40 +166,6 @@ var toolSpecs = map[string]toolSpec{
 		min: 1, max: 1, options: tools.SpriteBuildOptions{},
 		choices:  map[string][]string{"layout": tools.SpriteLayouts(), "metadata": tools.SpriteMetaFormats()},
 		defaults: map[string]string{"layout": tools.SpriteLayouts()[0], "metadata": "json-hash"},
-	},
-	"video-convert": {
-		engines: ffmpegEngines, min: 1, max: 1, options: tools.VideoConvertOptions{},
-		choices: map[string][]string{
-			"container": videoContainers(),
-			"video":     withDefaultChoice(videoCodecs()),
-			"audio":     withDefaultChoice(videoAudioCodecs()),
-		},
-		defaults: map[string]string{"container": string(video.Containers()[0])},
-	},
-	"video-to-gif": {
-		engines: ffmpegEngines, min: 1, max: 1, options: tools.VideoToGIFOptions{},
-		choices: map[string][]string{"dither": withDefaultChoice(video.DitherNames())},
-	},
-	"audio-convert": {
-		engines: ffmpegEngines, min: 1, max: 1, options: tools.AudioConvertOptions{},
-		choices: map[string][]string{
-			"to":          audioFormats(),
-			"sample_rate": withDefaultChoice(decimals(tools.AudioSampleRates())),
-			"channels":    withDefaultChoice([]string{"1", "2"}),
-		},
-		defaults: map[string]string{"to": audioFormats()[0]},
-	},
-	"video-download": {
-		engines: []string{engineYTDLP}, options: tools.DownloadOptions{},
-		choices: map[string][]string{"kind": tools.DownloadKinds(), "quality": tools.DownloadQualities()},
-		defaults: map[string]string{
-			"kind": tools.DownloadKinds()[0], "quality": tools.DownloadQualities()[0],
-		},
-	},
-	"video-clip": {
-		engines: ffmpegEngines, min: 1, max: 1, options: tools.ClipOptions{},
-		choices:  map[string][]string{"mode": tools.ClipModes()},
-		defaults: map[string]string{"mode": tools.ClipModeTrim},
 	},
 
 	tools.NamePDFSplit: {
@@ -238,16 +252,6 @@ var toolSpecs = map[string]toolSpec{
 		defaults: map[string]string{"action": "list"},
 	},
 
-	tools.NameTranscribe: {
-		engines: []string{engineFFmpeg, engineFFprobe, engineWhisper}, min: 1, max: 1,
-		options: tools.TranscribeOptions{},
-		choices: map[string][]string{
-			"model":   withDefaultChoice(speechModels()),
-			"formats": tools.TranscribeFormats(),
-		},
-		defaults: map[string]string{"formats": strings.Join(tools.TranscribeFormats(), ",")},
-	},
-
 	"archive-create": {
 		min: 1, max: maxArchiveFiles, options: tools.ArchiveCreateOptions{},
 		choices:  map[string][]string{"format": tools.ArchiveFormats()},
@@ -256,71 +260,5 @@ var toolSpecs = map[string]toolSpec{
 	"archive-extract": {min: 1, max: 1, options: tools.ArchiveExtractOptions{}},
 }
 
-// speechModels are the models a transcription can ask for. The tool refuses one
-// that is not installed and names those that are.
-func speechModels() []string {
-	var out []string
-	for _, m := range transcribe.Models() {
-		out = append(out, m.Name)
-	}
-
-	return out
-}
-
 // withDefaultChoice puts "leave it to the tool" first.
 func withDefaultChoice(values []string) []string { return append([]string{""}, values...) }
-
-func decimals(values []int) []string {
-	out := make([]string, 0, len(values))
-	for _, v := range values {
-		out = append(out, strconv.Itoa(v))
-	}
-
-	return out
-}
-
-func videoContainers() []string {
-	var out []string
-	for _, c := range video.Containers() {
-		out = append(out, string(c))
-	}
-
-	return out
-}
-
-func videoCodecs() []string {
-	var out []string
-
-	for _, container := range video.Containers() {
-		for _, codec := range video.CodecsFor(container) {
-			if !slices.Contains(out, string(codec)) {
-				out = append(out, string(codec))
-			}
-		}
-	}
-
-	return out
-}
-
-func videoAudioCodecs() []string {
-	var out []string
-
-	for _, container := range video.Containers() {
-		for _, codec := range video.AudioCodecsFor(container) {
-			if !slices.Contains(out, string(codec)) {
-				out = append(out, string(codec))
-			}
-		}
-	}
-
-	return out
-}
-
-func audioFormats() []string {
-	var out []string
-	for _, f := range audio.Formats() {
-		out = append(out, string(f))
-	}
-
-	return out
-}

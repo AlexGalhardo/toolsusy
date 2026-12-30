@@ -29,7 +29,6 @@ type CategoryChip struct {
 var HomeCategories = []CategoryChip{
 	{Key: "all", Label: "All", Group: ""},
 	{Key: "images", Label: "Images", Group: catalog.GroupImages},
-	{Key: "media", Label: "Video & audio", Group: catalog.GroupVideo},
 	{Key: "pdf", Label: "PDF", Group: catalog.GroupDocuments},
 	{Key: "archives", Label: "Archives", Group: catalog.GroupArchives},
 	{Key: "dev", Label: "Developer", Group: catalog.GroupDeveloper},
@@ -40,17 +39,16 @@ var HomeCategories = []CategoryChip{
 // onlineTools lists the tools that require internet access (shown with a globe
 // badge, matching design/v1/screens_home.py).
 var onlineTools = map[string]bool{
-	"video-download": true,
-	"cep-lookup":     true,
-	"cnpj-lookup":    true,
+	"cep-lookup":  true,
+	"cnpj-lookup": true,
 }
 
 // DefaultFavorites are the initial pinned tools matching design/v1/screens_home.py.
 var DefaultFavorites = []string{
 	"image-convert",
 	"pdf-merge",
-	"video-compress",
 	"json-format",
+	"api-client",
 }
 
 // LoadCatalog returns every catalog tool from app/catalog decorated with
@@ -128,7 +126,6 @@ type CatalogGroup struct {
 func GroupCatalog(entries []ToolEntry) []CatalogGroup {
 	order := []string{
 		catalog.GroupImages,
-		catalog.GroupVideo,
 		catalog.GroupArchives,
 		catalog.GroupDocuments,
 		catalog.GroupDeveloper,
@@ -166,7 +163,7 @@ func CountToolsInGroups(entries []ToolEntry, groups ...string) int {
 	n := 0
 	for i := range entries {
 		e := entries[i]
-		if set[e.Group] && e.Name != "video-download" {
+		if set[e.Group] {
 			n++
 		}
 	}
@@ -213,8 +210,6 @@ func shortFormatList(values []string) string {
 
 func displayGroupName(group string) string {
 	switch group {
-	case catalog.GroupVideo:
-		return "Video & audio"
 	case catalog.GroupArchives:
 		return "Archives"
 	case catalog.GroupDeveloper:

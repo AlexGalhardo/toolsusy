@@ -2,7 +2,6 @@ package desktopui
 
 import (
 	"context"
-	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,7 +10,6 @@ import (
 	"image/jpeg"
 	"image/png"
 	"io"
-	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -56,42 +54,6 @@ func writeSeedPNG(t *testing.T, dir, name string, w, h int) string {
 		t.Fatalf("close seed PNG: %v", err)
 	}
 
-	return path
-}
-
-func writeSeedWAV(t *testing.T, dir, name string) string {
-	t.Helper()
-
-	const (
-		sampleRate = 44100
-		numSamples = sampleRate // 1 second = ~88 KB uncompressed PCM
-	)
-
-	dataSize := uint32(numSamples * 2)
-	buf := make([]byte, 44+dataSize)
-	copy(buf[0:4], "RIFF")
-	binary.LittleEndian.PutUint32(buf[4:8], 36+dataSize)
-	copy(buf[8:12], "WAVE")
-	copy(buf[12:16], "fmt ")
-	binary.LittleEndian.PutUint32(buf[16:20], 16)
-	binary.LittleEndian.PutUint16(buf[20:22], 1) // PCM
-	binary.LittleEndian.PutUint16(buf[22:24], 1) // mono
-	binary.LittleEndian.PutUint32(buf[24:28], sampleRate)
-	binary.LittleEndian.PutUint32(buf[28:32], sampleRate*2)
-	binary.LittleEndian.PutUint16(buf[32:34], 2)
-	binary.LittleEndian.PutUint16(buf[34:36], 16)
-	copy(buf[36:40], "data")
-	binary.LittleEndian.PutUint32(buf[40:44], dataSize)
-
-	for i := range numSamples {
-		s := int16(12000 * math.Sin(2*math.Pi*440*float64(i)/float64(sampleRate)))
-		binary.LittleEndian.PutUint16(buf[44+i*2:46+i*2], uint16(s))
-	}
-
-	path := filepath.Join(dir, name)
-	if err := os.WriteFile(path, buf, 0o600); err != nil {
-		t.Fatalf("write seed WAV: %v", err)
-	}
 	return path
 }
 
@@ -496,38 +458,6 @@ func TestPDFProbeValidatesMagicBytesAndShowsNoGuessedPageCount(t *testing.T) {
 
 	if _, err := b.PDFs().ProbePDF(t.Context(), fake); err == nil {
 		t.Fatal("expected non-PDF file to be refused")
-	}
-}
-
-// The real tool and the real ffmpeg, end to end.
-func TestAudioIsCompressedByTheRealTool(t *testing.T) {
-	b := openWith(t, BackendOptions{DataDir: dataDirFor(t)})
-	signUp(t, b, "a@example.com")
-
-	if !b.Media().Available() {
-		t.Skip("ffmpeg and ffprobe are not installed")
-	}
-
-	info, err := b.Media().ProbeMedia(t.Context(), writeSeedWAV(t, t.TempDir(), "memo.wav"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if info.IsVideo || info.Duration <= 0 {
-		t.Errorf("probe = %+v", info)
-	}
-
-	res, err := b.Media().CompressFile(t.Context(), info, t.TempDir(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if !res.Smaller || res.BytesOut >= res.BytesIn {
-		t.Errorf("result = %+v", res)
-	}
-
-	if got := conversions(t, b); got["video-compress finished"] != 1 {
-		t.Errorf("conversion rows = %v", got)
 	}
 }
 

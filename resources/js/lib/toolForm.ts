@@ -2,7 +2,6 @@ import { request, type Conversion } from "./conversions";
 import { archiveForms } from "./forms/archive";
 import { imageForms } from "./forms/image";
 import { pdfForms } from "./forms/pdf";
-import { transcribeForms } from "./forms/transcribe";
 
 /**
  * The client and the form description shared by every tool whose interface is
@@ -132,7 +131,6 @@ export const forms: Record<string, ToolForm> = {
   ...pdfForms,
   ...imageForms,
   ...archiveForms,
-  ...transcribeForms,
 };
 
 /** optionsFrom turns the form's values into the request body.

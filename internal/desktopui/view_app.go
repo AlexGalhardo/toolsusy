@@ -22,13 +22,10 @@ func (a *App) View() {
 	ui.OnCleanup(func() {
 		a.CancelBatch()
 		a.CancelPDFMerge()
-		a.CancelVideoCompress()
 		a.cancelTools()
 		if a.dev != nil {
 			a.dev.cancel()
 		}
-		a.speechModels.cancelActive()
-		a.whisperInstall.cancelActive()
 		a.updates.cancelActive()
 		a.errReport.cancelActive()
 		a.apiClientState.cancelActive()

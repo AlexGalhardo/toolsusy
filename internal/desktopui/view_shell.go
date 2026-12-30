@@ -57,8 +57,6 @@ func (a *App) shellView() {
 					a.dataToolView()
 				case RoutePDFMerge:
 					a.pdfMergeView()
-				case RouteVideoCompress:
-					a.videoCompressView()
 				case RouteHistory:
 					a.historyView()
 				case RouteLearn:
@@ -69,6 +67,8 @@ func (a *App) shellView() {
 					a.changelogView()
 				case RouteLicenses:
 					a.licensesView()
+				case RouteReportBug:
+					a.reportBugView()
 				case RouteSettings:
 					a.settingsView()
 				default:
@@ -87,11 +87,6 @@ func (a *App) sidebarView() {
 			onSelect: func() { a.OpenHome(catalog.GroupImages, "images") },
 		},
 		{
-			key: "media", label: a.t("shell.nav_media"), icon: iconFilm,
-			badge:    strconv.Itoa(CountToolsInGroups(a.catalog, catalog.GroupVideo)),
-			onSelect: func() { a.OpenHome(catalog.GroupVideo, "media") },
-		},
-		{
 			key: "pdf", label: a.t("shell.nav_pdf"), icon: iconFileText,
 			badge:    strconv.Itoa(CountToolsInGroups(a.catalog, catalog.GroupDocuments)),
 			onSelect: func() { a.OpenHome(catalog.GroupDocuments, "pdf") },
@@ -102,10 +97,6 @@ func (a *App) sidebarView() {
 			onSelect: func() { a.OpenHome(catalog.GroupArchives, "archives") },
 		},
 		{
-			key: "download", label: a.t("shell.nav_download"), icon: iconDownload,
-			onSelect: func() { a.OpenTool("video-download") },
-		},
-		{
 			key:   "dev",
 			label: a.t("shell.nav_dev"),
 			icon:  iconCodeXML,
@@ -113,10 +104,6 @@ func (a *App) sidebarView() {
 				CountToolsInGroups(a.catalog, catalog.GroupDeveloper, catalog.GroupBrazil, catalog.GroupLLM),
 			),
 			onSelect: func() { a.OpenHome(catalog.GroupDeveloper, "dev") },
-		},
-		{
-			key: "transcribe", label: a.t("shell.nav_transcribe"), icon: iconCaptions,
-			onSelect: func() { a.OpenTool("transcribe") },
 		},
 		{
 			key: "api-client", label: a.t("shell.nav_api_client"), icon: iconSend,
@@ -130,7 +117,19 @@ func (a *App) sidebarView() {
 		{key: "assistants", label: a.t("shell.nav_assistants"), icon: iconBot, onSelect: a.OpenAssistants},
 		{key: "changelog", label: a.t("shell.nav_changelog"), icon: iconSparkles, onSelect: a.OpenChangelog},
 		{key: "licenses", label: a.t("shell.nav_licenses"), icon: iconScale, onSelect: a.OpenLicenses},
+		{key: "report-bug", label: a.t("shell.nav_report_bug"), icon: iconBug, onSelect: a.OpenReportBug},
 		{key: "settings", label: a.t("shell.nav_settings"), icon: iconSettings, onSelect: a.OpenSettings},
+	}
+
+	ecosystemNav := []navItemSpec{
+		{
+			key: "doclip", label: a.t("shell.nav_doclip"), icon: iconExternalLink,
+			onSelect: func() { a.OpenSafeURL("https://alexgalhardo.github.io/doclip/") },
+		},
+		{
+			key: "stuarty", label: a.t("shell.nav_stuarty"), icon: iconExternalLink,
+			onSelect: func() { a.OpenSafeURL("https://stuarty.com/") },
+		},
 	}
 
 	ui.Column().Style(
@@ -148,15 +147,15 @@ func (a *App) sidebarView() {
 	).Children(func() {
 		ui.DynamicOn(a.Rail.Get, func(rail bool) {
 			if rail {
-				a.compactSidebarContent(toolNav, appNav)
+				a.compactSidebarContent(toolNav, appNav, ecosystemNav)
 			} else {
-				a.fullSidebarContent(toolNav, appNav)
+				a.fullSidebarContent(toolNav, appNav, ecosystemNav)
 			}
 		})
 	})
 }
 
-func (a *App) fullSidebarContent(toolNav, appNav []navItemSpec) {
+func (a *App) fullSidebarContent(toolNav, appNav, ecosystemNav []navItemSpec) {
 	// Brand header + collapse rail toggle.
 	ui.Row().Style(
 		s.Width(s.Fill),
@@ -223,15 +222,23 @@ func (a *App) fullSidebarContent(toolNav, appNav []navItemSpec) {
 			for _, item := range toolNav {
 				a.sidebarNavItem(item)
 			}
+
+			ui.Box().Style(s.Padding(8, 2)).Children(func() {
+				ui.Divider().Style(s.Background(colorLine))
+			})
+
+			for _, item := range ecosystemNav {
+				a.sidebarNavItem(item)
+			}
 		})
 	})
 
 	// Pinned sidebar footer (DoClip style): utility links below the divider,
-	// followed by the Light/Dark switcher and local account controls.
+	// followed by the single-row Light/Dark toggle and local account controls.
 	ui.Column().Style(
 		s.Width(s.Fill),
 		s.Padding(8, 10, 14, 10),
-		s.Gap(8),
+		s.Gap(6),
 		s.BorderWidth(1, 0, 0, 0),
 		s.BorderColor(colorLine),
 	).Children(func() {
@@ -245,19 +252,8 @@ func (a *App) fullSidebarContent(toolNav, appNav []navItemSpec) {
 			ui.Divider().Style(s.Background(colorLine))
 		})
 
-		// Light / Dark switcher.
-		ui.Row().Style(
-			s.Width(s.Fill),
-			s.Padding(3),
-			s.Radius(8),
-			s.Background(colorBg),
-			s.BorderWidth(1),
-			s.BorderColor(colorLine),
-			s.Gap(3),
-		).Children(func() {
-			a.themeToggleSegment(a.t("shell.theme_light"), a.t("auth.light_theme"), iconSun, false)
-			a.themeToggleSegment(a.t("shell.theme_dark"), a.t("auth.dark_theme"), iconMoon, true)
-		})
+		// DoClip-style single-row Light / Dark theme toggle button.
+		a.themeToggleRow()
 
 		// Account + version + Sign out.
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8)).Children(func() {
@@ -305,7 +301,7 @@ func (a *App) fullSidebarContent(toolNav, appNav []navItemSpec) {
 	})
 }
 
-func (a *App) compactSidebarContent(toolNav, appNav []navItemSpec) {
+func (a *App) compactSidebarContent(toolNav, appNav, ecosystemNav []navItemSpec) {
 	ui.Column().
 		Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Padding(16, 8), s.Gap(8)).
 		Children(func() {
@@ -327,6 +323,12 @@ func (a *App) compactSidebarContent(toolNav, appNav []navItemSpec) {
 						onSelect: func() { a.OpenHome("", "home") },
 					})
 					for _, item := range toolNav {
+						a.compactNavItem(item)
+					}
+					ui.Box().Style(s.Width(36), s.Padding(4, 0)).Children(func() {
+						ui.Divider().Style(s.Background(colorLine))
+					})
+					for _, item := range ecosystemNav {
 						a.compactNavItem(item)
 					}
 				})
@@ -435,58 +437,60 @@ func (a *App) compactNavItem(item navItemSpec) {
 	})
 }
 
-func (a *App) themeToggleSegment(label, accessibleLabel string, ico *ui.SVG, isDark bool) {
-	ui.ButtonBase().Label(accessibleLabel).Style(
-		s.Grow(1),
-		s.Padding(5, 8),
-		s.Radius(6),
-		s.Align(s.Center),
-		s.Justify(s.Center),
-		s.Dynamic(func() s.Attr {
-			if a.Dark.Get() == isDark {
-				return s.Of(s.Background(colorRaised), s.BorderWidth(1), s.BorderColor(colorLine))
-			}
-			return s.Of(s.Background(s.Transparent), s.BorderWidth(0))
-		}),
-	).OnClick(func() {
-		a.SetThemeDark(isDark)
-	}).Children(func() {
-		ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-			ui.Icon(ico).Style(
-				s.Width(13),
-				s.Height(13),
-				s.Dynamic(func() s.Attr {
-					if a.Dark.Get() == isDark {
-						return s.TextColor(colorText)
-					}
-					return s.TextColor(colorMuted)
-				}),
-			)
-			ui.Text(label).Style(
-				s.FontSize(12),
-				s.Dynamic(func() s.Attr {
-					if a.Dark.Get() == isDark {
-						return s.Of(s.TextColor(colorText), s.FontWeight(s.Semibold))
-					}
-					return s.Of(s.TextColor(colorMuted), s.FontWeight(s.Regular))
-				}),
-			)
+func (a *App) themeToggleRow() {
+	ui.ButtonBase().Label(func() string {
+		if a.Dark.Get() {
+			return a.t("auth.light_theme")
+		}
+		return a.t("auth.dark_theme")
+	}).Style(
+		s.Width(s.Fill),
+		s.Padding(8, 10),
+		s.Radius(8),
+		s.Hover(s.Background(colorRaised)),
+	).OnClick(a.ToggleTheme).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10)).Children(func() {
+			ui.Icon(func() *ui.SVG {
+				if a.Dark.Get() {
+					return iconSun
+				}
+				return iconMoon
+			}).Style(s.Width(16), s.Height(16), s.TextColor(colorMuted), s.NoShrink(true))
+			ui.Text(func() string {
+				if a.Dark.Get() {
+					return a.t("auth.light_theme")
+				}
+				return a.t("auth.dark_theme")
+			}).Style(s.FontSize(13), s.TextColor(colorMuted), s.SingleLine(true))
 		})
 	})
 }
 
-// pageHeader renders the standard signed-in header with optional breadcrumb,
-// title, subtitle, right-hand actions, and fullscreen/rail toggle.
+// pageHeader renders the standard signed-in header with Go Back button on the
+// left of the title, optional breadcrumb, subtitle, right-hand actions, and
+// fullscreen/rail toggle.
 func (a *App) pageHeader(crumb, title, subtitle string, extraActions func()) {
 	ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Start), s.Gap(16)).Children(func() {
-		ui.Column().Style(s.Gap(4), s.Grow(1), s.MinWidth(0)).Children(func() {
-			if crumb != "" {
-				ui.Text(crumb).Style(s.FontSize(12), s.TextColor(colorDim))
-			}
-			ui.Text(title).Style(s.FontSize(22), s.FontWeight(s.Bold), s.TextColor(colorText))
-			if subtitle != "" {
-				ui.Text(subtitle).Style(s.FontSize(13), s.TextColor(colorMuted))
-			}
+		ui.Row().Style(s.Gap(12), s.Align(s.Start), s.Grow(1), s.MinWidth(0)).Children(func() {
+			ui.Button("").
+				Label(a.t("shell.go_back")).
+				Tooltip(a.t("shell.go_back")).
+				Style(styleIconBtnBordered, s.Margin(2, 0, 0, 0), s.NoShrink(true)).
+				Disabled(func() bool { return !a.CanGoBack.Get() }).
+				OnClick(a.GoBack).
+				Children(func() {
+					ui.Icon(iconArrowLeft).Style(s.Width(16), s.Height(16))
+				})
+
+			ui.Column().Style(s.Gap(4), s.Grow(1), s.MinWidth(0)).Children(func() {
+				if crumb != "" {
+					ui.Text(crumb).Style(s.FontSize(12), s.TextColor(colorDim))
+				}
+				ui.Text(title).Style(s.FontSize(22), s.FontWeight(s.Bold), s.TextColor(colorText))
+				if subtitle != "" {
+					ui.Text(subtitle).Style(s.FontSize(13), s.TextColor(colorMuted))
+				}
+			})
 		})
 
 		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {

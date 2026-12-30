@@ -334,16 +334,6 @@ func (b *Bot) handleMessage(ctx context.Context, msg *Message) {
 		return
 	}
 
-	text := strings.TrimSpace(msg.Text)
-
-	// A pasted link is the natural way to ask for a download, so it works
-	// from anywhere: it starts that flow and carries the link along.
-	if link, err := checkLink(text); err == nil {
-		b.handleLink(ctx, id, link)
-
-		return
-	}
-
 	// Everything else, including /start, gets the menu. The bot has no
 	// commands to learn: the menu is the interface.
 	b.showMain(ctx, id, 0)

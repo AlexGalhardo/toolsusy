@@ -44,10 +44,7 @@ var (
 	iconDownload = svgIcon(
 		`<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>`,
 	)
-	iconCodeXML  = svgIcon(`<path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/>`)
-	iconCaptions = svgIcon(
-		`<rect width="18" height="14" x="3" y="5" rx="2" ry="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/>`,
-	)
+	iconCodeXML = svgIcon(`<path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/>`)
 	iconHistory = svgIcon(
 		`<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>`,
 	)
@@ -106,8 +103,12 @@ var (
 	iconTrash = svgIcon(
 		`<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>`,
 	)
-	iconX           = svgIcon(`<path d="M18 6 6 18"/><path d="m6 6 12 12"/>`)
-	iconArrowRight  = svgIcon(`<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>`)
+	iconX          = svgIcon(`<path d="M18 6 6 18"/><path d="m6 6 12 12"/>`)
+	iconArrowLeft  = svgIcon(`<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>`)
+	iconArrowRight = svgIcon(`<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>`)
+	iconPrinter    = svgIcon(
+		`<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>`,
+	)
 	iconArrowDown   = svgIcon(`<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>`)
 	iconCheck       = svgIcon(`<path d="M20 6 9 17l-5-5"/>`)
 	iconCircleCheck = svgIcon(`<circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/>`)
@@ -167,9 +168,6 @@ var (
 	iconInfo  = svgIcon(`<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>`)
 	iconScale = svgIcon(
 		`<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>`,
-	)
-	iconAudioLines = svgIcon(
-		`<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>`,
 	)
 	iconSend = svgIcon(
 		`<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>`,

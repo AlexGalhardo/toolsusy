@@ -14,7 +14,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/AlexGalhardo/toolsusy/app/models"
-	"github.com/AlexGalhardo/toolsusy/app/tools"
 	brlookup "github.com/AlexGalhardo/toolsusy/internal/devtools/lookup"
 	"github.com/AlexGalhardo/toolsusy/internal/errorreport"
 	vipsimage "github.com/AlexGalhardo/toolsusy/internal/image"
@@ -34,6 +33,7 @@ type Host interface {
 	SaveFile(defaultName string) (string, error)
 	OpenFolder(path string) error
 	OpenURL(url string) error
+	PrintFile(path string) error
 	ToggleFullScreen() bool
 	IsFullScreen() bool
 	SetWindowTitle(title string)
@@ -68,6 +68,9 @@ func (*NoopHost) OpenFolder(string) error { return nil }
 // OpenURL does nothing.
 func (*NoopHost) OpenURL(string) error { return nil }
 
+// PrintFile does nothing.
+func (*NoopHost) PrintFile(string) error { return nil }
+
 // ToggleFullScreen flips the remembered state.
 func (h *NoopHost) ToggleFullScreen() bool { h.fullScreen = !h.fullScreen; return h.fullScreen }
 
@@ -82,11 +85,10 @@ type Route string
 
 // The signed-in screens.
 const (
-	RouteHome          Route = "home"
-	RouteImageConvert  Route = "image-convert"
-	RouteDataTool      Route = "data-tool"
-	RoutePDFMerge      Route = "pdf-merge"
-	RouteVideoCompress Route = "video-compress"
+	RouteHome         Route = "home"
+	RouteImageConvert Route = "image-convert"
+	RouteDataTool     Route = "data-tool"
+	RoutePDFMerge     Route = "pdf-merge"
 	// RouteTool is the generic screen of the tool in ActiveTool.
 	RouteTool Route = "tool"
 	// RouteDev is the screen of the developer tool in ActiveTool.
@@ -97,8 +99,16 @@ const (
 	RouteAssistants Route = "assistants"
 	RouteChangelog  Route = "changelog"
 	RouteLicenses   Route = "licenses"
+	RouteReportBug  Route = "report-bug"
 	RouteSettings   Route = "settings"
 )
+
+type navEntry struct {
+	route    Route
+	nav      string
+	tool     string
+	category string
+}
 
 // AuthMode chooses between first-run account creation and sign-in.
 type AuthMode string
@@ -169,22 +179,24 @@ type App struct {
 	AuthError        *ui.Signal[string]
 	AuthBusy         *ui.Signal[bool]
 
-	twoFA          *twoFactorState
-	updates        *updateState
-	speechModels   *speechModelsState
-	whisperInstall *whisperInstallState
-	engineInstall  *engineInstallState
-	errReport      *errorReportState
-	reporter       *errorreport.Reporter
+	twoFA         *twoFactorState
+	updates       *updateState
+	engineInstall *engineInstallState
+	errReport     *errorReportState
+	reporter      *errorreport.Reporter
 
 	// Navigation & Home signals
 	ActiveRoute      *ui.Signal[Route]
 	ActiveNav        *ui.Signal[string]
+	CanGoBack        *ui.Signal[bool]
 	SearchQuery      *ui.Signal[string]
 	SelectedCategory *ui.Signal[string]
 	Favorites        *ui.Signal[[]string]
 	RecentRuns       *ui.Signal[[]RecentRun]
 	HomeDropHover    *ui.Signal[bool]
+
+	navHistory []navEntry
+	previews   *previewCache
 
 	// ActiveTool is the tool of the generic or developer screen.
 	ActiveTool *ui.Signal[string]
@@ -199,7 +211,6 @@ type App struct {
 	*imageState
 	*dataState
 	*pdfState
-	*videoState
 	*apiClientState
 
 	// History filter signals
@@ -334,19 +345,19 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		AuthBusy:         ui.NewSignal(false),
 		twoFA:            newTwoFactorState(),
 		updates:          newUpdateState(),
-		speechModels:     newSpeechModelsState(),
-		whisperInstall:   newWhisperInstallState(),
 		engineInstall:    newEngineInstallState(),
 		errReport:        newErrorReportState(),
 		reporter:         backend.Reporter(),
 
 		ActiveRoute:      ui.NewSignal(Route("")),
 		ActiveNav:        ui.NewSignal(""),
+		CanGoBack:        ui.NewSignal(false),
 		SearchQuery:      ui.NewSignal(""),
 		SelectedCategory: ui.NewSignal(""),
 		Favorites:        ui.NewSignalFunc([]string(nil), slices.Equal),
 		RecentRuns:       ui.NewSignalFunc([]RecentRun(nil), nil),
 		HomeDropHover:    ui.NewSignal(false),
+		previews:         newPreviewCache(),
 
 		ActiveTool:   ui.NewSignal(""),
 		RunningTools: ui.NewSignalFunc([]string(nil), slices.Equal),
@@ -354,7 +365,6 @@ func NewApp(ctx context.Context, backend *Backend, host Host) (*App, error) {
 		imageState:     newImageState(),
 		dataState:      newDataState(),
 		pdfState:       newPDFState(),
-		videoState:     newVideoState(),
 		apiClientState: newAPIClientState(),
 
 		HistoryFilter:      ui.NewSignal(0),
@@ -407,14 +417,15 @@ func (a *App) resetAccountState(format string) {
 	a.AuthUseRecovery.Set(false)
 	a.AuthError.Set("")
 	a.resetTwoFactorState()
-	a.speechModels.reset()
-	a.whisperInstall.reset()
 	a.engineInstall.reset()
 	a.updates.reset()
 	a.errReport.reset()
 
 	a.ActiveRoute.Set(RouteHome)
 	a.ActiveNav.Set("home")
+	a.navHistory = nil
+	a.CanGoBack.Set(false)
+	a.previews.reset()
 	a.SearchQuery.Set("")
 	a.SelectedCategory.Set("")
 	a.HomeDropHover.Set(false)
@@ -440,7 +451,6 @@ func (a *App) resetAccountState(format string) {
 	a.HistoryNotice.Set("")
 	a.dataState.reset()
 	a.pdfState.reset()
-	a.videoState.reset()
 	a.apiClientState.reset()
 
 	a.LearnArticleIdx.Set(0)
@@ -471,11 +481,8 @@ func (a *App) resetAccountState(format string) {
 func (a *App) endSession() {
 	a.imageState.cancelActive()
 	a.pdfState.cancelActive()
-	a.videoState.cancelActive()
 	a.cancelTools()
 	a.dev.cancel()
-	a.speechModels.cancelActive()
-	a.whisperInstall.cancelActive()
 	a.engineInstall.cancelActive()
 	a.updates.cancelActive()
 	a.errReport.cancelActive()
@@ -717,12 +724,50 @@ func (a *App) SignOut() {
 	}
 }
 
+func (a *App) pushHistory() {
+	cur := navEntry{
+		route:    a.ActiveRoute.Peek(),
+		nav:      a.ActiveNav.Peek(),
+		tool:     a.ActiveTool.Peek(),
+		category: a.SelectedCategory.Peek(),
+	}
+	if cur.route == "" {
+		return
+	}
+	if n := len(a.navHistory); n > 0 && a.navHistory[n-1] == cur {
+		return
+	}
+	if len(a.navHistory) >= 50 {
+		a.navHistory = a.navHistory[1:]
+	}
+	a.navHistory = append(a.navHistory, cur)
+	a.CanGoBack.Set(true)
+}
+
+// GoBack returns to the previously visited page.
+func (a *App) GoBack() {
+	if len(a.navHistory) == 0 {
+		return
+	}
+	last := a.navHistory[len(a.navHistory)-1]
+	a.navHistory = a.navHistory[:len(a.navHistory)-1]
+	a.CanGoBack.Set(len(a.navHistory) > 0)
+
+	a.SelectedCategory.Set(last.category)
+	a.ActiveTool.Set(last.tool)
+	a.ActiveNav.Set(last.nav)
+	a.ActiveRoute.Set(last.route)
+}
+
 // OpenHome navigates to the Home tool index, optionally filtering by category.
 func (a *App) OpenHome(categoryGroup, navKey string) {
-	a.ActiveRoute.Set(RouteHome)
 	if navKey == "" {
 		navKey = "home"
 	}
+	if a.ActiveRoute.Peek() != RouteHome || a.SelectedCategory.Peek() != categoryGroup || a.ActiveNav.Peek() != navKey {
+		a.pushHistory()
+	}
+	a.ActiveRoute.Set(RouteHome)
 	a.ActiveNav.Set(navKey)
 	a.SelectedCategory.Set(categoryGroup)
 	a.dev.drop.Set(homeDrop{})
@@ -737,24 +782,28 @@ func (a *App) OpenTool(slug string) {
 
 	switch slug {
 	case "image-convert":
+		if a.ActiveRoute.Peek() != RouteImageConvert {
+			a.pushHistory()
+		}
 		a.ActiveRoute.Set(RouteImageConvert)
 		a.ActiveNav.Set("images")
 		return
 	case "pdf-merge":
+		if a.ActiveRoute.Peek() != RoutePDFMerge {
+			a.pushHistory()
+		}
 		a.ActiveRoute.Set(RoutePDFMerge)
 		a.ActiveNav.Set("pdf")
 		return
-	case "video-compress":
-		a.ActiveRoute.Set(RouteVideoCompress)
-		a.ActiveNav.Set("media")
-		return
 	case "json-format":
+		a.pushHistory()
 		a.DataFrom.Set(string(DataJSON))
 		a.DataTo.Set(string(DataJSON))
 		a.ActiveRoute.Set(RouteDataTool)
 		a.ActiveNav.Set("dev")
 		return
 	case "data-convert":
+		a.pushHistory()
 		a.DataFrom.Set(string(DataJSON))
 		a.DataTo.Set(string(DataYAML))
 		a.ActiveRoute.Set(RouteDataTool)
@@ -771,14 +820,12 @@ func (a *App) OpenTool(slug string) {
 		return
 	}
 
+	a.pushHistory()
 	a.ActiveTool.Set(entry.Name)
 	a.ActiveNav.Set(navKeyForGroup(entry.Group, entry.Name))
 
 	switch {
 	case a.bench(entry.Name) != nil:
-		if entry.Name == tools.NameTranscribe {
-			a.RefreshSpeechModels()
-		}
 		a.ActiveRoute.Set(RouteTool)
 	case devScreens[entry.Name] != nil:
 		a.ActiveRoute.Set(RouteDev)
@@ -789,6 +836,9 @@ func (a *App) OpenTool(slug string) {
 
 // OpenAPIClient opens the native API Client workbench screen.
 func (a *App) OpenAPIClient() {
+	if a.ActiveRoute.Peek() != RouteAPIClient {
+		a.pushHistory()
+	}
 	a.ActiveRoute.Set(RouteAPIClient)
 	a.ActiveNav.Set("api-client")
 }
@@ -805,6 +855,9 @@ func (a *App) OpenSafeURL(raw string) bool {
 
 // OpenHistory opens the Queue & history screen.
 func (a *App) OpenHistory() {
+	if a.ActiveRoute.Peek() != RouteHistory {
+		a.pushHistory()
+	}
 	a.ActiveRoute.Set(RouteHistory)
 	a.ActiveNav.Set("history")
 	a.HistoryNotice.Set("")
@@ -812,34 +865,58 @@ func (a *App) OpenHistory() {
 
 // OpenLearn opens the offline Learn guides screen.
 func (a *App) OpenLearn() {
+	if a.ActiveRoute.Peek() != RouteLearn {
+		a.pushHistory()
+	}
 	a.ActiveRoute.Set(RouteLearn)
 	a.ActiveNav.Set("learn")
 }
 
 // OpenAssistants opens the Assistants (MCP) setup screen.
 func (a *App) OpenAssistants() {
+	if a.ActiveRoute.Peek() != RouteAssistants {
+		a.pushHistory()
+	}
 	a.ActiveRoute.Set(RouteAssistants)
 	a.ActiveNav.Set("assistants")
 }
 
 // OpenChangelog opens the Changelog screen.
 func (a *App) OpenChangelog() {
+	if a.ActiveRoute.Peek() != RouteChangelog {
+		a.pushHistory()
+	}
 	a.ActiveRoute.Set(RouteChangelog)
 	a.ActiveNav.Set("changelog")
 }
 
 // OpenLicenses opens the Open-Source Licenses & Credits screen.
 func (a *App) OpenLicenses() {
+	if a.ActiveRoute.Peek() != RouteLicenses {
+		a.pushHistory()
+	}
 	a.ActiveRoute.Set(RouteLicenses)
 	a.ActiveNav.Set("licenses")
 }
 
+// OpenReportBug opens the dedicated Report Bug & Error Logs screen.
+func (a *App) OpenReportBug() {
+	if a.ActiveRoute.Peek() != RouteReportBug {
+		a.pushHistory()
+	}
+	a.ActiveRoute.Set(RouteReportBug)
+	a.ActiveNav.Set("report-bug")
+	a.RefreshErrorReports()
+}
+
 // OpenSettings opens the Settings screen.
 func (a *App) OpenSettings() {
+	if a.ActiveRoute.Peek() != RouteSettings {
+		a.pushHistory()
+	}
 	a.ActiveRoute.Set(RouteSettings)
 	a.ActiveNav.Set("settings")
 	a.loadTwoFactorState()
-	a.RefreshErrorReports()
 }
 
 // FindTool looks up a ToolEntry by slug.
@@ -916,16 +993,10 @@ func (a *App) post(c *ui.Context, fn func()) {
 	fn()
 }
 
-func navKeyForGroup(group, toolName string) string {
-	if toolName == "video-download" {
-		return "download"
-	}
-
+func navKeyForGroup(group, _ string) string {
 	switch group {
 	case "Images":
 		return "images"
-	case "Video and audio":
-		return "media"
 	case "PDF tools":
 		return "pdf"
 	case "Archives and data":

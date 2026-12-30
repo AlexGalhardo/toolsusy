@@ -75,23 +75,5 @@ func TestDedicatedWorkbenchesDisableStartWhenEngineMissing(t *testing.T) {
 			app.PDFStatus.Peek(), app.PDFError.Peek())
 	}
 
-	// 3. Video Compress: queue a real WAV, verify Start ("Compress media") is disabled.
-	app.OpenTool("video-compress")
-	tt.Frame()
-	if !tt.HasText(app.t("video.engine_missing_reason")) {
-		t.Fatalf("expected missing media engine notice, texts=%q", tt.Texts())
-	}
-	wav := writeSeedWAV(t, t.TempDir(), "clip.wav")
-	app.AddMediaPaths([]string{wav})
-	waitFor(t, tt, "clip.wav queued", func() bool {
-		return !app.VideoProbing.Peek() && app.VideoStatus.Peek() == BatchFiles
-	})
-	_ = tt.Click("Compress media")
-	tt.Frame()
-	if app.VideoStatus.Peek() == BatchRunning || app.VideoError.Peek() != "" {
-		t.Fatalf("Video Compress Start fired when engine is missing (status=%q err=%q)",
-			app.VideoStatus.Peek(), app.VideoError.Peek())
-	}
-
 	checkHygiene(t, tt)
 }

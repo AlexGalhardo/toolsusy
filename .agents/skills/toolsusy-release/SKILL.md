@@ -54,7 +54,19 @@ git cliff --strip header vA.B.C..vX.Y.Z   # one version's notes, for gh release 
 Read the diff. If an entry reads badly, the commit message was bad: that is a lesson for next
 time, not a reason to edit `CHANGELOG.md`.
 
-Bump `version` in `package.json` to `X.Y.Z` — CI checks that a `vX.Y.Z` tag matches it.
+Bump `version` in `package.json` to `X.Y.Z` — CI checks that a `vX.Y.Z` tag matches it, and the
+landing page (`site/lib/latest-release.ts` → `site/lib/landing.ts`) reads `package.json` to build
+**direct installer download URLs** (`/releases/download/vX.Y.Z/toolsusy-X-Y-Z-<os-installer>`).
+
+**Landing page direct installer links (mandatory, never `/releases/latest`):**
+- Never point the hero or closing OS download buttons (`Windows .exe`, `macOS .dmg`,
+  `Linux .AppImage`) to the GitHub Releases page (`/releases/latest`). They must always link
+  directly to the versioned installer files for the latest release, matching DoClip's landing page.
+- After bumping `package.json`, run `cd site && bun run test:site && bun run build && bun run check:built`
+  to confirm `installerLinkProblems` passes with 0 errors and every `[data-os-download]` button
+  targets `/releases/download/vX.Y.Z/toolsusy-X-Y-Z-...`.
+- Once the `vX.Y.Z` release is published and assets are uploaded, confirm `.github/workflows/site.yml`
+  redeploys GitHub Pages (triggered automatically on `package.json` / `site/**` push to `main`).
 
 ```bash
 git switch -c chore/release-vX.Y.Z
