@@ -1,6 +1,6 @@
 ---
-title: "Report which engines this server has and what its limits are"
-description: "Every external program, whether it was resolved at startup and the version it reported, plus the registered tools and the numbers this server enforces. An engine the image does not carry hides its tools, and this is where that is visible."
+title: "Report which engines this server has and which tools are live"
+description: "Every external program, whether it was resolved at startup and the version it reported, plus the registered tools."
 badge: "GET"
 wide: true
 ---
@@ -26,7 +26,6 @@ Content type `application/json`. Schema: [`CapabilitiesView`](/docs/api/schemas#
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
 | `engines` | array of [`EngineView`](/docs/api/schemas#engineview) | - | Every external program, and whether this server has it |
-| `limits` | [`LimitsView`](/docs/api/schemas#limitsview) | - | The numbers this server enforces |
 | `tools` | array of `string` | - | Every tool that can be submitted |
 
 ### 401 Unauthorized
@@ -187,19 +186,9 @@ puts "#{response.code} #{response.body}"
 {
   "engines": [
     {
-      "name": "yt-dlp",
+      "name": "vips",
       "present": true,
-      "version": "2026.08.19"
-    },
-    {
-      "name": "ffmpeg",
-      "present": true,
-      "version": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers"
-    },
-    {
-      "name": "ffprobe",
-      "present": true,
-      "version": "ffprobe version 7.1.5-0+deb13u1 Copyright (c) 2007-2026 the FFmpeg developers"
+      "version": "8.16.1"
     },
     {
       "name": "gs",
@@ -207,17 +196,10 @@ puts "#{response.code} #{response.body}"
       "version": "10.05.1"
     }
   ],
-  "limits": {
-    "max_clip_seconds": 60,
-    "max_clips": 60,
-    "max_download_bytes": 524288000,
-    "max_output_seconds": 1800
-  },
   "tools": [
     "pixels-to-svg",
-    "video-clip",
-    "video-compress",
-    "video-download"
+    "image-convert",
+    "pdf-merge"
   ]
 }
 ```
