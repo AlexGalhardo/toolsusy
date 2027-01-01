@@ -3,10 +3,12 @@ package desktopui
 import (
 	"context"
 	"errors"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/AlexGalhardo/toolsusy/internal/errorreport"
@@ -42,28 +44,28 @@ func newErrorReportState() *errorReportState {
 	}
 }
 
-func (s *errorReportState) cancelActive() {
-	if s == nil {
+func (e *errorReportState) cancelActive() {
+	if e == nil {
 		return
 	}
-	s.mu.Lock()
-	cancel := s.cancel
-	s.cancel = nil
-	s.mu.Unlock()
+	e.mu.Lock()
+	cancel := e.cancel
+	e.cancel = nil
+	e.mu.Unlock()
 	if cancel != nil {
 		cancel()
 	}
 }
 
-func (s *errorReportState) reset() {
-	if s == nil {
+func (e *errorReportState) reset() {
+	if e == nil {
 		return
 	}
-	s.cancelActive()
-	s.tokenDraft.Set("")
-	s.busy.Set(false)
-	s.notice.Set("")
-	s.errText.Set("")
+	e.cancelActive()
+	e.tokenDraft.Set("")
+	e.busy.Set(false)
+	e.notice.Set("")
+	e.errText.Set("")
 }
 
 // SetReporter attaches or replaces the optional errorreport.Reporter on App
@@ -250,4 +252,66 @@ func (a *App) RecordUnexpectedError(area, target string, err error, ctxMap map[s
 			a.RefreshErrorReports()
 		})
 	}
+}
+
+func (a *App) currentArea() string {
+	if tool := strings.TrimSpace(a.ActiveTool.Peek()); tool != "" {
+		return tool
+	}
+	if route := strings.TrimSpace(string(a.ActiveRoute.Peek())); route != "" {
+		return route
+	}
+	return "desktop"
+}
+
+// buildBannerIssueURL builds a sanitized, bounded-length GitHub "new issue" URL
+// for any error or warning toast/banner shown in the desktop UI.
+func (a *App) buildBannerIssueURL(severity, area, message string) string {
+	if strings.TrimSpace(area) == "" {
+		area = a.currentArea()
+	}
+	if strings.TrimSpace(severity) == "" {
+		severity = "error"
+	}
+	return errorreport.BuildIssueURL(errorreport.DefaultRepo, errorreport.Report{
+		Area:       area,
+		Target:     "desktop",
+		Message:    strings.TrimSpace(message),
+		AppVersion: a.Version(),
+		OS:         runtime.GOOS,
+		Arch:       runtime.GOARCH,
+		Context: map[string]string{
+			"severity": severity,
+		},
+		OccurredAt: time.Now().UTC(),
+	})
+}
+
+// openBannerIssueReport opens a pre-filled sanitized GitHub Issue page in the
+// user's browser on explicit click.
+func (a *App) openBannerIssueReport(severity, area, message string) {
+	if strings.TrimSpace(message) == "" {
+		return
+	}
+	issueURL := a.buildBannerIssueURL(severity, area, message)
+	if !IsSafeHTTPURL(issueURL) {
+		return
+	}
+	go func() { _ = a.host.OpenURL(issueURL) }()
+}
+
+// reportIssueButton renders a compact "Report" button for error/warning banners.
+func (a *App) reportIssueButton(severity, area string, msgFn func() string) {
+	ui.Button("").
+		Label(a.t("settings.err_report_github")).
+		Style(styleSecondaryBtn, s.Padding(3, 9), s.NoShrink(true)).
+		OnClick(func() {
+			if msgFn == nil {
+				return
+			}
+			a.openBannerIssueReport(severity, area, msgFn())
+		}).
+		Children(func() {
+			ui.Text(a.t("common.report")).Style(s.FontSize(11), s.FontWeight(s.Semibold))
+		})
 }

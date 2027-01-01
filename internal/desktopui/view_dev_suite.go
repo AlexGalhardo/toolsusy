@@ -174,10 +174,10 @@ func (a *App) qrView() {
 	})
 
 	ui.Show(func() bool { return v.errText.Get() != "" }, func() {
-		devBanner(ToneDanger, func() string { return v.errText.Get() })
+		a.devBanner(ToneDanger, func() string { return v.errText.Get() })
 	})
 	ui.Show(func() bool { return v.meta.Get() != "" }, func() {
-		devBanner(ToneOk, func() string { return v.meta.Get() })
+		a.devBanner(ToneOk, func() string { return v.meta.Get() })
 	})
 
 	// Visual scannable QR code card alongside complete multi-format download & share actions.
@@ -455,7 +455,7 @@ func (a *App) wifiView() {
 	})
 
 	ui.Show(func() bool { return v.errText.Get() != "" }, func() {
-		devBanner(ToneDanger, func() string { return v.errText.Get() })
+		a.devBanner(ToneDanger, func() string { return v.errText.Get() })
 	})
 
 	ui.Dynamic(func() {
@@ -1187,7 +1187,7 @@ func (a *App) networkView() {
 	})
 
 	ui.Show(func() bool { return v.errTxt.Get() != "" }, func() {
-		devBanner(ToneDanger, func() string { return v.errTxt.Get() })
+		a.devBanner(ToneDanger, func() string { return v.errTxt.Get() })
 	})
 
 	a.devOutput(a.t("suite.net.output"), "network-report.txt", func() string { return v.output.Get() })
@@ -1267,7 +1267,7 @@ func (a *App) regexView() {
 		res, err := devtools.EvalRegex(v.pattern.Get(), v.text.Get(), v.flags.Get(), v.replace.Get(), true)
 		if err != nil {
 			errMsg := err.Error()
-			devBanner(ToneDanger, func() string { return errMsg })
+			a.devBanner(ToneDanger, func() string { return errMsg })
 			return
 		}
 		var b strings.Builder

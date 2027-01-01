@@ -1,6 +1,11 @@
 import { expect, test } from "bun:test";
 
-import { formatFallbackMarkdown, isSafeGitHubIssueURL, type TelemetryReport } from "./errorReports";
+import {
+  buildToastIssueUrl,
+  formatFallbackMarkdown,
+  isSafeGitHubIssueURL,
+  type TelemetryReport,
+} from "./errorReports";
 
 test("isSafeGitHubIssueURL only permits https://github.com links", () => {
   expect(
@@ -40,4 +45,27 @@ test("formatFallbackMarkdown preserves server markdown when present and builds f
   expect(fallback).toContain("`Tools/ApiClient`");
   expect(fallback).toContain("TypeError: cannot read property");
   expect(fallback).toContain("<!-- toolsusy-fp:abcdef0123456789 -->");
+});
+
+test("buildToastIssueUrl creates a sanitized bounded GitHub issue URL for error and warning banners", () => {
+  const url = buildToastIssueUrl(
+    "error",
+    "Engine failed on /Users/alice/doc.pdf for alice@example.com with github_pat_11ABCDEF_secret and https://private.local/x?token=abc",
+    "/tools/image-convert",
+    "2027-01-01 20:00 UTC",
+  );
+  expect(isSafeGitHubIssueURL(url)).toBe(true);
+  const parsed = new URL(url);
+  expect(parsed.searchParams.get("labels")).toBe("auto-report");
+  expect(parsed.searchParams.get("title")).toStartWith("[auto][web][image-convert]");
+  const body = parsed.searchParams.get("body") ?? "";
+  expect(body).toContain("- **Severity**: `error`");
+  expect(body).not.toContain("/Users/alice");
+  expect(body).not.toContain("alice@example.com");
+  expect(body).not.toContain("github_pat_11ABCDEF_secret");
+  expect(body).not.toContain("private.local");
+
+  const longWarn = buildToastIssueUrl("warn", "W".repeat(10_000), "/tools/json-yaml", "2027-01-01 20:00 UTC");
+  expect(longWarn.length).toBeLessThanOrEqual(6_000);
+  expect(new URL(longWarn).searchParams.get("body")).toContain("- **Severity**: `warning`");
 });

@@ -76,7 +76,7 @@ func (a *App) devView(name string) {
 			screen(a)
 
 			ui.Show(func() bool { return a.dev.notice.Get().at == "" && a.dev.notice.Get().text != "" }, func() {
-				devBanner(ToneDanger, func() string { return a.dev.notice.Get().text })
+				a.devBanner(ToneDanger, func() string { return a.dev.notice.Get().text })
 			})
 		})
 	})
@@ -211,7 +211,9 @@ func (a *App) devOutput(name, file string, text func() string) {
 }
 
 // devBanner is a full-width message, read out when it is an error.
-func devBanner(tone Tone, text func() string) {
+// Error and warning banners also include a one-click "Report" button opening a
+// pre-filled, sanitized GitHub issue.
+func (a *App) devBanner(tone Tone, text func() string) {
 	fg, bg := toneColors(tone)
 	icon := iconCircleAlert
 
@@ -236,6 +238,13 @@ func devBanner(tone Tone, text func() string) {
 	row.Children(func() {
 		ui.Icon(icon).Style(s.Width(16), s.Height(16), s.TextColor(fg), s.NoShrink(true))
 		ui.Text(text).Style(s.Grow(1), s.MinWidth(0), s.FontSize(13), s.TextColor(colorText))
+		if tone == ToneDanger || tone == ToneWarn {
+			severity := "warning"
+			if tone == ToneDanger {
+				severity = "error"
+			}
+			a.reportIssueButton(severity, a.currentArea(), text)
+		}
 	})
 }
 

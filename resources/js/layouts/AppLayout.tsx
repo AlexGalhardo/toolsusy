@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Icon from "../components/Icon";
 import ReleaseLabel from "../components/ReleaseLabel";
 import Sidebar from "../components/Sidebar";
+import { buildToastIssueUrl } from "../lib/errorReports";
 import type { SharedProps } from "../types";
 
 /**
@@ -18,6 +19,9 @@ export default function AppLayout({ children }: { children: ReactNode }): React.
   const page = usePage<SharedProps>();
   const { auth } = page.props;
   const message = page.flash?.success ?? page.flash?.status;
+  const flashError = typeof page.flash?.error === "string" ? page.flash.error : null;
+  const flashWarning = typeof page.flash?.warning === "string" ? page.flash.warning : null;
+  const currentPath = typeof window !== "undefined" ? window.location.pathname : "/";
 
   return (
     <div className="min-h-dvh md:pl-64">
@@ -42,6 +46,38 @@ export default function AppLayout({ children }: { children: ReactNode }): React.
             <Icon name="check" className="mt-0.5 size-4 shrink-0 text-ok" />
             <span>{message}</span>
           </p>
+        )}
+        {flashError && (
+          <div
+            role="alert"
+            className="mb-8 flex items-center justify-between gap-3 rounded-panel border border-bad/30 bg-bad-soft px-4 py-3 text-sm text-bad"
+          >
+            <span className="min-w-0 flex-1">{flashError}</span>
+            <a
+              href={buildToastIssueUrl("error", flashError, currentPath)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 rounded-field border border-bad/30 px-2.5 py-1 text-xs font-semibold hover:underline"
+            >
+              Report
+            </a>
+          </div>
+        )}
+        {flashWarning && (
+          <div
+            role="status"
+            className="mb-8 flex items-center justify-between gap-3 rounded-panel border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn"
+          >
+            <span className="min-w-0 flex-1">{flashWarning}</span>
+            <a
+              href={buildToastIssueUrl("warn", flashWarning, currentPath)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 rounded-field border border-warn/30 px-2.5 py-1 text-xs font-semibold hover:underline"
+            >
+              Report
+            </a>
+          </div>
         )}
         {children}
       </main>

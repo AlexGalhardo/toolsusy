@@ -35,6 +35,7 @@ var messagesES = map[string]string{
 	"common.toggle_favourite":       "Alternar favorito",
 	"common.remove_item":            "Quitar %s",
 	"common.dismiss_error":          "Descartar error",
+	"common.report":                 "Reportar",
 	"common.cancelled":              "Cancelado.",
 	"common.retry_failed":           "Reintentar fallidos",
 	"common.try_again":              "Intentar de nuevo",

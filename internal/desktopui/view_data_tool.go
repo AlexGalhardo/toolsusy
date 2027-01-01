@@ -279,6 +279,11 @@ func (a *App) dataToolView() {
 				}
 				ui.Text(detail).Style(s.FontSize(12), s.TextColor(colorMuted))
 			})
+			reportMsg := a.localizedDataSummary(out)
+			if detail := strings.TrimSpace(res.Detail); detail != "" {
+				reportMsg = reportMsg + ": " + detail
+			}
+			a.reportIssueButton("error", a.currentArea(), func() string { return reportMsg })
 		})
 	})
 }

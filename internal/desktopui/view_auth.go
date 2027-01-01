@@ -307,6 +307,7 @@ func (a *App) authErrorBanner() {
 		).Role(ui.RoleAlert).Children(func() {
 			ui.Icon(iconCircleAlert).Style(s.Width(16), s.Height(16), s.TextColor(colorDanger), s.NoShrink(true))
 			ui.Text(a.AuthError).Style(s.FontSize(13), s.TextColor(colorDanger), s.Grow(1))
+			a.reportIssueButton("error", "auth", a.AuthError.Peek)
 		})
 	})
 }

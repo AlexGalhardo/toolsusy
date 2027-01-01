@@ -120,13 +120,16 @@ func (a *App) benchErrorBanner(errSig *ui.Signal[string], dismissLabel string) {
 					Style(s.Width(15), s.Height(15), s.TextColor(colorDanger), s.NoShrink(true))
 				ui.Text(errSig).Style(s.FontSize(12), s.TextColor(colorDanger))
 			})
-			ui.Button("").
-				Label(dismissLabel).
-				Style(styleIconBtn, s.Padding(3)).
-				OnClick(func() { errSig.Set("") }).
-				Children(func() {
-					ui.Icon(iconX).Style(s.Width(14), s.Height(14), s.TextColor(colorDanger))
-				})
+			ui.Row().Style(s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+				a.reportIssueButton("error", a.currentArea(), errSig.Peek)
+				ui.Button("").
+					Label(dismissLabel).
+					Style(styleIconBtn, s.Padding(3)).
+					OnClick(func() { errSig.Set("") }).
+					Children(func() {
+						ui.Icon(iconX).Style(s.Width(14), s.Height(14), s.TextColor(colorDanger))
+					})
+			})
 		})
 	})
 }

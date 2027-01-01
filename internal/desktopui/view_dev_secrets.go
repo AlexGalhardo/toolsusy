@@ -124,7 +124,7 @@ func (a *App) hashView() {
 			devHint(a.t("hash.working"))
 		case r.err != nil:
 			text := a.devError(r.err)
-			devBanner(ToneDanger, func() string { return text })
+			a.devBanner(ToneDanger, func() string { return text })
 		case len(r.sums) == 0:
 			devHint(a.t("hash.nothing"))
 		default:
@@ -247,7 +247,7 @@ func (a *App) passwordView() {
 	})
 
 	ui.Show(func() bool { return v.err.Get() != "" }, func() {
-		devBanner(ToneDanger, func() string { return v.err.Get() })
+		a.devBanner(ToneDanger, func() string { return v.err.Get() })
 	})
 
 	devBar(func() {
@@ -329,12 +329,12 @@ func (a *App) uuidView() {
 
 		kind, at, ok := devtools.DecodeID(probe)
 		if !ok {
-			devBanner(ToneWarn, func() string { return a.t("uuid.no_time") })
+			a.devBanner(ToneWarn, func() string { return a.t("uuid.no_time") })
 
 			return
 		}
 
-		devBanner(ToneOk, func() string { return a.t("uuid.made_at", kind, devtools.ISOTime(at)) })
+		a.devBanner(ToneOk, func() string { return a.t("uuid.made_at", kind, devtools.ISOTime(at)) })
 	})
 }
 
@@ -391,7 +391,7 @@ func (a *App) jwtView() {
 	follow(a, v.task, v.token.Get, decodeToken)
 
 	a.devInput(a.t("jwt.token"), v.token, 110)
-	devBanner(ToneWarn, func() string { return a.t("jwt.not_verified") })
+	a.devBanner(ToneWarn, func() string { return a.t("jwt.not_verified") })
 
 	ui.Dynamic(func() {
 		r := v.task.result.Get()
@@ -401,7 +401,7 @@ func (a *App) jwtView() {
 			return
 		case r.err != nil:
 			text := a.devError(r.err)
-			devBanner(ToneDanger, func() string { return text })
+			a.devBanner(ToneDanger, func() string { return text })
 
 			return
 		case r.header == "":
@@ -410,9 +410,9 @@ func (a *App) jwtView() {
 
 		if r.expires != "" {
 			if r.expired {
-				devBanner(ToneDanger, func() string { return a.t("jwt.expired", r.expires) })
+				a.devBanner(ToneDanger, func() string { return a.t("jwt.expired", r.expires) })
 			} else {
-				devBanner(ToneOk, func() string { return a.t("jwt.not_expired", r.expires) })
+				a.devBanner(ToneOk, func() string { return a.t("jwt.not_expired", r.expires) })
 			}
 		}
 
@@ -425,7 +425,7 @@ func (a *App) jwtView() {
 		}
 
 		if r.unsigned {
-			devBanner(ToneDanger, func() string { return a.t("jwt.empty_signature") })
+			a.devBanner(ToneDanger, func() string { return a.t("jwt.empty_signature") })
 		}
 
 		a.devOutput(a.t("jwt.header"), "header.json", func() string { return r.header })
