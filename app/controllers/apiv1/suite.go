@@ -107,6 +107,7 @@ type qrRequest struct {
 	Margin     int    `json:"margin"`
 	Foreground string `json:"foreground"`
 	Background string `json:"background"`
+	Format     string `json:"format"`
 }
 
 // GenerateQR encodes a QR matrix and returns crisp SVG + PNG (base64).
@@ -153,15 +154,74 @@ func (h *Suite) GenerateQR(c *web.Ctx) error {
 	if err != nil {
 		return suiteErr(http.StatusBadRequest, "suite.qr.png", err.Error())
 	}
+	embedHTML, err := qrcode.RenderEmbedHTML(matrix, opts, "Toolsusy QR Code")
+	if err != nil {
+		return suiteErr(http.StatusBadRequest, "suite.qr.embed", err.Error())
+	}
 
-	return c.JSON(http.StatusOK, map[string]any{
+	resp := map[string]any{
 		"version":    matrix.Version,
 		"modules":    matrix.Size,
 		"level":      string(matrix.Level),
 		"payload":    content,
 		"svg":        svg,
 		"png_base64": base64.StdEncoding.EncodeToString(pngBytes),
-	})
+		"embed_html": embedHTML,
+		"share_link": qrcode.ShareLink(content, matrix.Level),
+	}
+
+	switch strings.ToLower(strings.TrimSpace(req.Format)) {
+	case "jpeg", "jpg":
+		data, ferr := qrcode.RenderJPEG(matrix, opts, 95)
+		if ferr != nil {
+			return suiteErr(http.StatusBadRequest, "suite.qr.jpeg", ferr.Error())
+		}
+		resp["export_base64"] = base64.StdEncoding.EncodeToString(data)
+		resp["export_mime"] = "image/jpeg"
+		resp["export_ext"] = strings.ToLower(strings.TrimSpace(req.Format))
+	case "webp":
+		data, ferr := qrcode.RenderWebP(matrix, opts)
+		if ferr != nil {
+			return suiteErr(http.StatusBadRequest, "suite.qr.webp", ferr.Error())
+		}
+		resp["export_base64"] = base64.StdEncoding.EncodeToString(data)
+		resp["export_mime"] = "image/webp"
+		resp["export_ext"] = "webp"
+	case "gif":
+		data, ferr := qrcode.RenderGIF(matrix, opts)
+		if ferr != nil {
+			return suiteErr(http.StatusBadRequest, "suite.qr.gif", ferr.Error())
+		}
+		resp["export_base64"] = base64.StdEncoding.EncodeToString(data)
+		resp["export_mime"] = "image/gif"
+		resp["export_ext"] = "gif"
+	case "bmp":
+		data, ferr := qrcode.RenderBMP(matrix, opts)
+		if ferr != nil {
+			return suiteErr(http.StatusBadRequest, "suite.qr.bmp", ferr.Error())
+		}
+		resp["export_base64"] = base64.StdEncoding.EncodeToString(data)
+		resp["export_mime"] = "image/bmp"
+		resp["export_ext"] = "bmp"
+	case "tiff":
+		data, ferr := qrcode.RenderTIFF(matrix, opts)
+		if ferr != nil {
+			return suiteErr(http.StatusBadRequest, "suite.qr.tiff", ferr.Error())
+		}
+		resp["export_base64"] = base64.StdEncoding.EncodeToString(data)
+		resp["export_mime"] = "image/tiff"
+		resp["export_ext"] = "tiff"
+	case "pdf":
+		data, ferr := qrcode.RenderPDF(matrix, opts)
+		if ferr != nil {
+			return suiteErr(http.StatusBadRequest, "suite.qr.pdf", ferr.Error())
+		}
+		resp["export_base64"] = base64.StdEncoding.EncodeToString(data)
+		resp["export_mime"] = "application/pdf"
+		resp["export_ext"] = "pdf"
+	}
+
+	return c.JSON(http.StatusOK, resp)
 }
 
 // --- Slice 2: Markdown Notes ---
