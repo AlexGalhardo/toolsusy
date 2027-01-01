@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Fetches and verifies (by pinned version + SHA-256) permissive core conversion
-# engines bundled inside Toolsusy desktop releases:
-#   - macOS arm64:   vtracer 1.1.0 (MIT), qpdf 12.4.4 (Apache-2.0)
-#   - Linux amd64:   vtracer 1.1.0 (MIT), qpdf 12.4.4 (Apache-2.0)
-#   - Windows amd64: vtracer 1.1.0 (MIT), qpdf 12.4.4 (Apache-2.0), libvips 8.19.0 (LGPL-2.1+)
+# Fetches, verifies (by pinned version + SHA-256), and bundles the full offline
+# conversion engine suite shipped inside Toolsusy desktop releases:
+#   - macOS arm64:   vtracer 1.1.0, qpdf 12.4.4, libvips, Poppler, Ghostscript
+#   - Linux amd64:   vtracer 1.1.0, qpdf 12.4.4, libvips, Poppler, Ghostscript
+#   - Windows amd64: vtracer 1.1.0, qpdf 12.4.4, libvips 8.19.0, Poppler 26.09.0-0, Ghostscript 10.08.1
 #
-# Copyleft engines (Ghostscript AGPL-3.0, Poppler GPL-2.0) and heavy optional
-# suites (OCRmyPDF, LibreOffice) are intentionally NOT bundled in MIT installers;
-# users install them on demand via the 1-click in-app engine installer.
+# Optional heavy suites (OCRmyPDF, LibreOffice) remain on-demand via the
+# 1-click in-app engine installer in Settings -> Conversion engines.
 #
 # usage: fetch-bundled-engines.sh <darwin|linux|windows> <amd64|arm64> <output dir>
 set -euo pipefail
@@ -20,10 +19,14 @@ fi
 os="$1"
 arch="$2"
 dest="$3"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 VTRACER_VERSION="1.1.0"
 QPDF_VERSION="12.4.4"
 LIBVIPS_VERSION="8.19.0"
+POPPLER_WIN_VERSION="26.09.0-0"
+GS_WIN_TAG="gs10081"
+GS_WIN_NUM="10081"
 
 mkdir -p "$dest"
 work="$(mktemp -d)"
@@ -102,6 +105,10 @@ darwin/arm64)
 	install -m 0755 "$qbin" "$dest/qpdf/bin/qpdf"
 	qlib_dir="$(dirname "$qbin")/../lib"
 	cp -a "$qlib_dir"/libqpdf*.dylib "$dest/qpdf/lib/"
+
+	# 3-5. libvips (LGPL-2.1+), Poppler (GPL-2.0+), Ghostscript (AGPL-3.0+)
+	# Relocated into self-contained @loader_path dylibs with zero /opt/homebrew refs.
+	python3 "$here/bundle-macos-engines.py" "$dest/homebrew"
 	;;
 
 linux/amd64)
@@ -132,6 +139,9 @@ linux/amd64)
 	if [ -d "$qlib_dir" ]; then
 		cp -a "$qlib_dir"/libqpdf.so* "$dest/qpdf/lib/"
 	fi
+
+	# 3-5. libvips (LGPL-2.1+), Poppler (GPL-2.0+), Ghostscript (AGPL-3.0+)
+	python3 "$here/bundle-linux-engines.py" "$dest/system"
 	;;
 
 windows/amd64)
@@ -174,6 +184,47 @@ windows/amd64)
 	mkdir -p "$dest/libvips/bin"
 	cp "$vbin_dir"/vips.exe "$vbin_dir"/vipsheader.exe "$dest/libvips/bin/"
 	cp "$vbin_dir"/*.dll "$dest/libvips/bin/"
+
+	# 4. Poppler (GPL-2.0+ — pdftoppm.exe, pdftotext.exe, DLLs, share/poppler)
+	parc="$work/poppler.zip"
+	download_verified \
+		"https://github.com/oschwartz10612/poppler-windows/releases/download/v${POPPLER_WIN_VERSION}/Release-${POPPLER_WIN_VERSION}.zip" \
+		"7a6f256a0ddf7536182246a5733331bf4677cbcc34f4663774947ad34556c8d0" \
+		"$parc"
+	extract_zip "$parc" "$work/poppler-raw"
+	pbin="$(find "$work/poppler-raw" -iname pdftoppm.exe -type f | head -n 1)"
+	[ -n "$pbin" ] || { echo "fetch-bundled-engines: pdftoppm.exe missing" >&2; exit 1; }
+	pbin_dir="$(dirname "$pbin")"
+	mkdir -p "$dest/poppler/bin"
+	cp "$pbin_dir"/pdftoppm.exe "$pbin_dir"/pdftotext.exe "$dest/poppler/bin/"
+	cp "$pbin_dir"/*.dll "$dest/poppler/bin/"
+	pshare="$(find "$work/poppler-raw" -type d -path "*/share/poppler" | head -n 1)"
+	if [ -n "$pshare" ]; then
+		mkdir -p "$dest/poppler/share"
+		cp -R "$pshare" "$dest/poppler/share/poppler"
+	fi
+
+	# 5. Ghostscript (AGPL-3.0+ — extracted from official Artifex NSIS archive via 7z)
+	gsarc="$work/gs${GS_WIN_NUM}w64.exe"
+	download_verified \
+		"https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/${GS_WIN_TAG}/gs${GS_WIN_NUM}w64.exe" \
+		"e661bfbbbbbd3935a5b6f26dd5e5856e3b1434288178a1132be1cdd5fc28adb8" \
+		"$gsarc"
+	mkdir -p "$work/gs-raw"
+	if command -v 7z >/dev/null 2>&1; then
+		7z x -y "-o$work/gs-raw" "$gsarc" >/dev/null
+	else
+		echo "fetch-bundled-engines: 7z is required on Windows to unpack Ghostscript" >&2
+		exit 1
+	fi
+	gsbin="$(find "$work/gs-raw" -iname gswin64c.exe -type f | head -n 1)"
+	[ -n "$gsbin" ] || { echo "fetch-bundled-engines: gswin64c.exe missing" >&2; exit 1; }
+	gsbin_dir="$(dirname "$gsbin")"
+	gs_root="$(cd "$gsbin_dir/.." && pwd)"
+	mkdir -p "$dest/gs/bin"
+	cp "$gsbin_dir"/gswin64c.exe "$gsbin_dir"/gsdll64.dll "$dest/gs/bin/"
+	[ -d "$gs_root/lib" ] && cp -R "$gs_root/lib" "$dest/gs/lib"
+	[ -d "$gs_root/Resource" ] && cp -R "$gs_root/Resource" "$dest/gs/Resource"
 	;;
 
 *)

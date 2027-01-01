@@ -66,6 +66,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#EXE}"; DestDir: "{app}"; DestName: "{#AppExeName}"; Flags: ignoreversion
+Source: "..\THIRD_PARTY_LICENSES.txt"; DestDir: "{app}"; Flags: ignoreversion
 #ifdef ENGINES_DIR
 Source: "{#ENGINES_DIR}\*"; DestDir: "{app}\engines"; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif

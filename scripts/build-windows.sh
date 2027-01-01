@@ -76,8 +76,10 @@ ls -l "$exe"
 	exit 1
 }
 
+cp "$here/desktop/packaging/THIRD_PARTY_LICENSES.txt" "$work/THIRD_PARTY_LICENSES.txt"
+
 engines_args=()
-zip_items=(toolsusy.exe)
+zip_items=(toolsusy.exe THIRD_PARTY_LICENSES.txt)
 if [ "${BUNDLE_ENGINES:-1}" != "0" ] && [ -f "$here/scripts/fetch-bundled-engines.sh" ]; then
 	bash "$here/scripts/fetch-bundled-engines.sh" windows amd64 "$work/engines"
 	engines_args+=("/DENGINES_DIR=$(native "$work/engines")")

@@ -2,13 +2,25 @@
 set -eu
 here="$(dirname "$(readlink -f "$0")")"
 extra_path="$here/usr/bin"
-for d in "$here/usr/engines/vtracer" "$here/usr/engines/qpdf/bin"; do
+for d in "$here/usr/engines/vtracer" "$here/usr/engines/qpdf/bin" "$here/usr/engines/system/bin"; do
 	if [ -d "$d" ]; then
 		extra_path="$d:$extra_path"
 	fi
 done
 export PATH="$extra_path:${PATH:-/usr/bin:/bin}"
-if [ -d "$here/usr/engines/qpdf/lib" ]; then
-	export LD_LIBRARY_PATH="$here/usr/engines/qpdf/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+extra_libs=""
+for d in "$here/usr/engines/qpdf/lib" "$here/usr/engines/system/lib"; do
+	if [ -d "$d" ]; then
+		extra_libs="${extra_libs:+$extra_libs:}$d"
+	fi
+done
+if [ -n "$extra_libs" ]; then
+	export LD_LIBRARY_PATH="$extra_libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+if [ -d "$here/usr/engines/system/share/ghostscript/Resource/Init" ]; then
+	export GS_LIB="$here/usr/engines/system/share/ghostscript/Resource/Init:$here/usr/engines/system/share/ghostscript/lib"
+fi
+if [ -d "$here/usr/engines/system/share/poppler" ]; then
+	export POPPLER_DATADIR="$here/usr/engines/system/share/poppler"
 fi
 exec "$here/usr/bin/toolsusy" "$@"

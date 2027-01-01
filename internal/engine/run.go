@@ -249,13 +249,23 @@ func (r *Runner) Run(ctx context.Context, cmd Command) (Result, error) {
 	if runtime.GOOS == "darwin" {
 		pathEnv = "PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 	}
-	proc.Env = append([]string{
+	baseEnv := []string{
 		pathEnv,
 		"HOME=" + cmd.Dir,
 		"TMPDIR=" + cmd.Dir,
 		"TEMP=" + cmd.Dir,
 		"TMP=" + cmd.Dir,
-	}, cmd.Env...)
+	}
+	// Forward strictly non-secret engine library/resource search paths set by
+	// bundled desktop releases (AppImage LD_LIBRARY_PATH, Ghostscript GS_LIB,
+	// Poppler POPPLER_DATADIR).
+	for _, key := range []string{"LD_LIBRARY_PATH", "GS_LIB", "POPPLER_DATADIR"} {
+		if val := os.Getenv(key); val != "" {
+			baseEnv = append(baseEnv, key+"="+val)
+		}
+	}
+	baseEnv = append(baseEnv, cmd.Env...)
+	proc.Env = baseEnv
 
 	stderr := &tailWriter{limit: stderrTail}
 	proc.Stderr = stderr

@@ -264,7 +264,8 @@ func collectBundledEngineBinDirs(exePath string) []string {
 
 // ensureBundledEnginesPath prepends directories of engines bundled inside the
 // desktop release (e.g. Toolsusy.app/Contents/Resources/engines, AppDir/usr/engines,
-// or <installDir>/engines) to PATH so Toolsusy finds them automatically.
+// or <installDir>/engines) to PATH and configures GS_LIB / POPPLER_DATADIR so
+// bundled Ghostscript and Poppler locate their data files offline.
 func ensureBundledEnginesPath() {
 	exePath, err := os.Executable()
 	if err != nil || exePath == "" {
@@ -274,10 +275,47 @@ func ensureBundledEnginesPath() {
 		exePath = resolved
 	}
 	dirs := collectBundledEngineBinDirs(exePath)
-	if len(dirs) == 0 {
-		return
+	if len(dirs) > 0 {
+		prependDirsToPath(dirs)
 	}
-	prependDirsToPath(dirs)
+	configureBundledEngineDataEnv(exePath)
+}
+
+func configureBundledEngineDataEnv(exePath string) {
+	for _, root := range bundledEnginesRoots(exePath) {
+		info, err := os.Stat(root)
+		if err != nil || !info.IsDir() {
+			continue
+		}
+		if os.Getenv("GS_LIB") == "" {
+			for _, pair := range [][2]string{
+				{filepath.Join(root, "homebrew", "share", "ghostscript", "Resource", "Init"), filepath.Join(root, "homebrew", "share", "ghostscript", "lib")},
+				{filepath.Join(root, "system", "share", "ghostscript", "Resource", "Init"), filepath.Join(root, "system", "share", "ghostscript", "lib")},
+				{filepath.Join(root, "gs", "Resource", "Init"), filepath.Join(root, "gs", "lib")},
+			} {
+				if st, statErr := os.Stat(pair[0]); statErr == nil && st.IsDir() {
+					val := pair[0]
+					if st2, statErr2 := os.Stat(pair[1]); statErr2 == nil && st2.IsDir() {
+						val = pair[0] + string(os.PathListSeparator) + pair[1]
+					}
+					_ = os.Setenv("GS_LIB", val)
+					break
+				}
+			}
+		}
+		if os.Getenv("POPPLER_DATADIR") == "" {
+			for _, cand := range []string{
+				filepath.Join(root, "homebrew", "share", "poppler"),
+				filepath.Join(root, "system", "share", "poppler"),
+				filepath.Join(root, "poppler", "share", "poppler"),
+			} {
+				if st, statErr := os.Stat(cand); statErr == nil && st.IsDir() {
+					_ = os.Setenv("POPPLER_DATADIR", cand)
+					break
+				}
+			}
+		}
+	}
 }
 
 // ensureManagedEnginesPath prepends every directory under <DataDir>/bin that

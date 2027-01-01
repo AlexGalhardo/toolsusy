@@ -37,6 +37,7 @@ app="$stage/Toolsusy.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$out"
 install -m 0755 "$desktop" "$app/Contents/MacOS/toolsusy"
 install -m 0644 "$here/icon.icns" "$app/Contents/Resources/icon.icns"
+install -m 0644 "$here/../THIRD_PARTY_LICENSES.txt" "$app/Contents/Resources/THIRD_PARTY_LICENSES.txt"
 sed "s/@VERSION@/${version}/g" "$here/Info.plist" >"$app/Contents/Info.plist"
 
 if [ "${BUNDLE_ENGINES:-1}" != "0" ] && [ -f "$repo_root/scripts/fetch-bundled-engines.sh" ]; then
@@ -48,6 +49,10 @@ if [ "${BUNDLE_ENGINES:-1}" != "0" ] && [ -f "$repo_root/scripts/fetch-bundled-e
 		done < <(find "$app/Contents/Resources/engines" -type f \( -name "*.dylib" -o -perm -111 \) -print0)
 		"$app/Contents/Resources/engines/vtracer/vtracer" --version >/dev/null
 		"$app/Contents/Resources/engines/qpdf/bin/qpdf" --version >/dev/null
+		"$app/Contents/Resources/engines/homebrew/bin/vips" --version >/dev/null
+		"$app/Contents/Resources/engines/homebrew/bin/pdftoppm" -v >/dev/null 2>&1
+		GS_LIB="$app/Contents/Resources/engines/homebrew/share/ghostscript/Resource/Init:$app/Contents/Resources/engines/homebrew/share/ghostscript/lib" \
+			"$app/Contents/Resources/engines/homebrew/bin/gs" --version >/dev/null
 	fi
 fi
 
