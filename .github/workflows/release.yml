@@ -261,15 +261,18 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          function Assert-Pe([string]$path) {
+          function Assert-Pe([string]$path, [int]$minBytes = 1MB) {
             $b = [System.IO.File]::ReadAllBytes($path)
-            if ($b.Length -lt 1MB -or $b[0] -ne 0x4D -or $b[1] -ne 0x5A) { throw "$path is not a valid PE file" }
+            if ($b.Length -lt $minBytes -or $b[0] -ne 0x4D -or $b[1] -ne 0x5A) { throw "$path is not a valid PE file" }
             $pe = [BitConverter]::ToInt32($b, 0x3C)
             if ([System.Text.Encoding]::ASCII.GetString($b, $pe, 2) -ne 'PE') { throw "$path has no PE header" }
           }
           $zip = Get-ChildItem dist -Filter '*-portable.zip' | Select-Object -First 1
           Expand-Archive $zip.FullName -DestinationPath "$env:RUNNER_TEMP\portable"
           Assert-Pe "$env:RUNNER_TEMP\portable\toolsusy.exe"
+          Assert-Pe "$env:RUNNER_TEMP\portable\engines\vtracer\vtracer.exe" 16KB
+          Assert-Pe "$env:RUNNER_TEMP\portable\engines\qpdf\bin\qpdf.exe" 16KB
+          Assert-Pe "$env:RUNNER_TEMP\portable\engines\libvips\bin\vips.exe" 16KB
           $setup = Get-ChildItem dist -Filter '*-setup.exe' | Select-Object -First 1
           $dir = "$env:RUNNER_TEMP\installed"
           $oldTransylo = "$env:RUNNER_TEMP\old-transylo"
@@ -288,6 +291,9 @@ jobs:
           Set-ItemProperty $oldVukemKey -Name InstallLocation -Value $oldVukem
           Start-Process $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=$dir" -Wait
           Assert-Pe "$dir\toolsusy.exe"
+          Assert-Pe "$dir\engines\vtracer\vtracer.exe" 16KB
+          Assert-Pe "$dir\engines\qpdf\bin\qpdf.exe" 16KB
+          Assert-Pe "$dir\engines\libvips\bin\vips.exe" 16KB
           if (Test-Path $oldTransylo) { throw 'the installer left the Transylo files behind' }
           if (Test-Path $oldTransyloKey) { throw 'the installer left the Transylo uninstall entry behind' }
           if (Test-Path $oldVukem) { throw 'the installer left the Vukem Tools files behind' }

@@ -14,6 +14,7 @@ version="${2#v}"
 slug="${version//./-}"
 out="$3"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "$here/../../.." && pwd)"
 
 [ -f "$desktop" ] || {
 	echo "build-appimage: no desktop binary at $desktop" >&2
@@ -39,6 +40,13 @@ install -m 0755 "$desktop" "$appdir/usr/bin/toolsusy"
 install -m 0755 "$here/AppRun" "$appdir/AppRun"
 install -m 0644 "$here/toolsusy.desktop" "$appdir/toolsusy.desktop"
 install -m 0644 "$here/toolsusy.png" "$appdir/toolsusy.png"
+
+if [ "${BUNDLE_ENGINES:-1}" != "0" ] && [ -f "$repo_root/scripts/fetch-bundled-engines.sh" ]; then
+	bash "$repo_root/scripts/fetch-bundled-engines.sh" linux amd64 "$appdir/usr/engines"
+	"$appdir/usr/engines/vtracer/vtracer" --version >/dev/null
+	LD_LIBRARY_PATH="$appdir/usr/engines/qpdf/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+		"$appdir/usr/engines/qpdf/bin/qpdf" --version >/dev/null
+fi
 
 file="$out/toolsusy-${slug}-linux-amd64.AppImage"
 ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$tool" --no-appstream "$appdir" "$file" >&2

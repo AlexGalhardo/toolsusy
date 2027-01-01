@@ -76,10 +76,19 @@ ls -l "$exe"
 	exit 1
 }
 
+engines_args=()
+zip_items=(toolsusy.exe)
+if [ "${BUNDLE_ENGINES:-1}" != "0" ] && [ -f "$here/scripts/fetch-bundled-engines.sh" ]; then
+	bash "$here/scripts/fetch-bundled-engines.sh" windows amd64 "$work/engines"
+	engines_args+=("/DENGINES_DIR=$(native "$work/engines")")
+	zip_items+=(engines)
+fi
+
 # MSYS2_ARG_CONV_EXCL stops Git Bash from rewriting /D... flags and paths.
 MSYS2_ARG_CONV_EXCL='*' "$iscc_bin" \
 	"/DVERSION=$numeric" \
 	"/DEXE=$(native "$exe")" \
+	"${engines_args[@]}" \
 	"/DOUTDIR=$(native "$out")" \
 	"/DOUTBASE=$setup_base" \
 	"$(native "$here/desktop/packaging/windows/installer.iss")"
@@ -88,11 +97,11 @@ ls -l "$setup"
 zipfile="$out/toolsusy-${slug}-windows-amd64-portable.zip"
 rm -f "$zipfile"
 if command -v zip >/dev/null 2>&1; then
-	(cd "$work" && zip -q "$zipfile" toolsusy.exe)
+	(cd "$work" && zip -qr "$zipfile" "${zip_items[@]}")
 elif command -v 7z >/dev/null 2>&1; then
-	(cd "$work" && 7z a -tzip -bso0 "$(native "$zipfile")" toolsusy.exe)
+	(cd "$work" && 7z a -tzip -bso0 "$(native "$zipfile")" "${zip_items[@]}")
 elif command -v powershell.exe >/dev/null 2>&1; then
-	powershell.exe -NoProfile -Command "Compress-Archive -LiteralPath '$(native "$exe")' -DestinationPath '$(native "$zipfile")' -Force"
+	powershell.exe -NoProfile -Command "Compress-Archive -Path '$(native "$work")\\*' -DestinationPath '$(native "$zipfile")' -Force"
 else
 	echo "build-windows: zip, 7z, or powershell.exe is required to create the portable zip" >&2
 	exit 1

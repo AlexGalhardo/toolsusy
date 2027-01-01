@@ -66,6 +66,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#EXE}"; DestDir: "{app}"; DestName: "{#AppExeName}"; Flags: ignoreversion
+#ifdef ENGINES_DIR
+Source: "{#ENGINES_DIR}\*"; DestDir: "{app}\engines"; Flags: ignoreversion recursesubdirs createallsubdirs
+#endif
 
 [Icons]
 Name: "{autoprograms}\{#AppName}\{#AppName}"; Filename: "{app}\{#AppExeName}"
