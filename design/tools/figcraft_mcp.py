@@ -10,6 +10,7 @@ otherwise each stdin line is {"tool": "...", "args": {...}}.
 import json
 import os
 import queue
+import shutil
 import subprocess
 import sys
 import threading
@@ -17,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 DESIGN_DIR = Path(__file__).resolve().parents[1].as_posix()
-DEFAULT_CLI = os.path.join(
+DEFAULT_CLI = shutil.which("figcraft-cli") or os.path.join(
 	os.environ.get("ProgramFiles", r"C:\Program Files"), "ArtCraft", "FigCraft", "figcraft-cli.exe"
 )
 CLI = os.environ.get("FIGCRAFT_CLI", DEFAULT_CLI)
