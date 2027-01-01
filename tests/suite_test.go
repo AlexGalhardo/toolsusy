@@ -18,7 +18,7 @@ func TestSuiteQRNotesTodosAndRegexEndpoints(t *testing.T) {
 	key := issueKey(t, app, "suite-user@example.com", abilities.ImageConvert)
 	client := app.Client(t).WithToken(key)
 
-	// 1. QR Code generator
+	// 1. QR Code generator (base + multi-format WebP & PDF exports + embed HTML + share link)
 	qrRes := client.PostJSON("/api/v1/suite/qr", map[string]any{
 		"type":     "wifi",
 		"ssid":     "Studio-5G",
@@ -26,23 +26,43 @@ func TestSuiteQRNotesTodosAndRegexEndpoints(t *testing.T) {
 		"security": "WPA",
 		"level":    "M",
 		"size":     256,
+		"format":   "webp",
 	})
 	qrRes.AssertOK()
 	var qrOut struct {
-		Version   int    `json:"version"`
-		SVG       string `json:"svg"`
-		PNGBase64 string `json:"png_base64"`
+		Version      int    `json:"version"`
+		SVG          string `json:"svg"`
+		PNGBase64    string `json:"png_base64"`
+		EmbedHTML    string `json:"embed_html"`
+		ShareLink    string `json:"share_link"`
+		ExportBase64 string `json:"export_base64"`
+		ExportMIME   string `json:"export_mime"`
+		ExportExt    string `json:"export_ext"`
 	}
 	if err := json.Unmarshal([]byte(qrRes.Body()), &qrOut); err != nil {
 		t.Fatalf("decode qr response: %v", err)
 	}
-	if qrOut.Version < 1 || !strings.HasPrefix(qrOut.SVG, "<svg ") || qrOut.PNGBase64 == "" {
+	if qrOut.Version < 1 || !strings.HasPrefix(qrOut.SVG, "<svg ") || qrOut.PNGBase64 == "" ||
+		!strings.Contains(qrOut.EmbedHTML, "<img src=\"data:image/png;base64,") ||
+		qrOut.ShareLink == "" || qrOut.ExportBase64 == "" || qrOut.ExportMIME != "image/webp" || qrOut.ExportExt != "webp" {
 		t.Fatalf(
-			"unexpected qr response: version=%d svgLen=%d pngLen=%d",
+			"unexpected qr response: version=%d svgLen=%d pngLen=%d mime=%q ext=%q",
 			qrOut.Version,
 			len(qrOut.SVG),
 			len(qrOut.PNGBase64),
+			qrOut.ExportMIME,
+			qrOut.ExportExt,
 		)
+	}
+
+	qrPDF := client.PostJSON("/api/v1/suite/qr", map[string]any{
+		"type":    "text",
+		"payload": "https://alexgalhardo.github.io/toolsusy/",
+		"format":  "pdf",
+	})
+	qrPDF.AssertOK()
+	if !strings.Contains(qrPDF.Body(), `"export_mime":"application/pdf"`) {
+		t.Fatalf("expected PDF export mime, got: %s", qrPDF.Body())
 	}
 
 	// 2. Markdown Notes CRUD + XSS-safe render
