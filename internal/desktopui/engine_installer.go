@@ -358,7 +358,7 @@ func (a *App) InstallEngine(family string) {
 	}
 
 	if runtime.GOOS == "darwin" && len(spec.BrewArgs) > 0 {
-		if brew, err := exec.LookPath("brew"); err == nil {
+		if brew, err := findBrewBinary(); err == nil {
 			a.installEngineWithPackageManager(spec, brew, spec.BrewArgs)
 			return
 		}
@@ -368,6 +368,18 @@ func (a *App) InstallEngine(family string) {
 	es.errFamily.Set("")
 	es.errText.Set("")
 	es.status.Set(a.t("engine_install.opened_page", spec.Title))
+}
+
+func findBrewBinary() (string, error) {
+	if brew, err := exec.LookPath("brew"); err == nil {
+		return brew, nil
+	}
+	for _, candidate := range []string{"/opt/homebrew/bin/brew", "/usr/local/bin/brew"} {
+		if brew, err := exec.LookPath(candidate); err == nil {
+			return brew, nil
+		}
+	}
+	return "", errors.New("brew not found")
 }
 
 func hasDirectAssetRule(spec engineInstallSpec, goos, goarch string) bool {

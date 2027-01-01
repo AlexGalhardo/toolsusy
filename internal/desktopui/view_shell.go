@@ -358,6 +358,15 @@ func (a *App) compactSidebarContent(toolNav, appNav, ecosystemNav []navItemSpec)
 					}).Style(s.Width(18), s.Height(18))
 				})
 
+			ui.Button("").
+				Label(a.t("shell.sign_out")).
+				Tooltip(a.t("shell.sign_out")).
+				Style(styleIconBtn).
+				OnClick(a.SignOut).
+				Children(func() {
+					ui.Icon(iconLogOut).Style(s.Width(16), s.Height(16))
+				})
+
 			ui.Text(a.Version()).Style(styleMono, s.FontSize(11), s.TextColor(colorDim), s.SingleLine(true))
 		})
 }

@@ -31,6 +31,7 @@ const (
 	SysSystemProfiler SysTool = "system_profiler"
 	SysDF             SysTool = "df"
 	SysUname          SysTool = "uname"
+	SysVMStat         SysTool = "vm_stat"
 )
 
 const (
@@ -100,6 +101,8 @@ func buildSysCmd(ctx context.Context, tool SysTool, args ...string) (*exec.Cmd, 
 		return exec.CommandContext(ctx, "df", args...), nil
 	case SysUname:
 		return exec.CommandContext(ctx, "uname", args...), nil
+	case SysVMStat:
+		return exec.CommandContext(ctx, "vm_stat", args...), nil
 	default:
 		return nil, fmt.Errorf("%w: %q", ErrUnsupportedSysTool, string(tool))
 	}

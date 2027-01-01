@@ -152,19 +152,51 @@ func inspectWindows(ctx context.Context) (Result, error) {
 
 func inspectDarwin(ctx context.Context) (Result, error) {
 	res := Result{OS: "darwin", Profiles: []Profile{}}
-	out, _, err := engine.RunSysCommand(ctx, engine.SysNetworkSetup, "-getairportnetwork", "en0")
-	if err == nil {
+	iface := "en0"
+	if hwOut, _, err := engine.RunSysCommand(ctx, engine.SysNetworkSetup, "-listallhardwareports"); err == nil {
+		if detected := parseDarwinWiFiDevice(hwOut); detected != "" {
+			iface = detected
+		}
+	}
+
+	activeSSID := ""
+	if out, _, err := engine.RunSysCommand(ctx, engine.SysNetworkSetup, "-getairportnetwork", iface); err == nil {
 		if ssid := parseDarwinAirport(out); ssid != "" {
+			activeSSID = ssid
 			_, pass, _ := ProfilePassword(ctx, ssid)
 			res.Connected = &Network{
 				SSID:      ssid,
-				Interface: "en0",
+				Interface: iface,
 				Security:  "WPA",
 				Password:  pass,
 			}
-			res.Profiles = append(res.Profiles, Profile{SSID: ssid, Security: "WPA", Connected: true})
 		}
 	}
+
+	seen := make(map[string]struct{})
+	if activeSSID != "" {
+		seen[activeSSID] = struct{}{}
+		res.Profiles = append(res.Profiles, Profile{SSID: activeSSID, Security: "WPA", Connected: true})
+	}
+	if prefOut, _, err := engine.RunSysCommand(
+		ctx,
+		engine.SysNetworkSetup,
+		"-listpreferredwirelessnetworks",
+		iface,
+	); err == nil {
+		for _, name := range parseDarwinPreferredNetworks(prefOut) {
+			if _, ok := seen[name]; ok {
+				continue
+			}
+			seen[name] = struct{}{}
+			res.Profiles = append(res.Profiles, Profile{
+				SSID:      name,
+				Security:  "Saved",
+				Connected: activeSSID != "" && name == activeSSID,
+			})
+		}
+	}
+
 	return res, nil
 }
 
@@ -264,11 +296,68 @@ func parseWindowsProfileDetail(raw string) (security, password string) {
 }
 
 func parseDarwinAirport(raw string) string {
-	_, after, ok := strings.Cut(raw, ":")
-	if !ok {
-		return ""
+	for line := range strings.SplitSeq(strings.ReplaceAll(raw, "\r\n", "\n"), "\n") {
+		key, val, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+		if !strings.Contains(strings.ToLower(key), "network") {
+			continue
+		}
+		ssid := strings.TrimSpace(val)
+		if ssid == "" || strings.EqualFold(ssid, "<redacted>") {
+			return ""
+		}
+		return ssid
 	}
-	return strings.TrimSpace(after)
+	return ""
+}
+
+func parseDarwinWiFiDevice(raw string) string {
+	inWiFi := false
+	for line := range strings.SplitSeq(strings.ReplaceAll(raw, "\r\n", "\n"), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
+			inWiFi = false
+			continue
+		}
+		k, v, ok := strings.Cut(trimmed, ":")
+		if !ok {
+			continue
+		}
+		key := strings.ToLower(strings.TrimSpace(k))
+		val := strings.TrimSpace(v)
+		switch key {
+		case "hardware port":
+			low := strings.ToLower(val)
+			inWiFi = low == "wi-fi" || low == "airport"
+		case "device":
+			if inWiFi && val != "" {
+				return val
+			}
+		}
+	}
+	return ""
+}
+
+func parseDarwinPreferredNetworks(raw string) []string {
+	var out []string
+	seen := make(map[string]struct{})
+	for i, line := range strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n") {
+		if i == 0 && strings.HasPrefix(strings.ToLower(strings.TrimSpace(line)), "preferred networks") {
+			continue
+		}
+		name := strings.TrimSpace(line)
+		if name == "" {
+			continue
+		}
+		if _, ok := seen[name]; ok {
+			continue
+		}
+		seen[name] = struct{}{}
+		out = append(out, name)
+	}
+	return out
 }
 
 func parseLinuxNMCLI(raw string) (*Network, []Profile) {

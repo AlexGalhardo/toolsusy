@@ -237,7 +237,7 @@ func collectLinux(ctx context.Context, snap *Snapshot) {
 		}
 	}
 	if out, _, err := engine.RunSysCommand(ctx, engine.SysDF, "-B1", "-T"); err == nil {
-		snap.Disks = parseDFOutput(out)
+		snap.Disks = parseDFOutput(out, false)
 	}
 }
 
@@ -253,12 +253,55 @@ func collectDarwin(ctx context.Context, snap *Snapshot) {
 			snap.RAMTotalBytes = total
 		}
 	}
+	if out, _, err := engine.RunSysCommand(ctx, engine.SysVMStat); err == nil && snap.RAMTotalBytes > 0 {
+		used, free := parseDarwinVMStat(out, snap.RAMTotalBytes)
+		snap.RAMUsedBytes = used
+		snap.RAMFreeBytes = free
+	}
 	if out, _, err := engine.RunSysCommand(ctx, engine.SysDF, "-k"); err == nil {
-		snap.Disks = parseDFOutput(out)
+		snap.Disks = parseDFOutput(out, true)
 	}
 }
 
-func parseDFOutput(raw string) []DiskInfo {
+func parseDarwinVMStat(raw string, totalBytes uint64) (usedBytes, freeBytes uint64) {
+	var pageSize uint64 = 4096
+	var freePages, speculativePages, inactivePages, purgeablePages uint64
+	for line := range strings.SplitSeq(raw, "\n") {
+		if strings.Contains(line, "page size of ") {
+			if _, after, ok := strings.Cut(line, "page size of "); ok {
+				num := strings.Fields(after)
+				if len(num) > 0 {
+					if ps, err := strconv.ParseUint(num[0], 10, 64); err == nil && ps > 0 {
+						pageSize = ps
+					}
+				}
+			}
+			continue
+		}
+		key, val, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+		n, err := strconv.ParseUint(strings.TrimSuffix(strings.TrimSpace(val), "."), 10, 64)
+		if err != nil {
+			continue
+		}
+		switch strings.TrimSpace(key) {
+		case "Pages free":
+			freePages = n
+		case "Pages speculative":
+			speculativePages = n
+		case "Pages inactive":
+			inactivePages = n
+		case "Pages purgeable":
+			purgeablePages = n
+		}
+	}
+	avail := min((freePages+speculativePages+inactivePages+purgeablePages)*pageSize, totalBytes)
+	return totalBytes - avail, avail
+}
+
+func parseDFOutput(raw string, kiloBlocks bool) []DiskInfo {
 	out := []DiskInfo{}
 	for i, line := range strings.Split(raw, "\n") {
 		if i == 0 {
@@ -273,14 +316,35 @@ func parseDFOutput(raw string) []DiskInfo {
 		}
 		fs := "disk"
 		totalIdx := 1
-		if len(fields) >= 7 {
+		// Linux `df -B1 -T` puts the filesystem type in column 1 (non-numeric);
+		// macOS `df -k` puts numeric 1024-blocks directly in column 1.
+		if _, err := strconv.ParseUint(fields[1], 10, 64); err != nil && len(fields) >= 7 {
 			fs = fields[1]
 			totalIdx = 2
 		}
-		total, _ := strconv.ParseUint(fields[totalIdx], 10, 64)
-		used, _ := strconv.ParseUint(fields[totalIdx+1], 10, 64)
-		free, _ := strconv.ParseUint(fields[totalIdx+2], 10, 64)
+		if len(fields) <= totalIdx+3 {
+			continue
+		}
+		total, errT := strconv.ParseUint(fields[totalIdx], 10, 64)
+		used, errU := strconv.ParseUint(fields[totalIdx+1], 10, 64)
+		free, errF := strconv.ParseUint(fields[totalIdx+2], 10, 64)
+		if errT != nil || errU != nil || errF != nil {
+			continue
+		}
+		if kiloBlocks {
+			total *= 1024
+			used *= 1024
+			free *= 1024
+		}
+		mountStart := totalIdx + 4
+		// macOS `df -k` adds iused, ifree, %iused before "Mounted on".
+		if kiloBlocks && len(fields) >= totalIdx+8 && strings.HasSuffix(fields[totalIdx+6], "%") {
+			mountStart = totalIdx + 7
+		}
 		mount := fields[len(fields)-1]
+		if mountStart < len(fields) {
+			mount = strings.Join(fields[mountStart:], " ")
+		}
 		pct := 0.0
 		if total > 0 {
 			pct = float64(used) / float64(total) * 100.0

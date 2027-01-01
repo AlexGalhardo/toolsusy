@@ -66,4 +66,25 @@ func TestParsersAndLocalTCPPortProbe(t *testing.T) {
 	if err != nil || len(res) != 1 || res[0].Status != "open" {
 		t.Fatalf("expected open local TCP port %d, got %+v err=%v", port, res, err)
 	}
+
+	darwinArgs := pingArgsForOS("darwin", 4, "1.1.1.1")
+	if len(darwinArgs) != 5 || darwinArgs[2] != "-W" || darwinArgs[3] != "2000" {
+		t.Fatalf("darwin ping args should use millisecond timeout 2000, got %v", darwinArgs)
+	}
+	linuxArgs := pingArgsForOS("linux", 4, "1.1.1.1")
+	if len(linuxArgs) != 5 || linuxArgs[2] != "-W" || linuxArgs[3] != "2" {
+		t.Fatalf("linux ping args should use second timeout 2, got %v", linuxArgs)
+	}
+
+	lsofOut := `COMMAND     PID         USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+AirPlay    1360 alexgalhardo    6u  IPv4 0xfdee3392f26e728c      0t0  TCP *:7000 (LISTEN)
+AirPlay    1360 alexgalhardo    7u  IPv6 0x5051796783ab2685      0t0  TCP *:7000 (LISTEN)
+sharingd   1011 alexgalhardo   12u  IPv6 0xf4bf3703485f0f2c      0t0  UDP *:64420
+identitys  1001 alexgalhardo    7u  IPv4 0xf62e98a68f95618e      0t0  UDP *:*
+`
+	darwinPorts := parseDarwinLsof(lsofOut)
+	if len(darwinPorts) != 2 || darwinPorts[0].Port != 7000 || darwinPorts[0].State != "LISTEN" ||
+		darwinPorts[1].Port != 64420 || darwinPorts[1].State != "OPEN" {
+		t.Fatalf("unexpected darwin lsof parse: %+v", darwinPorts)
+	}
 }
