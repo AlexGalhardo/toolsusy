@@ -21,7 +21,7 @@ Node = dict[str, Any]
 
 FONT = "Inter"
 MONO = "Liberation Mono"
-VERSION = "v0.12.0"
+VERSION = "v0.14.1"
 
 # ---------------------------------------------------------------- colour ------
 
