@@ -212,12 +212,7 @@ func RunPing(ctx context.Context, rawHost string, count int, allowPrivate bool) 
 		target = resolvedIP
 	}
 
-	var args []string
-	if runtime.GOOS == "windows" {
-		args = []string{"-n", strconv.Itoa(count), "-w", "2000", target}
-	} else {
-		args = []string{"-c", strconv.Itoa(count), "-W", "2", target}
-	}
+	args := pingArgsForOS(runtime.GOOS, count, target)
 
 	stdout, stderr, runErr := engine.RunSysCommand(ctx, engine.SysPing, args...)
 	raw := strings.TrimSpace(stdout)
@@ -230,6 +225,19 @@ func RunPing(ctx context.Context, rawHost string, count int, allowPrivate bool) 
 
 	res := parsePingOutput(host, resolvedIP, dnsMs, count, raw)
 	return res, nil
+}
+
+func pingArgsForOS(goos string, count int, target string) []string {
+	c := strconv.Itoa(count)
+	switch goos {
+	case "windows":
+		return []string{"-n", c, "-w", "2000", target}
+	case "darwin":
+		// macOS ping -W expects milliseconds, unlike Linux iputils ping (seconds).
+		return []string{"-c", c, "-W", "2000", target}
+	default:
+		return []string{"-c", c, "-W", "2", target}
+	}
 }
 
 var rePingRTT = regexp.MustCompile(`(?i)(?:time|tempo)\s*[=<]\s*(\d+(?:[.,]\d+)?)\s*ms`)
@@ -609,8 +617,13 @@ func listLocalPortsDarwin(ctx context.Context) ([]LocalPort, error) {
 	if err != nil && strings.TrimSpace(out) == "" {
 		return nil, fmt.Errorf("netdiag: lsof failed: %w", err)
 	}
+	return parseDarwinLsof(out), nil
+}
+
+func parseDarwinLsof(raw string) []LocalPort {
 	res := []LocalPort{}
-	for line := range strings.SplitSeq(out, "\n") {
+	seen := make(map[string]struct{})
+	for line := range strings.SplitSeq(raw, "\n") {
 		fields := strings.Fields(line)
 		if len(fields) < 9 || fields[0] == "COMMAND" {
 			continue
@@ -619,8 +632,12 @@ func listLocalPortsDarwin(ctx context.Context) ([]LocalPort, error) {
 		if proto != "TCP" && proto != "UDP" {
 			continue
 		}
-		if proto == "TCP" && !strings.Contains(line, "(LISTEN)") {
-			continue
+		state := "OPEN"
+		if proto == "TCP" {
+			if !strings.Contains(line, "(LISTEN)") {
+				continue
+			}
+			state = "LISTEN"
 		}
 		addr, portStr, ok := splitHostPortLoose(fields[8])
 		if !ok {
@@ -631,16 +648,27 @@ func listLocalPortsDarwin(ctx context.Context) ([]LocalPort, error) {
 			continue
 		}
 		pid, _ := strconv.Atoi(fields[1])
+		key := fmt.Sprintf("%s|%s|%d|%d", proto, addr, port, pid)
+		if _, dup := seen[key]; dup {
+			continue
+		}
+		seen[key] = struct{}{}
 		res = append(res, LocalPort{
 			Protocol: proto,
 			Address:  addr,
 			Port:     port,
-			State:    "LISTEN",
+			State:    state,
 			PID:      pid,
 			Process:  fields[0],
 		})
 	}
-	return res, nil
+	slices.SortFunc(res, func(a, b LocalPort) int {
+		if a.Port != b.Port {
+			return a.Port - b.Port
+		}
+		return strings.Compare(a.Protocol, b.Protocol)
+	})
+	return res
 }
 
 func splitHostPortLoose(raw string) (host, port string, ok bool) {

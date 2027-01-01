@@ -22,6 +22,8 @@ import (
 	"fmt"
 	"log/slog"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -121,7 +123,20 @@ func locate(source Lookup, b Binary) (string, error) {
 		}
 	}
 
-	return exec.LookPath(b.Name)
+	if path, err := exec.LookPath(b.Name); err == nil {
+		return path, nil
+	} else if runtime.GOOS == "darwin" {
+		// Apps launched from Finder do not inherit the Homebrew shell PATH.
+		for _, dir := range []string{"/opt/homebrew/bin", "/usr/local/bin"} {
+			candidate := filepath.Join(dir, b.Name)
+			if path, lookErr := exec.LookPath(candidate); lookErr == nil {
+				return path, nil
+			}
+		}
+		return "", err
+	} else {
+		return "", err
+	}
 }
 
 // probe asks a program for its version, returning "unknown" rather than

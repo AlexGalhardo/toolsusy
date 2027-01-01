@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -244,8 +245,12 @@ func (r *Runner) Run(ctx context.Context, cmd Command) (Result, error) {
 	// and yt-dlp's fragment handling put their scratch files here too, so
 	// everything an engine writes now lands in the directory that is deleted
 	// when the job ends.
+	pathEnv := "PATH=/usr/local/bin:/usr/bin:/bin"
+	if runtime.GOOS == "darwin" {
+		pathEnv = "PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+	}
 	proc.Env = append([]string{
-		"PATH=/usr/local/bin:/usr/bin:/bin",
+		pathEnv,
 		"HOME=" + cmd.Dir,
 		"TMPDIR=" + cmd.Dir,
 		"TEMP=" + cmd.Dir,

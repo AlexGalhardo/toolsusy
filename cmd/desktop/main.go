@@ -32,7 +32,7 @@ import (
 var appIconPNG []byte
 
 // version is the release, set with -X main.version at build time.
-var version = "0.14.0"
+var version = "0.14.1"
 
 // stopTimeout bounds the clean shutdown of the local database.
 const stopTimeout = 15 * time.Second
@@ -201,14 +201,30 @@ func fatalStartup(cause error) int {
 }
 
 type mygoHost struct {
-	mu  sync.RWMutex
-	win *mygo.Window
+	mu         sync.RWMutex
+	win        *mygo.Window
+	fullScreen bool
 }
 
 func (h *mygoHost) setWindow(w *mygo.Window) {
 	h.mu.Lock()
 	h.win = w
+	if w != nil {
+		h.fullScreen = w.IsFullScreen()
+	}
 	h.mu.Unlock()
+	if w != nil {
+		w.OnEnterFullScreen(func() {
+			h.mu.Lock()
+			h.fullScreen = true
+			h.mu.Unlock()
+		})
+		w.OnLeaveFullScreen(func() {
+			h.mu.Lock()
+			h.fullScreen = false
+			h.mu.Unlock()
+		})
+	}
 }
 
 func (h *mygoHost) window() *mygo.Window {
@@ -300,22 +316,29 @@ func (*mygoHost) PrintFile(path string) error {
 }
 
 func (h *mygoHost) ToggleFullScreen() bool {
-	win := h.window()
+	h.mu.Lock()
+	win := h.win
 	if win == nil {
+		h.mu.Unlock()
 		return false
 	}
 
-	win.ToggleFullScreen()
-	return win.IsFullScreen()
+	next := !h.fullScreen
+	h.fullScreen = next
+	h.mu.Unlock()
+
+	win.SetFullScreen(next)
+	return next
 }
 
 func (h *mygoHost) IsFullScreen() bool {
-	win := h.window()
-	if win == nil {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	if h.win == nil {
 		return false
 	}
 
-	return win.IsFullScreen()
+	return h.fullScreen
 }
 
 func (h *mygoHost) SetWindowTitle(title string) {
