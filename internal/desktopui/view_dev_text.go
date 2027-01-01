@@ -130,7 +130,7 @@ func (a *App) schemaReportView(r schemaReport) {
 			text = a.t("dev.in_field", a.t(r.in), text)
 		}
 
-		devBanner(ToneDanger, func() string { return text })
+		a.devBanner(ToneDanger, func() string { return text })
 
 		return
 	}
@@ -139,7 +139,7 @@ func (a *App) schemaReportView(r schemaReport) {
 
 	switch {
 	case r.check != nil:
-		devBanner(map[bool]Tone{true: ToneOk, false: ToneWarn}[len(r.check.Errors)+len(r.check.Warnings) == 0],
+		a.devBanner(map[bool]Tone{true: ToneOk, false: ToneWarn}[len(r.check.Errors)+len(r.check.Warnings) == 0],
 			func() string {
 				if len(r.check.Errors)+len(r.check.Warnings) == 0 {
 					return a.t("schema.nothing_to_fix", r.check.Format)
@@ -156,9 +156,9 @@ func (a *App) schemaReportView(r schemaReport) {
 			lines = append(lines, a.t("schema.warning_line", a.devMessage(m)))
 		}
 	case len(r.issues) == 0:
-		devBanner(ToneOk, func() string { return a.t("schema.valid") })
+		a.devBanner(ToneOk, func() string { return a.t("schema.valid") })
 	default:
-		devBanner(ToneDanger, func() string { return a.t("schema.invalid", len(r.issues)) })
+		a.devBanner(ToneDanger, func() string { return a.t("schema.invalid", len(r.issues)) })
 
 		for _, issue := range r.issues {
 			lines = append(lines, issue.Path+"  "+a.devMessage(issue.Msg))
@@ -166,7 +166,7 @@ func (a *App) schemaReportView(r schemaReport) {
 	}
 
 	if len(r.unchecked) > 0 {
-		devBanner(ToneWarn, func() string { return a.t("schema.unchecked", strings.Join(r.unchecked, ", ")) })
+		a.devBanner(ToneWarn, func() string { return a.t("schema.unchecked", strings.Join(r.unchecked, ", ")) })
 	}
 
 	if len(lines) > 0 {
@@ -303,12 +303,12 @@ func (a *App) diffView() {
 				text = a.t("dev.in_field", a.t(r.in), text)
 			}
 
-			devBanner(ToneDanger, func() string { return text })
+			a.devBanner(ToneDanger, func() string { return text })
 
 			return
 		}
 
-		devBanner(map[bool]Tone{true: ToneOk, false: ToneAccent}[r.changes == 0], func() string {
+		a.devBanner(map[bool]Tone{true: ToneOk, false: ToneAccent}[r.changes == 0], func() string {
 			switch {
 			case r.changes == 0 && v.mode.Peek() == 1:
 				return a.t("diff.equal_json")
@@ -499,7 +499,7 @@ func (a *App) base64View() {
 	ui.Dynamic(func() {
 		if err := v.task.result.Get().err; err != nil {
 			text := a.devError(err)
-			devBanner(ToneDanger, func() string { return text })
+			a.devBanner(ToneDanger, func() string { return text })
 		}
 	})
 
@@ -581,7 +581,7 @@ func (a *App) chatView() {
 	ui.Dynamic(func() {
 		if err := v.task.result.Get().err; err != nil {
 			text := a.devError(err)
-			devBanner(ToneDanger, func() string { return text })
+			a.devBanner(ToneDanger, func() string { return text })
 		}
 	})
 

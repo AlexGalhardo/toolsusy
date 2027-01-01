@@ -1,6 +1,7 @@
-import { useId, useState } from "react";
+import { isValidElement, useId, useState } from "react";
 import type { ReactNode } from "react";
 
+import { buildToastIssueUrl } from "../../lib/errorReports";
 import { settledNumber, typedNumber } from "../../lib/dev/number";
 import Icon from "../Icon";
 
@@ -254,7 +255,16 @@ export function Output({ label, value, rows = 10 }: { label: string; value: stri
   );
 }
 
-/** Notice is a one-line status; an error is announced to screen readers. */
+function extractNodeText(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(extractNodeText).join(" ").trim();
+  if (isValidElement<{ children?: ReactNode }>(node)) {
+    return extractNodeText(node.props.children);
+  }
+  return "";
+}
+
+/** Notice is a one-line status; errors and warnings include a direct Report link. */
 export function Notice({ kind, children }: { kind: "error" | "ok" | "warn"; children: ReactNode }): React.ReactElement {
   const look = {
     error: "border-bad/30 bg-bad-soft text-bad",
@@ -262,10 +272,32 @@ export function Notice({ kind, children }: { kind: "error" | "ok" | "warn"; chil
     warn: "border-warn/30 bg-warn-soft text-warn",
   }[kind];
 
+  const reportHref =
+    kind === "error" || kind === "warn"
+      ? buildToastIssueUrl(
+          kind,
+          extractNodeText(children),
+          typeof window !== "undefined" ? window.location.pathname : "/",
+        )
+      : null;
+
   return (
-    <p role={kind === "error" ? "alert" : "status"} className={`rounded-panel border px-4 py-2.5 text-sm ${look}`}>
-      {children}
-    </p>
+    <div
+      role={kind === "error" ? "alert" : "status"}
+      className={`flex items-center justify-between gap-3 rounded-panel border px-4 py-2.5 text-sm ${look}`}
+    >
+      <p className="min-w-0 flex-1">{children}</p>
+      {reportHref && (
+        <a
+          href={reportHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="shrink-0 rounded-field border border-current/25 px-2.5 py-1 text-xs font-semibold underline-offset-2 hover:underline"
+        >
+          Report
+        </a>
+      )}
+    </div>
   );
 }
 

@@ -327,7 +327,7 @@ func (a *App) homeSuggestions() {
 
 				if drop.err != nil {
 					text := a.devError(drop.err)
-					devBanner(ToneDanger, func() string { return text })
+					a.devBanner(ToneDanger, func() string { return text })
 				}
 
 				tools := a.suggestions(drop)

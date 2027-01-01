@@ -414,3 +414,45 @@ func TestSettingsErrorReportsNilSafeWithoutReporter(t *testing.T) {
 
 	checkHygiene(t, tt)
 }
+
+func TestBannerReportOpensSanitizedGitHubIssue(t *testing.T) {
+	b := openWith(t, BackendOptions{
+		DataDir: dataDirFor(t),
+		Secrets: newMemorySecrets(),
+	})
+	signUp(t, b, "banner@example.com")
+
+	host := &fakeHost{}
+	app, err := NewApp(t.Context(), b, host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = app.Close(context.Background()) })
+
+	tt := ui.NewTester(app.View, 1366, 900)
+	t.Cleanup(tt.Close)
+
+	app.OpenTool("image-convert")
+	app.AddError.Set("Engine failed on /Users/alice/secret.png with github_pat_11ABCDEF_secret for alice@example.com")
+	tt.Frame()
+
+	if err := tt.Click("Report on GitHub"); err != nil {
+		t.Fatalf("click Report on GitHub on error banner: %v (texts=%q)", err, tt.Texts())
+	}
+	waitFor(t, tt, "sanitized banner GitHub issue opened", func() bool {
+		opened := host.opened()
+		return len(opened) == 1 &&
+			strings.HasPrefix(opened[0], "https://github.com/AlexGalhardo/toolsusy/issues/new?") &&
+			len(opened[0]) <= errorreport.MaxIssueURLLength
+	})
+
+	openedURL := host.opened()[0]
+	if strings.Contains(openedURL, "alice") || strings.Contains(openedURL, "11ABCDEF_secret") {
+		t.Fatalf("banner GitHub issue URL leaked private data: %q", openedURL)
+	}
+
+	warnURL := app.buildBannerIssueURL("warning", "json-yaml", "Warning with /Users/bob/file.json")
+	if !strings.Contains(warnURL, "warning") || strings.Contains(warnURL, "bob") {
+		t.Fatalf("unexpected warning banner issue URL: %q", warnURL)
+	}
+}

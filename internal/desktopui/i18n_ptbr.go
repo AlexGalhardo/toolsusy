@@ -35,6 +35,7 @@ var messagesPTBR = map[string]string{
 	"common.toggle_favourite":       "Alternar favorito",
 	"common.remove_item":            "Remover %s",
 	"common.dismiss_error":          "Dispensar erro",
+	"common.report":                 "Reportar",
 	"common.cancelled":              "Cancelado.",
 	"common.retry_failed":           "Tentar falhas novamente",
 	"common.try_again":              "Tentar novamente",

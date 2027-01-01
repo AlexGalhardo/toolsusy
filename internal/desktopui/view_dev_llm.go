@@ -47,7 +47,7 @@ func (a *App) tokensView() {
 		r := v.task.result.Get()
 		if r.err != nil {
 			text := a.devError(r.err)
-			devBanner(ToneDanger, func() string { return text })
+			a.devBanner(ToneDanger, func() string { return text })
 
 			return
 		}
@@ -62,7 +62,7 @@ func (a *App) tokensView() {
 		})
 	})
 
-	devBanner(ToneWarn, func() string { return a.t("tokens.estimate") })
+	a.devBanner(ToneWarn, func() string { return a.t("tokens.estimate") })
 }
 
 // --- clean model output ---
@@ -120,20 +120,20 @@ func (a *App) cleanView() {
 		r := v.task.result.Get()
 		if r.err != nil {
 			text := a.devError(r.err)
-			devBanner(ToneDanger, func() string { return text })
+			a.devBanner(ToneDanger, func() string { return text })
 
 			return
 		}
 
 		if r.total == 0 {
-			devBanner(ToneWarn, func() string { return a.t("clean.none") })
+			a.devBanner(ToneWarn, func() string { return a.t("clean.none") })
 		} else {
-			devBanner(ToneOk, func() string { return a.t("clean.found", r.total) })
+			a.devBanner(ToneOk, func() string { return a.t("clean.found", r.total) })
 		}
 
 		for i, f := range r.found {
 			if f.repaired {
-				devBanner(ToneWarn, func() string { return a.t("clean.repaired") })
+				a.devBanner(ToneWarn, func() string { return a.t("clean.repaired") })
 			}
 
 			a.devOutput("JSON "+strconv.Itoa(i+1), "reply-"+strconv.Itoa(i+1)+".json",

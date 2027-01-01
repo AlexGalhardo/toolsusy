@@ -135,6 +135,90 @@ export function formatFallbackMarkdown(report: TelemetryReport): string {
   return `${lines.join("\n")}\n`;
 }
 
+const GITHUB_ISSUES_NEW_URL = "https://github.com/AlexGalhardo/toolsusy/issues/new";
+const DEFAULT_ISSUE_LABEL = "auto-report";
+/** Mirrors errorreport.MaxIssueURLLength on the Go side. */
+const MAX_ISSUE_URL_CHARS = 6_000;
+
+function areaFromPathname(pathname: string): string {
+  const clean = pathname.trim().toLowerCase().replace(/^\/+|\/+$/g, "");
+  if (!clean) return "home";
+  const parts = clean.split("/");
+  if (parts[0] === "tools" && parts[1]) return parts[1];
+  return parts[0] || "web";
+}
+
+/** Strips tokens, URLs, emails, local paths and code-fence breaks before putting text in a GitHub URL. */
+export function sanitizeToastMessage(raw: string): string {
+  return raw
+    .replace(/```/g, "'''")
+    .replace(/\b(?:github_pat_|gh[pousr]_|vk_)[A-Za-z0-9_]+\b/g, "<token>")
+    .replace(/https?:\/\/[^\s"'<>]+/gi, "<url>")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "<email>")
+    .replace(/\b(?:token|password|secret|key|sig|signature|sid|auth)=[^\s&"']+/gi, "$1=<redacted>")
+    .replace(/\b(?:authorization|cookie|x-api-key)\s*:\s*[^\r\n]+/gi, "<redacted-header>")
+    .replace(/(?:[A-Za-z]:\\|\/(?:Users|home|var|tmp|private|Volumes|mnt|storage|data)\/)[^\s"'<>]+/g, "<path>")
+    .trim();
+}
+
+/**
+ * buildToastIssueUrl builds a bounded-length, sanitized GitHub new-issue URL
+ * for any error or warning toast/banner shown in the web UI.
+ */
+export function buildToastIssueUrl(
+  kind: "error" | "warn",
+  message: string,
+  pathname = "/",
+  occurredAt = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC",
+): string {
+  const area = areaFromPathname(pathname);
+  const severity = kind === "warn" ? "warning" : "error";
+  const clean = sanitizeToastMessage(message) || "unexpected error";
+  const firstLine =
+    clean
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .find(Boolean) ?? "unexpected error";
+  const title = `[auto][web][${area}] ${firstLine.slice(0, 90)}`;
+  const safePage = sanitizeToastMessage(pathname || "/") || "/";
+
+  const buildWith = (maxChars: number): string => {
+    const excerpt = clean.slice(0, maxChars);
+    const body = [
+      "## Summary",
+      "",
+      `- **Area**: \`${area}\``,
+      "- **Target**: `web`",
+      `- **Severity**: \`${severity}\``,
+      `- **Page**: \`${safePage}\``,
+      `- **Occurred at**: \`${occurredAt}\``,
+      "",
+      "## Error",
+      "",
+      "```text",
+      excerpt,
+      "```",
+      "",
+      "_Prepared from a Toolsusy error/warning banner; paths, URLs, emails and credentials are redacted._",
+      "",
+    ].join("\n");
+    const params = new URLSearchParams({
+      labels: DEFAULT_ISSUE_LABEL,
+      title,
+      body,
+    });
+    return `${GITHUB_ISSUES_NEW_URL}?${params.toString()}`;
+  };
+
+  for (const limit of [2_000, 600, 0]) {
+    const candidate = buildWith(limit);
+    if (candidate.length <= MAX_ISSUE_URL_CHARS || limit === 0) {
+      return candidate;
+    }
+  }
+  return buildWith(0);
+}
+
 let captureInstalled = false;
 
 /**

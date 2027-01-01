@@ -99,6 +99,7 @@ func (a *App) twoFactorSettingsSection() {
 			).Role(ui.RoleAlert).Children(func() {
 				ui.Icon(iconCircleAlert).Style(s.Width(15), s.Height(15), s.TextColor(colorDanger), s.NoShrink(true))
 				ui.Text(tf.err).Style(s.FontSize(12), s.TextColor(colorDanger), s.Grow(1))
+				a.reportIssueButton("error", "two_factor", tf.err.Peek)
 			})
 		})
 

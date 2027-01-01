@@ -77,9 +77,9 @@ func (a *App) documentsView() {
 			switch {
 			case strings.TrimSpace(value) == "":
 			case field.valid(value):
-				devBanner(ToneOk, func() string { return a.t("documents.correct") })
+				a.devBanner(ToneOk, func() string { return a.t("documents.correct") })
 			default:
-				devBanner(ToneDanger, func() string { return a.t("documents.wrong") })
+				a.devBanner(ToneDanger, func() string { return a.t("documents.wrong") })
 			}
 		})
 	}
@@ -172,7 +172,7 @@ func (a *App) lookupView(
 
 	ui.Dynamic(func() {
 		if text := warning(screen.input.Get()); text != "" {
-			devBanner(ToneWarn, func() string { return text })
+			a.devBanner(ToneWarn, func() string { return text })
 		}
 	})
 
@@ -189,7 +189,7 @@ func (a *App) lookupView(
 			devHint(a.t("lookup.searching"))
 		case state.err != nil:
 			text := a.devError(state.err)
-			devBanner(ToneDanger, func() string { return text })
+			a.devBanner(ToneDanger, func() string { return text })
 		default:
 			rows := make([][2]string, len(state.fields))
 			for i, f := range state.fields {
