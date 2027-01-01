@@ -422,7 +422,7 @@ func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 	if err := tt.Click("Changelog"); err != nil {
 		t.Fatalf("click Changelog: %v", err)
 	}
-	if !tt.HasText("v0.10.0") || !tt.HasText("Installed") {
+	if len(app.ChangelogEntries) == 0 || !tt.HasText(app.ChangelogEntries[0].Version) || !tt.HasText("Installed") {
 		t.Fatalf("expected real changelog entries, texts=%q", tt.Texts())
 	}
 
