@@ -59,7 +59,9 @@ var engineInstallSpecs = map[string]engineInstallSpec{
 		MatchAsset: func(goos, goarch, name string) bool {
 			low := strings.ToLower(name)
 			if goos == "windows" && goarch == "amd64" {
-				return strings.HasPrefix(low, "vips-dev-w64-web-") && strings.HasSuffix(low, ".zip")
+				return (strings.HasPrefix(low, "vips-dev-x64-web-") || strings.HasPrefix(low, "vips-dev-w64-web-")) &&
+					!strings.Contains(low, "-static") &&
+					strings.HasSuffix(low, ".zip")
 			}
 
 			return false
@@ -73,11 +75,16 @@ var engineInstallSpecs = map[string]engineInstallSpec{
 		GitHubRepo:  "qpdf/qpdf",
 		MatchAsset: func(goos, goarch, name string) bool {
 			low := strings.ToLower(name)
-			if goos == "windows" && goarch == "amd64" {
+			switch goos + "/" + goarch {
+			case "windows/amd64":
 				return strings.HasSuffix(low, "-mingw64.zip") || strings.HasSuffix(low, "-msvc64.zip")
+			case "darwin/arm64":
+				return strings.HasSuffix(low, "-bin-macos-arm64.zip")
+			case "linux/amd64":
+				return strings.HasSuffix(low, "-bin-linux-x86_64.zip")
+			default:
+				return false
 			}
-
-			return false
 		},
 		WingetID: "qpdf.qpdf",
 		BrewArgs: []string{"install", "qpdf"},
@@ -221,6 +228,56 @@ func (e *engineInstallState) reset() {
 
 func managedEnginesRoot(dataDir string) string {
 	return filepath.Join(dataDir, "bin")
+}
+
+// bundledEnginesRoots returns candidate directories holding permissive core
+// engines shipped inside desktop releases across Windows, Linux AppImage, and
+// macOS .app bundles.
+func bundledEnginesRoots(exePath string) []string {
+	exePath = strings.TrimSpace(exePath)
+	if exePath == "" {
+		return nil
+	}
+	exeDir := filepath.Dir(exePath)
+	return []string{
+		filepath.Join(exeDir, "engines"),
+		filepath.Join(exeDir, "..", "engines"),
+		filepath.Join(exeDir, "..", "Resources", "engines"),
+	}
+}
+
+func collectBundledEngineBinDirs(exePath string) []string {
+	var dirs []string
+	for _, root := range bundledEnginesRoots(exePath) {
+		info, err := os.Stat(root)
+		if err != nil || !info.IsDir() {
+			continue
+		}
+		for _, dir := range collectEngineBinDirs(root) {
+			if !slices.Contains(dirs, dir) {
+				dirs = append(dirs, dir)
+			}
+		}
+	}
+	return dirs
+}
+
+// ensureBundledEnginesPath prepends directories of engines bundled inside the
+// desktop release (e.g. Toolsusy.app/Contents/Resources/engines, AppDir/usr/engines,
+// or <installDir>/engines) to PATH so Toolsusy finds them automatically.
+func ensureBundledEnginesPath() {
+	exePath, err := os.Executable()
+	if err != nil || exePath == "" {
+		return
+	}
+	if resolved, evalErr := filepath.EvalSymlinks(exePath); evalErr == nil && resolved != "" {
+		exePath = resolved
+	}
+	dirs := collectBundledEngineBinDirs(exePath)
+	if len(dirs) == 0 {
+		return
+	}
+	prependDirsToPath(dirs)
 }
 
 // ensureManagedEnginesPath prepends every directory under <DataDir>/bin that
@@ -388,12 +445,15 @@ func hasDirectAssetRule(spec engineInstallSpec, goos, goarch string) bool {
 	}
 
 	probes := []string{
+		"vips-dev-x64-web-8.19.0.zip",
 		"vips-dev-w64-web-8.16.0.zip",
 		"ffmpeg-master-latest-win64-gpl.zip",
-		"qpdf-12.0.0-mingw64.zip",
-		"vtracer-windows-x86_64.zip",
-		"vtracer-linux-x86_64.tar.gz",
-		"vtracer-macos-aarch64.tar.gz",
+		"qpdf-12.4.4-mingw64.zip",
+		"qpdf-12.4.4-bin-macos-arm64.zip",
+		"qpdf-12.4.4-bin-linux-x86_64.zip",
+		"vtracer-x86_64-pc-windows-msvc.zip",
+		"vtracer-x86_64-unknown-linux-musl.tar.gz",
+		"vtracer-aarch64-apple-darwin.tar.gz",
 		"yt-dlp.exe",
 		"yt-dlp_linux",
 		"yt-dlp_macos",
@@ -924,6 +984,471 @@ func extractEngineTarGz(tarGzPath, destDir string) error {
 	return nil
 }
 
+const engineAllFamilyKey = "__all__"
+
+var (
+	// engineFamilyOrder is the display order on the Settings -> Conversion engines card.
+	engineFamilyOrder = []string{"libvips", "qpdf", "vtracer", "poppler", "gs", "ocrmypdf", "soffice"}
+	// bulkInstallEngineFamilies excludes LibreOffice (~600 MB) from the 1-click
+	// "Install all missing" batch; users can still install LibreOffice individually.
+	bulkInstallEngineFamilies = []string{"libvips", "qpdf", "vtracer", "poppler", "gs", "ocrmypdf"}
+)
+
+func engineFamilyBins(family string) []string {
+	switch family {
+	case "libvips":
+		return []string{"vips"}
+	case "qpdf":
+		return []string{"qpdf"}
+	case "vtracer":
+		return []string{"vtracer"}
+	case "poppler":
+		return []string{"pdftoppm"}
+	case "gs":
+		if runtime.GOOS == "windows" {
+			return []string{"gswin64c", "gs"}
+		}
+		return []string{"gs"}
+	case "ocrmypdf":
+		return []string{"ocrmypdf"}
+	case "soffice":
+		return []string{"soffice"}
+	default:
+		return nil
+	}
+}
+
+func engineFamilyBinaryAvailable(family string) bool {
+	for _, bin := range engineFamilyBins(family) {
+		if _, err := exec.LookPath(bin); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+// IsEngineFamilyReady reports whether family is currently on PATH or was
+// installed during this desktop session.
+func (a *App) IsEngineFamilyReady(family string) bool {
+	if a.engineInstall != nil && slices.Contains(a.engineInstall.installed.Peek(), family) {
+		return true
+	}
+	return engineFamilyBinaryAvailable(family)
+}
+
+// MissingEngineFamilies returns bulk-installable CLI engine families that are
+// not yet available in PATH or installed this session.
+func (a *App) MissingEngineFamilies() []string {
+	var missing []string
+	for _, fam := range bulkInstallEngineFamilies {
+		if !a.IsEngineFamilyReady(fam) {
+			missing = append(missing, fam)
+		}
+	}
+	return missing
+}
+
+// InstallAllMissingEngines installs every missing CLI conversion engine in one
+// click (batch Homebrew install on macOS, or sequential portable GitHub /
+// winget installs on Windows and Linux).
+func (a *App) InstallAllMissingEngines() {
+	es := a.engineInstall
+	if es == nil || es.activeFamily.Peek() != "" {
+		return
+	}
+
+	missing := a.MissingEngineFamilies()
+	if len(missing) == 0 {
+		return
+	}
+
+	// macOS with Homebrew: install all missing CLI formulas in one fast batch.
+	if runtime.GOOS == "darwin" {
+		if brew, err := findBrewBinary(); err == nil {
+			formulas := make([]string, 0, len(missing))
+			for _, fam := range missing {
+				spec := engineInstallSpecs[fam]
+				if len(spec.BrewArgs) >= 2 && spec.BrewArgs[0] == "install" {
+					formulas = append(formulas, spec.BrewArgs[len(spec.BrewArgs)-1])
+				}
+			}
+			if len(formulas) > 0 {
+				a.installAllWithBrew(brew, missing, formulas)
+				return
+			}
+		}
+	}
+
+	// Windows / Linux / macOS without brew: install portable GitHub releases
+	// sequentially, followed by winget packages on Windows when available.
+	var githubSpecs []engineInstallSpec
+	var wingetSpecs []engineInstallSpec
+	for _, fam := range missing {
+		spec, ok := engineInstallSpecs[fam]
+		if !ok {
+			continue
+		}
+		if spec.GitHubRepo != "" && spec.MatchAsset != nil && hasDirectAssetRule(spec, runtime.GOOS, runtime.GOARCH) {
+			githubSpecs = append(githubSpecs, spec)
+		} else if runtime.GOOS == "windows" && spec.WingetID != "" {
+			wingetSpecs = append(wingetSpecs, spec)
+		}
+	}
+
+	wingetBin := ""
+	if len(wingetSpecs) > 0 {
+		if found, err := exec.LookPath("winget"); err == nil {
+			wingetBin = found
+		} else {
+			wingetSpecs = nil
+		}
+	}
+
+	totalSteps := len(githubSpecs) + len(wingetSpecs)
+	if totalSteps == 0 {
+		es.errFamily.Set(engineAllFamilyKey)
+		es.errText.Set(a.t("engine_install.install_all_none"))
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), engineDownloadTimeout*time.Duration(totalSteps))
+	es.mu.Lock()
+	es.cancel = cancel
+	es.mu.Unlock()
+
+	es.errFamily.Set("")
+	es.errText.Set("")
+	es.doneBytes.Set(0)
+	es.totalBytes.Set(0)
+	es.activeFamily.Set(engineAllFamilyKey)
+
+	post := a.sessionPost()
+	dataDir := a.backend.dataDir
+	client := a.backend.updateHTTP
+	if client == nil {
+		client = newEngineHTTPClient()
+	}
+
+	a.run(func() {
+		defer func() {
+			es.mu.Lock()
+			es.cancel = nil
+			es.mu.Unlock()
+			cancel()
+		}()
+
+		var installedNow []string
+		var firstErr error
+		step := 0
+
+		for _, spec := range githubSpecs {
+			if ctx.Err() != nil {
+				break
+			}
+			step++
+			stepIdx := step
+			specCopy := spec
+			post(func() {
+				es.doneBytes.Set(0)
+				es.totalBytes.Set(0)
+				es.status.Set(a.t("engine_install.install_all_step", specCopy.Title, stepIdx, totalSteps))
+			})
+			destDir := filepath.Join(managedEnginesRoot(dataDir), specCopy.Family)
+			var lastUpdate time.Time
+			err := downloadAndInstallGitHubEngine(
+				ctx,
+				client,
+				"https://api.github.com/repos/"+specCopy.GitHubRepo+"/releases/latest",
+				specCopy,
+				runtime.GOOS,
+				runtime.GOARCH,
+				destDir,
+				func(done, total int64) {
+					now := time.Now()
+					if done < total && now.Sub(lastUpdate) < 100*time.Millisecond {
+						return
+					}
+					lastUpdate = now
+					post(func() {
+						es.doneBytes.Set(done)
+						es.totalBytes.Set(total)
+					})
+				},
+			)
+			if err != nil {
+				if firstErr == nil && !errors.Is(err, context.Canceled) {
+					firstErr = fmt.Errorf("%s: %w", specCopy.Title, err)
+				}
+				continue
+			}
+			installedNow = append(installedNow, specCopy.Family)
+		}
+
+		for _, spec := range wingetSpecs {
+			if ctx.Err() != nil {
+				break
+			}
+			step++
+			stepIdx := step
+			specCopy := spec
+			post(func() {
+				es.doneBytes.Set(0)
+				es.totalBytes.Set(0)
+				es.status.Set(a.t("engine_install.install_all_step", specCopy.Title, stepIdx, totalSteps))
+			})
+			runner, rErr := engine.NewRunner(engine.RunnerOptions{
+				Limits: engine.Limits{Timeout: engineDownloadTimeout},
+			})
+			if rErr != nil {
+				if firstErr == nil {
+					firstErr = rErr
+				}
+				continue
+			}
+			env := []string{"PATH=" + os.Getenv("PATH")}
+			for _, key := range []string{"HOME", "USERPROFILE", "LOCALAPPDATA", "APPDATA", "TEMP", "TMP", "SYSTEMROOT"} {
+				if val := os.Getenv(key); val != "" {
+					env = append(env, key+"="+val)
+				}
+			}
+			_, runErr := runner.Run(ctx, engine.Command{
+				Path: wingetBin,
+				Args: []string{
+					"install", "--id", specCopy.WingetID, "--exact", "--silent",
+					"--accept-package-agreements", "--accept-source-agreements",
+				},
+				Dir:     os.TempDir(),
+				Network: true,
+				Env:     env,
+			})
+			if runErr != nil {
+				if firstErr == nil && !errors.Is(runErr, context.Canceled) {
+					firstErr = fmt.Errorf("%s: %w", specCopy.Title, runErr)
+				}
+				continue
+			}
+			installedNow = append(installedNow, specCopy.Family)
+		}
+
+		if len(installedNow) > 0 {
+			ensureManagedEnginesPath(dataDir)
+		}
+
+		post(func() {
+			es.activeFamily.Set("")
+			es.doneBytes.Set(0)
+			es.totalBytes.Set(0)
+			if len(installedNow) > 0 {
+				cur := slices.Clone(es.installed.Peek())
+				for _, fam := range installedNow {
+					if !slices.Contains(cur, fam) {
+						cur = append(cur, fam)
+					}
+				}
+				es.installed.Set(cur)
+				es.status.Set(a.t("engine_install.install_all_done", len(installedNow)))
+			}
+			if firstErr != nil {
+				es.errFamily.Set(engineAllFamilyKey)
+				es.errText.Set(firstErr.Error())
+			}
+		})
+	})
+}
+
+func (a *App) installAllWithBrew(brew string, families, formulas []string) {
+	es := a.engineInstall
+	ctx, cancel := context.WithTimeout(context.Background(), engineDownloadTimeout*2)
+	es.mu.Lock()
+	es.cancel = cancel
+	es.mu.Unlock()
+
+	es.errFamily.Set("")
+	es.errText.Set("")
+	es.doneBytes.Set(0)
+	es.totalBytes.Set(0)
+	es.status.Set(a.t("engine_install.install_all_brew"))
+	es.activeFamily.Set(engineAllFamilyKey)
+
+	post := a.sessionPost()
+	args := append([]string{"install"}, formulas...)
+
+	a.run(func() {
+		defer func() {
+			es.mu.Lock()
+			es.cancel = nil
+			es.mu.Unlock()
+			cancel()
+		}()
+
+		runner, runnerErr := engine.NewRunner(engine.RunnerOptions{
+			Limits: engine.Limits{Timeout: engineDownloadTimeout * 2},
+		})
+		var (
+			res    engine.Result
+			runErr error
+		)
+		if runnerErr != nil {
+			runErr = runnerErr
+		} else {
+			env := []string{"PATH=" + os.Getenv("PATH")}
+			for _, key := range []string{"HOME", "TEMP", "TMP"} {
+				if val := os.Getenv(key); val != "" {
+					env = append(env, key+"="+val)
+				}
+			}
+			res, runErr = runner.Run(ctx, engine.Command{
+				Path:    brew,
+				Args:    args,
+				Dir:     os.TempDir(),
+				Network: true,
+				Env:     env,
+			})
+		}
+
+		post(func() {
+			es.activeFamily.Set("")
+			if runErr != nil {
+				es.status.Set("")
+				if !errors.Is(runErr, context.Canceled) {
+					msg := strings.TrimSpace(res.Stderr)
+					if len(msg) > 160 {
+						msg = msg[len(msg)-160:]
+					}
+					if msg == "" {
+						msg = runErr.Error()
+					}
+					es.errFamily.Set(engineAllFamilyKey)
+					es.errText.Set(msg)
+				}
+				return
+			}
+			cur := slices.Clone(es.installed.Peek())
+			for _, fam := range families {
+				if !slices.Contains(cur, fam) {
+					cur = append(cur, fam)
+				}
+			}
+			es.installed.Set(cur)
+			es.status.Set(a.t("engine_install.install_all_done", len(families)))
+		})
+	})
+}
+
+// settingsEnginesCard renders the Conversion engines card on Settings with
+// per-engine status badges, individual 1-click install buttons, and an
+// "Install all missing" action.
+func (a *App) settingsEnginesCard() {
+	es := a.engineInstall
+	if es == nil {
+		return
+	}
+
+	settingsCard(iconDownload, a.t("settings.engines_title"), func() {
+		ui.Text(a.t("settings.engines_hint")).Style(
+			s.FontSize(12),
+			s.TextColor(colorDim),
+			s.LineHeight(1.45),
+		)
+
+		ui.DynamicOn(func() struct {
+			active  string
+			instLen int
+			errFam  string
+			errText string
+		} {
+			return struct {
+				active  string
+				instLen int
+				errFam  string
+				errText string
+			}{
+				active:  es.activeFamily.Get(),
+				instLen: len(es.installed.Get()),
+				errFam:  es.errFamily.Get(),
+				errText: es.errText.Get(),
+			}
+		}, func(st struct {
+			active  string
+			instLen int
+			errFam  string
+			errText string
+		},
+		) {
+			missing := a.MissingEngineFamilies()
+
+			ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+				switch {
+				case st.active == engineAllFamilyKey:
+					ui.Row().
+						Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center), s.Gap(8)).
+						Children(func() {
+							ui.Text(es.status).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(colorAccent))
+							ActionButton(a.t("common.cancel"), nil, "danger", a.CancelEngineInstall)
+						})
+					ui.Show(func() bool { return es.totalBytes.Get() > 0 }, func() {
+						ui.ProgressBar(func() float64 {
+							done, total := es.doneBytes.Get(), es.totalBytes.Get()
+							if total <= 0 {
+								return 0
+							}
+							return min(float64(done)/float64(total), 1)
+						}).Label(a.t("engine_install.progress_label")).Style(s.Width(s.Fill), s.Height(6))
+					})
+				case len(missing) > 0:
+					ActionButton(
+						a.t("engine_install.install_all"),
+						iconDownload,
+						"primary",
+						a.InstallAllMissingEngines,
+					).Disabled(func() bool { return es.activeFamily.Get() != "" })
+				default:
+					StateTag(a.t("settings.engines_all_ready"), ToneOk, iconCircleCheck)
+				}
+
+				if st.errFam == engineAllFamilyKey && st.errText != "" {
+					ui.Text(st.errText).Style(s.FontSize(11), s.TextColor(colorDanger), s.LineHeight(1.35))
+				}
+
+				for _, fam := range engineFamilyOrder {
+					spec := engineInstallSpecs[fam]
+					ready := a.IsEngineFamilyReady(fam)
+					ui.Row().Style(
+						s.Width(s.Fill),
+						s.Padding(6, 0),
+						s.BorderWidth(1, 0, 0, 0),
+						s.BorderColor(colorLine),
+						s.Justify(s.SpaceBetween),
+						s.Align(s.Center),
+						s.Gap(8),
+					).Children(func() {
+						ui.Text(spec.Title).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorText))
+						switch {
+						case ready:
+							StateTag(a.t("whisper_install.ready_badge"), ToneOk, iconCircleCheck)
+						case st.active == spec.Family:
+							ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+								ui.Text(es.status).Style(s.FontSize(11), s.TextColor(colorAccent))
+								ActionButton(a.t("common.cancel"), nil, "danger", a.CancelEngineInstall)
+							})
+						default:
+							ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+								StateTag(a.t("settings.engines_missing_badge"), ToneWarn, nil)
+								ActionButton(
+									a.t("engine_install.button", spec.Title),
+									iconDownload,
+									"secondary",
+									func() { a.InstallEngine(spec.Family) },
+								).Disabled(func() bool { return es.activeFamily.Get() != "" })
+							})
+						}
+					})
+				}
+			})
+		})
+	})
+}
+
 // engineInstallControls renders a 1-click download/install action for each
 // missing engine family inside the Engine missing banner.
 func (a *App) engineInstallControls(missing []string) {
@@ -946,6 +1471,17 @@ func (a *App) engineInstallControls(missing []string) {
 
 	if len(families) == 0 {
 		return
+	}
+
+	if len(families) > 1 {
+		ui.Row().Style(s.Padding(4, 0, 2, 0)).Children(func() {
+			ActionButton(
+				a.t("engine_install.install_all"),
+				iconDownload,
+				"secondary",
+				a.InstallAllMissingEngines,
+			).Disabled(func() bool { return es.activeFamily.Get() != "" })
+		})
 	}
 
 	for _, fam := range families {

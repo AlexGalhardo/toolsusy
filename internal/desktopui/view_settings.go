@@ -146,6 +146,8 @@ func (a *App) settingsView() {
 
 					a.coreMeter(func() int { return int(math.Round(a.CoreBudgetSig.Get())) }, a.TotalCores)
 				})
+
+				a.settingsEnginesCard()
 			})
 
 			// Column 2: Folders, Updates, Account
