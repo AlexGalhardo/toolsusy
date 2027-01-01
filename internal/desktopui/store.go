@@ -148,6 +148,12 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (_ *Backend, err erro
 		return nil, fmt.Errorf("desktopui: build local options: %w", err)
 	}
 
+	if opts.FastHash {
+		// Prevent accounts.New inside bootstrap route registration from running
+		// real Argon2id dummy hashing before opts.FastHash swaps in hash.Fake().
+		serveOpts = append(serveOpts, vukem.WithKind(vukem.KindTest))
+	}
+
 	conversions := services.NewConversions()
 	stubbed := map[string]bool{}
 
