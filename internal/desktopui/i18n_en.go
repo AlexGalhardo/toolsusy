@@ -592,7 +592,7 @@ var messagesEN = map[string]string{
 	"engine_install.install_all_done":  "Installed %d engines. Restart Toolsusy to activate them.",
 	"engine_install.install_all_none":  "Install missing engines via your OS package manager or the buttons below.",
 	"settings.engines_title":           "Conversion engines",
-	"settings.engines_hint":            "Core permissive engines (vtracer, qpdf, and libvips on Windows) are bundled with desktop releases. Install any missing engine below in one click.",
+	"settings.engines_hint":            "Core conversion engines (libvips, qpdf, vtracer, Poppler, and Ghostscript) are bundled with desktop releases. Install optional engines (OCRmyPDF, LibreOffice) below in one click.",
 	"settings.engines_all_ready":       "All conversion engines are ready.",
 	"settings.engines_missing_badge":   "Missing",
 

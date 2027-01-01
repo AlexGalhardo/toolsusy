@@ -273,6 +273,9 @@ jobs:
           Assert-Pe "$env:RUNNER_TEMP\portable\engines\vtracer\vtracer.exe" 16KB
           Assert-Pe "$env:RUNNER_TEMP\portable\engines\qpdf\bin\qpdf.exe" 16KB
           Assert-Pe "$env:RUNNER_TEMP\portable\engines\libvips\bin\vips.exe" 16KB
+          Assert-Pe "$env:RUNNER_TEMP\portable\engines\poppler\bin\pdftoppm.exe" 16KB
+          Assert-Pe "$env:RUNNER_TEMP\portable\engines\gs\bin\gswin64c.exe" 16KB
+          if (-not (Test-Path "$env:RUNNER_TEMP\portable\THIRD_PARTY_LICENSES.txt")) { throw 'portable zip missing THIRD_PARTY_LICENSES.txt' }
           $setup = Get-ChildItem dist -Filter '*-setup.exe' | Select-Object -First 1
           $dir = "$env:RUNNER_TEMP\installed"
           $oldTransylo = "$env:RUNNER_TEMP\old-transylo"
@@ -294,6 +297,9 @@ jobs:
           Assert-Pe "$dir\engines\vtracer\vtracer.exe" 16KB
           Assert-Pe "$dir\engines\qpdf\bin\qpdf.exe" 16KB
           Assert-Pe "$dir\engines\libvips\bin\vips.exe" 16KB
+          Assert-Pe "$dir\engines\poppler\bin\pdftoppm.exe" 16KB
+          Assert-Pe "$dir\engines\gs\bin\gswin64c.exe" 16KB
+          if (-not (Test-Path "$dir\THIRD_PARTY_LICENSES.txt")) { throw 'installer missing THIRD_PARTY_LICENSES.txt' }
           if (Test-Path $oldTransylo) { throw 'the installer left the Transylo files behind' }
           if (Test-Path $oldTransyloKey) { throw 'the installer left the Transylo uninstall entry behind' }
           if (Test-Path $oldVukem) { throw 'the installer left the Vukem Tools files behind' }
@@ -325,6 +331,10 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: Install conversion engines to bundle in AppImage
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libvips-tools poppler-utils ghostscript
       - name: Build the desktop binary
         run: |
           set -euo pipefail
@@ -352,6 +362,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: Install conversion engines to bundle in macOS app
+        run: NONINTERACTIVE=1 HOMEBREW_NO_AUTO_UPDATE=1 brew install vips poppler ghostscript
       - name: Build the desktop binary
         run: |
           set -euo pipefail

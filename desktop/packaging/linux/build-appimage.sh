@@ -35,11 +35,12 @@ if [ -z "$tool" ]; then
 fi
 
 appdir="$work/toolsusy.AppDir"
-mkdir -p "$appdir/usr/bin" "$out"
+mkdir -p "$appdir/usr/bin" "$appdir/usr/share/doc/toolsusy" "$out"
 install -m 0755 "$desktop" "$appdir/usr/bin/toolsusy"
 install -m 0755 "$here/AppRun" "$appdir/AppRun"
 install -m 0644 "$here/toolsusy.desktop" "$appdir/toolsusy.desktop"
 install -m 0644 "$here/toolsusy.png" "$appdir/toolsusy.png"
+install -m 0644 "$here/../THIRD_PARTY_LICENSES.txt" "$appdir/usr/share/doc/toolsusy/THIRD_PARTY_LICENSES.txt"
 
 if [ "${BUNDLE_ENGINES:-1}" != "0" ] && [ -f "$repo_root/scripts/fetch-bundled-engines.sh" ]; then
 	bash "$repo_root/scripts/fetch-bundled-engines.sh" linux amd64 "$appdir/usr/engines"

@@ -592,7 +592,7 @@ var messagesES = map[string]string{
 	"engine_install.install_all_done":  "Se instalaron %d motores. Reinicia Toolsusy para activarlos.",
 	"engine_install.install_all_none":  "Instala los motores faltantes con tu gestor de paquetes o los botones de abajo.",
 	"settings.engines_title":           "Motores de conversión",
-	"settings.engines_hint":            "Los motores permisivos esenciales (vtracer, qpdf y libvips en Windows) vienen incluidos en las releases de escritorio. Instala cualquier motor faltante en un clic.",
+	"settings.engines_hint":            "Los motores de conversión esenciales (libvips, qpdf, vtracer, Poppler y Ghostscript) vienen incluidos en las releases de escritorio. Instala motores opcionales (OCRmyPDF, LibreOffice) abajo en un clic.",
 	"settings.engines_all_ready":       "Todos los motores de conversión están listos.",
 	"settings.engines_missing_badge":   "Falta",
 

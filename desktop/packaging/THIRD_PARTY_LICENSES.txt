@@ -1,0 +1,46 @@
+Toolsusy Desktop — Third-Party Licenses & Source Offer
+======================================================
+
+Toolsusy itself is licensed under the MIT License:
+  https://github.com/AlexGalhardo/toolsusy
+
+To provide an out-of-the-box offline conversion experience without manual
+dependency setup, Toolsusy desktop installers bundle the following standalone
+command-line conversion engines as separate subprocess executables:
+
+1. vtracer (v1.1.0)
+   License: MIT
+   Source:  https://github.com/visioncortex/vtracer
+
+2. qpdf (v12.4.4)
+   License: Apache-2.0
+   Source:  https://github.com/qpdf/qpdf
+
+3. libvips (v8.x)
+   License: LGPL-2.1-or-later
+   Source:  https://github.com/libvips/libvips
+   Windows builds: https://github.com/libvips/build-win64-mxe
+
+4. Poppler (pdftoppm, pdftotext)
+   License: GPL-2.0-or-later
+   Source:  https://gitlab.freedesktop.org/poppler/poppler
+   Windows builds: https://github.com/oschwartz10612/poppler-windows
+
+5. Ghostscript (gs / gswin64c)
+   License: AGPL-3.0-or-later
+   Source:  https://github.com/ArtifexSoftware/ghostpdl
+
+Copyleft Notice & Corresponding Source Offer
+--------------------------------------------
+Poppler (GPL-2.0-or-later), Ghostscript (AGPL-3.0-or-later), and libvips
+(LGPL-2.1-or-later) are redistributed unmodified from their official upstream
+releases / distribution packages and executed as separate child processes.
+
+In compliance with the GPL-2.0, LGPL-2.1, and AGPL-3.0 licenses, the complete
+corresponding source code for every bundled engine is publicly available at
+the upstream repositories listed above and pinned in Toolsusy's build scripts
+at https://github.com/AlexGalhardo/toolsusy. You may also request the exact
+corresponding source archive via https://github.com/AlexGalhardo/toolsusy/issues.
+
+For commercial use or custom redistribution, please review the AGPL-3.0 and
+GPL-2.0 terms of Ghostscript and Poppler.
