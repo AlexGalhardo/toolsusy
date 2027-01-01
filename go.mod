@@ -7,11 +7,11 @@ require (
 	github.com/AlexGalhardo/vukem/drivers/otel v0.4.8
 	github.com/AlexGalhardo/vukem/drivers/postgres v0.7.2
 	github.com/AlexGalhardo/vukem/drivers/s3 v0.4.4
-	github.com/bodgit/sevenzip v1.6.7
+	github.com/bodgit/sevenzip v1.6.11
 	github.com/egoist/mygo v1.0.0-beta.17
 	github.com/gabriel-vasile/mimetype v1.4.17
 	github.com/google/go-cmp v0.7.0
-	github.com/nwaples/rardecode/v2 v2.4.7
+	github.com/nwaples/rardecode/v2 v2.4.8
 	github.com/prometheus/client_golang v1.25.0
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/exporters/prometheus v0.70.0
@@ -20,7 +20,7 @@ require (
 	go.opentelemetry.io/otel/trace v1.48.0
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/image v0.49.0
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 	software.sslmate.com/src/go-pkcs12 v0.8.0
 )
