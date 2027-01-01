@@ -12,8 +12,8 @@ func runAuthSignup(r *robot) error {
 	return steps(
 		// Flat centered auth form: left marketing panel and "Open source" text must not exist.
 		r.absentStep("Your files stay on this computer."),
-		r.absentStep("Open source · v0.14.0"),
-		r.seeStep("v0.14.0"),
+		r.absentStep("Open source · v0.14.1"),
+		r.seeStep("v0.14.1"),
 		// Footer Light/Dark theme toggle works on auth screen.
 		r.pressStep("Toggle theme"),
 		r.captureStep("01-create-account-light"),
@@ -39,7 +39,7 @@ func runAuthSignup(r *robot) error {
 		// DoClip validation: special character in name.
 		r.fillStep("Name", "alex!"),
 		r.pressStep("Create account"),
-		r.seeStep("Name must use only lowercase letters and digits (no spaces or special characters)."),
+		r.seeStep("The name field must only contain ASCII letters and numbers."),
 		// DoClip validation: name too long (>16).
 		r.fillStep("Name", "abcdefghijklmnopq"),
 		r.pressStep("Create account"),

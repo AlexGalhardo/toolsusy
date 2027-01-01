@@ -182,21 +182,30 @@ func runImagesAll(r *robot) error {
 
 func runSuiteProductivityNetwork(r *robot) error {
 	return steps(
-		// 1. QR Code generator (pure-Go SVG/PNG + ECC levels).
+		// 1. QR Code generator (scannable visual QR + multi-format downloads + embed/share).
 		r.pressStep("Developer tools"),
 		r.captureStep("cat-dev"),
 		r.pressStep("QR Code generator"),
 		r.seeContainsStep("Version "),
+		r.seeStep("Scannable QR preview"),
+		r.seeStep("WebP (.webp)"),
+		r.seeStep("PDF (.pdf)"),
 		r.pressAnyStep("H"),
 		r.pressStep("Generate QR"),
 		r.seeContainsStep("ECC H"),
+		r.pressStep("Copy Embed HTML"),
+		r.pressStep("Copy Share Link"),
 		r.captureStep("suite-qr"),
 
-		// 2. Markdown Notes (Obsidian-style tags, wikilinks & GFM preview).
+		// 2. Markdown Notes (Obsidian-style tags, wikilinks & live rendered visual preview).
 		r.pressStep("Developer tools"),
 		r.pressStep("Markdown Notes"),
+		r.seeStep("Live preview"),
 		r.seeContainsStep("Release Checklist"),
 		r.seeContainsStep("#work"),
+		r.pressAnyStep("Preview"),
+		r.seeContainsStep("Pure-Go QR encoder with multi-format export"),
+		r.pressAnyStep("Split"),
 		r.captureStep("suite-notes"),
 
 		// 3. Wi-Fi Password Viewer (local-only inspector + reveal toggle).
@@ -207,13 +216,19 @@ func runSuiteProductivityNetwork(r *robot) error {
 		r.pressStep("Reveal / Hide"),
 		r.pressStep("Reveal / Hide"),
 
-		// 4. Categorized TodoList (add task + live Markdown checklist).
+		// 4. Categorized TodoList (Google Tasks-style lists, starring, due dates & Completed drawer).
 		r.pressStep("Developer tools"),
 		r.pressStep("Categorized TodoList"),
-		r.fillStep("Task", "Ship Toolsusy v0.14.0"),
+		r.seeStep("My Tasks"),
+		r.seeStep("Starred"),
+		r.seeStep("Completed (1)"),
+		r.fillStep("Task", "Ship Toolsusy v0.14.1"),
+		r.pressStep("Today"),
 		r.pressStep("Add task"),
-		r.seeContainsStep("Ship Toolsusy v0.14.0"),
+		r.seeContainsStep("Ship Toolsusy v0.14.1"),
 		r.captureStep("suite-todolist"),
+		r.pressStep("Starred"),
+		r.seeContainsStep("Review Toolsusy v0.14.1 release notes"),
 
 		// 5. Network & Diagnostics (DNS lookup on example.com + switch tabs + Local).
 		r.pressStep("Developer tools"),
