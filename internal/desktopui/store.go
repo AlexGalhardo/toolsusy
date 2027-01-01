@@ -32,7 +32,7 @@ import (
 	"github.com/AlexGalhardo/toolsusy/internal/jobs"
 )
 
-const defaultVersion = "v0.14.0"
+const defaultVersion = "v0.14.1"
 
 // BackendOptions configures OpenBackend.
 type BackendOptions struct {

@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.1] - 2027-01-01
+
+### Added
+
+- **api:** Add multi-format qr code export, html embed and share links ([69f118e](https://github.com/AlexGalhardo/toolsusy/commit/69f118eeae987136d80a4069c1c5c929e244221e))
+- **ui:** Add scannable qr preview, markdown preview and google tasks todolist ([93ece7e](https://github.com/AlexGalhardo/toolsusy/commit/93ece7eae8659b07b64c812b34446a2ab441e217))
+
+### Changed
+
+- **ui:** Index todo slices without value copies ([4cb4895](https://github.com/AlexGalhardo/toolsusy/commit/4cb489546186ccb9224daf826ffe4321467a2f33))
+
+### Fixed
+
+- **ui:** Fix macos fullscreen state, compact rail sign-out and system diagnostics ([04e2ff7](https://github.com/AlexGalhardo/toolsusy/commit/04e2ff7d7e64368c55ac1aac758f236e65487a71))
+- **api:** Read grpc stream status after send eof on reflection fallback ([83253ab](https://github.com/AlexGalhardo/toolsusy/commit/83253abe4429a395675c6e612d42041f64646232))
+
 ## [0.14.0] - 2026-12-30
 
 ### Added
@@ -401,6 +417,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - OpenAPI document and Scalar API reference ([8e3918b](https://github.com/AlexGalhardo/toolsusy/commit/8e3918b5b33675e837ddd3e7969ba0c9110a208f))
 
+[0.14.1]: https://github.com/AlexGalhardo/toolsusy/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/AlexGalhardo/toolsusy/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/AlexGalhardo/toolsusy/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/AlexGalhardo/toolsusy/compare/v0.11.0...v0.12.0
