@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/AlexGalhardo/toolsusy/app/models"
 	"github.com/AlexGalhardo/toolsusy/internal/detect"
@@ -60,6 +61,45 @@ const (
 	engineVipsHeader = "vipsheader"
 )
 
+type vipsCapsCacheKey struct {
+	path          string
+	modTime       int64
+	size          int64
+	ldLibraryPath string
+}
+
+var vipsCapsCache sync.Map
+
+func probeVipsCapabilities(
+	ctx context.Context,
+	vips vipsimage.Engine,
+	runner MediaRunner,
+	dir string,
+) ([]vipsimage.Capability, error) {
+	if _, isReal := runner.(*engine.Runner); isReal {
+		if st, err := os.Stat(vips.Vips); err == nil {
+			key := vipsCapsCacheKey{
+				path:          vips.Vips,
+				modTime:       st.ModTime().UnixNano(),
+				size:          st.Size(),
+				ldLibraryPath: os.Getenv("LD_LIBRARY_PATH"),
+			}
+			if cached, ok := vipsCapsCache.Load(key); ok {
+				if caps, ok := cached.([]vipsimage.Capability); ok {
+					return slices.Clone(caps), nil
+				}
+			}
+			caps, err := vipsimage.Capabilities(ctx, vips, runner, dir)
+			if err != nil {
+				return nil, err
+			}
+			vipsCapsCache.Store(key, slices.Clone(caps))
+			return caps, nil
+		}
+	}
+	return vipsimage.Capabilities(ctx, vips, runner, dir)
+}
+
 // ResolveMedia probes what the media engines can do, once, at boot.
 //
 // It is tolerant on purpose. An engine that is absent leaves its capabilities
@@ -88,7 +128,7 @@ func ResolveMedia(
 	hidden := map[string]bool{}
 
 	if vips, ok := vipsEngine(engines); ok {
-		caps, err := vipsimage.Capabilities(ctx, vips, runner, dir)
+		caps, err := probeVipsCapabilities(ctx, vips, runner, dir)
 
 		switch {
 		case err == nil:
