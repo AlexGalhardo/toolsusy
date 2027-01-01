@@ -290,9 +290,14 @@ func TestMyGoSlice2ScreensEndToEnd(t *testing.T) {
 	dataDir := dataDirFor(t)
 	outDir := filepath.Join(t.TempDir(), "slice2-out")
 
+	testVer := "v0.11.0"
+	if entries := LoadChangelog(); len(entries) > 0 {
+		testVer = entries[0].Version
+	}
+
 	b, err := OpenBackend(ctx, BackendOptions{
 		DataDir:  dataDir,
-		Version:  "v0.11.0",
+		Version:  testVer,
 		FastHash: true,
 		Secrets:  newMemorySecrets(),
 		Tools:    stubs(nil),
