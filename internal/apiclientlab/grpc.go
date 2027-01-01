@@ -583,7 +583,10 @@ func reflectDescriptorSet(
 	}()
 
 	roundTrip := func(req *grpc_reflection_v1.ServerReflectionRequest) (*grpc_reflection_v1.ServerReflectionResponse, error) {
-		if err := stream.SendMsg(req); err != nil {
+		// Per grpc.ClientStream.SendMsg docs, io.EOF means the server already
+		// closed the stream with a status (e.g. Unimplemented on v1); call
+		// RecvMsg to retrieve the real gRPC status code.
+		if err := stream.SendMsg(req); err != nil && !errors.Is(err, io.EOF) {
 			return nil, err
 		}
 
