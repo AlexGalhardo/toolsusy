@@ -586,6 +586,15 @@ var messagesEN = map[string]string{
 	"engine_install.installed_restart": "%s installed! Restart Toolsusy to start using it.",
 	"engine_install.opened_page":       "Opened the official %s download page in your browser.",
 	"engine_install.progress_label":    "Engine installation progress",
+	"engine_install.install_all":       "Install all missing",
+	"engine_install.install_all_step":  "Installing %s (%d/%d)…",
+	"engine_install.install_all_brew":  "Installing missing engines via Homebrew…",
+	"engine_install.install_all_done":  "Installed %d engines. Restart Toolsusy to activate them.",
+	"engine_install.install_all_none":  "Install missing engines via your OS package manager or the buttons below.",
+	"settings.engines_title":           "Conversion engines",
+	"settings.engines_hint":            "Core permissive engines (vtracer, qpdf, and libvips on Windows) are bundled with desktop releases. Install any missing engine below in one click.",
+	"settings.engines_all_ready":       "All conversion engines are ready.",
+	"settings.engines_missing_badge":   "Missing",
 
 	// Licenses
 	"licenses.crumb":              "Licenses",

@@ -121,9 +121,10 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (_ *Backend, err erro
 		return nil, fmt.Errorf("desktopui: create data dir: %w", err)
 	}
 
-	// Pick up managed engines (libvips, qpdf, Poppler, vtracer, Ghostscript,
-	// LibreOffice, OCRmyPDF) previously installed via the 1-click desktop installer
-	// before the engine registry probes PATH.
+	// Pick up core engines bundled inside the desktop release (vtracer, qpdf,
+	// and libvips on Windows) first, then user-managed engines under <DataDir>/bin
+	// so user-installed updates take precedence in PATH before engine probing.
+	ensureBundledEnginesPath()
 	ensureManagedEnginesPath(dataDir)
 
 	b := &Backend{dataDir: dataDir}

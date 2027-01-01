@@ -586,6 +586,15 @@ var messagesES = map[string]string{
 	"engine_install.installed_restart": "¡%s instalado! Reinicia Toolsusy para empezar a usarlo.",
 	"engine_install.opened_page":       "Se abrió la página oficial de descarga de %s en tu navegador.",
 	"engine_install.progress_label":    "Progreso de instalación del motor",
+	"engine_install.install_all":       "Instalar todos los faltantes",
+	"engine_install.install_all_step":  "Instalando %s (%d/%d)…",
+	"engine_install.install_all_brew":  "Instalando motores faltantes con Homebrew…",
+	"engine_install.install_all_done":  "Se instalaron %d motores. Reinicia Toolsusy para activarlos.",
+	"engine_install.install_all_none":  "Instala los motores faltantes con tu gestor de paquetes o los botones de abajo.",
+	"settings.engines_title":           "Motores de conversión",
+	"settings.engines_hint":            "Los motores permisivos esenciales (vtracer, qpdf y libvips en Windows) vienen incluidos en las releases de escritorio. Instala cualquier motor faltante en un clic.",
+	"settings.engines_all_ready":       "Todos los motores de conversión están listos.",
+	"settings.engines_missing_badge":   "Falta",
 
 	// Licenses
 	"licenses.crumb":              "Licencias",
