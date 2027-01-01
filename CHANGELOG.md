@@ -9,8 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **ui:** Auto-discover bundled engines and add 1-click install all missing UI ([1c12a5c](https://github.com/AlexGalhardo/toolsusy/commit/1c12a5c422a8b61a941b74127d1e527c94c437a9))
-- **infra:** Bundle SHA-256 verified permissive core engines in desktop releases ([e6daae9](https://github.com/AlexGalhardo/toolsusy/commit/e6daae9c2d317655be10f502ff9f611d9445f247))
+- **ui:** Auto-discover bundled engines and add 1-click install all missing UI ([760f92c](https://github.com/AlexGalhardo/toolsusy/commit/760f92c652e9f9b944a481f7be16253d34122e0e))
+- **infra:** Bundle SHA-256 verified permissive core engines in desktop releases ([7745c28](https://github.com/AlexGalhardo/toolsusy/commit/7745c281ea3e07653a68f126f8eb574c73c951ca))
+- **infra:** Bundle full offline conversion suite in default desktop releases ([93d9417](https://github.com/AlexGalhardo/toolsusy/commit/93d941777403f1f2480c4090982fa156cef7c561))
+
+### Maintenance
+
+- **ui:** Use latest changelog version in slice 2 e2e backend ([14ea3de](https://github.com/AlexGalhardo/toolsusy/commit/14ea3deac616b9699cf29aacaa7bb08efae501c7))
 
 ## [0.14.2] - 2027-01-01
 
