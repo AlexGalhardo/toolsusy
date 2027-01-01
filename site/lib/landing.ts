@@ -129,25 +129,25 @@ export const landing = {
 				id: "qr",
 				label: "QR Code",
 				image: "/screens/desktop-qr.webp",
-				alt: "Toolsusy pure-Go QR Code generator screen with L/M/Q/H error correction, SVG markup and Print QR",
+				alt: "Toolsusy pure-Go QR Code generator screen with scannable preview, 9 export formats, HTML embed, share link and Print QR",
 				caption:
-					"Generate crisp SVG and PNG QR codes for URLs, Wi-Fi, email, phone and vCard payloads offline — and print directly.",
+					"Generate scannable QR codes offline, export to PNG, JPEG, WebP, SVG, GIF, BMP, TIFF or PDF, copy HTML embed snippets or share links, and print directly.",
 			},
 			{
 				id: "notes",
 				label: "Markdown Notes",
 				image: "/screens/desktop-notes.webp",
-				alt: "Toolsusy Markdown Notes screen with #tags, [[wikilinks]], live HTML preview and export",
+				alt: "Toolsusy Markdown Notes screen with #tags, [[wikilinks]], split editor and live rendered visual preview",
 				caption:
-					"Obsidian-style local Markdown notes with #tags, [[wikilinks]], live HTML preview and one-click .md/.html export.",
+					"Obsidian-style local Markdown notes with #tags, [[wikilinks]], live rendered visual preview (no raw HTML) and one-click .md/.html export.",
 			},
 			{
 				id: "todolist",
 				label: "TodoList",
 				image: "/screens/desktop-todolist.webp",
-				alt: "Toolsusy Categorized TodoList screen with custom categories and live Markdown checklist",
+				alt: "Toolsusy Google Tasks-style Categorized TodoList screen with All tasks, Starred view, custom lists, due dates and collapsible Completed drawer",
 				caption:
-					"Organize tasks into custom categories and export a clean Markdown checklist without any account or cloud sync.",
+					"Google Tasks-style offline task lists with Starred view, task details, Today/Tomorrow due dates, collapsible Completed drawer and Markdown export.",
 			},
 			{
 				id: "network",
@@ -326,16 +326,16 @@ export const landing = {
 			id: "productivity",
 			nav: "QR, Notes & Todo",
 			eyebrow: "Offline productivity · Pure Go",
-			title: "QR codes, Obsidian-style Markdown notes and TodoLists on disk.",
-			text: "Create printable SVG/PNG QR codes, take Markdown notes with #tags and [[wikilinks]], and track categorized TodoLists locally without creating another cloud account.",
+			title: "QR codes, Markdown notes and Google Tasks-style TodoLists on disk.",
+			text: "Create scannable multi-format QR codes, take Obsidian-style Markdown notes with live rendered preview, and manage Google Tasks-style lists locally without creating another cloud account.",
 			points: [
-				"Pure-Go QR Code generator with L/M/Q/H error correction, SVG/PNG export and direct Print QR.",
-				"Markdown Notes with #tags, [[wikilinks]], live HTML preview and .md / .html export.",
-				"Categorized TodoList that keeps a live Markdown checklist ready to copy or save.",
+				"Pure-Go QR Code generator with scannable preview, 9 export formats (PNG/JPEG/WebP/SVG/GIF/BMP/TIFF/PDF), HTML embed, share link and Print QR.",
+				"Markdown Notes with #tags, [[wikilinks]], live rendered visual preview (no raw HTML) and .md / .html export.",
+				"Google Tasks-style Categorized TodoList with Starred view, details, due dates, collapsible Completed drawer and Markdown export.",
 			],
 			image: screen(
 				"/screens/desktop-notes.webp",
-				"Toolsusy Markdown Notes screen with #tags, [[wikilinks]], live HTML preview and export.",
+				"Toolsusy Markdown Notes screen with #tags, [[wikilinks]], live rendered visual preview and export.",
 			),
 		},
 		{

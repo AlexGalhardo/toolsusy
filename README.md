@@ -78,28 +78,28 @@ Generate crisp SVG/PNG QR codes, write Obsidian-style Markdown notes with `#tags
   <img src="site/public/screens/desktop-dev.webp" alt="Toolsusy Developer tools category listing all 25 offline productivity, network, system, developer, Brazil and LLM utilities" width="100%">
 </p>
 
-### QR Code Generator — pure-Go SVG & PNG with direct print
+### QR Code Generator — scannable pure-Go preview, 9 export formats, HTML embed & share link
 
-Generate crisp SVG and PNG QR codes for URLs, Wi-Fi, email, phone and vCard payloads with configurable L/M/Q/H error correction and one-click printing.
+Generate scannable QR codes for URLs, Wi-Fi, email, phone and vCard payloads with configurable L/M/Q/H error correction, export to PNG, JPEG, JPG, WebP, SVG, GIF, BMP, TIFF or PDF, copy HTML embed snippets or share links, and print directly.
 
 <p align="center">
-  <img src="site/public/screens/desktop-qr.webp" alt="Toolsusy pure-Go QR Code generator screen showing ECC H output, SVG markup and Print QR action" width="100%">
+  <img src="site/public/screens/desktop-qr.webp" alt="Toolsusy pure-Go QR Code generator screen showing scannable preview, 9 image/PDF download formats, HTML embed snippet, share link and Print QR action" width="100%">
 </p>
 
-### Markdown Notes — local Obsidian-style vault
+### Markdown Notes — local Obsidian-style vault with live rendered preview
 
-Write Markdown notes with `#tags`, `[[wikilinks]]`, GFM checklists, live HTML preview and `.md`/`.html` export — stored locally with zero cloud sync.
+Write Markdown notes with `#tags`, `[[wikilinks]]`, GFM checklists, tables and fenced code blocks, inspect a live native visual preview (no raw HTML) side by side, and export `.md`/`.html` or print locally with zero cloud sync.
 
 <p align="center">
-  <img src="site/public/screens/desktop-notes.webp" alt="Toolsusy Markdown Notes screen with #tags, [[wikilinks]], live HTML preview and Markdown/HTML export" width="100%">
+  <img src="site/public/screens/desktop-notes.webp" alt="Toolsusy Markdown Notes screen with #tags, [[wikilinks]], split editor and live rendered visual preview, and Markdown/HTML export" width="100%">
 </p>
 
-### Categorized TodoList — custom categories & Markdown checklist
+### Categorized TodoList — Google Tasks-style lists, Starred view & Markdown export
 
-Organize tasks into custom categories and copy or export your live Markdown checklist anytime.
+Organize tasks in a Google Tasks-style workspace with custom lists, a Starred view, details, Today/Tomorrow due dates, circular completion toggles, a collapsible Completed drawer, and one-click Markdown checklist export.
 
 <p align="center">
-  <img src="site/public/screens/desktop-todolist.webp" alt="Toolsusy Categorized TodoList screen with custom categories and live Markdown checklist" width="100%">
+  <img src="site/public/screens/desktop-todolist.webp" alt="Toolsusy Google Tasks-style Categorized TodoList screen with All tasks, Starred view, custom lists, inline task composer, due dates and collapsible Completed drawer" width="100%">
 </p>
 
 ### Network & Diagnostics — DNS, Ping, Traceroute, TCP/UDP & Local Ports
