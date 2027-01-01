@@ -561,9 +561,10 @@ func (v todoScreen) activeListName(t func(string, ...any) string) string {
 	case "starred":
 		return t("suite.todo.starred")
 	default:
-		for _, c := range v.cats.Get() {
-			if c.ID == sel {
-				return c.Name
+		cats := v.cats.Get()
+		for i := range cats {
+			if cats[i].ID == sel {
+				return cats[i].Name
 			}
 		}
 		return t("suite.todo.all_tasks")
@@ -612,9 +613,9 @@ func (v todoScreen) createList() {
 		return
 	}
 	cats := append([]todos.Category(nil), v.cats.Peek()...)
-	for _, c := range cats {
-		if strings.EqualFold(c.Name, name) {
-			v.selectedView.Set(c.ID)
+	for i := range cats {
+		if strings.EqualFold(cats[i].Name, name) {
+			v.selectedView.Set(cats[i].ID)
 			v.newListInput.Set("")
 			return
 		}
@@ -656,9 +657,9 @@ func (v todoScreen) toggleStar(id string) {
 func (v todoScreen) deleteTask(id string) {
 	src := v.items.Peek()
 	out := make([]todos.Item, 0, len(src))
-	for _, it := range src {
-		if it.ID != id {
-			out = append(out, it)
+	for i := range src {
+		if src[i].ID != id {
+			out = append(out, src[i])
 		}
 	}
 	v.items.Set(out)
@@ -668,14 +669,15 @@ func (v todoScreen) clearCompleted() {
 	sel := v.selectedView.Peek()
 	src := v.items.Peek()
 	out := make([]todos.Item, 0, len(src))
-	for _, it := range src {
+	for i := range src {
+		it := &src[i]
 		inView := sel == "all" ||
 			(sel == "starred" && it.Priority == "high") ||
 			it.CategoryID == sel
 		if it.Completed && inView {
 			continue
 		}
-		out = append(out, it)
+		out = append(out, *it)
 	}
 	v.items.Set(out)
 }
@@ -694,7 +696,8 @@ func (a *App) todoView() {
 				openAll := 0
 				openStarred := 0
 				catCounts := make(map[string]int, len(cats))
-				for _, it := range items {
+				for i := range items {
+					it := &items[i]
 					if it.Completed {
 						continue
 					}
@@ -763,8 +766,8 @@ func (a *App) todoView() {
 					s.Padding(0, 10),
 				)
 
-				for _, c := range cats {
-					cat := c
+				for i := range cats {
+					cat := cats[i]
 					navRow(cat.ID, cat.Name, catCounts[cat.ID], cat.Color, nil)
 				}
 			})
@@ -871,12 +874,13 @@ func (a *App) todoView() {
 					showDone := v.showCompleted.Get()
 
 					catMap := make(map[string]todos.Category, len(cats))
-					for _, c := range cats {
-						catMap[c.ID] = c
+					for i := range cats {
+						catMap[cats[i].ID] = cats[i]
 					}
 
 					var activeItems, doneItems []todos.Item
-					for _, it := range items {
+					for i := range items {
+						it := &items[i]
 						if sel == "starred" && it.Priority != "high" {
 							continue
 						}
@@ -884,13 +888,13 @@ func (a *App) todoView() {
 							continue
 						}
 						if it.Completed {
-							doneItems = append(doneItems, it)
+							doneItems = append(doneItems, *it)
 						} else {
-							activeItems = append(activeItems, it)
+							activeItems = append(activeItems, *it)
 						}
 					}
 
-					renderTaskRow := func(it todos.Item) {
+					renderTaskRow := func(it *todos.Item) {
 						taskID := it.ID
 						isStarred := it.Priority == "high"
 						ui.Row().Style(
@@ -1001,8 +1005,8 @@ func (a *App) todoView() {
 								s.Padding(16, 0),
 							)
 						}
-						for _, it := range activeItems {
-							renderTaskRow(it)
+						for i := range activeItems {
+							renderTaskRow(&activeItems[i])
 						}
 
 						if len(doneItems) > 0 {
@@ -1039,8 +1043,8 @@ func (a *App) todoView() {
 								})
 
 							if showDone {
-								for _, it := range doneItems {
-									renderTaskRow(it)
+								for i := range doneItems {
+									renderTaskRow(&doneItems[i])
 								}
 							}
 						}
