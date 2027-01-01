@@ -24,6 +24,7 @@ amd64 | arm64) ;;
 esac
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "$here/../../.." && pwd)"
 [ -f "$desktop" ] || {
 	echo "build-dmg: no desktop binary at $desktop" >&2
 	exit 1
@@ -37,8 +38,21 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$out"
 install -m 0755 "$desktop" "$app/Contents/MacOS/toolsusy"
 install -m 0644 "$here/icon.icns" "$app/Contents/Resources/icon.icns"
 sed "s/@VERSION@/${version}/g" "$here/Info.plist" >"$app/Contents/Info.plist"
-codesign --force --sign - "$app"
-codesign --verify --strict "$app"
+
+if [ "${BUNDLE_ENGINES:-1}" != "0" ] && [ -f "$repo_root/scripts/fetch-bundled-engines.sh" ]; then
+	bash "$repo_root/scripts/fetch-bundled-engines.sh" darwin "$arch" "$app/Contents/Resources/engines"
+	# Ad-hoc sign nested bundled Mach-O libraries and binaries before sealing the app bundle.
+	if [ -d "$app/Contents/Resources/engines" ]; then
+		while IFS= read -r -d '' nested; do
+			codesign --force --sign - "$nested"
+		done < <(find "$app/Contents/Resources/engines" -type f \( -name "*.dylib" -o -perm -111 \) -print0)
+		"$app/Contents/Resources/engines/vtracer/vtracer" --version >/dev/null
+		"$app/Contents/Resources/engines/qpdf/bin/qpdf" --version >/dev/null
+	fi
+fi
+
+codesign --force --deep --sign - "$app"
+codesign --verify --deep --strict "$app"
 ln -s /Applications "$stage/Applications"
 
 dmg="$out/toolsusy-${slug}-darwin-${arch}.dmg"

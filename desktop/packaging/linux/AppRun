@@ -1,4 +1,14 @@
 #!/bin/sh
 set -eu
 here="$(dirname "$(readlink -f "$0")")"
+extra_path="$here/usr/bin"
+for d in "$here/usr/engines/vtracer" "$here/usr/engines/qpdf/bin"; do
+	if [ -d "$d" ]; then
+		extra_path="$d:$extra_path"
+	fi
+done
+export PATH="$extra_path:${PATH:-/usr/bin:/bin}"
+if [ -d "$here/usr/engines/qpdf/lib" ]; then
+	export LD_LIBRARY_PATH="$here/usr/engines/qpdf/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
 exec "$here/usr/bin/toolsusy" "$@"
