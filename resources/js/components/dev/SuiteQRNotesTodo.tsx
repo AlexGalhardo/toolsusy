@@ -24,12 +24,17 @@ interface QrResponse {
   payload: string;
   svg: string;
   png_base64: string;
+  embed_html?: string;
+  share_link?: string;
+  export_base64?: string;
+  export_mime?: string;
+  export_ext?: string;
 }
 
 export function QrCodeTool(): React.ReactElement {
   const params = useMemo(() => new URLSearchParams(typeof window !== "undefined" ? window.location.search : ""), []);
   const [preset, setPreset] = useState<QrPreset>(() => (params.get("wifi_ssid") ? "wifi" : "text"));
-  const [payload, setPayload] = useState("https://alexgalhardo.github.io/toolsusy/");
+  const [payload, setPayload] = useState(() => params.get("payload") || "https://alexgalhardo.github.io/toolsusy/");
   const [ssid, setSsid] = useState(() => params.get("wifi_ssid") ?? "");
   const [wifiPass, setWifiPass] = useState(() => params.get("wifi_pass") ?? "");
   const [wifiSec, setWifiSec] = useState(() => params.get("wifi_sec") ?? "WPA");
@@ -43,7 +48,10 @@ export function QrCodeTool(): React.ReactElement {
   const [vcardOrg, setVcardOrg] = useState("");
   const [vcardUrl, setVcardUrl] = useState("");
 
-  const [level, setLevel] = useState<"L" | "M" | "Q" | "H">("M");
+  const [level, setLevel] = useState<"L" | "M" | "Q" | "H">(() => {
+    const q = (params.get("level") ?? "").toUpperCase();
+    return q === "L" || q === "M" || q === "Q" || q === "H" ? q : "M";
+  });
   const [size, setSize] = useState(512);
   const [margin, setMargin] = useState(4);
   const [fg, setFg] = useState("#111215");
@@ -99,11 +107,65 @@ export function QrCodeTool(): React.ReactElement {
 
   const pngDataUrl = result ? `data:image/png;base64,${result.png_base64}` : "";
 
+  function flashCopy(label: string) {
+    setCopied(label);
+    window.setTimeout(() => setCopied(""), 2200);
+  }
+
   function downloadFile(href: string, filename: string) {
     const a = document.createElement("a");
     a.href = href;
     a.download = filename;
     a.click();
+  }
+
+  async function downloadFormat(fmt: "jpeg" | "jpg" | "webp" | "gif" | "bmp" | "tiff" | "pdf") {
+    try {
+      const data = await request<QrResponse>("/api/v1/suite/qr", {
+        method: "POST",
+        body: JSON.stringify({
+          type: preset,
+          payload,
+          ssid,
+          password: wifiPass,
+          security: wifiSec,
+          hidden: wifiHidden,
+          email,
+          subject,
+          body,
+          phone,
+          sms_body: smsBody,
+          vcard_name: vcardName,
+          vcard_org: vcardOrg,
+          vcard_url: vcardUrl,
+          level,
+          size,
+          margin,
+          foreground: fg,
+          background: bg,
+          format: fmt,
+        }),
+      });
+      if (data.export_base64 && data.export_mime) {
+        downloadFile(`data:${data.export_mime};base64,${data.export_base64}`, `qrcode.${fmt}`);
+      }
+    } catch (e) {
+      setError(msg(e));
+    }
+  }
+
+  async function shareQrLink() {
+    if (!result?.share_link) return;
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: "Toolsusy QR Code", url: result.share_link });
+        return;
+      } catch {
+        // User cancelled or share unsupported; fall back to clipboard copy.
+      }
+    }
+    void navigator.clipboard.writeText(result.share_link);
+    flashCopy("Share link copied!");
   }
 
   return (
@@ -232,42 +294,85 @@ export function QrCodeTool(): React.ReactElement {
           )}
         </div>
 
-        <div className="flex w-full flex-wrap justify-center gap-2">
-          <Button
-            onClick={() => {
-              if (!result) return;
-              const blob = new Blob([result.svg], { type: "image/svg+xml" });
-              downloadFile(URL.createObjectURL(blob), "qrcode.svg");
-            }}
-          >
-            Download SVG
-          </Button>
-          <Button
-            onClick={() => {
-              if (!pngDataUrl) return;
-              downloadFile(pngDataUrl, "qrcode.png");
-            }}
-          >
-            Download PNG
-          </Button>
-          <Button
-            onClick={() => {
-              if (!result) return;
-              void navigator.clipboard.writeText(result.svg);
-              setCopied("SVG copied!");
-              window.setTimeout(() => setCopied(""), 2000);
-            }}
-          >
-            Copy SVG
-          </Button>
-          <Button
-            onClick={() => {
-              if (!pngDataUrl) return;
-              printMedia(pngDataUrl, "image", "QR Code");
-            }}
-          >
-            Print
-          </Button>
+        <div className="w-full space-y-3">
+          <div>
+            <p className="label mb-1.5 text-center">Download image &amp; PDF</p>
+            <div className="flex flex-wrap justify-center gap-1.5">
+              <Button onClick={() => pngDataUrl && downloadFile(pngDataUrl, "qrcode.png")}>PNG</Button>
+              <Button onClick={() => void downloadFormat("jpeg")}>JPEG</Button>
+              <Button onClick={() => void downloadFormat("jpg")}>JPG</Button>
+              <Button onClick={() => void downloadFormat("webp")}>WebP</Button>
+              <Button
+                onClick={() => {
+                  if (!result) return;
+                  const blob = new Blob([result.svg], { type: "image/svg+xml" });
+                  downloadFile(URL.createObjectURL(blob), "qrcode.svg");
+                }}
+              >
+                SVG
+              </Button>
+              <Button onClick={() => void downloadFormat("gif")}>GIF</Button>
+              <Button onClick={() => void downloadFormat("bmp")}>BMP</Button>
+              <Button onClick={() => void downloadFormat("tiff")}>TIFF</Button>
+              <Button onClick={() => void downloadFormat("pdf")}>PDF</Button>
+              <Button onClick={() => pngDataUrl && printMedia(pngDataUrl, "image", "QR Code")}>Print</Button>
+            </div>
+          </div>
+
+          <div className="border-t border-edge pt-3">
+            <p className="label mb-1.5 text-center">Embed &amp; Share</p>
+            <div className="flex flex-wrap justify-center gap-1.5">
+              <Button
+                onClick={() => {
+                  if (!result?.embed_html) return;
+                  void navigator.clipboard.writeText(result.embed_html);
+                  flashCopy("Embed HTML copied!");
+                }}
+              >
+                Copy Embed HTML
+              </Button>
+              <Button
+                onClick={() => {
+                  if (!result?.embed_html) return;
+                  const html = `<!doctype html><html><head><meta charset="utf-8"><title>QR Code</title></head><body style="display:grid;place-items:center;min-height:100vh;margin:0;">${result.embed_html}</body></html>`;
+                  downloadFile(URL.createObjectURL(new Blob([html], { type: "text/html" })), "qrcode-embed.html");
+                }}
+              >
+                Download HTML
+              </Button>
+              <Button
+                onClick={() => {
+                  if (!pngDataUrl) return;
+                  void navigator.clipboard.writeText(pngDataUrl);
+                  flashCopy("Data URL copied!");
+                }}
+              >
+                Copy Data URL
+              </Button>
+              <Button
+                onClick={() => {
+                  if (!result) return;
+                  void navigator.clipboard.writeText(result.svg);
+                  flashCopy("SVG copied!");
+                }}
+              >
+                Copy SVG
+              </Button>
+              <Button onClick={() => void shareQrLink()}>Share Link</Button>
+            </div>
+          </div>
+
+          {result?.share_link && (
+            <div className="rounded-field border border-edge bg-raised p-2 text-left">
+              <div className="label mb-1">Share link</div>
+              <input
+                readOnly
+                value={result.share_link}
+                onFocus={(e) => e.currentTarget.select()}
+                className="w-full bg-transparent font-mono text-xs text-ink-soft focus:outline-none"
+              />
+            </div>
+          )}
         </div>
         {copied ? <Notice kind="ok">{copied}</Notice> : null}
       </div>
@@ -566,7 +671,7 @@ export function MarkdownNotesTool(): React.ReactElement {
           )}
           {mode !== "editor" && (
             <div
-              className="prose prose-sm min-h-[340px] max-w-none overflow-y-auto rounded-field border border-edge bg-raised p-4 text-ink"
+              className="markdown-preview min-h-[340px] max-w-none overflow-y-auto rounded-field border border-edge bg-raised p-4 text-sm text-ink"
               onClick={(e) => {
                 const target = (e.target as HTMLElement).closest("[data-wikilink]") as HTMLElement | null;
                 if (!target) return;
@@ -625,7 +730,7 @@ export function MarkdownNotesTool(): React.ReactElement {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Categorized TodoList
+// 3. Categorized TodoList (Google Tasks-style)
 // ---------------------------------------------------------------------------
 
 interface TodoCategory {
@@ -646,18 +751,26 @@ interface TodoItem {
 
 const COLORS = ["#86abff", "#58d391", "#e8b552", "#ff8f86", "#de9bd6", "#4fc9cf"];
 
+function isoOffsetDate(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 export function TodoListTool(): React.ReactElement {
   const [categories, setCategories] = useState<TodoCategory[]>([]);
   const [items, setItems] = useState<TodoItem[]>([]);
   const [markdown, setMarkdown] = useState("");
-  const [selectedCat, setSelectedCat] = useState<string>("all");
-  const [filter, setFilter] = useState<"all" | "active" | "completed">("all");
-  const [search, setSearch] = useState("");
+  const [selectedView, setSelectedView] = useState<string>("all"); // "all" | "starred" | categoryId
+  const [sortBy, setSortBy] = useState<"order" | "date">("order");
+  const [showCompleted, setShowCompleted] = useState(true);
+  const [showNewList, setShowNewList] = useState(false);
 
   const [newCatName, setNewCatName] = useState("");
   const [newCatColor, setNewCatColor] = useState(COLORS[0]);
   const [newTaskTitle, setNewTaskTitle] = useState("");
-  const [newTaskPriority, setNewTaskPriority] = useState<"low" | "medium" | "high">("medium");
+  const [newTaskNotes, setNewTaskNotes] = useState("");
+  const [newTaskStarred, setNewTaskStarred] = useState(false);
   const [newTaskDue, setNewTaskDue] = useState("");
   const [error, setError] = useState("");
 
@@ -680,11 +793,13 @@ export function TodoListTool(): React.ReactElement {
     if (!newCatName.trim()) return;
     setError("");
     try {
-      await request("/api/v1/suite/todos/categories", {
+      const created = await request<TodoCategory>("/api/v1/suite/todos/categories", {
         method: "POST",
         body: JSON.stringify({ name: newCatName.trim(), color: newCatColor }),
       });
       setNewCatName("");
+      setShowNewList(false);
+      if (created?.id) setSelectedView(created.id);
       await loadTodos();
     } catch (e) {
       setError(msg(e));
@@ -694,7 +809,7 @@ export function TodoListTool(): React.ReactElement {
   async function deleteCategory(id: string) {
     try {
       await request(`/api/v1/suite/todos/categories/${encodeURIComponent(id)}`, { method: "DELETE" });
-      if (selectedCat === id) setSelectedCat("all");
+      if (selectedView === id) setSelectedView("all");
       await loadTodos();
     } catch (e) {
       setError(msg(e));
@@ -705,18 +820,23 @@ export function TodoListTool(): React.ReactElement {
     if (!newTaskTitle.trim()) return;
     setError("");
     try {
+      const targetCat =
+        selectedView !== "all" && selectedView !== "starred" ? selectedView : (categories[0]?.id ?? "");
       await request("/api/v1/suite/todos/items", {
         method: "POST",
         body: JSON.stringify({
-          category_id: selectedCat === "all" ? "" : selectedCat,
+          category_id: targetCat,
           title: newTaskTitle.trim(),
-          priority: newTaskPriority,
+          notes: newTaskNotes.trim(),
+          priority: newTaskStarred || selectedView === "starred" ? "high" : "medium",
           due_date: newTaskDue,
           completed: false,
         }),
       });
       setNewTaskTitle("");
+      setNewTaskNotes("");
       setNewTaskDue("");
+      setNewTaskStarred(false);
       await loadTodos();
     } catch (e) {
       setError(msg(e));
@@ -735,6 +855,18 @@ export function TodoListTool(): React.ReactElement {
     }
   }
 
+  async function toggleStar(it: TodoItem) {
+    try {
+      await request("/api/v1/suite/todos/items", {
+        method: "POST",
+        body: JSON.stringify({ ...it, priority: it.priority === "high" ? "medium" : "high" }),
+      });
+      await loadTodos();
+    } catch (e) {
+      setError(msg(e));
+    }
+  }
+
   async function deleteTask(id: string) {
     try {
       await request(`/api/v1/suite/todos/items/${encodeURIComponent(id)}`, { method: "DELETE" });
@@ -744,16 +876,64 @@ export function TodoListTool(): React.ReactElement {
     }
   }
 
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return items.filter((it) => {
-      if (selectedCat !== "all" && it.category_id !== selectedCat) return false;
-      if (filter === "active" && it.completed) return false;
-      if (filter === "completed" && !it.completed) return false;
-      if (q && !it.title.toLowerCase().includes(q)) return false;
+  async function clearCompletedInView(completedList: TodoItem[]) {
+    try {
+      await Promise.all(
+        completedList.map((it) =>
+          request(`/api/v1/suite/todos/items/${encodeURIComponent(it.id)}`, { method: "DELETE" }),
+        ),
+      );
+      await loadTodos();
+    } catch (e) {
+      setError(msg(e));
+    }
+  }
+
+  const categoryById = useMemo(() => {
+    const m = new Map<string, TodoCategory>();
+    for (const c of categories) m.set(c.id, c);
+    return m;
+  }, [categories]);
+
+  const counts = useMemo(() => {
+    let allOpen = 0;
+    let starredOpen = 0;
+    const byCat = new Map<string, number>();
+    for (const it of items) {
+      if (it.completed) continue;
+      allOpen++;
+      if (it.priority === "high") starredOpen++;
+      byCat.set(it.category_id, (byCat.get(it.category_id) ?? 0) + 1);
+    }
+    return { allOpen, starredOpen, byCat };
+  }, [items]);
+
+  const { activeTasks, completedTasks } = useMemo(() => {
+    const inView = items.filter((it) => {
+      if (selectedView === "starred") return it.priority === "high";
+      if (selectedView !== "all" && it.category_id !== selectedView) return false;
       return true;
     });
-  }, [items, selectedCat, filter, search]);
+    const sorted = [...inView].sort((a, b) => {
+      if (sortBy === "date") {
+        if (a.due_date && b.due_date) return a.due_date.localeCompare(b.due_date);
+        if (a.due_date) return -1;
+        if (b.due_date) return 1;
+      }
+      return 0;
+    });
+    return {
+      activeTasks: sorted.filter((it) => !it.completed),
+      completedTasks: sorted.filter((it) => it.completed),
+    };
+  }, [items, selectedView, sortBy]);
+
+  const activeHeading =
+    selectedView === "all"
+      ? "All tasks"
+      : selectedView === "starred"
+        ? "Starred"
+        : (categoryById.get(selectedView)?.name ?? "All tasks");
 
   function downloadBlob(text: string, mime: string, name: string) {
     const a = document.createElement("a");
@@ -764,88 +944,130 @@ export function TodoListTool(): React.ReactElement {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-      <div className={`${cardCls} space-y-3`}>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Categories</h3>
-        <div className="space-y-2">
-          <input
-            value={newCatName}
-            onChange={(e) => setNewCatName(e.target.value)}
-            placeholder="e.g. Filmes 2027, Livros..."
-            className={fieldCls}
-          />
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex gap-1.5">
-              {COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-label={`Color ${c}`}
-                  onClick={() => setNewCatColor(c)}
-                  style={{ backgroundColor: c }}
-                  className={`size-5 rounded-full ${newCatColor === c ? "ring-2 ring-ink ring-offset-1" : ""}`}
-                />
-              ))}
-            </div>
-            <Button onClick={() => void addCategory()}>Add</Button>
-          </div>
-        </div>
+      {/* Google Tasks-style left Lists rail */}
+      <aside className={`${cardCls} space-y-3`}>
+        <button
+          type="button"
+          onClick={() => setShowNewList((v) => !v)}
+          className="flex w-full items-center justify-center gap-2 rounded-full border border-edge bg-raised px-4 py-2 text-sm font-medium text-ink shadow-xs transition hover:border-signal/60"
+        >
+          <Icon name="plus" className="size-4 text-signal" />
+          <span>Create new list</span>
+        </button>
 
-        <div className="space-y-1 border-t border-edge pt-2 text-sm">
+        {showNewList && (
+          <div className="space-y-2 rounded-xl border border-edge bg-raised p-2.5">
+            <input
+              value={newCatName}
+              onChange={(e) => setNewCatName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void addCategory();
+              }}
+              placeholder="List name (e.g. Filmes 2027)..."
+              className={fieldCls}
+            />
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex gap-1.5">
+                {COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-label={`Color ${c}`}
+                    onClick={() => setNewCatColor(c)}
+                    style={{ backgroundColor: c }}
+                    className={`size-4 rounded-full ${newCatColor === c ? "ring-2 ring-ink ring-offset-1" : ""}`}
+                  />
+                ))}
+              </div>
+              <Button onClick={() => void addCategory()}>Save</Button>
+            </div>
+          </div>
+        )}
+
+        <nav className="space-y-1 text-sm" aria-label="Task lists">
           <button
             type="button"
-            onClick={() => setSelectedCat("all")}
-            className={`flex w-full items-center justify-between rounded px-2.5 py-1.5 ${
-              selectedCat === "all" ? "bg-signal/15 font-semibold text-ink" : "text-ink-soft"
+            onClick={() => setSelectedView("all")}
+            className={`flex w-full items-center justify-between rounded-full px-3 py-2 transition ${
+              selectedView === "all"
+                ? "bg-signal/15 font-semibold text-ink"
+                : "text-ink-soft hover:bg-raised hover:text-ink"
             }`}
           >
-            <span>All tasks</span>
-            <span className="text-xs">{items.length}</span>
+            <span className="flex items-center gap-2.5">
+              <Icon name="check" className="size-4 text-signal" />
+              <span>All tasks</span>
+            </span>
+            <span className="font-mono text-xs text-ink-faint">{counts.allOpen}</span>
           </button>
-          {categories.map((cat) => (
-            <div
-              key={cat.id}
-              className={`flex items-center justify-between rounded px-2.5 py-1.5 ${
-                selectedCat === cat.id ? "bg-signal/15 font-semibold text-ink" : "text-ink-soft"
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => setSelectedCat(cat.id)}
-                className="flex flex-1 items-center gap-2 text-left"
-              >
-                <span className="size-2.5 rounded-full" style={{ backgroundColor: cat.color }} />
-                <span className="truncate">{cat.name}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void deleteCategory(cat.id)}
-                className="ml-2 text-xs text-ink-faint hover:text-ink"
-                aria-label={`Delete ${cat.name}`}
-              >
-                ×
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
 
-      <div className={`${cardCls} space-y-4`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex gap-1.5">
-            {(["all", "active", "completed"] as const).map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => setFilter(f)}
-                className={`rounded-field border px-2.5 py-1 text-xs capitalize ${
-                  filter === f ? "border-signal bg-signal/15 font-semibold text-ink" : "border-edge text-ink-soft"
+          <button
+            type="button"
+            onClick={() => setSelectedView("starred")}
+            className={`flex w-full items-center justify-between rounded-full px-3 py-2 transition ${
+              selectedView === "starred"
+                ? "bg-signal/15 font-semibold text-ink"
+                : "text-ink-soft hover:bg-raised hover:text-ink"
+            }`}
+          >
+            <span className="flex items-center gap-2.5">
+              <span className="text-sm text-signal" aria-hidden="true">★</span>
+              <span>Starred</span>
+            </span>
+            <span className="font-mono text-xs text-ink-faint">{counts.starredOpen}</span>
+          </button>
+
+          <div className="pt-2">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">Lists</p>
+            {categories.map((cat) => (
+              <div
+                key={cat.id}
+                className={`group flex items-center justify-between rounded-full px-3 py-1.5 transition ${
+                  selectedView === cat.id
+                    ? "bg-signal/15 font-semibold text-ink"
+                    : "text-ink-soft hover:bg-raised hover:text-ink"
                 }`}
               >
-                {f}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedView(cat.id)}
+                  className="flex flex-1 items-center gap-2.5 text-left"
+                >
+                  <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: cat.color }} />
+                  <span className="truncate">{cat.name}</span>
+                </button>
+                <span className="font-mono text-xs text-ink-faint">{counts.byCat.get(cat.id) ?? 0}</span>
+                <button
+                  type="button"
+                  onClick={() => void deleteCategory(cat.id)}
+                  className="ml-1.5 text-xs text-ink-faint opacity-0 transition hover:text-ink group-hover:opacity-100"
+                  aria-label={`Delete ${cat.name}`}
+                >
+                  ×
+                </button>
+              </div>
             ))}
           </div>
-          <div className="flex gap-2">
+        </nav>
+      </aside>
+
+      {/* Main Google Tasks card */}
+      <section className="space-y-4 rounded-2xl border border-edge bg-surface p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-ink">{activeHeading}</h2>
+            <p className="text-xs text-ink-soft">
+              {activeTasks.length} active · {completedTasks.length} completed
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSortBy((s) => (s === "order" ? "date" : "order"))}
+              className="rounded-full border border-edge px-3 py-1 text-xs text-ink-soft hover:text-ink"
+            >
+              Sort: {sortBy === "order" ? "My order" : "Due date"}
+            </button>
             <Button onClick={() => downloadBlob(markdown, "text/markdown", "todolist.md")}>Export MD</Button>
             <Button onClick={() => downloadBlob(JSON.stringify({ categories, items }, null, 2), "application/json", "todolist.json")}>
               Export JSON
@@ -854,68 +1076,183 @@ export function TodoListTool(): React.ReactElement {
           </div>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-[1fr_110px_140px_auto]">
-          <input
-            value={newTaskTitle}
-            onChange={(e) => setNewTaskTitle(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") void addTask();
-            }}
-            placeholder="Add a new task..."
-            className={fieldCls}
-          />
-          <select
-            value={newTaskPriority}
-            onChange={(e) => setNewTaskPriority(e.target.value as "low" | "medium" | "high")}
-            className={fieldCls}
-          >
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-          </select>
-          <input type="date" value={newTaskDue} onChange={(e) => setNewTaskDue(e.target.value)} className={fieldCls} />
-          <Button onClick={() => void addTask()}>Add task</Button>
-        </div>
+        {/* Inline "+ Add a task" Google Tasks composer */}
+        <div className="space-y-2 rounded-xl border border-edge bg-raised p-3">
+          <div className="flex items-center gap-2">
+            <Icon name="plus" className="size-4 shrink-0 text-signal" />
+            <input
+              value={newTaskTitle}
+              onChange={(e) => setNewTaskTitle(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void addTask();
+              }}
+              placeholder="Add a task..."
+              className="w-full bg-transparent text-sm text-ink placeholder:text-ink-faint focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setNewTaskStarred((s) => !s)}
+              aria-label="Star new task"
+              className={`rounded-full px-2 py-1 text-sm transition ${
+                newTaskStarred ? "text-signal" : "text-ink-faint hover:text-ink"
+              }`}
+            >
+              {newTaskStarred ? "★" : "☆"}
+            </button>
+            <Button onClick={() => void addTask()}>Add task</Button>
+          </div>
 
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Filter tasks..."
-          className={fieldCls}
-        />
+          <div className="flex flex-wrap items-center gap-2 border-t border-edge/60 pt-2">
+            <input
+              value={newTaskNotes}
+              onChange={(e) => setNewTaskNotes(e.target.value)}
+              placeholder="Add details..."
+              className="min-w-[160px] flex-1 bg-transparent text-xs text-ink-soft placeholder:text-ink-faint focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setNewTaskDue(isoOffsetDate(0))}
+              className="rounded-full border border-edge px-2.5 py-0.5 text-xs text-ink-soft hover:border-signal/60 hover:text-ink"
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              onClick={() => setNewTaskDue(isoOffsetDate(1))}
+              className="rounded-full border border-edge px-2.5 py-0.5 text-xs text-ink-soft hover:border-signal/60 hover:text-ink"
+            >
+              Tomorrow
+            </button>
+            <input
+              type="date"
+              value={newTaskDue}
+              onChange={(e) => setNewTaskDue(e.target.value)}
+              className="rounded-full border border-edge bg-surface px-2.5 py-0.5 font-mono text-xs text-ink-soft focus:border-signal focus:outline-none"
+            />
+          </div>
+        </div>
 
         {error ? <Notice kind="error">{error}</Notice> : null}
 
+        {/* Active tasks */}
         <Stack>
-          {visible.length === 0 ? (
-            <p className="text-sm text-ink-soft">No tasks match the current filter.</p>
+          {activeTasks.length === 0 && completedTasks.length === 0 ? (
+            <p className="py-6 text-center text-sm text-ink-soft">No tasks yet. Add your first task above.</p>
           ) : (
-            visible.map((it) => (
-              <div
-                key={it.id}
-                className="flex items-center justify-between gap-3 rounded-field border border-edge bg-raised px-3 py-2"
-              >
-                <label className="flex flex-1 cursor-pointer items-center gap-2.5 text-sm">
-                  <input type="checkbox" checked={it.completed} onChange={() => void toggleTask(it)} />
-                  <span className={it.completed ? "text-ink-faint line-through" : "text-ink"}>{it.title}</span>
-                </label>
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="rounded border border-edge px-2 py-0.5 capitalize text-ink-soft">{it.priority}</span>
-                  {it.due_date && <span className="font-mono text-ink-faint">{it.due_date}</span>}
+            activeTasks.map((it) => {
+              const cat = categoryById.get(it.category_id);
+              const starred = it.priority === "high";
+              return (
+                <div
+                  key={it.id}
+                  className="group flex items-start justify-between gap-3 rounded-xl border border-edge bg-raised/70 px-3 py-2.5 transition hover:border-signal/40"
+                >
                   <button
                     type="button"
-                    onClick={() => void deleteTask(it.id)}
-                    className="rounded p-1 text-ink-faint hover:text-ink"
-                    aria-label="Delete task"
+                    onClick={() => void toggleTask(it)}
+                    aria-label={`Complete ${it.title}`}
+                    className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-ink-faint text-transparent transition hover:border-signal hover:text-signal"
                   >
-                    <Icon name="trash" className="size-4" />
+                    <Icon name="check" className="size-3" />
                   </button>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="text-sm font-medium text-ink">{it.title}</p>
+                    {it.notes && <p className="text-xs text-ink-soft">{it.notes}</p>}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {it.due_date && (
+                        <span className="rounded-full border border-signal/30 bg-signal/10 px-2 py-0.5 font-mono text-[11px] text-signal">
+                          {it.due_date}
+                        </span>
+                      )}
+                      {(selectedView === "all" || selectedView === "starred") && cat && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-edge px-2 py-0.5 text-[11px] text-ink-soft">
+                          <span className="size-2 rounded-full" style={{ backgroundColor: cat.color }} />
+                          {cat.name}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => void toggleStar(it)}
+                      aria-label={starred ? `Unstar ${it.title}` : `Star ${it.title}`}
+                      className={`rounded-full p-1 text-base leading-none transition ${
+                        starred ? "text-signal" : "text-ink-faint opacity-60 hover:text-ink hover:opacity-100"
+                      }`}
+                    >
+                      {starred ? "★" : "☆"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void deleteTask(it.id)}
+                      className="rounded-full p-1 text-ink-faint opacity-60 hover:text-ink hover:opacity-100"
+                      aria-label="Delete task"
+                    >
+                      <Icon name="trash" className="size-4" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </Stack>
-      </div>
+
+        {/* Collapsible Google Tasks "Completed (N)" drawer */}
+        {completedTasks.length > 0 && (
+          <div className="border-t border-edge pt-3">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setShowCompleted((v) => !v)}
+                className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink"
+              >
+                <Icon
+                  name="chevron"
+                  className={`size-3.5 transition-transform ${showCompleted ? "rotate-0" : "-rotate-90"}`}
+                />
+                <span>Completed ({completedTasks.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void clearCompletedInView(completedTasks)}
+                className="text-xs text-ink-faint hover:text-ink"
+              >
+                Delete all completed
+              </button>
+            </div>
+
+            {showCompleted && (
+              <div className="mt-2 space-y-1.5">
+                {completedTasks.map((it) => (
+                  <div
+                    key={it.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-edge/60 bg-raised/40 px-3 py-2"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => void toggleTask(it)}
+                      aria-label={`Mark ${it.title} incomplete`}
+                      className="flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-signal bg-signal text-white"
+                    >
+                      <Icon name="check" className="size-3" />
+                    </button>
+                    <span className="min-w-0 flex-1 truncate text-sm text-ink-faint line-through">{it.title}</span>
+                    <button
+                      type="button"
+                      onClick={() => void deleteTask(it.id)}
+                      className="rounded-full p-1 text-ink-faint hover:text-ink"
+                      aria-label="Delete completed task"
+                    >
+                      <Icon name="trash" className="size-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -503,3 +503,80 @@ func TestAFileThatCannotBeLoadedIsNeverSilent(t *testing.T) {
 
 	checkHygiene(t, f.tt)
 }
+
+func TestQRCodeAndMarkdownNotesScreens(t *testing.T) {
+	f := newToolFixture(t, nil)
+
+	// QR Code screen: live scannable bitmap + multi-format exports + embed/share.
+	f.app.OpenTool("qr-generate")
+	f.see(t, "Scannable QR preview", "PNG (.png)", "WebP (.webp)", "JPEG (.jpeg)", "JPG (.jpg)", "PDF (.pdf)")
+	if f.app.dev.qr.bitmap.Peek() == nil {
+		t.Fatal("expected initial scannable QR bitmap to be rendered")
+	}
+	f.click(t, "Copy Embed HTML")
+	if got := f.tt.Clipboard(); !strings.Contains(got, "<img src=\"data:image/png;base64,") {
+		t.Errorf("embed HTML clipboard = %q", got)
+	}
+	f.click(t, "Copy Share Link")
+	if got := f.tt.Clipboard(); got != "https://alexgalhardo.github.io/toolsusy/" {
+		t.Errorf("share link clipboard = %q", got)
+	}
+	f.app.dev.qr.payload.Set("hello world")
+	f.app.dev.qr.eccIdx.Set(3)
+	f.tt.Frame()
+	f.see(t, "ECC H")
+	f.click(t, "Copy Share Link")
+	if got := f.tt.Clipboard(); !strings.Contains(got, "payload=hello+world") || !strings.Contains(got, "level=H") {
+		t.Errorf("custom text share link = %q", got)
+	}
+
+	// Markdown Notes screen: live rendered preview (not raw HTML tags) + Split/Editor/Preview modes.
+	f.app.OpenTool("markdown-notes")
+	f.see(t, "Live preview", "Architecture Notes", "Checklist")
+	for _, txt := range f.tt.Texts() {
+		if strings.Contains(txt, "<h1>") || strings.Contains(txt, "<p>") {
+			t.Fatalf("markdown preview leaked raw HTML tags: %q", txt)
+		}
+	}
+	f.app.dev.notes.mode.Set(2) // Preview only
+	f.tt.Frame()
+	f.see(t, "Live preview", "Pure-Go QR encoder with multi-format export")
+	f.app.dev.notes.mode.Set(0) // Back to Split
+	f.tt.Frame()
+
+	checkHygiene(t, f.tt)
+}
+
+func TestTodoListGoogleTasksWorkflow(t *testing.T) {
+	f := newToolFixture(t, nil)
+
+	f.app.OpenTool("todo-list")
+	f.see(t, "My Tasks", "All tasks", "Starred", "Completed (1)")
+
+	// Create a new list and verify it becomes active.
+	f.app.dev.todo.newListInput.Set("Sprint Q1")
+	f.click(t, "Create list")
+	f.see(t, "Sprint Q1", "No tasks yet. Add your first task above.")
+
+	// Add a starred task with details & due date.
+	f.app.dev.todo.taskInput.Set("Audit macOS release")
+	f.app.dev.todo.detailsInput.Set("Verify notarized DMG and RPA")
+	f.app.dev.todo.dueInput.Set("2027-01-10")
+	f.app.dev.todo.newStarred.Set(true)
+	f.click(t, "Add task")
+	f.see(t, "Audit macOS release", "Verify notarized DMG and RPA", "2027-01-10")
+
+	// Switch to Starred view and confirm the starred task appears.
+	f.click(t, "Starred")
+	f.see(t, "Audit macOS release", "Sprint Q1")
+
+	// Complete the task -> moves into Completed (1) drawer.
+	f.click(t, "Toggle Audit macOS release")
+	f.see(t, "Completed (1)")
+
+	// Toggle Markdown checklist panel.
+	f.click(t, "Markdown")
+	f.see(t, "Markdown checklist")
+
+	checkHygiene(t, f.tt)
+}
