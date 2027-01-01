@@ -2,11 +2,15 @@ package desktopui
 
 import (
 	"fmt"
+	"image"
+	"image/draw"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/AlexGalhardo/toolsusy/internal/devtools"
@@ -20,67 +24,144 @@ import (
 
 // --- 1. QR Code Generator ---
 
+var (
+	qrLevels = []qrcode.Level{qrcode.LevelL, qrcode.LevelM, qrcode.LevelQ, qrcode.LevelH}
+	qrSizes  = []int{256, 512, 1024}
+)
+
 type qrScreen struct {
-	payload *ui.Signal[string]
-	eccIdx  *ui.Signal[int]
-	svgOut  *ui.Signal[string]
-	meta    *ui.Signal[string]
-	errText *ui.Signal[string]
+	payload   *ui.Signal[string]
+	eccIdx    *ui.Signal[int]
+	sizeIdx   *ui.Signal[int]
+	bitmap    *ui.Signal[*ui.Bitmap]
+	svgOut    *ui.Signal[string]
+	embedHTML *ui.Signal[string]
+	shareLink *ui.Signal[string]
+	meta      *ui.Signal[string]
+	errText   *ui.Signal[string]
+}
+
+func renderQRBitmap(m *qrcode.Matrix, opts qrcode.RenderOptions) (*ui.Bitmap, error) {
+	pal, err := qrcode.RenderImage(m, opts)
+	if err != nil {
+		return nil, err
+	}
+	b := pal.Bounds()
+	rgba := image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
+	draw.Draw(rgba, rgba.Bounds(), pal, b.Min, draw.Src)
+	return ui.NewBitmap(rgba), nil
 }
 
 func newQRScreen() qrScreen {
 	initialPayload := "https://alexgalhardo.github.io/toolsusy/"
-	initialSVG := ""
-	initialMeta := ""
-	if m, err := qrcode.Encode(initialPayload, qrcode.LevelM); err == nil {
-		if svg, serr := qrcode.RenderSVG(m, qrcode.RenderOptions{SizePx: 512, Margin: 4}); serr == nil {
-			initialSVG = svg
-			initialMeta = fmt.Sprintf("Version %d · %dx%d · ECC %s", m.Version, m.Size, m.Size, m.Level)
-		}
+	scr := qrScreen{
+		payload:   ui.NewSignal(initialPayload),
+		eccIdx:    ui.NewSignal(1),
+		sizeIdx:   ui.NewSignal(1),
+		bitmap:    ui.NewSignalFunc[*ui.Bitmap](nil, nil),
+		svgOut:    ui.NewSignal(""),
+		embedHTML: ui.NewSignal(""),
+		shareLink: ui.NewSignal(""),
+		meta:      ui.NewSignal(""),
+		errText:   ui.NewSignal(""),
 	}
-	return qrScreen{
-		payload: ui.NewSignal(initialPayload),
-		eccIdx:  ui.NewSignal(1),
-		svgOut:  ui.NewSignal(initialSVG),
-		meta:    ui.NewSignal(initialMeta),
-		errText: ui.NewSignal(""),
+	scr.rebuild()
+	return scr
+}
+
+func (v qrScreen) currentMatrix() (*qrcode.Matrix, qrcode.RenderOptions, error) {
+	lvl := qrLevels[v.eccIdx.Peek()%len(qrLevels)]
+	sizePx := qrSizes[v.sizeIdx.Peek()%len(qrSizes)]
+	m, err := qrcode.Encode(v.payload.Peek(), lvl)
+	if err != nil {
+		return nil, qrcode.RenderOptions{}, err
 	}
+	return m, qrcode.RenderOptions{SizePx: sizePx, Margin: 4}, nil
+}
+
+func (v qrScreen) rebuild() {
+	m, opts, err := v.currentMatrix()
+	if err != nil {
+		v.errText.Set(err.Error())
+		v.bitmap.Set(nil)
+		v.svgOut.Set("")
+		v.embedHTML.Set("")
+		v.shareLink.Set("")
+		v.meta.Set("")
+		return
+	}
+	svg, err := qrcode.RenderSVG(m, opts)
+	if err != nil {
+		v.errText.Set(err.Error())
+		return
+	}
+	bmp, err := renderQRBitmap(m, qrcode.RenderOptions{SizePx: 320, Margin: 4})
+	if err != nil {
+		v.errText.Set(err.Error())
+		return
+	}
+	embed, _ := qrcode.RenderEmbedHTML(m, opts, "Toolsusy QR Code")
+	v.errText.Set("")
+	v.bitmap.Set(bmp)
+	v.svgOut.Set(svg)
+	v.embedHTML.Set(embed)
+	v.shareLink.Set(qrcode.ShareLink(v.payload.Peek(), m.Level))
+	v.meta.Set(fmt.Sprintf("Version %d · %dx%d · ECC %s · %dpx", m.Version, m.Size, m.Size, m.Level, opts.SizePx))
 }
 
 func (a *App) qrView() {
 	v := a.dev.qr
-	levels := []qrcode.Level{qrcode.LevelL, qrcode.LevelM, qrcode.LevelQ, qrcode.LevelH}
 
-	regenerate := func() {
-		lvl := levels[v.eccIdx.Peek()%len(levels)]
-		m, err := qrcode.Encode(v.payload.Peek(), lvl)
+	type qrInput struct {
+		payload string
+		ecc     int
+		size    int
+	}
+	ui.Watch(func() qrInput {
+		return qrInput{
+			payload: v.payload.Get(),
+			ecc:     v.eccIdx.Get(),
+			size:    v.sizeIdx.Get(),
+		}
+	}, func(_, _ qrInput) {
+		v.rebuild()
+	})
+
+	saveQR := func(filename string, encode func(*qrcode.Matrix, qrcode.RenderOptions) ([]byte, error)) {
+		m, opts, err := v.currentMatrix()
 		if err != nil {
-			v.errText.Set(err.Error())
-			v.svgOut.Set("")
-			v.meta.Set("")
+			a.dev.notice.Set(devNotice{at: "qr", text: err.Error(), failed: true})
 			return
 		}
-		svg, err := qrcode.RenderSVG(m, qrcode.RenderOptions{SizePx: 512, Margin: 4})
+		data, err := encode(m, opts)
 		if err != nil {
-			v.errText.Set(err.Error())
+			a.dev.notice.Set(devNotice{at: "qr", text: err.Error(), failed: true})
 			return
 		}
-		v.errText.Set("")
-		v.svgOut.Set(svg)
-		v.meta.Set(fmt.Sprintf("Version %d · %dx%d · ECC %s", m.Version, m.Size, m.Size, m.Level))
+		a.saveBytes(data, filename, func(said string, failed bool) {
+			a.dev.notice.Set(devNotice{at: "qr", text: said, failed: failed})
+		})
+	}
+
+	copyQR := func(text string) {
+		if text == "" {
+			return
+		}
+		ui.Current().WriteClipboard(text)
+		a.dev.notice.Set(devNotice{at: "qr", text: a.t("data.copied")})
 	}
 
 	devBar(func() {
 		devField(a.t("suite.qr.payload"), v.payload, "https://...")
 		ui.Segmented(v.eccIdx, "L", "M", "Q", "H").Label("ECC")
-		ActionButton(a.t("suite.qr.generate"), iconSparkles, "primary", regenerate)
+		ui.Segmented(v.sizeIdx, "256px", "512px", "1024px").Label(a.t("suite.qr.size"))
+		ActionButton(a.t("suite.qr.generate"), iconSparkles, "primary", v.rebuild)
 		ActionButton(a.t("suite.qr.print"), iconPrinter, "secondary", func() {
-			lvl := levels[v.eccIdx.Peek()%len(levels)]
-			m, err := qrcode.Encode(v.payload.Peek(), lvl)
+			m, opts, err := v.currentMatrix()
 			if err != nil {
 				return
 			}
-			pngBytes, err := qrcode.RenderPNG(m, qrcode.RenderOptions{SizePx: 512, Margin: 4})
+			pngBytes, err := qrcode.RenderPNG(m, opts)
 			if err != nil {
 				return
 			}
@@ -89,6 +170,7 @@ func (a *App) qrView() {
 				a.PrintLocalFile(tmp)
 			}
 		})
+		a.devNoticeText("qr")
 	})
 
 	ui.Show(func() bool { return v.errText.Get() != "" }, func() {
@@ -98,7 +180,127 @@ func (a *App) qrView() {
 		devBanner(ToneOk, func() string { return v.meta.Get() })
 	})
 
-	a.devOutput(a.t("suite.qr.svg_output"), "qrcode.svg", func() string { return v.svgOut.Get() })
+	// Visual scannable QR code card alongside complete multi-format download & share actions.
+	devRow(func() {
+		devPanel(a.t("suite.qr.preview"), nil, func() {
+			ui.Column().Style(
+				s.Width(s.Fill),
+				s.Padding(18),
+				s.Gap(10),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+			).Children(func() {
+				ui.Dynamic(func() {
+					bmp := v.bitmap.Get()
+					if bmp == nil {
+						devHint(a.t("suite.qr.scan_hint"))
+						return
+					}
+					ui.Box().Style(
+						s.Padding(12),
+						s.Radius(12),
+						s.Background(s.Hex("#FFFFFF")),
+						s.BorderWidth(1),
+						s.BorderColor(colorLine),
+						s.Align(s.Center),
+						s.Justify(s.Center),
+					).Children(func() {
+						ui.Image(bmp).Fit(ui.Contain).Style(s.Width(224), s.Height(224))
+					})
+					devHint(a.t("suite.qr.scan_hint"))
+				})
+			})
+		})
+
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(12)).Children(func() {
+			devPanel(a.t("suite.qr.downloads"), nil, func() {
+				ui.Row().Style(s.Width(s.Fill), s.Padding(12), s.Gap(8), s.Wrap(true)).Children(func() {
+					ActionButton("PNG (.png)", iconDownload, "primary", func() {
+						saveQR("qrcode.png", qrcode.RenderPNG)
+					})
+					ActionButton("JPEG (.jpeg)", iconDownload, "secondary", func() {
+						saveQR("qrcode.jpeg", func(m *qrcode.Matrix, opts qrcode.RenderOptions) ([]byte, error) {
+							return qrcode.RenderJPEG(m, opts, 95)
+						})
+					})
+					ActionButton("JPG (.jpg)", iconDownload, "secondary", func() {
+						saveQR("qrcode.jpg", func(m *qrcode.Matrix, opts qrcode.RenderOptions) ([]byte, error) {
+							return qrcode.RenderJPEG(m, opts, 95)
+						})
+					})
+					ActionButton("WebP (.webp)", iconDownload, "secondary", func() {
+						saveQR("qrcode.webp", qrcode.RenderWebP)
+					})
+					ActionButton("SVG (.svg)", iconDownload, "secondary", func() {
+						saveQR("qrcode.svg", func(m *qrcode.Matrix, opts qrcode.RenderOptions) ([]byte, error) {
+							svg, err := qrcode.RenderSVG(m, opts)
+							return []byte(svg), err
+						})
+					})
+					ActionButton("GIF (.gif)", iconDownload, "secondary", func() {
+						saveQR("qrcode.gif", qrcode.RenderGIF)
+					})
+					ActionButton("BMP (.bmp)", iconDownload, "secondary", func() {
+						saveQR("qrcode.bmp", qrcode.RenderBMP)
+					})
+					ActionButton("TIFF (.tiff)", iconDownload, "secondary", func() {
+						saveQR("qrcode.tiff", qrcode.RenderTIFF)
+					})
+					ActionButton("PDF (.pdf)", iconFileText, "secondary", func() {
+						saveQR("qrcode.pdf", qrcode.RenderPDF)
+					})
+				})
+			})
+
+			devPanel(a.t("suite.qr.embed_share"), nil, func() {
+				ui.Row().Style(s.Width(s.Fill), s.Padding(12), s.Gap(8), s.Wrap(true)).Children(func() {
+					ActionButton(a.t("suite.qr.copy_embed"), iconCodeXML, "secondary", func() {
+						copyQR(v.embedHTML.Peek())
+					})
+					ActionButton(a.t("suite.qr.save_embed"), iconDownload, "quiet", func() {
+						doc := "<!doctype html>\n<html>\n<head><meta charset=\"utf-8\"><title>QR Code</title></head>\n" +
+							"<body style=\"display:grid;place-items:center;min-height:100vh;margin:0;\">\n" +
+							v.embedHTML.Peek() + "\n</body>\n</html>\n"
+						a.saveText(doc, "qrcode-embed.html", func(said string, failed bool) {
+							a.dev.notice.Set(devNotice{at: "qr", text: said, failed: failed})
+						})
+					})
+					ActionButton(a.t("suite.qr.copy_data_url"), iconCopy, "quiet", func() {
+						m, opts, err := v.currentMatrix()
+						if err != nil {
+							return
+						}
+						if urlStr, derr := qrcode.RenderDataURL(m, opts); derr == nil {
+							copyQR(urlStr)
+						}
+					})
+					ActionButton(a.t("suite.qr.copy_svg"), iconCopy, "quiet", func() {
+						copyQR(v.svgOut.Peek())
+					})
+					ActionButton(a.t("suite.qr.copy_link"), iconLink, "secondary", func() {
+						copyQR(v.shareLink.Peek())
+					})
+					ActionButton(a.t("suite.qr.open_link"), iconExternalLink, "quiet", func() {
+						if link := v.shareLink.Peek(); link != "" {
+							a.OpenSafeURL(link)
+						}
+					})
+				})
+			})
+		})
+	})
+
+	ui.Dynamic(func() {
+		link := v.shareLink.Get()
+		embed := v.embedHTML.Get()
+		if link == "" && embed == "" {
+			return
+		}
+		a.devLines([][2]string{
+			{a.t("suite.qr.share_link"), link},
+			{a.t("suite.qr.embed_html"), embed},
+		})
+	})
 }
 
 // --- 2. Markdown Notes ---
@@ -106,13 +308,26 @@ func (a *App) qrView() {
 type notesScreen struct {
 	title   *ui.Signal[string]
 	content *ui.Signal[string]
+	mode    *ui.Signal[int] // 0 = Split, 1 = Editor, 2 = Preview
 }
 
 func newNotesScreen() notesScreen {
 	return notesScreen{
 		title: ui.NewSignal("Architecture Notes"),
+		mode:  ui.NewSignal(0),
 		content: ui.NewSignal(
-			"# Architecture Notes\n\nLinked: [[Release Checklist]] #work\n\n- [x] Pure-Go QR encoder\n- [ ] Review network diagnostics\n",
+			"# Architecture Notes\n\n" +
+				"Write **bold**, *italic*, `inline code`, ~~strikethrough~~, and links like [Toolsusy](https://alexgalhardo.github.io/toolsusy/).\n\n" +
+				"Linked: [[Release Checklist]] #work #markdown\n\n" +
+				"## Checklist\n\n" +
+				"- [x] Pure-Go QR encoder with multi-format export\n" +
+				"- [ ] Review network diagnostics on macOS\n\n" +
+				"> Live rendered Markdown preview — just like markdownlivepreview.com.\n\n" +
+				"| Format | Offline | Engine |\n" +
+				"| --- | --- | --- |\n" +
+				"| PNG / WebP / PDF | Yes | Pure Go |\n" +
+				"| Markdown | Yes | Native UI |\n\n" +
+				"```go\nfmt.Println(\"Hello, Toolsusy!\")\n```\n",
 		),
 	}
 }
@@ -122,21 +337,60 @@ func (a *App) notesView() {
 
 	devBar(func() {
 		devField(a.t("suite.notes.title"), v.title, "Note title")
+		ui.Segmented(
+			v.mode,
+			a.t("suite.notes.mode_split"),
+			a.t("suite.notes.mode_editor"),
+			a.t("suite.notes.mode_preview"),
+		).Label("View")
 		ActionButton(a.t("suite.notes.export_md"), iconDownload, "secondary", func() {
 			a.saveText(v.content.Peek(), "note.md", func(said string, failed bool) {
 				a.dev.notice.Set(devNotice{at: "notes", text: said, failed: failed})
 			})
 		})
 		ActionButton(a.t("suite.notes.export_html"), iconDownload, "secondary", func() {
-			htmlDoc := "<!doctype html><html><body>" + notes.RenderMarkdownHTML(v.content.Peek()) + "</body></html>"
+			htmlDoc := "<!doctype html><html><head><meta charset=\"utf-8\"></head><body>" +
+				notes.RenderMarkdownHTML(v.content.Peek()) + "</body></html>"
 			a.saveText(htmlDoc, "note.html", func(said string, failed bool) {
 				a.dev.notice.Set(devNotice{at: "notes", text: said, failed: failed})
 			})
 		})
+		ActionButton(a.t("suite.notes.print"), iconPrinter, "quiet", func() {
+			htmlDoc := "<!doctype html><html><head><meta charset=\"utf-8\"></head><body>" +
+				notes.RenderMarkdownHTML(v.content.Peek()) + "</body></html>"
+			tmp := filepath.Join(os.TempDir(), "toolsusy-note.html")
+			if err := os.WriteFile(tmp, []byte(htmlDoc), 0o600); err == nil {
+				a.PrintLocalFile(tmp)
+			}
+		})
 		a.devNoticeText("notes")
 	})
 
-	a.devInput(a.t("suite.notes.markdown"), v.content, 240)
+	previewCard := func() {
+		devPanel(a.t("suite.notes.live_preview"), func() {
+			a.copyButton("notes-md", func() string { return v.content.Peek() })
+		}, func() {
+			ui.Dynamic(func() {
+				ui.Box().Style(s.Width(s.Fill), s.Padding(10)).Children(func() {
+					markdownPreviewView(v.content.Get())
+				})
+			})
+		})
+	}
+
+	ui.Dynamic(func() {
+		switch v.mode.Get() {
+		case 1: // Editor only
+			a.devInput(a.t("suite.notes.markdown"), v.content, 360)
+		case 2: // Preview only
+			previewCard()
+		default: // Split side-by-side (like markdownlivepreview.com)
+			devRow(func() {
+				a.devInput(a.t("suite.notes.markdown"), v.content, 380)
+				previewCard()
+			})
+		}
+	})
 
 	ui.Dynamic(func() {
 		md := v.content.Get()
@@ -148,10 +402,6 @@ func (a *App) notesView() {
 			{a.t("suite.notes.tags"), strings.Join(tags, ", ")},
 			{a.t("suite.notes.wikilinks"), strings.Join(links, ", ")},
 		})
-	})
-
-	a.devOutput(a.t("suite.notes.html_preview"), "note.html", func() string {
-		return notes.RenderMarkdownHTML(v.content.Get())
 	})
 }
 
@@ -227,68 +477,583 @@ func (a *App) wifiView() {
 	})
 }
 
-// --- 4. Categorized TodoList ---
+// --- 4. Categorized TodoList (Google Tasks-style) ---
+
+var todoListPalette = []string{"#86abff", "#58d391", "#e8b552", "#ff8f86", "#de9bd6", "#4fc9cf"}
 
 type todoScreen struct {
-	catInput  *ui.Signal[string]
-	taskInput *ui.Signal[string]
-	cats      *ui.Signal[[]todos.Category]
-	items     *ui.Signal[[]todos.Item]
+	selectedView  *ui.Signal[string] // "all", "starred", or a category ID
+	newListInput  *ui.Signal[string]
+	taskInput     *ui.Signal[string]
+	detailsInput  *ui.Signal[string]
+	dueInput      *ui.Signal[string]
+	newStarred    *ui.Signal[bool]
+	showCompleted *ui.Signal[bool]
+	showMarkdown  *ui.Signal[bool]
+	cats          *ui.Signal[[]todos.Category]
+	items         *ui.Signal[[]todos.Item]
 }
 
 func newTodoScreen() todoScreen {
+	today := time.Now().Format("2006-01-02")
+	tomorrow := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
 	return todoScreen{
-		catInput:  ui.NewSignal("Filmes 2027"),
-		taskInput: ui.NewSignal(""),
+		selectedView:  ui.NewSignal("c1"),
+		newListInput:  ui.NewSignal(""),
+		taskInput:     ui.NewSignal(""),
+		detailsInput:  ui.NewSignal(""),
+		dueInput:      ui.NewSignal(""),
+		newStarred:    ui.NewSignal(false),
+		showCompleted: ui.NewSignal(true),
+		showMarkdown:  ui.NewSignal(false),
 		cats: ui.NewSignalFunc([]todos.Category{
-			{ID: "c1", Name: "Filmes 2027", Color: "#86abff"},
-			{ID: "c2", Name: "Livros para ler", Color: "#58d391"},
+			{ID: "c1", Name: "My Tasks", Color: "#86abff"},
+			{ID: "c2", Name: "Filmes 2027", Color: "#58d391"},
+			{ID: "c3", Name: "Livros para ler", Color: "#e8b552"},
 		}, nil),
 		items: ui.NewSignalFunc([]todos.Item{
-			{ID: "i1", CategoryID: "c1", Title: "Dune: Messiah", Priority: "high"},
+			{
+				ID:         "i1",
+				CategoryID: "c1",
+				Title:      "Review Toolsusy v0.14.1 release notes",
+				Notes:      "Verify macOS RPA, QR multi-format exports and Markdown preview",
+				Priority:   "high",
+				DueDate:    today,
+			},
+			{
+				ID:         "i2",
+				CategoryID: "c1",
+				Title:      "Share offline toolbox with the team",
+				Notes:      "Include desktop installers and Docker Compose snippet",
+				Priority:   "medium",
+				DueDate:    tomorrow,
+			},
+			{
+				ID:         "i3",
+				CategoryID: "c1",
+				Title:      "Configure local SQLite backups",
+				Priority:   "medium",
+				Completed:  true,
+			},
+			{
+				ID:         "i4",
+				CategoryID: "c2",
+				Title:      "Dune: Messiah",
+				Notes:      "IMAX opening weekend",
+				Priority:   "high",
+				DueDate:    "2027-01-15",
+			},
+			{
+				ID:         "i5",
+				CategoryID: "c3",
+				Title:      "Designing Data-Intensive Applications",
+				Priority:   "medium",
+			},
 		}, nil),
 	}
+}
+
+func (v todoScreen) activeListName(t func(string, ...any) string) string {
+	sel := v.selectedView.Get()
+	switch sel {
+	case "all":
+		return t("suite.todo.all_tasks")
+	case "starred":
+		return t("suite.todo.starred")
+	default:
+		for _, c := range v.cats.Get() {
+			if c.ID == sel {
+				return c.Name
+			}
+		}
+		return t("suite.todo.all_tasks")
+	}
+}
+
+func (v todoScreen) addTask() {
+	title := strings.TrimSpace(v.taskInput.Peek())
+	if title == "" {
+		return
+	}
+	cats := v.cats.Peek()
+	sel := v.selectedView.Peek()
+	catID := ""
+	switch sel {
+	case "all", "starred":
+		if len(cats) > 0 {
+			catID = cats[0].ID
+		}
+	default:
+		catID = sel
+	}
+	prio := "medium"
+	if v.newStarred.Peek() || sel == "starred" {
+		prio = "high"
+	}
+	items := append([]todos.Item(nil), v.items.Peek()...)
+	items = append([]todos.Item{{
+		ID:         fmt.Sprintf("i%d", len(items)+1),
+		CategoryID: catID,
+		Title:      title,
+		Notes:      strings.TrimSpace(v.detailsInput.Peek()),
+		Priority:   prio,
+		DueDate:    strings.TrimSpace(v.dueInput.Peek()),
+	}}, items...)
+	v.items.Set(items)
+	v.taskInput.Set("")
+	v.detailsInput.Set("")
+	v.dueInput.Set("")
+	v.newStarred.Set(false)
+}
+
+func (v todoScreen) createList() {
+	name := strings.TrimSpace(v.newListInput.Peek())
+	if name == "" {
+		return
+	}
+	cats := append([]todos.Category(nil), v.cats.Peek()...)
+	for _, c := range cats {
+		if strings.EqualFold(c.Name, name) {
+			v.selectedView.Set(c.ID)
+			v.newListInput.Set("")
+			return
+		}
+	}
+	id := fmt.Sprintf("c%d", len(cats)+1)
+	color := todoListPalette[len(cats)%len(todoListPalette)]
+	cats = append(cats, todos.Category{ID: id, Name: name, Color: color})
+	v.cats.Set(cats)
+	v.selectedView.Set(id)
+	v.newListInput.Set("")
+}
+
+func (v todoScreen) toggleComplete(id string) {
+	items := append([]todos.Item(nil), v.items.Peek()...)
+	for i := range items {
+		if items[i].ID == id {
+			items[i].Completed = !items[i].Completed
+			break
+		}
+	}
+	v.items.Set(items)
+}
+
+func (v todoScreen) toggleStar(id string) {
+	items := append([]todos.Item(nil), v.items.Peek()...)
+	for i := range items {
+		if items[i].ID == id {
+			if items[i].Priority == "high" {
+				items[i].Priority = "medium"
+			} else {
+				items[i].Priority = "high"
+			}
+			break
+		}
+	}
+	v.items.Set(items)
+}
+
+func (v todoScreen) deleteTask(id string) {
+	src := v.items.Peek()
+	out := make([]todos.Item, 0, len(src))
+	for _, it := range src {
+		if it.ID != id {
+			out = append(out, it)
+		}
+	}
+	v.items.Set(out)
+}
+
+func (v todoScreen) clearCompleted() {
+	sel := v.selectedView.Peek()
+	src := v.items.Peek()
+	out := make([]todos.Item, 0, len(src))
+	for _, it := range src {
+		inView := sel == "all" ||
+			(sel == "starred" && it.Priority == "high") ||
+			it.CategoryID == sel
+		if it.Completed && inView {
+			continue
+		}
+		out = append(out, it)
+	}
+	v.items.Set(out)
 }
 
 func (a *App) todoView() {
 	v := a.dev.todo
 
-	devBar(func() {
-		devField(a.t("suite.todo.category"), v.catInput, "Filmes 2027")
-		devField(a.t("suite.todo.task"), v.taskInput, "Add a task...")
-		ActionButton(a.t("suite.todo.add"), iconSparkles, "primary", func() {
-			title := strings.TrimSpace(v.taskInput.Peek())
-			if title == "" {
-				return
-			}
-			catName := strings.TrimSpace(v.catInput.Peek())
-			cats := append([]todos.Category(nil), v.cats.Peek()...)
-			catID := ""
-			for i := range cats {
-				if strings.EqualFold(cats[i].Name, catName) {
-					catID = cats[i].ID
-					break
-				}
-			}
-			if catID == "" && catName != "" {
-				catID = fmt.Sprintf("c%d", len(cats)+1)
-				cats = append(cats, todos.Category{ID: catID, Name: catName, Color: "#86abff"})
-				v.cats.Set(cats)
-			}
-			items := append([]todos.Item(nil), v.items.Peek()...)
-			items = append(items, todos.Item{
-				ID:         fmt.Sprintf("i%d", len(items)+1),
-				CategoryID: catID,
-				Title:      title,
-				Priority:   "medium",
-			})
-			v.items.Set(items)
-			v.taskInput.Set("")
-		})
-	})
+	ui.Row().Style(s.Width(s.Fill), s.Gap(16), s.Align(s.Start), s.Wrap(true)).Children(func() {
+		// Left Google Tasks rail: All tasks, Starred, My Lists + Create new list
+		ui.Column().Style(stylePanel, s.Width(256), s.NoShrink(true), s.Padding(14), s.Gap(10)).Children(func() {
+			ui.Dynamic(func() {
+				sel := v.selectedView.Get()
+				cats := v.cats.Get()
+				items := v.items.Get()
 
-	a.devOutput(a.t("suite.todo.export"), "todolist.md", func() string {
-		return todos.ExportMarkdown(v.cats.Get(), v.items.Get())
+				openAll := 0
+				openStarred := 0
+				catCounts := make(map[string]int, len(cats))
+				for _, it := range items {
+					if it.Completed {
+						continue
+					}
+					openAll++
+					if it.Priority == "high" {
+						openStarred++
+					}
+					catCounts[it.CategoryID]++
+				}
+
+				navRow := func(key, label string, count int, dotColor string, icon *ui.SVG) {
+					active := sel == key
+					bg := s.Transparent
+					fg := colorMuted
+					weight := s.Regular
+					if active {
+						bg = colorAccentSoft
+						fg = colorText
+						weight = s.Semibold
+					}
+					ui.ButtonBase().Label(label).OnClick(func() {
+						v.selectedView.Set(key)
+					}).Style(
+						s.Width(s.Fill),
+						s.Height(36),
+						s.Padding(0, 10),
+						s.Radius(18),
+						s.Background(bg),
+						s.Align(s.Center),
+						s.Justify(s.SpaceBetween),
+						s.Gap(8),
+					).Children(func() {
+						ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Grow(1), s.MinWidth(0)).Children(func() {
+							if icon != nil {
+								icColor := colorMuted
+								if active {
+									icColor = colorAccent
+								}
+								ui.Icon(icon).Style(s.Width(15), s.Height(15), s.TextColor(icColor), s.NoShrink(true))
+							} else if dotColor != "" {
+								ui.Box().Style(
+									s.Width(10),
+									s.Height(10),
+									s.Radius(5),
+									s.Background(s.Hex(dotColor)),
+									s.NoShrink(true),
+								)
+							}
+							ui.Text(label).Style(s.FontSize(13), s.FontWeight(weight), s.TextColor(fg), s.Grow(1))
+						})
+						if count > 0 {
+							ui.Text(strconv.Itoa(count)).
+								Style(styleMono, s.FontSize(11), s.TextColor(colorDim), s.NoShrink(true))
+						}
+					})
+				}
+
+				navRow("all", a.t("suite.todo.all_tasks"), openAll, "", iconCircleCheck)
+				navRow("starred", a.t("suite.todo.starred"), openStarred, "", iconStarFilled)
+
+				ui.Divider().Style(s.Background(colorLine))
+				ui.Text(strings.ToUpper(a.t("suite.todo.my_lists"))).Style(
+					s.FontSize(11),
+					s.FontWeight(s.Semibold),
+					s.TextColor(colorDim),
+					s.Padding(0, 10),
+				)
+
+				for _, c := range cats {
+					cat := c
+					navRow(cat.ID, cat.Name, catCounts[cat.ID], cat.Color, nil)
+				}
+			})
+
+			ui.Divider().Style(s.Background(colorLine))
+			ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+				ui.TextInput(v.newListInput).
+					Label(a.t("suite.todo.new_list")).
+					Placeholder(a.t("suite.todo.new_list_placeholder")).
+					Style(styleField, s.Width(s.Fill), s.Height(34))
+				ActionButton(a.t("suite.todo.create_list"), iconPlus, "secondary", v.createList)
+			})
+		})
+
+		// Right main Google Tasks card
+		ui.Column().Style(s.Grow(1), s.MinWidth(460), s.Gap(12)).Children(func() {
+			ui.Column().Style(stylePanel, s.Width(s.Fill), s.Padding(18), s.Gap(14)).Children(func() {
+				// Header bar: list title + export/print/markdown actions
+				ui.Row().
+					Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center), s.Wrap(true), s.Gap(10)).
+					Children(func() {
+						ui.Dynamic(func() {
+							ui.Text(v.activeListName(a.t)).Style(
+								s.FontSize(20),
+								s.FontWeight(s.Bold),
+								s.TextColor(colorText),
+							)
+						})
+						ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
+							ActionButton(a.t("suite.todo.show_md"), iconCodeXML, "quiet", func() {
+								v.showMarkdown.Set(!v.showMarkdown.Peek())
+							})
+							ActionButton(a.t("suite.todo.export_md"), iconDownload, "secondary", func() {
+								md := todos.ExportMarkdown(v.cats.Peek(), v.items.Peek())
+								a.saveText(md, "todolist.md", func(said string, failed bool) {
+									a.dev.notice.Set(devNotice{at: "todo", text: said, failed: failed})
+								})
+							})
+							ActionButton(a.t("suite.todo.print"), iconPrinter, "quiet", func() {
+								md := todos.ExportMarkdown(v.cats.Peek(), v.items.Peek())
+								htmlDoc := "<!doctype html><html><head><meta charset=\"utf-8\"></head><body>" +
+									notes.RenderMarkdownHTML(md) + "</body></html>"
+								tmp := filepath.Join(os.TempDir(), "toolsusy-todolist.html")
+								if err := os.WriteFile(tmp, []byte(htmlDoc), 0o600); err == nil {
+									a.PrintLocalFile(tmp)
+								}
+							})
+							a.devNoticeText("todo")
+						})
+					})
+
+				// Google Tasks "+ Add a task" inline composer
+				ui.Column().Style(
+					s.Width(s.Fill),
+					s.Padding(12),
+					s.Radius(12),
+					s.Background(colorBg),
+					s.BorderWidth(1),
+					s.BorderColor(colorLine),
+					s.Gap(8),
+				).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+						ui.TextInput(v.taskInput).
+							Label(a.t("suite.todo.task")).
+							Placeholder(a.t("suite.todo.add_task_placeholder")).
+							Style(styleField, s.Grow(1), s.MinWidth(200), s.Height(36))
+						ActionButton(a.t("suite.todo.add"), iconPlus, "primary", v.addTask)
+					})
+					ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
+						ui.TextInput(v.detailsInput).
+							Label(a.t("suite.todo.details")).
+							Placeholder(a.t("suite.todo.details_placeholder")).
+							Style(styleField, s.Grow(1), s.MinWidth(180), s.Height(32))
+						ui.TextInput(v.dueInput).
+							Label(a.t("suite.todo.due_date")).
+							Placeholder("YYYY-MM-DD").
+							Style(styleField, s.Width(130), s.Height(32))
+						ActionButton(a.t("suite.todo.today"), iconClock, "quiet", func() {
+							v.dueInput.Set(time.Now().Format("2006-01-02"))
+						})
+						ActionButton(a.t("suite.todo.tomorrow"), iconClock, "quiet", func() {
+							v.dueInput.Set(time.Now().AddDate(0, 0, 1).Format("2006-01-02"))
+						})
+						ui.Dynamic(func() {
+							starred := v.newStarred.Get()
+							ic := iconStar
+							kind := "quiet"
+							if starred {
+								ic = iconStarFilled
+								kind = "secondary"
+							}
+							ActionButton(a.t("suite.todo.star"), ic, kind, func() {
+								v.newStarred.Set(!v.newStarred.Peek())
+							})
+						})
+					})
+				})
+
+				// Active tasks + collapsible Completed drawer (Google Tasks layout)
+				ui.Dynamic(func() {
+					sel := v.selectedView.Get()
+					cats := v.cats.Get()
+					items := v.items.Get()
+					showDone := v.showCompleted.Get()
+
+					catMap := make(map[string]todos.Category, len(cats))
+					for _, c := range cats {
+						catMap[c.ID] = c
+					}
+
+					var activeItems, doneItems []todos.Item
+					for _, it := range items {
+						if sel == "starred" && it.Priority != "high" {
+							continue
+						}
+						if sel != "all" && sel != "starred" && it.CategoryID != sel {
+							continue
+						}
+						if it.Completed {
+							doneItems = append(doneItems, it)
+						} else {
+							activeItems = append(activeItems, it)
+						}
+					}
+
+					renderTaskRow := func(it todos.Item) {
+						taskID := it.ID
+						isStarred := it.Priority == "high"
+						ui.Row().Style(
+							s.Width(s.Fill),
+							s.Padding(10, 10),
+							s.Radius(10),
+							s.Background(colorBg),
+							s.BorderWidth(1),
+							s.BorderColor(colorLine),
+							s.Gap(10),
+							s.Align(s.Start),
+						).Children(func() {
+							// Circular-feel complete button (Google Tasks check ring)
+							checkBg := s.Transparent
+							checkBorder := colorMuted
+							if it.Completed {
+								checkBg = colorAccent
+								checkBorder = colorAccent
+							}
+							ui.ButtonBase().Label("Toggle "+it.Title).OnClick(func() {
+								v.toggleComplete(taskID)
+							}).Style(
+								s.Width(22),
+								s.Height(22),
+								s.Radius(11),
+								s.Background(checkBg),
+								s.BorderWidth(1.5),
+								s.BorderColor(checkBorder),
+								s.Align(s.Center),
+								s.Justify(s.Center),
+								s.NoShrink(true),
+							).Children(func() {
+								if it.Completed {
+									ui.Icon(iconCheck).Style(s.Width(13), s.Height(13), s.TextColor(colorOnAccent))
+								}
+							})
+
+							// Task body: title + details + date/list pills
+							ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
+								titleColor := colorText
+								if it.Completed {
+									titleColor = colorDim
+								}
+								ui.Text(it.Title).Style(
+									s.FontSize(14),
+									s.FontWeight(s.Medium),
+									s.TextColor(titleColor),
+								)
+								if it.Notes != "" {
+									ui.Text(it.Notes).Style(s.FontSize(12), s.TextColor(colorMuted))
+								}
+								if it.DueDate != "" || ((sel == "all" || sel == "starred") && it.CategoryID != "") {
+									ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
+										if it.DueDate != "" {
+											StateTag(it.DueDate, ToneAccent, iconClock)
+										}
+										if (sel == "all" || sel == "starred") && it.CategoryID != "" {
+											if cat, ok := catMap[it.CategoryID]; ok {
+												StateTag(cat.Name, ToneMuted, nil)
+											}
+										}
+									})
+								}
+							})
+
+							// Right actions: Star toggle + Delete
+							ui.Row().Style(s.Gap(4), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+								starIcon := iconStar
+								starColor := colorDim
+								if isStarred {
+									starIcon = iconStarFilled
+									starColor = colorAccent
+								}
+								ui.ButtonBase().Label("Star "+it.Title).OnClick(func() {
+									v.toggleStar(taskID)
+								}).Style(
+									s.Width(28),
+									s.Height(28),
+									s.Radius(14),
+									s.Background(s.Transparent),
+									s.Align(s.Center),
+									s.Justify(s.Center),
+								).Children(func() {
+									ui.Icon(starIcon).Style(s.Width(15), s.Height(15), s.TextColor(starColor))
+								})
+
+								ui.ButtonBase().Label("Delete "+it.Title).OnClick(func() {
+									v.deleteTask(taskID)
+								}).Style(
+									s.Width(28),
+									s.Height(28),
+									s.Radius(14),
+									s.Background(s.Transparent),
+									s.Align(s.Center),
+									s.Justify(s.Center),
+								).Children(func() {
+									ui.Icon(iconTrash).Style(s.Width(14), s.Height(14), s.TextColor(colorDim))
+								})
+							})
+						})
+					}
+
+					ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+						if len(activeItems) == 0 && len(doneItems) == 0 {
+							ui.Text(a.t("suite.todo.empty_list")).Style(
+								s.FontSize(13),
+								s.TextColor(colorMuted),
+								s.Padding(16, 0),
+							)
+						}
+						for _, it := range activeItems {
+							renderTaskRow(it)
+						}
+
+						if len(doneItems) > 0 {
+							ui.Divider().Style(s.Background(colorLine))
+							ui.Row().
+								Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center)).
+								Children(func() {
+									toggleLabel := fmt.Sprintf("%s (%d)", a.t("suite.todo.completed"), len(doneItems))
+									chev := iconArrowRight
+									if showDone {
+										chev = iconArrowDown
+									}
+									ui.ButtonBase().Label(toggleLabel).OnClick(func() {
+										v.showCompleted.Set(!v.showCompleted.Peek())
+									}).Style(
+										s.Height(30),
+										s.Padding(0, 8),
+										s.Radius(8),
+										s.Background(s.Transparent),
+										s.Align(s.Center),
+										s.Gap(6),
+									).Children(func() {
+										ui.Icon(chev).Style(s.Width(13), s.Height(13), s.TextColor(colorMuted))
+										ui.Text(toggleLabel).
+											Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(colorMuted))
+									})
+
+									ActionButton(
+										a.t("suite.todo.clear_completed"),
+										iconTrash,
+										"quiet",
+										v.clearCompleted,
+									)
+								})
+
+							if showDone {
+								for _, it := range doneItems {
+									renderTaskRow(it)
+								}
+							}
+						}
+					})
+				})
+			})
+
+			ui.Show(func() bool { return v.showMarkdown.Get() }, func() {
+				a.devOutput(a.t("suite.todo.export"), "todolist.md", func() string {
+					return todos.ExportMarkdown(v.cats.Get(), v.items.Get())
+				})
+			})
+		})
 	})
 }
 

@@ -314,6 +314,12 @@ func (a *App) pickDevFileFailed(err error) {
 // saveText asks where to save content and writes it to the chosen path.
 // Cancelling the dialog (an empty path) does nothing.
 func (a *App) saveText(content, name string, say func(text string, failed bool)) {
+	a.saveBytes([]byte(content), name, say)
+}
+
+// saveBytes asks where to save binary data and writes it to the chosen path.
+// Cancelling the dialog (an empty path) does nothing.
+func (a *App) saveBytes(data []byte, name string, say func(text string, failed bool)) {
 	post := a.sessionPost()
 	failed := func(err error) {
 		post(func() { say(a.t("data.save_failed_detail", err.Error()), true) })
@@ -332,7 +338,7 @@ func (a *App) saveText(content, name string, say func(text string, failed bool))
 			return
 		}
 
-		if err := os.WriteFile(target, []byte(content), 0o600); err != nil {
+		if err := os.WriteFile(target, data, 0o600); err != nil {
 			failed(err)
 
 			return
