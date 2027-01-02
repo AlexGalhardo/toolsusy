@@ -25,6 +25,7 @@ const (
 	SysNMCLI          SysTool = "nmcli"
 	SysSS             SysTool = "ss"
 	SysNetworkSetup   SysTool = "networksetup"
+	SysIPConfig       SysTool = "ipconfig"
 	SysSecurity       SysTool = "security"
 	SysLsof           SysTool = "lsof"
 	SysSysctl         SysTool = "sysctl"
@@ -89,6 +90,8 @@ func buildSysCmd(ctx context.Context, tool SysTool, args ...string) (*exec.Cmd, 
 		return exec.CommandContext(ctx, "ss", args...), nil
 	case SysNetworkSetup:
 		return exec.CommandContext(ctx, "networksetup", args...), nil
+	case SysIPConfig:
+		return exec.CommandContext(ctx, "ipconfig", args...), nil
 	case SysSecurity:
 		return exec.CommandContext(ctx, "security", args...), nil
 	case SysLsof:

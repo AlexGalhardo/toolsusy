@@ -1,6 +1,8 @@
 package desktopui
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"image"
 	"image/draw"
@@ -408,46 +410,128 @@ func (a *App) notesView() {
 // --- 3. Connected Wi-Fi Password Viewer (Local-only) ---
 
 type wifiScreen struct {
-	loading  *ui.Signal[bool]
-	revealed *ui.Signal[bool]
-	result   *ui.Signal[wifipass.Result]
-	errText  *ui.Signal[string]
+	loading, revealing, revealed *ui.Signal[bool]
+	result                       *ui.Signal[wifipass.Result]
+	errText                      *ui.Signal[string]
+	// network is the name a passphrase is asked for; secret is what came back.
+	network *ui.Signal[string]
+	secret  *ui.Signal[wifiSecret]
+
+	inspect  func(context.Context) (wifipass.Result, error)
+	password func(context.Context, string) (string, string, error)
 }
+
+type wifiSecret struct{ ssid, password string }
 
 func newWifiScreen() wifiScreen {
 	return wifiScreen{
-		loading:  ui.NewSignal(false),
-		revealed: ui.NewSignal(false),
-		result:   ui.NewSignalFunc(wifipass.Result{}, nil),
-		errText:  ui.NewSignal(""),
+		loading:   ui.NewSignal(false),
+		revealing: ui.NewSignal(false),
+		revealed:  ui.NewSignal(false),
+		result:    ui.NewSignalFunc(wifipass.Result{}, nil),
+		errText:   ui.NewSignal(""),
+		network:   ui.NewSignal(""),
+		secret:    ui.NewSignal(wifiSecret{}),
+		inspect:   wifipass.Inspect,
+		password:  wifipass.ProfilePassword,
 	}
+}
+
+// inspectWiFi reads the connection and the saved networks off the UI thread.
+func (a *App) inspectWiFi() {
+	v, ctx := a.dev.wifi, a.dev.ctx
+	if v.loading.Peek() {
+		return
+	}
+
+	v.loading.Set(true)
+	v.errText.Set("")
+
+	post := a.sessionPost()
+
+	a.run(func() {
+		res, err := v.inspect(ctx)
+		post(func() {
+			v.loading.Set(false)
+
+			if err != nil {
+				v.errText.Set(a.wifiError(err))
+				return
+			}
+
+			v.result.Set(res)
+			v.secret.Set(wifiSecret{})
+			v.revealed.Set(false)
+
+			if res.Connected != nil && res.Connected.SSID != "" {
+				v.network.Set(res.Connected.SSID)
+			}
+		})
+	})
+}
+
+// revealWiFiPassword reads one saved passphrase. The system may ask for an
+// administrator, so only a click gets here, and it waits off the UI thread.
+func (a *App) revealWiFiPassword(ssid string) {
+	v, ctx := a.dev.wifi, a.dev.ctx
+	if v.revealing.Peek() {
+		return
+	}
+
+	v.network.Set(ssid)
+	v.revealing.Set(true)
+	v.errText.Set("")
+	v.secret.Set(wifiSecret{})
+
+	post := a.sessionPost()
+
+	a.run(func() {
+		_, password, err := v.password(ctx, ssid)
+		post(func() {
+			v.revealing.Set(false)
+
+			if err != nil {
+				v.errText.Set(a.wifiError(err))
+				return
+			}
+
+			v.secret.Set(wifiSecret{ssid: ssid, password: password})
+			v.revealed.Set(true)
+		})
+	})
+}
+
+func (a *App) wifiError(err error) string {
+	for _, known := range []struct {
+		target error
+		key    string
+	}{
+		{wifipass.ErrPasswordNotFound, "suite.wifi.not_found"},
+		{wifipass.ErrAccessDenied, "suite.wifi.denied"},
+		{wifipass.ErrInvalidSSID, "suite.wifi.invalid_name"},
+		{context.DeadlineExceeded, "suite.wifi.timeout"},
+	} {
+		if errors.Is(err, known.target) {
+			return a.t(known.key)
+		}
+	}
+
+	return err.Error()
 }
 
 func (a *App) wifiView() {
 	v := a.dev.wifi
-
-	refresh := func() {
-		if v.loading.Peek() {
-			return
+	inspected := func() bool { return v.result.Get().OS != "" }
+	masked := func(password string) string {
+		if v.revealed.Get() {
+			return password
 		}
-		v.loading.Set(true)
-		v.errText.Set("")
-		post := a.sessionPost()
-		a.run(func() {
-			res, err := wifipass.Inspect(a.dev.ctx)
-			post(func() {
-				v.loading.Set(false)
-				if err != nil {
-					v.errText.Set(err.Error())
-					return
-				}
-				v.result.Set(res)
-			})
-		})
+
+		return strings.Repeat("•", 12)
 	}
 
 	devBar(func() {
-		ActionButton(a.t("suite.wifi.inspect"), iconSearch, "primary", refresh)
+		ActionButton(a.t("suite.wifi.inspect"), iconSearch, "primary", a.inspectWiFi).Disabled(v.loading)
 		ActionButton(a.t("suite.wifi.toggle_reveal"), iconCopy, "secondary", func() {
 			v.revealed.Set(!v.revealed.Peek())
 		})
@@ -460,19 +544,90 @@ func (a *App) wifiView() {
 
 	ui.Dynamic(func() {
 		res := v.result.Get()
-		if res.Connected == nil {
+		if res.OS == "" {
 			devHint(a.t("suite.wifi.empty"))
 			return
 		}
-		masked := strings.Repeat("•", 12)
-		if v.revealed.Get() {
-			masked = res.Connected.Password
+
+		for _, warning := range res.Warnings {
+			a.devBanner(ToneWarn, func() string { return warning })
 		}
-		a.devLines([][2]string{
-			{"SSID", res.Connected.SSID},
-			{a.t("suite.wifi.security"), res.Connected.Security},
-			{a.t("suite.wifi.signal"), fmt.Sprintf("%d%%", res.Connected.SignalPct)},
-			{a.t("suite.wifi.password"), masked},
+
+		if res.Connected == nil {
+			devHint(a.t("suite.wifi.not_connected"))
+			return
+		}
+
+		name := res.Connected.SSID
+		if res.Connected.SSIDHidden {
+			name = a.t("suite.wifi.name_hidden")
+		}
+
+		lines := [][2]string{{"SSID", name}, {a.t("suite.wifi.security"), res.Connected.Security}}
+		if res.Connected.SignalPct > 0 {
+			lines = append(lines, [2]string{a.t("suite.wifi.signal"), fmt.Sprintf("%d%%", res.Connected.SignalPct)})
+		}
+
+		if res.Connected.Password != "" {
+			lines = append(lines, [2]string{a.t("suite.wifi.password"), masked(res.Connected.Password)})
+		}
+
+		a.devLines(lines)
+	})
+
+	ui.Show(inspected, func() {
+		if v.result.Peek().OS == "darwin" {
+			devHint(a.t("suite.wifi.admin_prompt"))
+		}
+
+		devBar(func() {
+			submit := func() { a.revealWiFiPassword(v.network.Peek()) }
+			ui.Column().Style(s.Grow(1), s.MinWidth(220)).Children(func() {
+				labeledTextInput(
+					a.t("suite.wifi.network_name"), a.t("suite.wifi.network_placeholder"), v.network, false, submit,
+				)
+			})
+			ActionButton(a.t("suite.wifi.show_password"), iconEye, "secondary", submit).Disabled(v.revealing)
+		})
+
+		ui.Show(v.revealing.Get, func() { devHint(a.t("suite.wifi.waiting")) })
+
+		ui.Dynamic(func() {
+			secret := v.secret.Get()
+			if secret.ssid == "" {
+				return
+			}
+
+			a.devLines([][2]string{
+				{"SSID", secret.ssid},
+				{a.t("suite.wifi.password"), masked(secret.password)},
+			})
+			devBar(func() {
+				a.copyButton(a.t("suite.wifi.password"), func() string { return secret.password })
+				a.devNoticeText(a.t("suite.wifi.password"))
+			})
+		})
+
+		ui.Dynamic(func() {
+			profiles := v.result.Get().Profiles
+			if len(profiles) == 0 {
+				return
+			}
+
+			devPanel(a.t("suite.wifi.saved", len(profiles)), nil, func() {
+				ui.Column().Style(s.Width(s.Fill), s.Padding(8, 12), s.Gap(6)).Children(func() {
+					for _, profile := range profiles {
+						ui.Row().
+							Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Justify(s.SpaceBetween)).
+							Children(func() {
+								ui.Text(profile.SSID).Style(s.FontSize(13), s.TextColor(colorText))
+								ActionButton(a.t("suite.wifi.show_password"), iconEye, "quiet", func() {
+									a.revealWiFiPassword(profile.SSID)
+								}).Label(a.t("suite.wifi.show_password_of", profile.SSID)).Disabled(v.revealing)
+							})
+					}
+				})
+			})
 		})
 	})
 }

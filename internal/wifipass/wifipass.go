@@ -1,6 +1,11 @@
 // Package wifipass reads the local machine's connected Wi-Fi network and saved
 // Wi-Fi passphrases through allowlisted OS utilities in internal/engine.
 //
+// macOS hides the name of the connected network from apps without Location
+// Services, and keeps passphrases in the System keychain, which asks for an
+// administrator on every read. Inspect therefore never reads a passphrase
+// there: ProfilePassword does, for a network the person picked.
+//
 // SECURITY: Callers MUST enforce local-only execution (Desktop, CLI, or
 // APP_MODE=local loopback) and NEVER log passphrases.
 package wifipass
@@ -13,6 +18,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/AlexGalhardo/toolsusy/internal/engine"
 	"github.com/AlexGalhardo/toolsusy/internal/qrcode"
@@ -20,12 +26,14 @@ import (
 
 // Network describes the currently connected Wi-Fi interface.
 type Network struct {
-	SSID      string `json:"ssid"`
-	Interface string `json:"interface"`
-	Security  string `json:"security"`
-	SignalPct int    `json:"signal_pct"`
-	Band      string `json:"band"`
-	Password  string `json:"password"`
+	SSID string `json:"ssid"`
+	// SSIDHidden is a connection whose name the system does not reveal.
+	SSIDHidden bool   `json:"ssid_hidden,omitempty"`
+	Interface  string `json:"interface"`
+	Security   string `json:"security"`
+	SignalPct  int    `json:"signal_pct"`
+	Band       string `json:"band"`
+	Password   string `json:"password"`
 }
 
 // Profile is one saved Wi-Fi profile on the local machine.
@@ -40,10 +48,32 @@ type Result struct {
 	OS        string    `json:"os"`
 	Connected *Network  `json:"connected"`
 	Profiles  []Profile `json:"profiles"`
+	// Warnings are the parts of the inspection that failed.
+	Warnings []string `json:"warnings,omitempty"`
 }
 
-// ErrInvalidSSID is returned when an SSID contains disallowed control characters.
-var ErrInvalidSSID = errors.New("wifipass: invalid SSID")
+var (
+	// ErrInvalidSSID is returned when an SSID contains disallowed control characters.
+	ErrInvalidSSID = errors.New("wifipass: invalid SSID")
+	// ErrPasswordNotFound is a network with no passphrase saved where this
+	// computer lets it be read.
+	ErrPasswordNotFound = errors.New("wifipass: no saved password for this network on this computer")
+	// ErrAccessDenied is a system prompt canceled or refused.
+	ErrAccessDenied = errors.New("wifipass: access to the saved password was canceled or denied")
+)
+
+// adminPromptTimeout leaves the person time to type an administrator password.
+const adminPromptTimeout = 2 * time.Minute
+
+// Exit statuses of security(1): the low byte of the Security framework's status.
+const (
+	securityItemNotFound          = 44
+	securityInteractionNotAllowed = 36
+	securityAuthFailed            = 51
+	securityUserCanceled          = 128
+)
+
+type runFunc func(ctx context.Context, tool engine.SysTool, args ...string) (string, string, error)
 
 // ValidateSSID rejects empty, overly long, or control-character SSIDs.
 func ValidateSSID(ssid string) error {
@@ -65,39 +95,45 @@ func QRPayload(ssid, password, security string) string {
 
 // Inspect detects the active Wi-Fi connection, its passphrase, and saved profiles.
 func Inspect(ctx context.Context) (Result, error) {
-	switch runtime.GOOS {
+	return inspect(ctx, runtime.GOOS, engine.RunSysCommand)
+}
+
+func inspect(ctx context.Context, goos string, run runFunc) (Result, error) {
+	switch goos {
 	case "windows":
-		return inspectWindows(ctx)
+		return inspectWindows(ctx, run)
 	case "darwin":
-		return inspectDarwin(ctx)
+		return inspectDarwin(ctx, run)
 	case "linux":
-		return inspectLinux(ctx)
+		return inspectLinux(ctx, run)
 	default:
-		return Result{OS: runtime.GOOS}, fmt.Errorf("wifipass: unsupported OS %s", runtime.GOOS)
+		return Result{OS: goos}, fmt.Errorf("wifipass: unsupported OS %s", goos)
 	}
 }
 
-// ProfilePassword reveals the saved passphrase for a specific local profile SSID.
+// ProfilePassword reveals the saved passphrase for a specific local profile
+// SSID. On macOS the system asks for an administrator, so call it only for an
+// explicit request of the person, and never on a UI thread.
 func ProfilePassword(ctx context.Context, ssid string) (string, string, error) {
+	return profilePassword(ctx, runtime.GOOS, engine.RunSysCommand, ssid)
+}
+
+func profilePassword(ctx context.Context, goos string, run runFunc, ssid string) (string, string, error) {
 	if err := ValidateSSID(ssid); err != nil {
 		return "", "", err
 	}
-	switch runtime.GOOS {
+	switch goos {
 	case "windows":
-		out, _, err := engine.RunSysCommand(ctx, engine.SysNetsh, "wlan", "show", "profile", "name="+ssid, "key=clear")
+		out, errOut, err := run(ctx, engine.SysNetsh, "wlan", "show", "profile", "name="+ssid, "key=clear")
 		if err != nil && strings.TrimSpace(out) == "" {
-			return "", "", fmt.Errorf("wifipass: netsh profile lookup failed: %w", err)
+			return "", "", commandError("netsh profile lookup", out, errOut, err)
 		}
 		sec, pass := parseWindowsProfileDetail(out)
 		return sec, pass, nil
 	case "darwin":
-		out, _, err := engine.RunSysCommand(ctx, engine.SysSecurity, "find-generic-password", "-ga", ssid, "-w")
-		if err != nil {
-			return "", "", fmt.Errorf("wifipass: keychain lookup failed: %w", err)
-		}
-		return "WPA", strings.TrimSpace(out), nil
+		return darwinPassword(ctx, run, ssid)
 	case "linux":
-		out, _, err := engine.RunSysCommand(
+		out, errOut, err := run(
 			ctx,
 			engine.SysNMCLI,
 			"-s",
@@ -108,32 +144,85 @@ func ProfilePassword(ctx context.Context, ssid string) (string, string, error) {
 			ssid,
 		)
 		if err != nil {
-			return "", "", fmt.Errorf("wifipass: nmcli lookup failed: %w", err)
+			return "", "", commandError("nmcli lookup", "", errOut, err)
 		}
 		return "WPA", strings.TrimSpace(out), nil
 	default:
-		return "", "", fmt.Errorf("wifipass: unsupported OS %s", runtime.GOOS)
+		return "", "", fmt.Errorf("wifipass: unsupported OS %s", goos)
 	}
 }
 
-func inspectWindows(ctx context.Context) (Result, error) {
-	res := Result{OS: "windows", Profiles: []Profile{}}
+func darwinPassword(ctx context.Context, run runFunc, ssid string) (string, string, error) {
+	ctx, cancel := context.WithTimeout(ctx, adminPromptTimeout)
+	defer cancel()
 
-	ifOut, _, err := engine.RunSysCommand(ctx, engine.SysNetsh, "wlan", "show", "interfaces")
+	out, errOut, err := run(
+		ctx,
+		engine.SysSecurity,
+		"find-generic-password",
+		"-D", "AirPort network password",
+		"-a", ssid,
+		"-w",
+	)
 	if err == nil {
-		if netInfo := parseWindowsInterfaces(ifOut); netInfo != nil && netInfo.SSID != "" {
-			if sec, pass, perr := ProfilePassword(ctx, netInfo.SSID); perr == nil {
-				if sec != "" && netInfo.Security == "" {
-					netInfo.Security = sec
-				}
-				netInfo.Password = pass
-			}
-			res.Connected = netInfo
+		return "WPA", strings.TrimRight(out, "\r\n"), nil
+	}
+
+	if ctx.Err() != nil {
+		return "", "", fmt.Errorf("wifipass: keychain lookup: %w", ctx.Err())
+	}
+
+	var exit interface{ ExitCode() int }
+	if errors.As(err, &exit) {
+		switch exit.ExitCode() {
+		case securityItemNotFound:
+			return "", "", ErrPasswordNotFound
+		case securityUserCanceled, securityAuthFailed, securityInteractionNotAllowed:
+			return "", "", ErrAccessDenied
 		}
 	}
 
-	profOut, _, perr := engine.RunSysCommand(ctx, engine.SysNetsh, "wlan", "show", "profiles")
-	if perr == nil {
+	// Never the standard output, which is where the passphrase goes.
+	return "", "", commandError("keychain lookup", "", errOut, err)
+}
+
+// commandError says why a system utility failed, with the first line it printed.
+func commandError(what, stdout, stderr string, err error) error {
+	detail, _, _ := strings.Cut(strings.TrimSpace(stderr), "\n")
+	if detail == "" {
+		detail, _, _ = strings.Cut(strings.TrimSpace(stdout), "\n")
+	}
+	if detail = strings.TrimSpace(detail); detail == "" {
+		return fmt.Errorf("wifipass: %s: %w", what, err)
+	}
+	return fmt.Errorf("wifipass: %s: %w: %s", what, err, detail)
+}
+
+func inspectWindows(ctx context.Context, run runFunc) (Result, error) {
+	res := Result{OS: "windows", Profiles: []Profile{}}
+
+	ifOut, ifErrOut, ifErr := run(ctx, engine.SysNetsh, "wlan", "show", "interfaces")
+	if ifErr != nil {
+		ifErr = commandError("netsh interfaces", ifOut, ifErrOut, ifErr)
+		res.Warnings = append(res.Warnings, ifErr.Error())
+	} else if netInfo := parseWindowsInterfaces(ifOut); netInfo != nil && netInfo.SSID != "" {
+		sec, pass, err := profilePassword(ctx, "windows", run, netInfo.SSID)
+		if err != nil {
+			res.Warnings = append(res.Warnings, err.Error())
+		} else {
+			if sec != "" && netInfo.Security == "" {
+				netInfo.Security = sec
+			}
+			netInfo.Password = pass
+		}
+		res.Connected = netInfo
+	}
+
+	profOut, profErrOut, profErr := run(ctx, engine.SysNetsh, "wlan", "show", "profiles")
+	if profErr != nil {
+		profErr = commandError("netsh profiles", profOut, profErrOut, profErr)
+		res.Warnings = append(res.Warnings, profErr.Error())
+	} else {
 		activeSSID := ""
 		if res.Connected != nil {
 			activeSSID = res.Connected.SSID
@@ -147,71 +236,146 @@ func inspectWindows(ctx context.Context) (Result, error) {
 		}
 	}
 
+	if ifErr != nil && profErr != nil {
+		return res, errors.Join(ifErr, profErr)
+	}
+
 	return res, nil
 }
 
-func inspectDarwin(ctx context.Context) (Result, error) {
+func inspectDarwin(ctx context.Context, run runFunc) (Result, error) {
 	res := Result{OS: "darwin", Profiles: []Profile{}}
 	iface := "en0"
-	if hwOut, _, err := engine.RunSysCommand(ctx, engine.SysNetworkSetup, "-listallhardwareports"); err == nil {
+	if hwOut, _, err := run(ctx, engine.SysNetworkSetup, "-listallhardwareports"); err == nil {
 		if detected := parseDarwinWiFiDevice(hwOut); detected != "" {
 			iface = detected
 		}
 	}
 
+	connected, connErr := darwinConnection(ctx, run, iface)
+	if connErr != nil {
+		res.Warnings = append(res.Warnings, connErr.Error())
+	}
+	res.Connected = connected
+
 	activeSSID := ""
-	if out, _, err := engine.RunSysCommand(ctx, engine.SysNetworkSetup, "-getairportnetwork", iface); err == nil {
-		if ssid := parseDarwinAirport(out); ssid != "" {
-			activeSSID = ssid
-			_, pass, _ := ProfilePassword(ctx, ssid)
-			res.Connected = &Network{
-				SSID:      ssid,
-				Interface: iface,
-				Security:  "WPA",
-				Password:  pass,
-			}
-		}
+	seen := make(map[string]struct{})
+	if connected != nil && connected.SSID != "" {
+		activeSSID = connected.SSID
+		seen[activeSSID] = struct{}{}
+		res.Profiles = append(res.Profiles, Profile{SSID: activeSSID, Security: connected.Security, Connected: true})
 	}
 
-	seen := make(map[string]struct{})
-	if activeSSID != "" {
-		seen[activeSSID] = struct{}{}
-		res.Profiles = append(res.Profiles, Profile{SSID: activeSSID, Security: "WPA", Connected: true})
-	}
-	if prefOut, _, err := engine.RunSysCommand(
-		ctx,
-		engine.SysNetworkSetup,
-		"-listpreferredwirelessnetworks",
-		iface,
-	); err == nil {
+	prefOut, prefErrOut, prefErr := run(ctx, engine.SysNetworkSetup, "-listpreferredwirelessnetworks", iface)
+	if prefErr != nil {
+		prefErr = commandError("networksetup saved networks", prefOut, prefErrOut, prefErr)
+		res.Warnings = append(res.Warnings, prefErr.Error())
+	} else {
 		for _, name := range parseDarwinPreferredNetworks(prefOut) {
 			if _, ok := seen[name]; ok {
 				continue
 			}
 			seen[name] = struct{}{}
-			res.Profiles = append(res.Profiles, Profile{
-				SSID:      name,
-				Security:  "Saved",
-				Connected: activeSSID != "" && name == activeSSID,
-			})
+			res.Profiles = append(res.Profiles, Profile{SSID: name, Security: "Saved"})
 		}
+	}
+
+	if connErr != nil && prefErr != nil {
+		return res, errors.Join(connErr, prefErr)
 	}
 
 	return res, nil
 }
 
-func inspectLinux(ctx context.Context) (Result, error) {
-	res := Result{OS: "linux", Profiles: []Profile{}}
-	out, _, err := engine.RunSysCommand(ctx, engine.SysNMCLI, "-t", "-f", "ACTIVE,SSID,SECURITY,SIGNAL", "dev", "wifi")
-	if err == nil {
-		netInfo, profiles := parseLinuxNMCLI(out)
-		if netInfo != nil && netInfo.SSID != "" {
-			_, pass, _ := ProfilePassword(ctx, netInfo.SSID)
-			netInfo.Password = pass
-			res.Connected = netInfo
-		}
-		res.Profiles = profiles
+// darwinConnection reads the current network of iface, or nil when there is
+// none. ipconfig says whether the link is up on every release;
+// "networksetup -getairportnetwork" answers "not associated" while connected on
+// recent ones, so it is only asked for a name ipconfig redacted.
+func darwinConnection(ctx context.Context, run runFunc, iface string) (*Network, error) {
+	out, errOut, err := run(ctx, engine.SysIPConfig, "getsummary", iface)
+	if err != nil {
+		err = commandError("ipconfig summary", out, errOut, err)
 	}
+
+	sum := parseDarwinSummary(out)
+	if err == nil && sum.linkKnown && !sum.linkUp {
+		return nil, nil
+	}
+
+	ssid := sum.ssid
+	if ssid == "" {
+		if air, _, airErr := run(ctx, engine.SysNetworkSetup, "-getairportnetwork", iface); airErr == nil {
+			ssid = parseDarwinAirport(air)
+		}
+	}
+
+	if ssid == "" && !sum.linkUp {
+		return nil, err
+	}
+
+	return &Network{SSID: ssid, SSIDHidden: ssid == "", Interface: iface, Security: sum.security}, nil
+}
+
+type darwinSummary struct {
+	linkKnown, linkUp bool
+	ssid, security    string
+}
+
+func parseDarwinSummary(raw string) darwinSummary {
+	var sum darwinSummary
+	for line := range strings.SplitSeq(raw, "\n") {
+		key, val, ok := strings.Cut(line, " : ")
+		if !ok {
+			continue
+		}
+		val = strings.TrimSpace(val)
+		switch strings.TrimSpace(key) {
+		case "LinkStatusActive":
+			sum.linkKnown, sum.linkUp = true, strings.EqualFold(val, "TRUE")
+		case "SSID":
+			if !strings.EqualFold(val, "<redacted>") {
+				sum.ssid = val
+			}
+		case "Security":
+			sum.security = darwinSecurity(val)
+		}
+	}
+	return sum
+}
+
+// darwinSecurity turns ipconfig's WPA2_PSK and the like into the names the
+// Wi-Fi QR payload understands.
+func darwinSecurity(raw string) string {
+	up := strings.ToUpper(raw)
+	for _, known := range []string{"WPA3", "WPA2", "WPA", "WEP"} {
+		if strings.Contains(up, known) {
+			return known
+		}
+	}
+	if up == "NONE" || up == "OPEN" {
+		return "Open"
+	}
+	return raw
+}
+
+func inspectLinux(ctx context.Context, run runFunc) (Result, error) {
+	res := Result{OS: "linux", Profiles: []Profile{}}
+	out, errOut, err := run(ctx, engine.SysNMCLI, "-t", "-f", "ACTIVE,SSID,SECURITY,SIGNAL", "dev", "wifi")
+	if err != nil {
+		return res, commandError("nmcli networks", "", errOut, err)
+	}
+
+	netInfo, profiles := parseLinuxNMCLI(out)
+	if netInfo != nil && netInfo.SSID != "" {
+		_, pass, perr := profilePassword(ctx, "linux", run, netInfo.SSID)
+		if perr != nil {
+			res.Warnings = append(res.Warnings, perr.Error())
+		}
+		netInfo.Password = pass
+		res.Connected = netInfo
+	}
+	res.Profiles = profiles
+
 	return res, nil
 }
 
