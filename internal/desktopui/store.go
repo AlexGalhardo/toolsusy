@@ -48,6 +48,8 @@ type BackendOptions struct {
 	Tools func(*files.Store) []jobs.Tool
 	// Secrets keeps the remembered sign-in. Without one nothing is remembered.
 	Secrets SecretStore
+	// SecretTimeout bounds one call to Secrets; zero means five seconds.
+	SecretTimeout time.Duration
 	// Now is the clock of the remember tokens; time.Now when nil.
 	Now func() time.Time
 	// UpdateEndpoint overrides the GitHub Releases API URL in tests.
@@ -213,7 +215,10 @@ func OpenBackend(ctx context.Context, opts BackendOptions) (_ *Backend, err erro
 	}
 
 	b.app, b.accounts, b.version = app, acc, version
-	b.secrets, b.now = opts.Secrets, opts.Now
+	if opts.Secrets != nil {
+		b.secrets = newBoundedSecrets(opts.Secrets, opts.SecretTimeout)
+	}
+	b.now = opts.Now
 	b.updateEndpoint, b.updateHTTP = opts.UpdateEndpoint, opts.UpdateHTTP
 	b.disableUpdateCheck = opts.DisableAutoUpdateCheck || opts.FastHash
 	b.actorKind, b.actorLabel = normalizeActor(opts.ActorKind, opts.ActorLabel)

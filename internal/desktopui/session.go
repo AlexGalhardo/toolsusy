@@ -43,7 +43,8 @@ func (e *ThrottledError) Error() string {
 }
 
 // SecretStore keeps the remembered sign-in out of every file of the data
-// directory. Get reports a missing key with an error.
+// directory. Get reports a missing key with an error. A store that fails or
+// never answers only costs the remembered sign-in, never the session.
 type SecretStore interface {
 	Get(key string) ([]byte, error)
 	Set(key string, value []byte) error
@@ -58,16 +59,28 @@ const secretService = "Toolsusy"
 
 // Get implements SecretStore.
 func (SystemSecrets) Get(key string) ([]byte, error) {
+	if err := quietSystemStore(); err != nil {
+		return nil, err
+	}
+
 	return mygo.Secrets.Service(secretService).Get(key)
 }
 
 // Set implements SecretStore.
 func (SystemSecrets) Set(key string, value []byte) error {
+	if err := quietSystemStore(); err != nil {
+		return err
+	}
+
 	return mygo.Secrets.Service(secretService).Set(key, value)
 }
 
 // Delete implements SecretStore.
 func (SystemSecrets) Delete(key string) error {
+	if err := quietSystemStore(); err != nil {
+		return err
+	}
+
 	err := mygo.Secrets.Service(secretService).Delete(key)
 	if errors.Is(err, mygo.ErrSecretNotFound) {
 		return nil
@@ -104,18 +117,30 @@ func (b *Backend) remember(ctx context.Context, u models.User) error {
 	return nil
 }
 
-// ForgetSignIn revokes the remembered sign-in of this computer, if any.
+// ForgetSignIn revokes every remembered sign-in of this data directory. It
+// does not read the credential store first: what is there may belong to another
+// build, which the system does not let this one read, and a token that cannot be
+// read must still stop working.
 func (b *Backend) ForgetSignIn(ctx context.Context) error {
+	if _, err := b.accounts.DB.ExecContext(ctx, "DELETE FROM remember_tokens"); err != nil {
+		return fmt.Errorf("desktopui: revoke the remembered sign-in: %w", err)
+	}
+
+	b.dropSecret(ctx)
+
+	return nil
+}
+
+// dropSecret removes the stored token, which is already revoked, if the store
+// allows it.
+func (b *Backend) dropSecret(ctx context.Context) {
 	if b.secrets == nil {
-		return nil
+		return
 	}
 
-	raw, err := b.secrets.Get(b.rememberKey())
-	if err != nil {
-		return nil //nolint:nilerr // nilerr: nothing readable is remembered, so there is nothing to revoke
+	if err := b.secrets.Delete(b.rememberKey()); err != nil {
+		slog.WarnContext(ctx, "desktopui: the credential store kept a revoked sign-in", "err", err)
 	}
-
-	return errors.Join(b.remembers.Revoke(ctx, string(raw)), b.secrets.Delete(b.rememberKey()))
 }
 
 // RestoredUser signs the remembered account back in. The token works once: a
@@ -145,15 +170,13 @@ func (b *Backend) RestoredUser(ctx context.Context) (models.User, bool, error) {
 		return u.SessionVersion, nil
 	})
 	if errors.Is(err, auth.ErrInvalidToken) {
-		return models.User{}, false, b.secrets.Delete(b.rememberKey())
+		b.dropSecret(ctx)
+
+		return models.User{}, false, nil
 	}
 
 	if err != nil {
 		return models.User{}, false, fmt.Errorf("desktopui: restore the remembered user: %w", err)
-	}
-
-	if err := b.secrets.Delete(b.rememberKey()); err != nil {
-		return models.User{}, false, err
 	}
 
 	if err := b.remember(ctx, user); err != nil {
