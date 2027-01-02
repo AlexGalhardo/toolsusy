@@ -8,6 +8,7 @@ require (
 	github.com/AlexGalhardo/vukem/drivers/postgres v0.7.2
 	github.com/AlexGalhardo/vukem/drivers/s3 v0.4.4
 	github.com/bodgit/sevenzip v1.6.11
+	github.com/ebitengine/purego v0.11.3
 	github.com/egoist/mygo v1.0.0-beta.17
 	github.com/gabriel-vasile/mimetype v1.4.17
 	github.com/google/go-cmp v0.7.0
@@ -34,7 +35,6 @@ require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/cloudflare/circl v1.6.3 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
-	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-text/typesetting v0.3.5 // indirect
