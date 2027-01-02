@@ -105,11 +105,26 @@ def make_writable(path):
     os.chmod(path, st.st_mode | stat.S_IWUSR)
 
 
+def _ignore_dangling(dirpath, names):
+    return [
+        n
+        for n in names
+        if os.path.islink(os.path.join(dirpath, n))
+        and not os.path.exists(os.path.join(dirpath, n))
+    ]
+
+
 def copy_data_tree(src, dst):
     if os.path.isdir(src):
         if os.path.exists(dst):
             shutil.rmtree(dst)
-        shutil.copytree(src, dst, symlinks=False)
+        shutil.copytree(
+            src,
+            dst,
+            symlinks=False,
+            ignore=_ignore_dangling,
+            ignore_dangling_symlinks=True,
+        )
 
 
 def main():
