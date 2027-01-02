@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { request } from "../../lib/conversions";
+import { WIFI_QR_PASSWORD_KEY } from "../../lib/dev/wifiQr";
 import { printMedia } from "../../lib/print";
 import Icon from "../Icon";
 import { Button, Notice, Stack, msg } from "./ui";
@@ -36,7 +37,12 @@ export function QrCodeTool(): React.ReactElement {
   const [preset, setPreset] = useState<QrPreset>(() => (params.get("wifi_ssid") ? "wifi" : "text"));
   const [payload, setPayload] = useState(() => params.get("payload") || "https://alexgalhardo.github.io/toolsusy/");
   const [ssid, setSsid] = useState(() => params.get("wifi_ssid") ?? "");
-  const [wifiPass, setWifiPass] = useState(() => params.get("wifi_pass") ?? "");
+  const [wifiPass, setWifiPass] = useState(() =>
+    typeof window !== "undefined" && params.get("wifi_ssid")
+      ? (window.sessionStorage.getItem(WIFI_QR_PASSWORD_KEY) ?? "")
+      : "",
+  );
+  useEffect(() => window.sessionStorage.removeItem(WIFI_QR_PASSWORD_KEY), []);
   const [wifiSec, setWifiSec] = useState(() => params.get("wifi_sec") ?? "WPA");
   const [wifiHidden, setWifiHidden] = useState(false);
   const [email, setEmail] = useState("");
