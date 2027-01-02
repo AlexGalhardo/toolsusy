@@ -57,6 +57,16 @@ After any change to `/api/v1` or `app/catalog`, regenerate:
   `vukem-feedback.md` at the workspace root
   ([`.agents/rules/framework-feedback.md`](.agents/rules/framework-feedback.md)).
 
+## Platform traps (macOS)
+
+- Builds are ad hoc signed, so every build is a new identity to the Keychain. The desktop app
+  turns Keychain dialogs off (`internal/desktopui/secrets_darwin.go`) and bounds every credential
+  store call; a failure only means the sign-in is not remembered. Reach the store only through
+  `SystemSecrets`, and never let a store error fail sign-in or sign-up.
+- The name of the connected Wi-Fi is redacted without Location Services, and saved passphrases
+  are in the System keychain, which asks for an administrator. `wifipass.Inspect` must never read
+  a passphrase on macOS; only an explicit click may call `ProfilePassword`, off the UI thread.
+
 ## Where things live
 
 | Path | What |
