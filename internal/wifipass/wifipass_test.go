@@ -211,3 +211,29 @@ func TestWindowsAndLinuxFailuresAreNotSwallowed(t *testing.T) {
 		t.Fatalf("a refused passphrase must be said: %+v, %v", res, err)
 	}
 }
+
+func TestAProfileWithoutAReadablePassphraseIsSaid(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		goos    string
+		replies map[string]reply
+	}{
+		"windows, no such profile": {"windows", map[string]reply{
+			"netsh wlan": {out: "Profile \"Home\" is not found on the system.\n", err: exitError(1)},
+		}},
+		"windows, key withheld": {"windows", map[string]reply{
+			"netsh wlan": {out: "    Authentication         : WPA2-Personal\n"},
+		}},
+		"linux, no such connection": {"linux", map[string]reply{
+			"nmcli -s": {errOut: "Error: Home - no such connection profile.\n", err: exitError(10)},
+		}},
+		"linux, open network": {"linux", map[string]reply{"nmcli -s": {out: "\n"}}},
+	} {
+		var asked []string
+		_, _, err := revealPassword(t.Context(), tc.goos, fakeRun(tc.replies, &asked), "Home")
+		if !errors.Is(err, ErrPasswordNotFound) || strings.Contains(err.Error(), "Home") {
+			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+}
