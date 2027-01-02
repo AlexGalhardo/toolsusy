@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { request } from "../../lib/conversions";
+import { WIFI_QR_PASSWORD_KEY } from "../../lib/dev/wifiQr";
 import { Button, Notice, Stack, msg } from "./ui";
 
 const fieldCls =
@@ -38,6 +39,7 @@ export function WifiPasswordTool(): React.ReactElement {
   const [error, setError] = useState("");
   const [warnings, setWarnings] = useState<string[]>([]);
   const [copied, setCopied] = useState("");
+  const [revealing, setRevealing] = useState(false);
 
   const loadWifi = useCallback(async () => {
     setLoading(true);
@@ -61,7 +63,10 @@ export function WifiPasswordTool(): React.ReactElement {
   }, [loadWifi]);
 
   async function revealProfile(ssid: string) {
+    // One system prompt at a time.
+    if (revealing) return;
     setError("");
+    setRevealing(true);
     try {
       const data = await request<{ ssid: string; security: string; password: string }>("/api/v1/suite/wifi/reveal", {
         method: "POST",
@@ -70,11 +75,15 @@ export function WifiPasswordTool(): React.ReactElement {
       setSelectedProfile(data);
     } catch (e) {
       setError(msg(e));
+    } finally {
+      setRevealing(false);
     }
   }
 
   function openQrFor(ssid: string, password: string, security: string) {
-    const q = new URLSearchParams({ wifi_ssid: ssid, wifi_pass: password, wifi_sec: security || "WPA" });
+    // Not in the URL, which the browser history keeps.
+    window.sessionStorage.setItem(WIFI_QR_PASSWORD_KEY, password);
+    const q = new URLSearchParams({ wifi_ssid: ssid, wifi_sec: security || "WPA" });
     window.location.href = `/tools/qr-generate?${q.toString()}`;
   }
 
@@ -128,7 +137,9 @@ export function WifiPasswordTool(): React.ReactElement {
               </div>
               </>
             ) : connected.ssid ? (
-              <Button onClick={() => void revealProfile(connected.ssid)}>Show saved password</Button>
+              <Button onClick={() => void revealProfile(connected.ssid)}>
+                {revealing ? "Waiting for the system…" : "Show saved password"}
+              </Button>
             ) : (
               <p className="text-sm text-ink-soft">
                 Pick the network in the list below. macOS asks for an administrator password before showing it.
@@ -176,7 +187,7 @@ export function WifiPasswordTool(): React.ReactElement {
                   <span className="font-medium text-ink">{p.ssid}</span>
                   {p.connected && <span className="ml-2 rounded bg-signal/20 px-1.5 py-0.5 text-xs">Connected</span>}
                 </div>
-                <Button onClick={() => void revealProfile(p.ssid)}>View</Button>
+                <Button onClick={() => void revealProfile(p.ssid)}>{revealing ? "Waiting…" : "View"}</Button>
               </div>
             ))}
           </div>
