@@ -73,6 +73,9 @@ const (
 	securityUserCanceled          = 128
 )
 
+// nmcliNotFound is nmcli's exit status for a connection that does not exist.
+const nmcliNotFound = 10
+
 type runFunc func(ctx context.Context, tool engine.SysTool, args ...string) (string, string, error)
 
 // ValidateSSID rejects empty, overly long, or control-character SSIDs.
@@ -115,7 +118,18 @@ func inspect(ctx context.Context, goos string, run runFunc) (Result, error) {
 // SSID. On macOS the system asks for an administrator, so call it only for an
 // explicit request of the person, and never on a UI thread.
 func ProfilePassword(ctx context.Context, ssid string) (string, string, error) {
-	return profilePassword(ctx, runtime.GOOS, engine.RunSysCommand, ssid)
+	return revealPassword(ctx, runtime.GOOS, engine.RunSysCommand, ssid)
+}
+
+// revealPassword also says when the profile holds no readable passphrase (an
+// open network, or a key Windows shows only to an administrator): an empty
+// answer would look like a passphrase that is blank.
+func revealPassword(ctx context.Context, goos string, run runFunc, ssid string) (string, string, error) {
+	sec, pass, err := profilePassword(ctx, goos, run, ssid)
+	if err == nil && pass == "" {
+		return "", "", ErrPasswordNotFound
+	}
+	return sec, pass, err
 }
 
 func profilePassword(ctx context.Context, goos string, run runFunc, ssid string) (string, string, error) {
@@ -129,6 +143,9 @@ func profilePassword(ctx context.Context, goos string, run runFunc, ssid string)
 			return "", "", commandError("netsh profile lookup", out, errOut, err)
 		}
 		sec, pass := parseWindowsProfileDetail(out)
+		if err != nil && pass == "" {
+			return "", "", ErrPasswordNotFound
+		}
 		return sec, pass, nil
 	case "darwin":
 		return darwinPassword(ctx, run, ssid)
@@ -143,6 +160,10 @@ func profilePassword(ctx context.Context, goos string, run runFunc, ssid string)
 			"show",
 			ssid,
 		)
+		if code, ok := exitCode(err); ok && code == nmcliNotFound {
+			// nmcli's own sentence names the network, and errors can be reported.
+			return "", "", ErrPasswordNotFound
+		}
 		if err != nil {
 			return "", "", commandError("nmcli lookup", "", errOut, err)
 		}
@@ -172,9 +193,8 @@ func darwinPassword(ctx context.Context, run runFunc, ssid string) (string, stri
 		return "", "", fmt.Errorf("wifipass: keychain lookup: %w", ctx.Err())
 	}
 
-	var exit interface{ ExitCode() int }
-	if errors.As(err, &exit) {
-		switch exit.ExitCode() {
+	if code, ok := exitCode(err); ok {
+		switch code {
 		case securityItemNotFound:
 			return "", "", ErrPasswordNotFound
 		case securityUserCanceled, securityAuthFailed, securityInteractionNotAllowed:
@@ -184,6 +204,14 @@ func darwinPassword(ctx context.Context, run runFunc, ssid string) (string, stri
 
 	// Never the standard output, which is where the passphrase goes.
 	return "", "", commandError("keychain lookup", "", errOut, err)
+}
+
+func exitCode(err error) (int, bool) {
+	var exit interface{ ExitCode() int }
+	if !errors.As(err, &exit) {
+		return 0, false
+	}
+	return exit.ExitCode(), true
 }
 
 // commandError says why a system utility failed, with the first line it printed.
