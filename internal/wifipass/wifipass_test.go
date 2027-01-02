@@ -1,6 +1,14 @@
 package wifipass
 
-import "testing"
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/AlexGalhardo/toolsusy/internal/engine"
+)
 
 func TestWindowsParsersENAndPTBR(t *testing.T) {
 	t.Parallel()
@@ -69,5 +77,137 @@ Ethernet Address: 60:3e:5f:1c:70:1e
 
 	if err := ValidateSSID("bad\x00ssid"); err == nil {
 		t.Fatal("expected invalid SSID error")
+	}
+}
+
+type exitError int
+
+func (e exitError) Error() string { return "exit status" }
+func (e exitError) ExitCode() int { return int(e) }
+
+type reply struct {
+	out, errOut string
+	err         error
+}
+
+// fakeRun answers a command by its first argument and records what was asked.
+func fakeRun(replies map[string]reply, asked *[]string) runFunc {
+	return func(_ context.Context, tool engine.SysTool, args ...string) (string, string, error) {
+		name := string(tool) + " " + args[0]
+		*asked = append(*asked, name)
+		r, ok := replies[name]
+		if !ok {
+			return "", "no such command", exitError(1)
+		}
+		return r.out, r.errOut, r.err
+	}
+}
+
+const (
+	redactedSummary = "<dictionary> {\n  BSSID : <redacted>\n  InterfaceType : WiFi\n" +
+		"  LinkStatusActive : TRUE\n  SSID : <redacted>\n  Security : WPA2_PSK\n}\n"
+	savedNetworks = "Preferred networks on en0:\n\tHome\n\tCafe\n"
+)
+
+func TestDarwinInspectOnAReleaseThatHidesTheNetworkName(t *testing.T) {
+	t.Parallel()
+
+	var asked []string
+	res, err := inspect(t.Context(), "darwin", fakeRun(map[string]reply{
+		"ipconfig getsummary":                         {out: redactedSummary},
+		"networksetup -getairportnetwork":             {out: "You are not associated with an AirPort network.\n"},
+		"networksetup -listpreferredwirelessnetworks": {out: savedNetworks},
+	}, &asked))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	n := res.Connected
+	if n == nil || !n.SSIDHidden || n.SSID != "" || n.Security != "WPA2" || n.Password != "" {
+		t.Fatalf("connected = %+v", n)
+	}
+	if len(res.Profiles) != 2 || res.Profiles[0].Connected {
+		t.Fatalf("profiles = %+v", res.Profiles)
+	}
+	if slices.ContainsFunc(asked, func(c string) bool { return strings.HasPrefix(c, "security") }) {
+		t.Fatalf("inspecting read a passphrase, which prompts for an administrator: %v", asked)
+	}
+}
+
+func TestDarwinInspectReportsTheLinkAndFailures(t *testing.T) {
+	t.Parallel()
+
+	var asked []string
+	res, err := inspect(t.Context(), "darwin", fakeRun(map[string]reply{
+		"ipconfig getsummary":                         {out: "  LinkStatusActive : FALSE\n"},
+		"networksetup -listpreferredwirelessnetworks": {out: savedNetworks},
+	}, &asked))
+	if err != nil || res.Connected != nil || len(res.Warnings) != 0 {
+		t.Fatalf("link down: %+v, %v", res, err)
+	}
+
+	res, err = inspect(t.Context(), "darwin", fakeRun(map[string]reply{
+		"networksetup -listpreferredwirelessnetworks": {out: savedNetworks},
+	}, &asked))
+	if err != nil || len(res.Warnings) != 1 || !strings.Contains(res.Warnings[0], "no such command") {
+		t.Fatalf("a failed probe must be said: %+v, %v", res, err)
+	}
+
+	if _, err = inspect(t.Context(), "darwin", fakeRun(nil, &asked)); err == nil {
+		t.Fatal("expected an error when nothing could be read")
+	}
+}
+
+func TestDarwinPasswordErrorsAreTold(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		reply reply
+		want  error
+	}{
+		{reply{err: exitError(44)}, ErrPasswordNotFound},
+		{reply{err: exitError(128)}, ErrAccessDenied},
+		{reply{err: exitError(51)}, ErrAccessDenied},
+	} {
+		var asked []string
+		_, _, err := profilePassword(t.Context(), "darwin",
+			fakeRun(map[string]reply{"security find-generic-password": tc.reply}, &asked), "Home")
+		if !errors.Is(err, tc.want) {
+			t.Fatalf("err = %v, want %v", err, tc.want)
+		}
+	}
+
+	var asked []string
+	_, _, err := profilePassword(t.Context(), "darwin", fakeRun(map[string]reply{
+		"security find-generic-password": {out: "must-not-leak", errOut: "security: broken", err: exitError(1)},
+	}, &asked), "Home")
+	if err == nil || strings.Contains(err.Error(), "must-not-leak") || !strings.Contains(err.Error(), "broken") {
+		t.Fatalf("err = %v", err)
+	}
+
+	_, pass, err := profilePassword(t.Context(), "darwin", fakeRun(map[string]reply{
+		"security find-generic-password": {out: " spaced secret \n"},
+	}, &asked), "Home")
+	if err != nil || pass != " spaced secret " {
+		t.Fatalf("pass = %q, %v", pass, err)
+	}
+}
+
+func TestWindowsAndLinuxFailuresAreNotSwallowed(t *testing.T) {
+	t.Parallel()
+
+	for _, goos := range []string{"windows", "linux"} {
+		var asked []string
+		if _, err := inspect(t.Context(), goos, fakeRun(nil, &asked)); err == nil {
+			t.Fatalf("%s: expected an error", goos)
+		}
+	}
+
+	var asked []string
+	res, err := inspect(t.Context(), "linux", fakeRun(map[string]reply{
+		"nmcli -t": {out: "yes:OfficeNet:WPA2:84\n"},
+	}, &asked))
+	if err != nil || res.Connected == nil || len(res.Warnings) != 1 {
+		t.Fatalf("a refused passphrase must be said: %+v, %v", res, err)
 	}
 }

@@ -15,6 +15,7 @@ const cardCls = "rounded-lg border border-edge bg-surface p-4";
 
 interface WifiNetwork {
   ssid: string;
+  ssid_hidden?: boolean;
   interface: string;
   security: string;
   signal_pct: number;
@@ -35,13 +36,17 @@ export function WifiPasswordTool(): React.ReactElement {
   const [selectedProfile, setSelectedProfile] = useState<{ ssid: string; security: string; password: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [copied, setCopied] = useState("");
 
   const loadWifi = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const data = await request<{ connected: WifiNetwork | null; profiles: WifiProfile[] }>("/api/v1/suite/wifi");
+      const data = await request<{ connected: WifiNetwork | null; profiles: WifiProfile[]; warnings?: string[] }>(
+        "/api/v1/suite/wifi",
+      );
+      setWarnings(data.warnings ?? []);
       setConnected(data.connected ?? null);
       setProfiles(data.profiles ?? []);
     } catch (e) {
@@ -83,6 +88,11 @@ export function WifiPasswordTool(): React.ReactElement {
       </div>
 
       {error ? <Notice kind="error">{error}</Notice> : null}
+      {warnings.map((warning) => (
+        <Notice key={warning} kind="error">
+          {warning}
+        </Notice>
+      ))}
       {copied ? <Notice kind="ok">{copied}</Notice> : null}
 
       <div className={`${cardCls} space-y-3`}>
@@ -90,29 +100,40 @@ export function WifiPasswordTool(): React.ReactElement {
         {connected ? (
           <>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div className="text-xl font-bold text-ink">{connected.ssid}</div>
+              <div className="text-xl font-bold text-ink">{connected.ssid || "Name hidden by the system"}</div>
               <div className="font-mono text-xs text-ink-soft">
-                {connected.interface} · {connected.security || "WPA"} · Signal {connected.signal_pct}%
+                {connected.interface} · {connected.security || "WPA"}
+                {connected.signal_pct > 0 ? ` · Signal ${connected.signal_pct}%` : ""}
               </div>
             </div>
-            <div className="rounded-field border border-edge bg-raised px-3 py-2.5 font-mono text-sm text-ink">
-              {revealed ? connected.password || "(no saved passphrase)" : "••••••••••••••••"}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => setRevealed((v) => !v)}>{revealed ? "Hide password" : "Reveal password"}</Button>
-              <Button
-                onClick={() => {
-                  void navigator.clipboard.writeText(connected.password);
-                  setCopied("Wi-Fi passphrase copied.");
-                  window.setTimeout(() => setCopied(""), 2000);
-                }}
-              >
-                Copy password
-              </Button>
-              <Button onClick={() => openQrFor(connected.ssid, connected.password, connected.security)}>
-                Generate Wi-Fi QR
-              </Button>
-            </div>
+            {connected.password ? (
+              <>
+              <div className="rounded-field border border-edge bg-raised px-3 py-2.5 font-mono text-sm text-ink">
+                {revealed ? connected.password : "••••••••••••••••"}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => setRevealed((v) => !v)}>{revealed ? "Hide password" : "Reveal password"}</Button>
+                <Button
+                  onClick={() => {
+                    void navigator.clipboard.writeText(connected.password);
+                    setCopied("Wi-Fi passphrase copied.");
+                    window.setTimeout(() => setCopied(""), 2000);
+                  }}
+                >
+                  Copy password
+                </Button>
+                <Button onClick={() => openQrFor(connected.ssid, connected.password, connected.security)}>
+                  Generate Wi-Fi QR
+                </Button>
+              </div>
+              </>
+            ) : connected.ssid ? (
+              <Button onClick={() => void revealProfile(connected.ssid)}>Show saved password</Button>
+            ) : (
+              <p className="text-sm text-ink-soft">
+                Pick the network in the list below. macOS asks for an administrator password before showing it.
+              </p>
+            )}
           </>
         ) : (
           <p className="text-sm text-ink-soft">No active Wi-Fi interface detected on this machine.</p>
