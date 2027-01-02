@@ -13,6 +13,7 @@ import (
 
 	"github.com/AlexGalhardo/toolsusy/app/accounts"
 	"github.com/AlexGalhardo/toolsusy/app/controllers/apiv1"
+	"github.com/AlexGalhardo/toolsusy/app/services"
 	"github.com/AlexGalhardo/toolsusy/internal/httpx"
 	"github.com/AlexGalhardo/toolsusy/internal/notes"
 	"github.com/AlexGalhardo/toolsusy/internal/todos"
@@ -45,8 +46,7 @@ func Suite(r *router.Router, app *vukem.App) error {
 		return err
 	}
 
-	localMode := apiv1.IsLocalMode(app.Source.Get("APP_MODE"))
-	h := apiv1.NewSuite(notesStore, todosStore, localMode)
+	h := apiv1.NewSuite(notesStore, todosStore, services.IsLocal(app))
 
 	perIP := ratelimit.Middleware(limiters("api.suite.ip", 120, time.Minute), ratelimit.ByIP)
 	netLimit := ratelimit.Middleware(limiters("api.suite.net", 20, time.Minute), ratelimit.ByIP)

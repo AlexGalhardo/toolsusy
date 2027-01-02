@@ -162,4 +162,19 @@ func TestSuiteLocalOnlyAndSSRFBoundaries(t *testing.T) {
 	if !strings.Contains(sysRes.Body(), "# System Information") {
 		t.Fatalf("unexpected sysinfo response: %s", sysRes.Body())
 	}
+
+	// A tunnel or proxy on this machine connects from loopback for a remote client.
+	for _, header := range []string{"X-Forwarded-For", "Forwarded", "Via"} {
+		relayed := lApp.Client(t).WithToken(lKey).WithHeader(header, "203.0.113.9")
+		relayed.Get("/api/v1/suite/wifi").AssertForbidden()
+		relayed.PostJSON("/api/v1/suite/wifi/reveal", map[string]any{"ssid": "Studio"}).AssertForbidden()
+	}
+
+	lanClient := lApp.Client(t).WithToken(lKey).WithIP("192.168.0.20")
+	lanClient.PostJSON("/api/v1/suite/wifi/reveal", map[string]any{"ssid": "Studio"}).AssertForbidden()
+
+	// A spelling bootstrap does not take for local mode must not open these either.
+	shouting := appWithEnv(t, map[string]string{"APP_MODE": "LOCAL"})
+	shoutingKey := issueKey(t, shouting, "shouting-user@example.com", abilities.ImageConvert)
+	shouting.Client(t).WithToken(shoutingKey).Get("/api/v1/suite/sysinfo").AssertForbidden()
 }
