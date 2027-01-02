@@ -1,12 +1,14 @@
 package apiv1
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"net"
 	"net/http"
 	"net/netip"
 	"strings"
+	"time"
 
 	"github.com/AlexGalhardo/vukem/errs"
 	"github.com/AlexGalhardo/vukem/web"
@@ -38,10 +40,9 @@ func NewSuite(notesStore *notes.Store, todosStore *todos.Store, localMode bool) 
 	}
 }
 
-// IsLocalMode reports whether APP_MODE configures local single-machine mode.
-func IsLocalMode(appMode string) bool {
-	return strings.EqualFold(strings.TrimSpace(appMode), "local")
-}
+// wifiRevealTimeout ends a lookup nobody approves while the answer can still be
+// sent: the server closes a response after 60 seconds.
+const wifiRevealTimeout = 50 * time.Second
 
 func suiteErr(status int, key, msg string) error {
 	return errs.NewKey(status, key, msg, nil)
@@ -54,6 +55,19 @@ func (h *Suite) requireLocalOnly(c *web.Ctx) error {
 			"suite.local_only",
 			"this tool is restricted to local desktop or APP_MODE=local loopback execution",
 		)
+	}
+	// A proxy or tunnel on this machine connects from loopback for a client
+	// that is not.
+	for _, name := range []string{
+		"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Real-Ip", "Via",
+	} {
+		if c.Request().Header.Get(name) != "" {
+			return suiteErr(
+				http.StatusForbidden,
+				"suite.loopback_only",
+				"this tool is restricted to loopback requests in local mode",
+			)
+		}
 	}
 	remote := strings.TrimSpace(c.Request().RemoteAddr)
 	if remote != "" {
@@ -367,7 +381,9 @@ func (h *Suite) RevealWiFiProfile(c *web.Ctx) error {
 	if err := decodeSuiteJSON(c, &req); err != nil {
 		return err
 	}
-	sec, pass, err := wifipass.ProfilePassword(c.Request().Context(), req.SSID)
+	ctx, cancel := context.WithTimeout(c.Request().Context(), wifiRevealTimeout)
+	defer cancel()
+	sec, pass, err := wifipass.ProfilePassword(ctx, req.SSID)
 	if err != nil {
 		return suiteErr(http.StatusBadRequest, "suite.wifi.reveal", err.Error())
 	}

@@ -447,7 +447,9 @@ func openDisk(app *vukem.App) (storage.Disk, error) {
 
 // IsLocal reports whether the app runs in local mode (APP_MODE=local): one
 // process on SQLite, everything on disk under the data directory.
-func IsLocal(app *vukem.App) bool { return app.Source.Get("APP_MODE") == "local" }
+// Spaces are ignored as in bootstrap.IsLocal, which picks the database: the two
+// must agree, because this one also decides whether the Host guard is on.
+func IsLocal(app *vukem.App) bool { return strings.TrimSpace(app.Source.Get("APP_MODE")) == "local" }
 
 // BrokenEngineHandler keeps a local app running without an engine that failed
 // its probe. It is nil on a deploy, where a broken engine must fail the boot.
