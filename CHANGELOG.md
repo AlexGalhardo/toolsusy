@@ -5,39 +5,53 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.14.3] - 2027-01-01
+## [0.14.4] - 2027-01-02
+
+### Fixed
+
+- **auth:** Never block or fail sign-in on the system keychain ([2762882](https://github.com/AlexGalhardo/toolsusy/commit/2762882e72e0ebfabd5b79fbbd1e728f4be7efc5))
+- **ui:** Read saved wi-fi passwords on request on current macOS ([634320c](https://github.com/AlexGalhardo/toolsusy/commit/634320c145fe361919af4432598881c610d15c71))
+- **api:** Keep local-only tools away from relayed clients ([1df3cd6](https://github.com/AlexGalhardo/toolsusy/commit/1df3cd63efab07c432b98d1238e3dd78178121b4))
+- **ui:** Say when a network has no readable wi-fi password ([725584f](https://github.com/AlexGalhardo/toolsusy/commit/725584fc493e989aa7fd4548a17f96f37ea19017))
+- **ui:** Keep the wi-fi password out of the browser history ([9a181c6](https://github.com/AlexGalhardo/toolsusy/commit/9a181c6cb1278854ec1d5b531f31cdc28b8e6535))
+
+## [0.14.3] - 2027-01-02
 
 ### Added
 
 - **ui:** Auto-discover bundled engines and add 1-click install all missing UI ([760f92c](https://github.com/AlexGalhardo/toolsusy/commit/760f92c652e9f9b944a481f7be16253d34122e0e))
 - **infra:** Bundle SHA-256 verified permissive core engines in desktop releases ([7745c28](https://github.com/AlexGalhardo/toolsusy/commit/7745c281ea3e07653a68f126f8eb574c73c951ca))
-- **infra:** Bundle full offline conversion suite in default desktop releases ([93d9417](https://github.com/AlexGalhardo/toolsusy/commit/93d941777403f1f2480c4090982fa156cef7c561))
+- **infra:** Bundle full offline conversion suite in default desktop releases ([0232fcb](https://github.com/AlexGalhardo/toolsusy/commit/0232fcb7221500f576df5c0f83da0e23571af476))
 
-### Maintenance
+### Changed
 
-- **ui:** Use latest changelog version in slice 2 e2e backend ([14ea3de](https://github.com/AlexGalhardo/toolsusy/commit/14ea3deac616b9699cf29aacaa7bb08efae501c7))
+- **ui:** Cache libvips capability probes and avoid redundant argon2id in fast-hash boot ([ddd0636](https://github.com/AlexGalhardo/toolsusy/commit/ddd0636766b2d4d0c5501e6143b1b10267f3426c))
+
+### Fixed
+
+- **infra:** Skip dangling symlinks when bundling engine resource trees ([27d23b1](https://github.com/AlexGalhardo/toolsusy/commit/27d23b1364249a023a9c8c2a1d6167098a67beea))
 
 ## [0.14.2] - 2027-01-01
 
 ### Added
 
-- **ui:** Add Report on GitHub action to all error and warning banners ([83652ae](https://github.com/AlexGalhardo/toolsusy/commit/83652ae25feb69ec0e73056ad55016b9a7ed9ed1))
+- **ui:** Add Report on GitHub action to all error and warning banners ([23266f7](https://github.com/AlexGalhardo/toolsusy/commit/23266f7f96e6171a33286c769dd5d89a1cfb8f10))
 
 ## [0.14.1] - 2027-01-01
 
 ### Added
 
-- **api:** Add multi-format qr code export, html embed and share links ([69f118e](https://github.com/AlexGalhardo/toolsusy/commit/69f118eeae987136d80a4069c1c5c929e244221e))
-- **ui:** Add scannable qr preview, markdown preview and google tasks todolist ([93ece7e](https://github.com/AlexGalhardo/toolsusy/commit/93ece7eae8659b07b64c812b34446a2ab441e217))
+- **api:** Add multi-format qr code export, html embed and share links ([46be586](https://github.com/AlexGalhardo/toolsusy/commit/46be58689028c2ab17dfb93282393a8842680975))
+- **ui:** Add scannable qr preview, markdown preview and google tasks todolist ([130735d](https://github.com/AlexGalhardo/toolsusy/commit/130735d4562b0ef3c22493409d19d4e90ff017b2))
 
 ### Changed
 
-- **ui:** Index todo slices without value copies ([4cb4895](https://github.com/AlexGalhardo/toolsusy/commit/4cb489546186ccb9224daf826ffe4321467a2f33))
+- **ui:** Index todo slices without value copies ([d252b59](https://github.com/AlexGalhardo/toolsusy/commit/d252b59b0faa845589a3df521b49d9151f55556b))
 
 ### Fixed
 
-- **ui:** Fix macos fullscreen state, compact rail sign-out and system diagnostics ([04e2ff7](https://github.com/AlexGalhardo/toolsusy/commit/04e2ff7d7e64368c55ac1aac758f236e65487a71))
-- **api:** Read grpc stream status after send eof on reflection fallback ([83253ab](https://github.com/AlexGalhardo/toolsusy/commit/83253abe4429a395675c6e612d42041f64646232))
+- **ui:** Fix macos fullscreen state, compact rail sign-out and system diagnostics ([87204be](https://github.com/AlexGalhardo/toolsusy/commit/87204be2eadd049d7d7d4a0d3e42d5e695c93899))
+- **api:** Read grpc stream status after send eof on reflection fallback ([1480414](https://github.com/AlexGalhardo/toolsusy/commit/1480414caa8cf38ce4f30f41364e36b4a5a6e8e3))
 
 ## [0.14.0] - 2026-12-30
 
@@ -435,6 +449,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - OpenAPI document and Scalar API reference ([8e3918b](https://github.com/AlexGalhardo/toolsusy/commit/8e3918b5b33675e837ddd3e7969ba0c9110a208f))
 
+[0.14.4]: https://github.com/AlexGalhardo/toolsusy/compare/v0.14.3...v0.14.4
 [0.14.3]: https://github.com/AlexGalhardo/toolsusy/compare/v0.14.2...v0.14.3
 [0.14.2]: https://github.com/AlexGalhardo/toolsusy/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/AlexGalhardo/toolsusy/compare/v0.14.0...v0.14.1
